@@ -79,6 +79,7 @@ describe('compiled messages', () => {
             'origins',
             'preferences',
             'requests',
+            'schema',
             'scripts',
             'shell',
             'sync',

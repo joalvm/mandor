@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { EN_RESOURCE } from '../generated/resources.js';
 import { useEditorIssueMessage } from './useEditorIssueMessage.js';
 import { useMessages } from './useMessages.js';
 
@@ -27,11 +28,36 @@ type SchemaIssueList = {
     title: string;
 };
 
+/** The groups of words of the standard the schema editor says: keywords, types, formats… */
+type SchemaDocGroup = keyof typeof EN_RESOURCE.schema;
+
+/** One word of the standard the schema editor asks to have said: its group and its name. */
+type SchemaDocAsked = { group: string; name: string };
+
+/** The key of one word of the standard among the texts, group and name joined. */
+type SchemaDocKey = {
+    [Group in SchemaDocGroup]: `${Group}.${keyof (typeof EN_RESOURCE.schema)[Group] & string}`;
+}[SchemaDocGroup];
+
+/** Every word of the standard the texts say, by the key they say it by. */
+const DOC_KEYS: ReadonlySet<string> = new Set(
+    Object.entries(EN_RESOURCE.schema).flatMap(([group, said]) =>
+        Object.keys(said).map((name) => `${group}.${name}`),
+    ),
+);
+
+/** Whether the texts say a word of the standard by this key. */
+function isDocKey(key: string): key is SchemaDocKey {
+    return DOC_KEYS.has(key);
+}
+
 type SchemaWords = {
     /** The rules a value broke, each in the language of the interface, and the band over them. */
     issues: (subject: string, broken: readonly BrokenRule[]) => SchemaIssueList;
     /** The words every pane that edits a schema says alike. */
     pane: {
+        /** What a keyword, a type, a format or an encoding of the standard means, or nothing. */
+        docs: (doc: SchemaDocAsked) => string | undefined;
         /** The words of the options of a schema. */
         settings: SchemaSettingsWords;
         /** Said over a pattern of a schema that no check reads. */
@@ -59,6 +85,7 @@ type SchemaSettingsWords = {
  */
 export function useSchemaWords(): SchemaWords {
     const words = useMessages('editor');
+    const docs = useMessages('schema');
     const say = useEditorIssueMessage();
 
     return useMemo(
@@ -78,6 +105,11 @@ export function useSchemaWords(): SchemaWords {
                 title: words('schemaIssues', { count: broken.length, subject }),
             }),
             pane: {
+                docs: ({ group, name }) => {
+                    const key = `${group}.${name}`;
+
+                    return isDocKey(key) ? docs(key) : undefined;
+                },
                 settings: {
                     button: words('schemaSettingsButton'),
                     close: words('schemaSettingsClose'),
@@ -92,6 +124,6 @@ export function useSchemaWords(): SchemaWords {
                 uncheckedPattern: words('schemaPatternUnchecked'),
             },
         }),
-        [say, words],
+        [docs, say, words],
     );
 }
