@@ -26,12 +26,34 @@ const KIND_OF: Readonly<Record<SchemaSuggestionKind, languages.CompletionItemKin
 /** The command that opens the list again, for a keyword whose value has choices of its own. */
 const RETRIGGER: languages.Command = { id: 'editor.action.triggerSuggest', title: '' };
 
-function itemOf(model: editor.ITextModel, suggestion: SchemaSuggestion): languages.CompletionItem {
-    const said = suggestion.doc === undefined ? undefined : docsOf(model)?.(suggestion.doc);
+/** What a hover shows: a title with its detail, and the words said of it, over a stretch. */
+type Said = {
+    detail?: string | undefined;
+    from: number;
+    said?: string | undefined;
+    title: string;
+    to: number;
+};
+
+function hasWords(text: string | undefined): text is string {
+    return text !== undefined && text !== '';
+}
+
+/**
+ * One suggestion as the list draws it. Its words are the ones the suggestion carries, said by the
+ * author of a schema, or else the ones the caller gives for a word of the standard.
+ */
+export function completionOf(
+    model: editor.ITextModel,
+    suggestion: SchemaSuggestion,
+): languages.CompletionItem {
+    const said =
+        suggestion.said ??
+        (suggestion.doc === undefined ? undefined : docsOf(model)?.(suggestion.doc));
 
     return {
-        ...(suggestion.detail === undefined ? {} : { detail: suggestion.detail }),
-        ...(said === undefined ? {} : { documentation: { value: said } }),
+        ...(hasWords(suggestion.detail) ? { detail: suggestion.detail } : {}),
+        ...(hasWords(said) ? { documentation: { value: said } } : {}),
         ...(suggestion.retrigger ? { command: RETRIGGER } : {}),
         filterText: suggestion.filter,
         insertText: suggestion.insert,
@@ -50,7 +72,7 @@ export function completeSchema(
 ): languages.CompletionList {
     const found = schemaSuggestionsAt(model.getValue(), model.getOffsetAt(position));
 
-    return { suggestions: found.map((suggestion) => itemOf(model, suggestion)) };
+    return { suggestions: found.map((suggestion) => completionOf(model, suggestion)) };
 }
 
 /** What the schema editor says over a word of the standard: its name, where it lives, its words. */
@@ -64,14 +86,17 @@ export function hoverSchema(
         return undefined;
     }
 
-    const said = docsOf(model)?.(found.doc);
-    const title =
-        found.detail === undefined
-            ? `**${found.title}**`
-            : `**${found.title}** · \`${found.detail}\``;
+    return hoverOf(model, { ...found, said: docsOf(model)?.(found.doc) });
+}
+
+/** A hover as the editor draws it: the name in bold beside its detail, then what is said of it. */
+export function hoverOf(model: editor.ITextModel, found: Said): languages.Hover {
+    const title = hasWords(found.detail)
+        ? `**${found.title}** · \`${found.detail}\``
+        : `**${found.title}**`;
 
     return {
-        contents: [{ value: title }, ...(said === undefined ? [] : [{ value: said }])],
+        contents: [{ value: title }, ...(hasWords(found.said) ? [{ value: found.said }] : [])],
         range: rangeOf(model, found.from, found.to),
     };
 }

@@ -1,8 +1,7 @@
-import { trailingCommas } from '@mandor/validate';
+import { maskedTemplates, trailingCommas } from '@mandor/validate';
 import { parse, printParseErrorCode, type ParseError } from 'jsonc-parser';
 
 import type { EditorDiagnostic } from './editor-diagnostic.js';
-import { maskedTemplates } from './template-mask.js';
 
 /**
  * JSONC, the way the editor reads it: comments pass, and so does nothing. A trailing comma is

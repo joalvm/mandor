@@ -176,6 +176,8 @@ describe('the values a keyword is offered', () => {
         expect(labelsAt('{ "properties": { "a": {} }, "dependentRequired": { "a": | } }')).toEqual(
             [],
         );
+        // Properties written as a list declare no name a writer could be offered.
+        expect(labelsAt('{ "properties": ["a"], "required": ["|"] }')).toEqual([]);
     });
 
     it('reads a draft-07 dependency as a schema or as a list of names', () => {
@@ -268,5 +270,6 @@ describe('what is said over a word of the standard', () => {
         expect(hoverAt('{ "title": "minLe|ngth" }')).toBeUndefined();
         expect(hoverAt('{ "enum": [{ "ty|pe": 1 }] }')).toBeUndefined();
         expect(hoverAt('{ "minLength": 1| }')).toBeUndefined();
+        expect(hoverAt('{ "properties": { "a": "str|ing" } }')).toBeUndefined();
     });
 });

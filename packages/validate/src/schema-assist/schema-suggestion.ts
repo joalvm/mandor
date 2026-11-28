@@ -24,6 +24,8 @@ export type SchemaSuggestion = {
     kind: SchemaSuggestionKind;
     label: string;
     retrigger: boolean;
+    /** What the schema of a body says of the value, in the words its author wrote. */
+    said?: string;
     sort: string;
     to: number;
 };
@@ -61,9 +63,8 @@ export function replacedAt(text: string, offset: number, node: Node | undefined)
         return { from: node.offset, quoted: true, to };
     }
 
-    const word = BARE_WORD.exec(text.slice(0, offset))?.[0] ?? '';
-
-    return { from: offset - word.length, quoted: false, to: offset };
+    // The word always matches, empty when nothing bare stands before the caret.
+    return { from: text.slice(0, offset).search(BARE_WORD), quoted: false, to: offset };
 }
 
 /** The first character written after a stretch, past blanks: what decides a colon or a comma. */

@@ -6,6 +6,7 @@ import { fixModel } from './editor-fixes.js';
 import { lintModel } from './editor-markers.js';
 import { suggestModel } from './editor-suggestions.js';
 import { ghostModel } from './ghost-text.js';
+import { assistInstance } from './instance-assist.js';
 import { describeSchema } from './schema-docs.js';
 import { explainModel } from './script-diagnostics.js';
 import { declareScript } from './script-language.js';
@@ -13,7 +14,7 @@ import { paintVariables } from './variable-decorations.js';
 
 /**
  * What the options add over the text: declarations, marks, fixes, suggestions, the words of the
- * standard, ghost text and variable tones. Each one is let go with the setup that brought it.
+ * standard, what the schema of a body offers, ghost text and variable tones. Each one is let go with the setup that brought it.
  */
 export function extrasOf(
     shown: editor.ICodeEditor,
@@ -21,7 +22,8 @@ export function extrasOf(
     setup: Pick<EditorSetup, 'language' | 'options'>,
 ): IDisposable[] {
     const checks = diagnosticsOf(setup.language, setup.options);
-    const { check, declarations, fixes, ghostText, schemaDocs, suggest, variables } = setup.options;
+    const { check, declarations, fixes, ghostText, schemaDocs, schemaLint, suggest, variables } =
+        setup.options;
 
     return [
         ...(declarations === undefined ? [] : [declareScript(model, declarations)]),
@@ -30,6 +32,7 @@ export function extrasOf(
         ...(fixes === undefined ? [] : [fixModel(model, fixes)]),
         ...(suggest === undefined ? [] : [suggestModel(model, suggest)]),
         ...(schemaDocs === undefined ? [] : [describeSchema(model, schemaDocs)]),
+        ...(schemaLint === undefined ? [] : [assistInstance(model, schemaLint)]),
         ...(ghostText === undefined ? [] : [ghostModel(model, ghostText)]),
         ...(variables === undefined ? [] : [paintVariables(shown, variables)]),
     ];

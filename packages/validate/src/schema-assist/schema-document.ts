@@ -108,11 +108,11 @@ export function referencesOf(document: SchemaDocument): string[] {
     const members = nodesOf(root).filter(
         (node) => node.type === 'property' && node.parent?.parent?.children?.[0]?.value === holder,
     );
-    const pointers = members.map((member) => {
-        const path = getNodePath(member.children?.[1] ?? member);
-
-        return `#/${path.map(tokenOf).join('/')}`;
-    });
+    // A member still without its value names no schema yet.
+    const pointers = members
+        .map((member) => member.children?.[1])
+        .filter((value): value is Node => value !== undefined)
+        .map((value) => `#/${getNodePath(value).map(tokenOf).join('/')}`);
 
     return ['#', ...pointers, ...anchorsOf(document, '$anchor')];
 }

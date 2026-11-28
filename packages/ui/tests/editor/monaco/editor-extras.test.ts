@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import '../../../src/editor/monaco/monaco-setup.js';
 import { extrasOf } from '../../../src/editor/monaco/editor-extras.js';
+import { completeInstance } from '../../../src/editor/monaco/instance-assist.js';
 import { docsOf } from '../../../src/editor/monaco/schema-docs.js';
 
 /** An editor nobody sees, over a schema document. */
@@ -42,5 +43,21 @@ describe('what the options of an editor add over its text', () => {
         });
 
         expect(docsOf(model)).toBeUndefined();
+    });
+
+    it('lets the schema of a body suggest in it while the setup holds it', () => {
+        const model = editor.createModel('{  }', 'jsonc');
+        const shown = editor.create(document.createElement('div'), { model });
+        const schemaLint = { schema: () => '{ "properties": { "id": {} } }' };
+        const extras = extrasOf(shown, model, { language: 'jsonc', options: { schemaLint } });
+        const at = model.getPositionAt(2);
+
+        expect(completeInstance(model, at).suggestions.map((item) => item.label)).toEqual(['id']);
+
+        extras.forEach((extra) => {
+            extra.dispose();
+        });
+
+        expect(completeInstance(model, at).suggestions).toEqual([]);
     });
 });

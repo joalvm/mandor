@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { maskedTemplates } from '../../src/editor/template-mask.js';
+import { maskedTemplates, templateRanges } from '../../src/template-mask/template-mask.js';
 
 describe('a template read as the value it stands for', () => {
     it('stands a bare template in for a number of the same width', () => {
@@ -16,5 +16,13 @@ describe('a template read as the value it stands for', () => {
 
     it('leaves a text without templates as it is', () => {
         expect(maskedTemplates('{ "a": "{ b }" }')).toBe('{ "a": "{ b }" }');
+    });
+
+    it('says where each template stands', () => {
+        expect(templateRanges('{"a": "{{x}}", "b": {{y}} }')).toEqual([
+            { from: 7, to: 12 },
+            { from: 20, to: 25 },
+        ]);
+        expect(templateRanges('{}')).toEqual([]);
     });
 });
