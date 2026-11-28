@@ -6,7 +6,7 @@ import {
     IconButton,
     SchemaIssues,
     SchemaSettings,
-    withUncheckedPatternMarks,
+    withSchemaWords,
     type CodeEditorHandle,
     type EditorOptions,
 } from '@mandor/ui';
@@ -56,8 +56,11 @@ export function ExampleSchema({
     const labels = useMessages('requests');
     const schemaWords = useSchemaWords();
     const editor = useRef<CodeEditorHandle>(null);
-    const said = schemaWords.pane.uncheckedPattern;
-    const options = useMemo(() => withUncheckedPatternMarks(OPTIONS, said), [said]);
+    const { docs, uncheckedPattern } = schemaWords.pane;
+    const options = useMemo(
+        () => withSchemaWords(OPTIONS, { docs, uncheckedPattern }),
+        [docs, uncheckedPattern],
+    );
 
     if (text === undefined) {
         return (

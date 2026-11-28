@@ -3,24 +3,17 @@ import './monaco-setup.js';
 import { editor, type IDisposable } from 'monaco-editor/editor/editor.api.js';
 import type { TextRange } from '@mandor/validate';
 
-import { diagnosticsOf } from '../diagnostics-of.js';
 import { isReadOnly, type EditorOptions } from '../editor-options.js';
 import { measureCodeTypeOnArrival } from './code-type-arrival.js';
 import { constructionOptions, type EditorSetup } from './construction-options.js';
-import { fixModel } from './editor-fixes.js';
-import { lintModel } from './editor-markers.js';
-import { suggestModel } from './editor-suggestions.js';
+import { extrasOf } from './editor-extras.js';
 import { followCodePreferences } from './follow-code-preferences.js';
 import { followTextZoom } from './follow-text-zoom.js';
-import { ghostModel } from './ghost-text.js';
 import { overwriteText, replaceText } from './model-text.js';
 import { routeNativeEdits } from './native-edits.js';
 import { runCommand, type EditorCommandId } from './run-command.js';
-import { explainModel } from './script-diagnostics.js';
-import { declareScript } from './script-language.js';
 import { releaseModel, retainModel, type EditorDocument } from './shared-models.js';
 import { typingElsewhere } from './typing-elsewhere.js';
-import { paintVariables } from './variable-decorations.js';
 
 /** Where an editor stands: how it is set up, and the document it shows, by key and first text. */
 export type EditorTarget = EditorSetup & { modelKey: string; value: string };
@@ -60,26 +53,6 @@ type Mounted = { applied: EditorTarget; extras: IDisposable[]; model: editor.ITe
 
 function documentOf(target: EditorTarget): EditorDocument {
     return { key: target.modelKey, language: target.language, value: target.value };
-}
-
-/** What the options add over the text: declarations, marks, suggestions, ghost text and variable tones. */
-function extrasOf(
-    shown: editor.ICodeEditor,
-    model: editor.ITextModel,
-    target: EditorTarget,
-): IDisposable[] {
-    const checks = diagnosticsOf(target.language, target.options);
-    const { check, declarations, fixes, ghostText, suggest, variables } = target.options;
-
-    return [
-        ...(declarations === undefined ? [] : [declareScript(model, declarations)]),
-        ...(checks === null ? [] : [lintModel(model, checks)]),
-        ...(check === undefined ? [] : [explainModel(model, check)]),
-        ...(fixes === undefined ? [] : [fixModel(model, fixes)]),
-        ...(suggest === undefined ? [] : [suggestModel(model, suggest)]),
-        ...(ghostText === undefined ? [] : [ghostModel(model, ghostText)]),
-        ...(variables === undefined ? [] : [paintVariables(shown, variables)]),
-    ];
 }
 
 /** Options written inline arrive as a new object on every render: what they say is what counts. */

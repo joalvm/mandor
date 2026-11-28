@@ -1,13 +1,14 @@
 import { editor, type IDisposable, languages } from 'monaco-editor/editor/editor.api.js';
 
+import { completeSchema, hoverSchema } from './schema-assist.js';
 import { SCHEMA_CONFIGURATION, SCHEMA_MONARCH } from './schema-grammar.js';
-import { complete, forget, hover, validate } from './schema-service.js';
+import { forget, validate } from './schema-service.js';
 
 /**
  * The language of the schema editor: the standard JSON, with the service of the standard
  * (`vscode-json-languageservice`) behind it, reading every document of the app in the thread
- * of the window. The registration is the grammar and the providers and nothing else: what the
- * service says, it says out of the metaschemas of the standard, which arrive as data.
+ * of the window to validate it. What a schema can still take, and what each word of the standard
+ * means, the editor reads out of `@mandor/validate`: keywords, values, references and names.
  */
 
 // The registration the language rides on: one id, and the thread of the window behind it.
@@ -45,11 +46,11 @@ function mountJsonLanguage(): IDisposable[] {
             }
         }),
         languages.registerCompletionItemProvider('json', {
-            provideCompletionItems: (model, position) => complete(model, position),
+            provideCompletionItems: (model, position) => completeSchema(model, position),
             triggerCharacters: ['"', ':'],
         }),
         languages.registerHoverProvider('json', {
-            provideHover: (model, position) => hover(model, position),
+            provideHover: (model, position) => hoverSchema(model, position),
         }),
     ];
 }

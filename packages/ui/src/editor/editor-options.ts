@@ -1,3 +1,5 @@
+import type { SchemaDoc } from '@mandor/validate';
+
 import type { DiagnosticsOf, EditorRule } from './editor-diagnostic.js';
 import type { FixesOf } from './editor-fix.js';
 import type { EditorLanguage } from './editor-language.js';
@@ -8,6 +10,12 @@ import type { EditorVariables } from './editor-variable.js';
 export type SchemaLint = {
     schema: () => string;
 };
+
+/**
+ * What a keyword, a type, a format or an encoding of JSON Schema means, in the caller's words;
+ * nothing for a word it has none for.
+ */
+export type SchemaDocsOf = (doc: SchemaDoc) => string | undefined;
 
 /** Says one mark in the caller's words; a mark of a schema hands its rule along with its English. */
 export type EditorTranslate = (message: string, rule?: EditorRule) => string;
@@ -36,6 +44,8 @@ export type EditorOptions = {
     ghostText?: GhostTextOf | undefined;
     lineNumbers?: 'off' | 'on' | undefined;
     readOnly?: boolean | undefined;
+    /** What the words of JSON Schema mean, said in hover and suggestions of a schema document. */
+    schemaDocs?: SchemaDocsOf | undefined;
     schemaLint?: SchemaLint | undefined;
     /** What the caller suggests while the text is written; with none, the editor suggests nothing. */
     suggest?: SuggestionsOf | undefined;
