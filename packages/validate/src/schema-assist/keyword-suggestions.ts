@@ -9,7 +9,13 @@ import {
     type KeywordValue,
     type SchemaDialect,
 } from './schema-keywords.js';
-import { filterOf, nextAfter, type Replaced, type SchemaSuggestion } from './schema-suggestion.js';
+import {
+    filterOf,
+    memberText,
+    nextAfter,
+    type Replaced,
+    type SchemaSuggestion,
+} from './schema-suggestion.js';
 
 /** What is written after the colon of each kind of keyword, with the places to fill. */
 export const SNIPPETS: Readonly<Record<KeywordValue, string>> = {
@@ -92,15 +98,6 @@ export function detailOf(fact: KeywordFact): string {
         : `${fact.vocabulary} · ${fact.applies.join(' | ')}`;
 }
 
-/** The written form of a keyword: the key alone before a colon, else key, value and comma. */
-function insertOf(fact: KeywordFact, next: string): string {
-    if (next === ':') {
-        return `"${fact.name}"`;
-    }
-
-    return `"${fact.name}": ${SNIPPETS[fact.value]}${next === '"' ? ',' : ''}`;
-}
-
 /** The keywords a schema object can still take, ranked by what the schema is about. */
 export function keywordSuggestions(spot: KeywordSpot): SchemaSuggestion[] {
     const written = keysOf(spot.schema).filter((name) => name !== spot.typing);
@@ -115,7 +112,7 @@ export function keywordSuggestions(spot: KeywordSpot): SchemaSuggestion[] {
             doc: { group: 'keyword', name: fact.doc },
             filter: filterOf(fact.name, spot.replaced),
             from: spot.replaced.from,
-            insert: insertOf(fact, next),
+            insert: memberText(fact.name, SNIPPETS[fact.value], next),
             kind: 'keyword',
             label: fact.name,
             retrigger: next !== ':' && RETRIGGERS.has(fact.value),

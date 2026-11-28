@@ -25,13 +25,17 @@ export function objectAt(document: SchemaDocument, path: JSONPath): Node | undef
 
     const node = path.length === 0 ? document.root : findNodeAtLocation(document.root, path);
 
-    return node?.type === 'object' ? node : undefined;
+    if (node?.type !== 'object') {
+        return undefined;
+    }
+
+    return node;
 }
 
 /** The keys an object has written, in the order they stand. */
 export function keysOf(node: Node | undefined): string[] {
     return (node?.children ?? []).flatMap((member) => {
-        const key = member.children?.[0]?.value;
+        const key: unknown = member.children?.[0]?.value;
 
         return typeof key === 'string' ? [key] : [];
     });
@@ -83,6 +87,12 @@ function nodesOf(node: Node): Node[] {
     return [node, ...(node.children ?? []).flatMap(nodesOf)];
 }
 
+/** The keyword each dialect keeps its reusable schemas under. */
+const HOLDER_OF: Readonly<Record<SchemaDialect, string>> = {
+    '2020-12': '$defs',
+    'draft-07': 'definitions',
+};
+
 /**
  * What a `$ref` of the document can point at: its root, every schema kept under `$defs` (or
  * `definitions` in draft-07), wherever it stands, and every `$anchor` named.
@@ -94,7 +104,7 @@ export function referencesOf(document: SchemaDocument): string[] {
         return [];
     }
 
-    const holder = document.dialect === 'draft-07' ? 'definitions' : '$defs';
+    const holder = HOLDER_OF[document.dialect];
     const members = nodesOf(root).filter(
         (node) => node.type === 'property' && node.parent?.parent?.children?.[0]?.value === holder,
     );
@@ -116,7 +126,7 @@ export function anchorsOf(document: SchemaDocument, keyword: string): string[] {
     }
 
     return nodesOf(root).flatMap((node) => {
-        const value = node.children?.[1]?.value;
+        const value: unknown = node.children?.[1]?.value;
 
         return node.type === 'property' &&
             node.children?.[0]?.value === keyword &&

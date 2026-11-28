@@ -53,7 +53,7 @@ function keySuggestions(reading: Reading): SchemaSuggestion[] {
         });
     }
 
-    if (place?.kind !== 'inside' || place.rest.length > 0) {
+    if (place === undefined || place.rest.length > 0) {
         return [];
     }
 

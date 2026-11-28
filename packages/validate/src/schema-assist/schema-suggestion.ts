@@ -71,6 +71,23 @@ export function nextAfter(text: string, to: number): string {
     return text.slice(to).trimStart().charAt(0);
 }
 
+/** How a member is written by what follows it: a key alone before a colon, a comma before a key. */
+const WRITTEN_BEFORE: Readonly<Record<string, (key: string, value: string) => string>> = {
+    '"': (key, value) => `"${key}": ${value},`,
+    ':': (key) => `"${key}"`,
+};
+
+/** The written form of a member: key, value and what keeps the object whole after it. */
+export function memberText(key: string, value: string, next: string): string {
+    const written = WRITTEN_BEFORE[next];
+
+    if (written === undefined) {
+        return `"${key}": ${value}`;
+    }
+
+    return written(key, value);
+}
+
 /** The text the typed letters are matched against: the label, behind its quote when typed. */
 export function filterOf(label: string, replaced: Replaced): string {
     return replaced.quoted ? `"${label}"` : label;

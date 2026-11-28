@@ -2,7 +2,13 @@ import type { Node } from 'jsonc-parser';
 
 import { keysOf, memberOf, stringsOf } from './schema-document.js';
 import type { KeywordFact } from './schema-keywords.js';
-import { filterOf, nextAfter, type Replaced, type SchemaSuggestion } from './schema-suggestion.js';
+import {
+    filterOf,
+    memberText,
+    nextAfter,
+    type Replaced,
+    type SchemaSuggestion,
+} from './schema-suggestion.js';
 import { VOCABULARY_URIS } from './schema-values.js';
 
 /** A key being written inside the map one keyword holds, and the schema that writes it. */
@@ -59,7 +65,7 @@ export function memberSuggestions(spot: MemberSpot): SchemaSuggestion[] {
         .map((key, index) => ({
             filter: filterOf(key, spot.replaced),
             from: spot.replaced.from,
-            insert: next === ':' ? `"${key}"` : `"${key}": ${value}${next === '"' ? ',' : ''}`,
+            insert: memberText(key, value, next),
             kind: 'property',
             label: key,
             retrigger: false,
