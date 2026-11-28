@@ -4,13 +4,9 @@ import {
     type SchemaSuggestion,
     type SchemaSuggestionKind,
 } from '@mandor/validate';
-import {
-    type editor,
-    type IRange,
-    languages,
-    type Position,
-} from 'monaco-editor/editor/editor.api.js';
+import { type editor, languages, type Position } from 'monaco-editor/editor/editor.api.js';
 
+import { rangeOf } from './model-text.js';
 import { docsOf } from './schema-docs.js';
 
 /**
@@ -29,18 +25,6 @@ const KIND_OF: Readonly<Record<SchemaSuggestionKind, languages.CompletionItemKin
 
 /** The command that opens the list again, for a keyword whose value has choices of its own. */
 const RETRIGGER: languages.Command = { id: 'editor.action.triggerSuggest', title: '' };
-
-function rangeOf(model: editor.ITextModel, from: number, to: number): IRange {
-    const start = model.getPositionAt(from);
-    const end = model.getPositionAt(to);
-
-    return {
-        endColumn: end.column,
-        endLineNumber: end.lineNumber,
-        startColumn: start.column,
-        startLineNumber: start.lineNumber,
-    };
-}
 
 function itemOf(model: editor.ITextModel, suggestion: SchemaSuggestion): languages.CompletionItem {
     const said = suggestion.doc === undefined ? undefined : docsOf(model)?.(suggestion.doc);
