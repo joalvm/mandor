@@ -1,8 +1,8 @@
 import { useImperativeHandle, useMemo, useRef, type PropsWithChildren, type Ref } from 'react';
 
 import type { EditorLanguage } from '../../editor/editor-language.js';
-import type { EditorOptions } from '../../editor/editor-options.js';
-import { withUncheckedPatternMarks } from '../../editor/unchecked-pattern-marks.js';
+import type { EditorOptions, SchemaDocsOf } from '../../editor/editor-options.js';
+import { withSchemaWords } from '../../editor/schema-words.js';
 import { IconButton } from '../button/IconButton.js';
 import { CodeEditor, type CodeEditorHandle } from './CodeEditor.js';
 import { SchemaIssues, type SchemaIssueList } from './SchemaIssues.js';
@@ -10,6 +10,8 @@ import { SchemaSettings, type SchemaSettingsLabels } from './SchemaSettings.js';
 
 /** What the pane says about itself and its actions. The words belong to whoever mounts it. */
 type SchemaPaneLabels = {
+    /** What each word of the standard means, said in the suggestions and over the word. */
+    docs?: SchemaDocsOf | undefined;
     editor: string;
     /** The words of the generate button, which exists only while there is a generation. */
     generate?: string | undefined;
@@ -63,8 +65,11 @@ export function SchemaPane({
     ref,
 }: SchemaPaneProps) {
     const editorRef = useRef<CodeEditorHandle>(null);
-    const said = labels.uncheckedPattern;
-    const checked = useMemo(() => withUncheckedPatternMarks(options, said), [options, said]);
+    const { docs, uncheckedPattern } = labels;
+    const checked = useMemo(
+        () => withSchemaWords(options, { docs, uncheckedPattern }),
+        [docs, options, uncheckedPattern],
+    );
 
     useImperativeHandle(ref, () => ({
         get editor() {

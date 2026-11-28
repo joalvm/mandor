@@ -87,6 +87,12 @@ export function ExampleResponse({
                 <Tabs onValueChange={onSection} value={section}>
                     <TabsStrip>
                         <TabsList label={labels('exampleSections')}>
+                            <TabsTab
+                                broken={broken > 0}
+                                filled={schema.text !== undefined && broken === 0}
+                                label={labels('exampleSchema')}
+                                value="schema"
+                            />
                             <TabsTab label={labels('body')} value="body" />
                             <TabsTab
                                 count={example.cookies?.length ?? 0}
@@ -97,12 +103,6 @@ export function ExampleResponse({
                                 count={example.headers?.length ?? 0}
                                 label={labels('headers')}
                                 value="headers"
-                            />
-                            <TabsTab
-                                broken={broken > 0}
-                                filled={schema.text !== undefined && broken === 0}
-                                label={labels('exampleSchema')}
-                                value="schema"
                             />
                             <TabsTab
                                 filled={comparison?.count === 0}

@@ -2,12 +2,7 @@
 // service of the standard and the documents it reads, with their own types.
 import { getLanguageService } from 'vscode-json-languageservice';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import {
-    editor,
-    languages,
-    MarkerSeverity,
-    type Position,
-} from 'monaco-editor/editor/editor.api.js';
+import { editor, MarkerSeverity } from 'monaco-editor/editor/editor.api.js';
 
 import { SCHEMA_DOCUMENTS } from './metaschemas/schema-schemas.js';
 
@@ -16,7 +11,8 @@ import { SCHEMA_DOCUMENTS } from './metaschemas/schema-schemas.js';
  * window, in the editor's own thread. The same service also rides inside Monaco behind a
  * worker, which would hold a copy of every JSON document the window opens, and a schema is
  * small: the service answers here, out of the metaschemas of the standard, which arrive as data.
- * Validation, completion and hover, and nothing guessed beyond them.
+ * Validation and nothing else: what a schema can still take, and what its words mean, are
+ * read by `schema-assist.ts`, out of the standard as `@mandor/validate` holds it.
  */
 
 /** One answer of the validation, in the words of the service. */
@@ -76,14 +72,6 @@ export function forget(uri: string): void {
     documents.delete(uri);
 }
 
-/** The column of a position of the editor, said in characters from the head of its line. */
-function characterOf(model: editor.ITextModel, position: Position): number {
-    return (
-        model.getOffsetAt({ column: position.column, lineNumber: position.lineNumber }) -
-        model.getOffsetAt({ column: 1, lineNumber: position.lineNumber })
-    );
-}
-
 /** The marks of the model, said where the editor reads them. */
 export async function validate(model: editor.ITextModel): Promise<void> {
     const document = documentOf(model);
@@ -108,100 +96,4 @@ export async function validate(model: editor.ITextModel): Promise<void> {
             startLineNumber: diagnostic.range.start.line + 1,
         })),
     );
-}
-
-/** What the service offers where the caret is, as the editor reads a completion. */
-export async function complete(
-    model: editor.ITextModel,
-    position: Position,
-): Promise<languages.CompletionList> {
-    const document = documentOf(model);
-    const jsonDocument = service.parseJSONDocument(document);
-    const list = await service.doComplete(
-        document,
-        { character: characterOf(model, position), line: position.lineNumber - 1 },
-        jsonDocument,
-    );
-
-    if (list === null) {
-        return { suggestions: [] };
-    }
-
-    return {
-        suggestions: list.items.map((item) => {
-            const label = item.label;
-            const word = model.getWordUntilPosition(position);
-            const said = {
-                insertText: item.insertText ?? label,
-                kind: languages.CompletionItemKind.Value,
-                label,
-                range: {
-                    endColumn: word.endColumn,
-                    endLineNumber: position.lineNumber,
-                    startColumn: word.startColumn,
-                    startLineNumber: position.lineNumber,
-                },
-            };
-
-            // The extras of the answer go in only where the service has them: the editor
-            // takes a property that is not there as a property that says nothing.
-            return {
-                ...said,
-                ...(item.detail === undefined ? {} : { detail: item.detail }),
-                ...(item.sortText === undefined ? {} : { sortText: item.sortText }),
-            };
-        }),
-    };
-}
-
-/** The text of one answer of the hover, said whatever shape the service used for it. */
-function saidHover(contents: unknown): string {
-    if (typeof contents === 'string') {
-        return contents;
-    }
-
-    if (Array.isArray(contents)) {
-        return contents.map((part) => textOfPart(part)).join('\n\n');
-    }
-
-    return textOfPart(contents);
-}
-
-/** The text of one part of an answer, which the service may carry with its language. */
-function textOfPart(part: unknown): string {
-    if (typeof part === 'string') {
-        return part;
-    }
-
-    if (typeof part === 'object' && part !== null && 'value' in part) {
-        return String(part.value);
-    }
-
-    return '';
-}
-
-/** What the service says about where the caret is, as the editor reads a hover. */
-export async function hover(
-    model: editor.ITextModel,
-    position: Position,
-): Promise<languages.Hover | undefined> {
-    const document = documentOf(model);
-    const jsonDocument = service.parseJSONDocument(document);
-    const found = await service.doHover(
-        document,
-        { character: characterOf(model, position), line: position.lineNumber - 1 },
-        jsonDocument,
-    );
-
-    if (found === null) {
-        return undefined;
-    }
-
-    const said = saidHover(found.contents);
-
-    if (said === '') {
-        return undefined;
-    }
-
-    return { contents: [{ value: said }] };
 }

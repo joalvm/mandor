@@ -2,7 +2,8 @@ import type { RequestItem } from '@mandor/schema';
 
 /**
  * Which half of the request the user is reading. The strip keeps the order of the tools people
- * come from: the description, then what is sent, and the settings last. The query comes first to open: it is the smallest
+ * come from: the description, then what is sent, and the settings last. The schema stands
+ * before the body: optional, but written first it is what keeps the body sound. The query comes first to open: it is the smallest
  * thing to fix when a send went wrong. The section is remembered by the window, beside the
  * resource, and not by this feature.
  */
@@ -14,8 +15,8 @@ export const REQUEST_SECTIONS = [
     'path',
     'auth',
     'headers',
-    'body',
     'schema',
+    'body',
     'scripts',
     'settings',
 ] as const;

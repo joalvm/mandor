@@ -101,6 +101,9 @@ function codeWriting(): CodeOptions {
 /** The languages a service of their own completes. */
 const SERVED: ReadonlySet<EditorLanguage> = new Set(['json', 'script']);
 
+/** The languages whose schema, when the caller gives one, completes them. */
+const ASSISTED: ReadonlySet<EditorLanguage> = new Set(['jsonc']);
+
 /** A document that cannot change takes no keys, not even from the text area under it. */
 function access(readOnly: boolean): CodeOptions {
     return { domReadOnly: readOnly, readOnly };
@@ -109,10 +112,13 @@ function access(readOnly: boolean): CodeOptions {
 /**
  * Whether a list of suggestions opens by itself while somebody types. The editor has no source
  * of words, so it opens one only where there is a source: the languages of the schema and of
- * scripts bring their services, and any other language has what its caller suggests.
+ * scripts bring their services, a body its schema, and any other language what its caller
+ * suggests.
  */
 function suggesting(setup: EditorSetup): CodeOptions {
-    const suggests = SERVED.has(setup.language) || setup.options.suggest !== undefined;
+    const { schemaLint, suggest } = setup.options;
+    const assisted = schemaLint !== undefined && ASSISTED.has(setup.language);
+    const suggests = SERVED.has(setup.language) || suggest !== undefined || assisted;
 
     return { quickSuggestions: suggests, suggestOnTriggerCharacters: suggests };
 }

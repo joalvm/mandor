@@ -107,12 +107,12 @@ export function ConnectionStrip({
                 <TabsStrip>
                     <TabsList label={messages('sections')}>
                         <TabsTab label={messages('description')} value="description" />
+                        <SchemaTab broken={broken} event={event} label={messages('schemaPane')} />
                         <TabsTab
                             dirty={event?.dirty === true}
                             label={messages('payload')}
                             value="payload"
                         />
-                        <SchemaTab broken={broken} event={event} label={messages('schemaPane')} />
                     </TabsList>
                     <Button onClick={send} variant="primary">
                         <SendIcon size="sm" />

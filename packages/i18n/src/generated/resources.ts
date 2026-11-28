@@ -22,6 +22,7 @@ import enNotices from '../lang/en/notices.json';
 import enOrigins from '../lang/en/origins.json';
 import enPreferences from '../lang/en/preferences.json';
 import enRequests from '../lang/en/requests.json';
+import enSchema from '../lang/en/schema.json';
 import enScripts from '../lang/en/scripts.json';
 import enShell from '../lang/en/shell.json';
 import enSync from '../lang/en/sync.json';
@@ -49,6 +50,7 @@ import esNotices from '../lang/es/notices.json';
 import esOrigins from '../lang/es/origins.json';
 import esPreferences from '../lang/es/preferences.json';
 import esRequests from '../lang/es/requests.json';
+import esSchema from '../lang/es/schema.json';
 import esScripts from '../lang/es/scripts.json';
 import esShell from '../lang/es/shell.json';
 import esSync from '../lang/es/sync.json';
@@ -91,6 +93,7 @@ export const EN_RESOURCE = {
     origins: enOrigins,
     preferences: enPreferences,
     requests: enRequests,
+    schema: enSchema,
     scripts: enScripts,
     shell: enShell,
     sync: enSync,
@@ -121,6 +124,7 @@ const ES_RESOURCE = {
     origins: esOrigins,
     preferences: esPreferences,
     requests: esRequests,
+    schema: esSchema,
     scripts: esScripts,
     shell: esShell,
     sync: esSync,
@@ -154,6 +158,7 @@ export const NAMESPACES = [
     'origins',
     'preferences',
     'requests',
+    'schema',
     'scripts',
     'shell',
     'sync',

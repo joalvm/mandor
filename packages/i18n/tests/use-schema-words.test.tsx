@@ -54,4 +54,15 @@ describe('useSchemaWords', () => {
             'Este pattern no se comprueba: un texto armado contra él podría colgar la app.',
         );
     });
+
+    it('says a word of the standard in the language of the interface, and nothing for another', () => {
+        const { docs } = inSpanish().pane;
+
+        expect(docs({ group: 'keyword', name: 'required' })).toBe(
+            'Las propiedades que el objeto debe tener.',
+        );
+        expect(docs({ group: 'format', name: 'uuid' })).toContain('RFC 9562');
+        expect(docs({ group: 'keyword', name: 'x-owner' })).toBeUndefined();
+        expect(docs({ group: 'nothing', name: 'type' })).toBeUndefined();
+    });
 });

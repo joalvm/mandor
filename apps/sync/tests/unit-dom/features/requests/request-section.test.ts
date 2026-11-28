@@ -27,15 +27,15 @@ describe('the sections of a request', () => {
         expect(DEFAULT_REQUEST_SECTION).toBe('params');
     });
 
-    it('lists the halves of the request, in the order of the tools people come from', () => {
+    it('lists the halves of the request, in the order of the tools people come from, the schema before the body', () => {
         expect(REQUEST_SECTIONS).toEqual([
             'doc',
             'params',
             'path',
             'auth',
             'headers',
-            'body',
             'schema',
+            'body',
             'scripts',
             'settings',
         ]);
@@ -50,8 +50,8 @@ describe('the sections of a request', () => {
             'params',
             'auth',
             'headers',
-            'body',
             'schema',
+            'body',
             'scripts',
             'settings',
         ]);

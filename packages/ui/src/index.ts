@@ -139,10 +139,10 @@ export { SchemaSettings, type SchemaSettingsLabels } from './components/editor/S
 export { applyEditStep } from './editor/edit-step.js';
 export type { DiagnosticsOf, EditorDiagnostic } from './editor/editor-diagnostic.js';
 export { languageOfFormat, type EditorLanguage } from './editor/editor-language.js';
-export type { EditorOptions } from './editor/editor-options.js';
+export type { EditorOptions, SchemaDocsOf } from './editor/editor-options.js';
 export type { EditorSuggestion, GhostTextOf, SuggestionsOf } from './editor/editor-suggestion.js';
 export type { EditorFix, FixesOf } from './editor/editor-fix.js';
-export { withUncheckedPatternMarks } from './editor/unchecked-pattern-marks.js';
+export { withSchemaWords } from './editor/schema-words.js';
 export type { EditorVariableHover, EditorVariables } from './editor/editor-variable.js';
 export { formattedJsonc } from './editor/jsonc-format.js';
 export {

@@ -105,13 +105,13 @@ export function MessageStrip({
                 <TabsStrip>
                     <TabsList label={messages('sections')}>
                         <TabsTab label={messages('description')} value="description" />
-                        <TabsTab label={messages('payload')} value="payload" />
                         <TabsTab
                             broken={broken.length > 0}
                             filled={schema.trim() !== '' && broken.length === 0}
                             label={messages('schemaPane')}
                             value="schema"
                         />
+                        <TabsTab label={messages('payload')} value="payload" />
                     </TabsList>
                 </TabsStrip>
                 <TabsPanel value="description">

@@ -54,19 +54,30 @@ async function setup(page: Page, url: string, repoRoot: string): Promise<void> {
     await openEvent(page, 'Saludo');
 }
 
-/** The service of the standard language completes out of the metaschema. */
+/**
+ * The editor offers the keywords of the standard as they are typed; taking one writes its value
+ * and opens the list again on the values it can hold.
+ */
 async function expectIntellisense(page: Page): Promise<void> {
+    const widget = page.locator('.suggest-widget');
+
     // Typed, not inserted: the suggest of the language rides the keys that write, and the
-    // colon of a property is one of its triggers.
+    // quote of a property is one of its triggers.
     await schemaLines(page).click();
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.press('Delete');
     await page.keyboard.type('{ "typ');
-    await page.keyboard.type(':');
 
-    await expect(page.locator('.suggest-widget')).toBeVisible({ timeout: 20_000 });
+    await expect(widget.locator('.monaco-list-row').first()).toContainText('type', {
+        timeout: 20_000,
+    });
+
+    await page.keyboard.press('Enter');
+
+    await expect(widget.locator('.monaco-list-row', { hasText: 'object' })).toBeVisible();
 
     await page.keyboard.press('Escape');
+    await expect(schemaLines(page)).toContainText(/"type":\s*""/u);
 }
 
 /** The body the schema asks for: applies or asks, and the answer does the replacement. */

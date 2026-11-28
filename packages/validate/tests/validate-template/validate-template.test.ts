@@ -11,7 +11,16 @@ describe('validateTemplateText', () => {
     });
 
     it('answers nothing for a body the parser cannot read', () => {
+        expect(validateTemplateText(SCHEMA, '{"id": }')).toEqual([]);
+    });
+
+    /** A bare template is a value the parser reads once masked, and still a template. */
+    it('reads a bare template as the value it stands for, and checks the rest', () => {
         expect(validateTemplateText(SCHEMA, '{"id": {{pedidoId}}}')).toEqual([]);
+        expect(validateTemplateText(SCHEMA, '{"other": {{pedidoId}}}')).toEqual([
+            expect.objectContaining({ keyword: 'required' }),
+        ]);
+        expect(validateTemplateText(SCHEMA, '{"id": "{{pedidoId}}"}')).toEqual([]);
     });
 
     it('locates every refusal, with the range it occupies in the text', () => {

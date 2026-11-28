@@ -1,8 +1,8 @@
+import { maskedTemplates } from '@mandor/validate';
 import { format, type Edit, type FormattingOptions } from 'jsonc-parser';
 
 import { codePreferences } from './code-preferences.js';
 import { jsoncSyntaxErrors } from './jsonc-diagnostics.js';
-import { maskedTemplates } from './template-mask.js';
 
 /** The layout steps in by the indent the editors type with, so a laid out payload reads as one. */
 function layoutOptions(): FormattingOptions {

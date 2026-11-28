@@ -109,6 +109,16 @@ describe('what an editor is built with', () => {
         });
     });
 
+    it('lets the schema of a body suggest in it, and only in a body', () => {
+        const schemaLint = { schema: () => '{}' };
+
+        expect(optionsFor({ schemaLint })).toMatchObject({
+            quickSuggestions: true,
+            suggestOnTriggerCharacters: true,
+        });
+        expect(optionsFor({ schemaLint }, 'binary')).toMatchObject({ quickSuggestions: false });
+    });
+
     it('lets the language of the schema suggest as it always did: its service is the source', () => {
         expect(constructionOptions({ ariaLabel: '', language: 'json', options: {} })).toMatchObject(
             { quickSuggestions: true, suggestOnTriggerCharacters: true },

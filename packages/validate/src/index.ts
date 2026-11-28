@@ -14,6 +14,7 @@ export { comparisonOf, type RuleComparison } from './validate-value/rule-compari
 export { schemaFromValue } from './schema-from-value/schema-from-value.js';
 export { withSchemaToValue } from './schema-to-value/load-schema-to-value.js';
 export { validateTemplateText, type TemplateIssue } from './validate-template/validate-template.js';
+export { maskedTemplates, templateRanges } from './template-mask/template-mask.js';
 export { rangeOfPointer, type TextRange } from './text-range/range-of-pointer.js';
 export { uncheckedPatternRanges } from './compile-schema/unchecked-patterns.js';
 export { placesIn, type PointerPlace } from './text-range/pointer-places.js';
@@ -32,3 +33,20 @@ export {
 } from './schema-generation/apply-generated-schema.js';
 export { schemaOfDraft } from './schema-generation/schema-of-draft.js';
 export { compactJson, trailingCommas, wireJson } from './wire-json/wire-json.js';
+export {
+    schemaHoverAt,
+    schemaSuggestionsAt,
+    type SchemaHover,
+} from './schema-assist/schema-assist.js';
+export type {
+    SchemaDoc,
+    SchemaSuggestion,
+    SchemaSuggestionKind,
+} from './schema-assist/schema-suggestion.js';
+export { keywordsOf, type SchemaDialect } from './schema-assist/schema-keywords.js';
+export { ENCODINGS, FORMATS, INSTANCE_TYPES } from './schema-assist/schema-values.js';
+export {
+    instanceHoverAt,
+    instanceSuggestionsAt,
+    type InstanceHover,
+} from './instance-assist/instance-assist.js';

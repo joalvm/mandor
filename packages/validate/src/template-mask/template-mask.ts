@@ -1,3 +1,5 @@
+import type { TextRange } from '../text-range/range-of-pointer.js';
+
 /** A `{{name}}` template, the way an environment variable is written into a text. */
 const TEMPLATE = /\{\{[^}]*\}\}/g;
 
@@ -8,4 +10,12 @@ const TEMPLATE = /\{\{[^}]*\}\}/g;
  */
 export function maskedTemplates(text: string): string {
     return text.replace(TEMPLATE, (template) => '1'.repeat(template.length));
+}
+
+/** Where each template of the text stands, from its first brace to past its last. */
+export function templateRanges(text: string): TextRange[] {
+    return [...text.matchAll(TEMPLATE)].map((match) => ({
+        from: match.index,
+        to: match.index + match[0].length,
+    }));
 }
