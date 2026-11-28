@@ -99,16 +99,16 @@ describe('the answer an example promises', () => {
         expect(screen.getByRole('heading', { name: 'Not checked yet' })).toBeVisible();
     });
 
-    it('puts the Schema tab between the headers and the differences, filled once there is a schema', () => {
+    it('puts the Schema tab before the body, filled once there is a schema', () => {
         draw(EXAMPLE, undefined, '{"type":"object"}');
 
         const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent);
 
         expect(tabs.map((name) => name.replace(/\d+$/u, ''))).toEqual([
+            'Schema',
             'Body',
             'Cookies',
             'Headers',
-            'Schema',
             'Differences',
         ]);
         expect(
