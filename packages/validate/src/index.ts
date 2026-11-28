@@ -32,3 +32,15 @@ export {
 } from './schema-generation/apply-generated-schema.js';
 export { schemaOfDraft } from './schema-generation/schema-of-draft.js';
 export { compactJson, trailingCommas, wireJson } from './wire-json/wire-json.js';
+export {
+    schemaHoverAt,
+    schemaSuggestionsAt,
+    type SchemaHover,
+} from './schema-assist/schema-assist.js';
+export type {
+    SchemaDoc,
+    SchemaSuggestion,
+    SchemaSuggestionKind,
+} from './schema-assist/schema-suggestion.js';
+export { keywordsOf, type SchemaDialect } from './schema-assist/schema-keywords.js';
+export { ENCODINGS, FORMATS, INSTANCE_TYPES } from './schema-assist/schema-values.js';
