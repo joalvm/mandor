@@ -11,9 +11,10 @@ export type SchemaSuggestionKind = 'keyword' | 'property' | 'reference' | 'value
 
 /**
  * One thing the schema editor offers where the caret is. `insert` is a snippet, with its places
- * to fill; `from` and `to` are the offsets it replaces, `filter` the text the typed letters are
- * matched against, and `retrigger` asks for the list again once it is written, for a value
- * whose own choices come next.
+ * to fill; a text of its own goes through `snippetText`, or the editor reads its `$` as a
+ * variable and writes it empty. `from` and `to` are the offsets it replaces, `filter` the text
+ * the typed letters are matched against, and `retrigger` asks for the list again once it is
+ * written, for a value whose own choices come next.
  */
 export type SchemaSuggestion = {
     detail?: string;
@@ -72,6 +73,11 @@ export function nextAfter(text: string, to: number): string {
     return text.slice(to).trimStart().charAt(0);
 }
 
+/** A text written into a snippet as it is: its own `$`, `}` and `\` are not places to fill. */
+export function snippetText(text: string): string {
+    return text.replace(/[$}\\]/g, '\\$&');
+}
+
 /** How a member is written by what follows it: a key alone before a colon, a comma before a key. */
 const WRITTEN_BEFORE: Readonly<Record<string, (key: string, value: string) => string>> = {
     '"': (key, value) => `"${key}": ${value},`,
@@ -81,12 +87,13 @@ const WRITTEN_BEFORE: Readonly<Record<string, (key: string, value: string) => st
 /** The written form of a member: key, value and what keeps the object whole after it. */
 export function memberText(key: string, value: string, next: string): string {
     const written = WRITTEN_BEFORE[next];
+    const name = snippetText(key);
 
     if (written === undefined) {
-        return `"${key}": ${value}`;
+        return `"${name}": ${value}`;
     }
 
-    return written(key, value);
+    return written(name, value);
 }
 
 /** The text the typed letters are matched against: the label, behind its quote when typed. */

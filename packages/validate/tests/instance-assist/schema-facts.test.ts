@@ -7,7 +7,6 @@ import {
     requiredOf,
     saidOf,
     shapesOf,
-    snippetText,
     typesOf,
     valueSnippetOf,
 } from '../../src/instance-assist/schema-facts.js';
@@ -32,6 +31,15 @@ describe('what the schemas of one value say about it', () => {
         expect(saidOf([{ title: 'T' }, { description: 'D' }])).toBe('D');
         expect(saidOf([{ title: 'T' }])).toBe('T');
         expect(saidOf([{}])).toBe('');
+    });
+
+    /** A `$comment` is the schema speaking of the value too: said after what describes it, each once. */
+    it('says the comment beside what describes the value, or alone', () => {
+        expect(saidOf([{ $comment: 'C', description: 'D' }])).toBe('D\n\nC');
+        expect(saidOf([{ $comment: 'C', title: 'T' }])).toBe('T\n\nC');
+        expect(saidOf([{ $comment: 'C' }])).toBe('C');
+        expect(saidOf([{ $comment: 'C' }, { $comment: 'C2' }])).toBe('C');
+        expect(saidOf([{ $comment: 'D', description: 'D' }])).toBe('D');
     });
 
     it('offers the values named, then the ones the type admits, each once', () => {
@@ -69,9 +77,5 @@ describe('what the schemas of one value say about it', () => {
 
         expect(propertiesOf(declared)).toEqual(['a', 'b']);
         expect(requiredOf([{ required: ['a', 1] }, {}])).toEqual(new Set(['a']));
-    });
-
-    it('writes a text into a snippet as it is', () => {
-        expect(snippetText('a$b}c\\')).toBe('a\\$b\\}c\\\\');
     });
 });

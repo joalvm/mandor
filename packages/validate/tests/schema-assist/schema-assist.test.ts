@@ -45,6 +45,14 @@ describe('the keywords a schema object is offered', () => {
         expect(found.find(({ label }) => label === 'title')?.detail).toBe('meta-data');
     });
 
+    /** The editor inserts a snippet, where a `$` before letters names a variable: written bare, the keyword comes out empty. */
+    it('writes a keyword the core names with a dollar as it is named', () => {
+        const found = suggestionsAt('{ | }');
+
+        expect(found.find(({ label }) => label === '$comment')?.insert).toBe('"\\$comment": "$1"');
+        expect(found.find(({ label }) => label === '$ref')?.insert).toBe('"\\$ref": "$1"');
+    });
+
     it('offers the keywords of draft-07 when the document names it', () => {
         const labels = labelsAt('{ "$schema": "http://json-schema.org/draft-07/schema#", | }');
 
@@ -165,6 +173,18 @@ describe('the values a keyword is offered', () => {
         expect(labelsAt('{ "$dynamicAnchor": "node", "$dynamicRef": "|" }')).toEqual(['#node']);
     });
 
+    /** A value is written as a snippet too: the `$` of a name the writer chose would come out a variable. */
+    it('writes a reference and a name with a dollar in them as they stand', () => {
+        expect(
+            suggestionsAt('{ "$defs": { "$a}b": {} }, "$ref": "|" }').find(
+                ({ label }) => label === '#/$defs/$a}b',
+            )?.insert,
+        ).toBe(String.raw`"#/\$defs/\$a\}b"`);
+        expect(suggestionsAt('{ "properties": { "$id": {} }, "required": ["|"] }')[0]?.insert).toBe(
+            '"\\$id"',
+        );
+    });
+
     it('offers the declared properties a list of names does not name yet', () => {
         const written = '{ "properties": { "a": {}, "b": {}, "c": {} }, "required": ["a", "|"] }';
 
@@ -227,6 +247,13 @@ describe('the keys a map of a keyword is offered', () => {
         expect(found).toHaveLength(8);
         expect(found[0]?.insert).toBe(
             '"https://json-schema.org/draft/2020-12/vocab/core": ${1|true,false|},',
+        );
+    });
+
+    /** A key of the map is the writer's own name, written into the snippet like any member. */
+    it('writes a property named with a dollar as it is named', () => {
+        expect(suggestionsAt('{ "required": ["$id"], "properties": { | } }')[0]?.insert).toBe(
+            '"\\$id": {$1}',
         );
     });
 

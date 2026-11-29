@@ -75,6 +75,34 @@ describe('what the schema of a body offers', () => {
         );
     });
 
+    /** The list inserts a snippet: the `$` and the `}` of a name the writer chose are kept, escaped once. */
+    it('writes a name and a value that hold a dollar or a brace as they are', () => {
+        const schema = JSON.stringify({
+            properties: { '$a}b': { enum: ['d$e}f'], type: 'string' } },
+        });
+        const named = suggestionsAt('{ | }', schema);
+        const chosen = suggestionsAt('{ "$a}b": | }', schema);
+
+        expect(named[0]?.insert).toBe(String.raw`"\$a\}b": $1`);
+        expect(chosen[0]?.insert).toBe(String.raw`"d\$e\}f"`);
+    });
+
+    /** The `$comment` of a schema is said too, beside what describes the value: in the list and in the hover. */
+    it('says the comment of the schema beside its description, and alone', () => {
+        const schema = JSON.stringify({
+            properties: {
+                id: { $comment: 'Read-only', description: 'Order id', type: 'number' },
+                note: { $comment: 'Free text', type: 'string' },
+            },
+        });
+
+        expect(suggestionsAt('{ | }', schema).map(({ label, said }) => ({ label, said }))).toEqual([
+            { label: 'id', said: 'Order id\n\nRead-only' },
+            { label: 'note', said: 'Free text' },
+        ]);
+        expect(hoverAt('{ "i|d": 1 }', schema)?.said).toBe('Order id\n\nRead-only');
+    });
+
     it('offers the values a value can take, or the shapes of its type', () => {
         expect(rankedAt('{ "status": | }')).toEqual(['"new"', '"paid"']);
         expect(suggestionOf('{ "status": | }', '"new"')).toEqual(

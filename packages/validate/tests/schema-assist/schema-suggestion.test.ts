@@ -1,7 +1,13 @@
 import { getLocation } from 'jsonc-parser';
 import { describe, expect, it } from 'vitest';
 
-import { filterOf, nextAfter, replacedAt } from '../../src/schema-assist/schema-suggestion.js';
+import {
+    filterOf,
+    memberText,
+    nextAfter,
+    replacedAt,
+    snippetText,
+} from '../../src/schema-assist/schema-suggestion.js';
 import { caret } from '../support/caret.js';
 
 function replacedIn(written: string) {
@@ -26,5 +32,18 @@ describe('what a suggestion replaces', () => {
         expect(filterOf('type', { from: 0, quoted: false, to: 0 })).toBe('type');
         expect(nextAfter('"a"   : 1', 3)).toBe(':');
         expect(nextAfter('"a"', 3)).toBe('');
+    });
+});
+
+describe('what a suggestion writes', () => {
+    it('writes a text into a snippet as it is', () => {
+        expect(snippetText('a$b}c\\')).toBe('a\\$b\\}c\\\\');
+    });
+
+    /** The key is the writer's text: a keyword of the core starts with a `$`, which a snippet reads as a variable. */
+    it('writes the key of a member as it is named, and the value as the snippet it is', () => {
+        expect(memberText('$comment', '"$1"', '}')).toBe('"\\$comment": "$1"');
+        expect(memberText('$comment', '"$1"', ',')).toBe('"\\$comment": "$1"');
+        expect(memberText('$ref', '"$1"', ':')).toBe('"\\$ref"');
     });
 });

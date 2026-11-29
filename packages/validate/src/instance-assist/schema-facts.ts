@@ -36,11 +36,6 @@ function listOf(value: unknown): unknown[] {
     return [];
 }
 
-/** A text written into a snippet as it is: its own `$`, `}` and `\` are not places to fill. */
-export function snippetText(text: string): string {
-    return text.replace(/[$}\\]/g, '\\$&');
-}
-
 /** The types the schemas allow, as they are written, each once. */
 export function typesOf(schemas: readonly SchemaObject[]): string[] {
     const written = schemas.flatMap((schema) => [
@@ -59,12 +54,14 @@ export function detailOf(schemas: readonly SchemaObject[]): string {
     return parts.filter((part) => part.length > 0).join(' · ');
 }
 
-/** What the schema says the value is: its descriptions, or its titles without one; empty. */
+/** What the schema says the value is: its descriptions, or its titles without one, then its comment. */
 export function saidOf(schemas: readonly SchemaObject[]): string {
     const descriptions = schemas.map(({ description }) => description).filter(isText);
     const titles = schemas.map(({ title }) => title).filter(isText);
+    const comments = schemas.map((schema) => schema['$comment']).filter(isText);
+    const described = [...descriptions, ...titles].slice(0, 1);
 
-    return [...descriptions, ...titles].slice(0, 1).join('');
+    return [...new Set([...described, ...comments.slice(0, 1)])].join('\n\n');
 }
 
 /** The values one schema names: `const`, `enum`, `default` and `examples`, in that order. */
