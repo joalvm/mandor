@@ -7,6 +7,7 @@ import {
     replacedAt,
     type Replaced,
     type SchemaSuggestion,
+    snippetText,
 } from '../schema-assist/schema-suggestion.js';
 import { maskedTemplates, templateRanges } from '../template-mask/template-mask.js';
 import {
@@ -16,7 +17,6 @@ import {
     requiredOf,
     saidOf,
     shapesOf,
-    snippetText,
     valueSnippetOf,
 } from './schema-facts.js';
 import { readSchema, recordOf, schemasAt, valueAt, type SchemaObject } from './schema-tree.js';
@@ -83,7 +83,7 @@ function propertySuggestions(reading: Reading): SchemaSuggestion[] {
                 detail: detailOf(property),
                 filter: filterOf(name, replaced),
                 from: replaced.from,
-                insert: memberText(snippetText(name), valueSnippetOf(property), next),
+                insert: memberText(name, valueSnippetOf(property), next),
                 kind: 'property',
                 label: name,
                 retrigger: choicesOf(property).length > 0 && next !== ':',

@@ -15,6 +15,7 @@ import {
     type SchemaDoc,
     type SchemaSuggestion,
     type SchemaSuggestionKind,
+    snippetText,
 } from './schema-suggestion.js';
 import { DIALECT_URIS, ENCODINGS, FORMATS, INSTANCE_TYPES, MEDIA_TYPES } from './schema-values.js';
 
@@ -35,6 +36,11 @@ type Offer = { doc?: SchemaDoc; insert: string; kind: SchemaSuggestionKind; labe
 
 type OffersOf = (spot: ValueSpot) => Offer[];
 
+/** A choice written as a JSON string, kept as it is inside the snippet that writes it. */
+function jsonText(label: string): string {
+    return snippetText(JSON.stringify(label));
+}
+
 /** Choices written as JSON strings, each said by its own words when the group has them. */
 function quoted(
     labels: readonly string[],
@@ -43,7 +49,7 @@ function quoted(
 ): Offer[] {
     return labels.map((label) => ({
         ...(group === undefined ? {} : { doc: { group, name: label } }),
-        insert: JSON.stringify(label),
+        insert: jsonText(label),
         kind,
         label,
     }));
@@ -118,7 +124,7 @@ const OFFERS: Partial<Record<KeywordValue, OffersOf>> = {
     dialect: whole(() =>
         DIALECT_URIS.map(({ dialect, uri }) => ({
             doc: { group: 'dialect', name: dialect },
-            insert: JSON.stringify(uri),
+            insert: jsonText(uri),
             kind: 'value',
             label: uri,
         })),

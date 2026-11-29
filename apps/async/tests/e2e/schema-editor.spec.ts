@@ -56,7 +56,8 @@ async function setup(page: Page, url: string, repoRoot: string): Promise<void> {
 
 /**
  * The editor offers the keywords of the standard as they are typed; taking one writes its value
- * and opens the list again on the values it can hold.
+ * and opens the list again on the values it can hold. A keyword of the core is named with a `$`,
+ * which a snippet reads as a variable: it has to be written as it is named.
  */
 async function expectIntellisense(page: Page): Promise<void> {
     const widget = page.locator('.suggest-widget');
@@ -78,6 +79,18 @@ async function expectIntellisense(page: Page): Promise<void> {
 
     await page.keyboard.press('Escape');
     await expect(schemaLines(page)).toContainText(/"type":\s*""/u);
+
+    // A second member starts before the brace that closes the object.
+    await page.keyboard.press('End');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.type(', "$co');
+
+    await expect(widget.locator('.monaco-list-row').first()).toContainText('$comment', {
+        timeout: 20_000,
+    });
+
+    await page.keyboard.press('Enter');
+    await expect(schemaLines(page)).toContainText(/"\$comment":\s*""/u);
 }
 
 /** The body the schema asks for: applies or asks, and the answer does the replacement. */

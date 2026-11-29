@@ -23,6 +23,18 @@ function editorOf(text: string): {
     return { host, model, shown };
 }
 
+/** The words the list paints, one row after another. */
+function rowsOf(host: HTMLElement): string[] {
+    return [...host.querySelectorAll('.suggest-widget .monaco-list-row')].map(
+        (row) => row.textContent,
+    );
+}
+
+/** A key typed, as the keyboard types it: the list rides keys of the keyboard and no other. */
+function type(shown: editor.IStandaloneCodeEditor, letter: string): void {
+    shown.trigger('keyboard', 'type', { text: letter });
+}
+
 describe('the suggestions of the schema language', () => {
     afterEach(() => {
         editor.getModels().forEach((model) => {
@@ -33,6 +45,46 @@ describe('the suggestions of the schema language', () => {
             shown.dispose();
         });
     });
+
+    /** A keyword of the core starts with `$`, which the editor reads as a variable of the snippet and writes empty. */
+    it('writes the keyword taken as it is named, once its letters narrowed the list', async () => {
+        const written = '{ "type": "string",}';
+        const { host, model, shown } = editorOf(written);
+
+        // The caret before the brace that closes the object.
+        shown.setPosition({ column: written.length, lineNumber: 1 });
+        shown.focus();
+
+        // A quote opens the list over every keyword.
+        type(shown, '"');
+        await vi.waitFor(
+            () => {
+                expect(rowsOf(host).join(' ')).toContain('maxLength');
+            },
+            { timeout: 5_000 },
+        );
+
+        // The letters of a keyword narrow the list, and the list rides them.
+        type(shown, '$');
+        await vi.waitFor(
+            () => {
+                expect(rowsOf(host).join(' ')).not.toContain('maxLength');
+            },
+            { timeout: 5_000 },
+        );
+
+        type(shown, 'c');
+        await vi.waitFor(
+            () => {
+                expect(rowsOf(host)[0]).toContain('$comment');
+            },
+            { timeout: 5_000 },
+        );
+
+        shown.trigger('test', 'acceptSelectedSuggestion', {});
+
+        expect(model.getValue()).toBe('{ "type": "string","$comment": ""}');
+    }, 15_000);
 
     it('offers the keywords of the standard over the colon of a property', async () => {
         const { host, shown } = editorOf('{ "type": "object", "prop');
