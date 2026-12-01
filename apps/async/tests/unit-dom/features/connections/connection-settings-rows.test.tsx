@@ -2,12 +2,11 @@ import { MessagesProvider } from '@mandor/i18n';
 import { parseConnection, type Connection } from '@mandor/schema';
 import { TooltipProvider } from '@mandor/ui';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi, type Mock } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { SettingsAuthSection } from '../../../../src/renderer/features/connections/components/dialog/SettingsAuthSection.js';
 import { SocketIoSettingsRows } from '../../../../src/renderer/features/connections/components/dialog/SocketIoSettingsRows.js';
 import { WebsocketSettingsRows } from '../../../../src/renderer/features/connections/components/dialog/WebsocketSettingsRows.js';
-import type { ConnectionWrite } from '../../../../src/renderer/features/connections/lib/pending-connection-write.js';
 
 const ENVIRONMENT = undefined;
 
@@ -29,17 +28,6 @@ function draw(ui: React.ReactElement): void {
             <TooltipProvider>{ui}</TooltipProvider>
         </MessagesProvider>,
     );
-}
-
-/** The first write the section asked for; a section that wrote nothing fails the test here. */
-function firstWrite(change: Mock<(changes: ConnectionWrite) => void>): ConnectionWrite {
-    const write = change.mock.calls[0]?.[0];
-
-    if (write === undefined) {
-        throw new Error('the section wrote nothing');
-    }
-
-    return write;
 }
 
 function noop(): void {
