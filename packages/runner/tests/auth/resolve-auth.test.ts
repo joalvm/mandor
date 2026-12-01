@@ -92,6 +92,15 @@ describe('resolveAuth', () => {
         expect(sessionSecrets()).not.toContain('eu-west-1');
     });
 
+    it.each(['query', 'cookie'] as const)(
+        'remembers a key that travels in the %s as a session secret',
+        async (placement) => {
+            await resolveOwn({ type: 'apikey', name: 'key', value: '{{token}}', in: placement });
+
+            expect(sessionSecrets()).toContain('s3cret');
+        },
+    );
+
     it('lets the auth of the item rule over the workspace', async () => {
         const { parts, from } = await resolveOwn({ type: 'none' });
 

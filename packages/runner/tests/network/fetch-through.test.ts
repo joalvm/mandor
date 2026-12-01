@@ -1,6 +1,6 @@
 import { once } from 'node:events';
 import { createServer, request as forward, type Server } from 'node:http';
-import { connect, type AddressInfo } from 'node:net';
+import { connect, createServer as createNetServer, type AddressInfo } from 'node:net';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -127,6 +127,34 @@ describe('a fetch that goes out by the network of this machine', () => {
 
         expect(answer.status).toBe(200);
         expect(asked).toEqual([new URL(url).host]);
+    });
+
+    /** `socks5h:` asks the proxy to resolve the name, which a SOCKS5 proxy does anyway. */
+    it.each(['socks5', 'socks5h'])('greets a %s proxy as SOCKS5', async (scheme) => {
+        const versions: number[] = [];
+        const socks = createNetServer((client) => {
+            client.once('data', (greeting: Buffer) => {
+                versions.push(greeting[0] ?? 0);
+                // No method it offered is acceptable: the dial ends here, without waiting.
+                client.end(Buffer.from([5, 0xff]));
+            });
+        });
+        const url = await endpoint();
+
+        socks.listen(0, '127.0.0.1');
+        await once(socks, 'listening');
+
+        const port = String((socks.address() as AddressInfo).port);
+
+        try {
+            await expect(
+                through({ proxy: { url: `${scheme}://127.0.0.1:${port}` }, tls: {} })(url, POST),
+            ).rejects.toThrow();
+            expect(versions).toEqual([5]);
+        } finally {
+            socks.close();
+            await once(socks, 'close');
+        }
     });
 
     it('hands back an answer that carries no body', async () => {

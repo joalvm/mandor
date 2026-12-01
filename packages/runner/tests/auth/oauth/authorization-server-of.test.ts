@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { AuthTokenError } from '../../../src/auth/auth-token-error.js';
-import { authorizationServerOf } from '../../../src/auth/oauth/authorization-server-of.js';
+import {
+    authorizationServerOf,
+    requestOptionsOf,
+} from '../../../src/auth/oauth/authorization-server-of.js';
 
 describe('authorizationServerOf', () => {
     it('builds the server by hand from the endpoints, the issuer being the origin of the token url', () => {
@@ -59,5 +62,20 @@ describe('authorizationServerOf', () => {
         expect(() => authorizationServerOf({ tokenUrl: '{{base}}/token' })).toThrow(
             expect.objectContaining({ code: 'auth-token-failed' }),
         );
+    });
+});
+
+describe('requestOptionsOf', () => {
+    /** The allowance is a symbol the library deprecated on purpose: it is counted, not named. */
+    it('tells the library it may go plain only to an endpoint written in http', () => {
+        const plain = authorizationServerOf({ tokenUrl: 'http://idp.example/token' });
+        const secure = authorizationServerOf({ tokenUrl: 'https://idp.example/token' });
+
+        expect(
+            Object.getOwnPropertySymbols(requestOptionsOf(plain, undefined, undefined)),
+        ).toHaveLength(1);
+        expect(
+            Object.getOwnPropertySymbols(requestOptionsOf(secure, undefined, undefined)),
+        ).toEqual([]);
     });
 });

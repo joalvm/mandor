@@ -16,8 +16,8 @@ const SCHEME_OF_ENTRY: Record<string, string> = {
  * because going direct instead would skip the proxy of a network that demanded it, in silence.
  */
 export function pacProxyOf(answer: string): string | undefined {
-    const first = answer.split(';')[0]?.trim() ?? '';
-    const [kind = '', host = ''] = first.split(/\s+/u);
+    const [entry = ''] = answer.split(';');
+    const [kind = '', host = ''] = entry.trim().split(/\s+/u);
     const scheme = SCHEME_OF_ENTRY[kind.toUpperCase()];
 
     if (scheme !== undefined && host !== '') {

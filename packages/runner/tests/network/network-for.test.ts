@@ -80,6 +80,16 @@ describe('the proxy a url dials through', () => {
         expect(network.proxy).toEqual({ url: 'socks5://ana:s3cr%20t@corp.test:1080' });
     });
 
+    it('dials the written proxy with the user alone when the keychain keeps no password', async () => {
+        settle({
+            proxy: proxyOf({ mode: 'custom', url: 'socks5://corp.test:1080', username: 'ana' }),
+        });
+
+        const network = await dial()('https://api.test');
+
+        expect(network.proxy).toEqual({ url: 'socks5://ana@corp.test:1080' });
+    });
+
     it('dials the written proxy without credentials when no user is named', async () => {
         settle({ proxy: proxyOf({ mode: 'custom', url: 'http://corp.test:3128' }) });
 

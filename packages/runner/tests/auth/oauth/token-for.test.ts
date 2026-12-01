@@ -160,6 +160,20 @@ describe('tokenFor', () => {
         expect(calls).toBe(2);
     });
 
+    /** Stopping is not a refusal: falling back to a new grant would ask after being told not to. */
+    it('stops when the refresh is cancelled, without asking for a new grant', async () => {
+        await store.write(ROOT, keyOf(), {
+            accessToken: 'stale',
+            refreshToken: 'the-refresh',
+            expiresAt: Date.now() - 1000,
+        });
+
+        await expect(tokenFor({ ...input(), signal: AbortSignal.abort() })).rejects.toMatchObject({
+            code: 'auth-cancelled',
+        });
+        expect(server.requests).toHaveLength(0);
+    });
+
     it('refuses a scheme that is not http before any network or store', async () => {
         await expect(
             tokenFor({ ...input(), auth: auth('file:///etc/passwd') }),
