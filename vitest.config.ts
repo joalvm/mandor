@@ -115,6 +115,13 @@ const COVERAGE_BELOW_FULL: Record<string, { floor: Coverage; reason: string }> =
     // the number still owes is structural: the contract files the plan's phase checks demand
     // (`SyncRequest`, `SyncResponse`, `BodySpill`, `SyncTimings`…) carry no statements to run, and
     // the send keeps guards for abort races that only a real network answers.
+    // Measured when the chain of scripts left the host for its own package (2026-12-01). What it
+    // owes are the guards of the worker protocol: a message that cannot be read, one that goes the
+    // wrong way, a run settled twice, the exit and the parent port of a real worker thread.
+    'runner/src/script': {
+        floor: { statements: 98, branches: 96, functions: 96, lines: 99 },
+        reason: 'the worker protocol keeps guards only a broken or real worker thread reaches',
+    },
     'transport-sync': {
         floor: { statements: 98, branches: 93, functions: 96, lines: 98 },
         reason: 'the contract files carry no statements and the send guards abort races only real network reaches',

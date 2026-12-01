@@ -49,6 +49,15 @@ describe('redacting a message about to leave the process', () => {
         });
     });
 
+    it('keeps numbers, booleans and nothing at all beside a value it hides', () => {
+        expect(redactMessage({ at: 17, open: true, detail: null, text: 'tok_abcdefgh' })).toEqual({
+            at: 17,
+            open: true,
+            detail: null,
+            text: REDACTED,
+        });
+    });
+
     it('hands the message back as it came when the session holds nothing to hide', () => {
         const message = { frames: [{ text: 'auth tok_abcdefgh' }] };
 

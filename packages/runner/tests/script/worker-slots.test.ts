@@ -33,6 +33,28 @@ afterEach(() => {
 });
 
 describe('worker slots', () => {
+    /** A pool that does not say how to tell a dead worker takes every parked one as alive. */
+    it('hands back a parked worker when nothing says how to tell it is dead', async () => {
+        const made: Fake[] = [];
+        const slots = newWorkerSlots<Fake>({
+            create: () => {
+                const fake: Fake = { id: 0, alive: false, terminate: vi.fn<() => void>() };
+
+                made.push(fake);
+
+                return fake;
+            },
+            limit: 1,
+            idleMs: 1_000,
+        });
+        const first = await slots.acquire();
+
+        slots.release(first, { reuse: true });
+
+        expect(await slots.acquire()).toBe(first);
+        expect(made).toHaveLength(1);
+    });
+
     it('makes a worker per acquire up to the limit', async () => {
         const { made, slots } = newPool(2);
 
