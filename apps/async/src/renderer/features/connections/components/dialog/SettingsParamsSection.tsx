@@ -36,7 +36,7 @@ export function SettingsParamsSection({
     return (
         <div className="flex min-w-0 flex-col" data-part="connection-params">
             {/* The composed url is longer than any label: it takes the whole row width, stacked
-                under its name, the way the frame template of the websocket reads. */}
+                under its name. */}
             <div
                 className="flex min-w-0 flex-col gap-gap-tight border-b border-border-subtle py-3"
                 data-part="effective-url"

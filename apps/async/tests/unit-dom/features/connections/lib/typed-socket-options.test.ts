@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
     enginePathWritable,
-    frameReads,
     namespaceWritable,
     subprotocolsDialable,
     subprotocolsOf,
@@ -24,10 +23,5 @@ describe('the socket options as they are typed', () => {
         expect(
             subprotocolsDialable(Array.from({ length: 9 }, (_, n) => `p${String(n)}`).join(',')),
         ).toBe(false);
-    });
-
-    it('read a blank frame as the template going away, and refuse one too long to keep', () => {
-        expect(frameReads('   ')).toBe(true);
-        expect(frameReads('x'.repeat(65_537))).toBe(false);
     });
 });

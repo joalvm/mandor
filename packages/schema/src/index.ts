@@ -113,7 +113,6 @@ export {
     SUBPROTOCOL_PATTERN,
     websocketOptionsSchema,
 } from './connection/websocket-options.js';
-export { applyFrameTemplate, parseFrameTemplate } from './connection/frame-template.js';
 
 export { assertDocName, isDocName } from './doc/doc-name.js';
 export { docNameSchema } from './doc/doc-name-schema.js';

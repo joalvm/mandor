@@ -23,18 +23,12 @@ describe('websocketOptionsSchema', () => {
                 maximumMessageSizeKiB: 64,
                 subprotocols: ['graphql-ws', 'wamp.2.json'],
                 verifyCertificate: false,
-                frame: '{"event": {{event}}, "data": {{payload}}}',
             }),
         ).toEqual({
             maximumMessageSizeKiB: 64,
             subprotocols: ['graphql-ws', 'wamp.2.json'],
             verifyCertificate: false,
-            frame: '{"event": {{event}}, "data": {{payload}}}',
         });
-    });
-
-    it('refuses a frame template longer than a document could carry', () => {
-        expect(websocketOptionsSchema.safeParse({ frame: 'x'.repeat(65_537) }).success).toBe(false);
     });
 
     it('refuses a size that could not hold one frame', () => {
@@ -59,6 +53,23 @@ describe('a connection that carries websocket options', () => {
                 transport: 'websocket',
                 url: 'ws://localhost:3000',
                 websocket: { subprotocols: ['graphql-ws'] },
+            }).websocket,
+        ).toEqual({ subprotocols: ['graphql-ws'] });
+    });
+
+    it('reads a file that still names a frame template, and leaves the template out', () => {
+        expect(
+            parseConnection({
+                environmentId: null,
+                headers: [],
+                id: 'orders',
+                name: 'Orders',
+                transport: 'websocket',
+                url: 'ws://localhost:3000',
+                websocket: {
+                    subprotocols: ['graphql-ws'],
+                    frame: '{"event": {{event}}, "data": {{payload}}}',
+                },
             }).websocket,
         ).toEqual({ subprotocols: ['graphql-ws'] });
     });

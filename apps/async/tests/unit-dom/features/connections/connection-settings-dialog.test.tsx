@@ -11,8 +11,6 @@ import { connectionsStore } from '../../../../src/renderer/features/connections/
 
 const SCOPE = { workspaceId: 'events' };
 
-const FRAME = '{"event":"{{event}}","data":{{payload}}}';
-
 /** A new connection with `changes` over it; groups a new connection does not take ride as given. */
 function connectionOf(changes: Record<string, unknown>): Connection {
     return {
@@ -144,11 +142,11 @@ describe('the settings dialog of a connection', () => {
         expect(stored().websocket).toEqual({ maximumMessageSizeKiB: 64 });
     });
 
-    it('keeps the frame and the subprotocols when a limit is handed back to the defaults', () => {
-        draw({ websocket: { frame: FRAME, maximumMessageSizeKiB: 64 } });
+    it('keeps the subprotocols when a limit is handed back to the defaults', () => {
+        draw({ websocket: { subprotocols: ['graphql-ws'], maximumMessageSizeKiB: 64 } });
         fireEvent.click(screen.getByRole('button', { name: 'Usar el valor por defecto' }));
 
-        expect(stored().websocket).toEqual({ frame: FRAME });
+        expect(stored().websocket).toEqual({ subprotocols: ['graphql-ws'] });
     });
 
     it('keeps a half-written number off the connection', () => {

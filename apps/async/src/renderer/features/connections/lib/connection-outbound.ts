@@ -9,7 +9,6 @@ import type {
 import { connectionsStore } from '../connections-store.js';
 
 import { openSocket } from './open-socket.js';
-import { frameTemplateOf } from './connection-settings.js';
 import { sendMessage } from './send-message.js';
 
 /** A socket on its way up is as good as one that is up: what is sent through it will go. */
@@ -52,8 +51,6 @@ async function sendThrough(targetId: string, frame: OutboundFrame): Promise<void
         return;
     }
 
-    const envelope = frameTemplateOf(connection);
-
     await sendMessage({
         connectionId: targetId,
         origin: frame.origin,
@@ -61,7 +58,6 @@ async function sendThrough(targetId: string, frame: OutboundFrame): Promise<void
         template: frame.template,
         workspaceId,
         ...(frame.schema === undefined ? {} : { schema: frame.schema }),
-        ...(envelope === undefined ? {} : { frame: envelope }),
     });
 }
 

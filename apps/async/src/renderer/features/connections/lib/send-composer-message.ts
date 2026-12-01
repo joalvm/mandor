@@ -5,7 +5,7 @@ import { wirePayload } from '../../../events/wire-payload.js';
 
 import { connectionDefaultsStore } from '../connection-defaults-store.js';
 
-import { frameTemplateOf, resolvedSocketio } from './connection-settings.js';
+import { resolvedSocketio } from './connection-settings.js';
 import { sendMessage } from './send-message.js';
 
 type WorkspaceScope = { workspaceId: string };
@@ -46,8 +46,6 @@ export function sendComposerMessage(input: Input): boolean {
         return false;
     }
 
-    const frame = frameTemplateOf(input.connection);
-
     fireAndForget(
         sendMessage({
             connectionId: input.connectionId,
@@ -56,7 +54,6 @@ export function sendComposerMessage(input: Input): boolean {
             template: wirePayload(input.data, input.payloadType),
             workspaceId: input.scope.workspaceId,
             ...(input.schema === undefined ? {} : { schema: input.schema }),
-            ...(frame === undefined ? {} : { frame }),
             ...(input.event === '' ? {} : { event: input.event }),
             ...(input.expectAck?.enabled === true
                 ? { expectAck: { timeoutMs: ackTimeoutOf(input.connection) } }
