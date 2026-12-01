@@ -1,6 +1,7 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { memoryTokenStore } from '@mandor/runner';
 import { createEnvironment } from '@mandor/schema';
 import { writeEnvironment } from '@mandor/store-fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -50,7 +51,7 @@ async function headersOf(itemPath: string | null): Promise<[string, string][]> {
             }),
             itemPath,
         },
-        { tokens: 'fetch', networkFor: DIRECT_NETWORK },
+        { tokens: 'fetch', networkFor: DIRECT_NETWORK, oauth: { store: memoryTokenStore() } },
     );
 
     if (!result.ok) {

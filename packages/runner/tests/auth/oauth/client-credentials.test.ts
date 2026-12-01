@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { requestClientCredentials } from '../../../src/auth/oauth/client-credentials.js';
-import { startTokenServer, type FakeTokenServer } from './fake-token-server.js';
+import { startTokenServer, type FakeTokenServer } from '../../../src/testing/token-server.js';
 
 let server: FakeTokenServer;
 

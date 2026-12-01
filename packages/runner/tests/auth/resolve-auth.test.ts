@@ -5,23 +5,22 @@ import { join } from 'node:path';
 import { createWorkspace, readFolderChain, writeRepoTree } from '@mandor/store-fs';
 import type { AuthConfig } from '@mandor/schema';
 import { composeScope } from '@mandor/vars';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { forgetSessionSecrets, sessionSecrets } from '@mandor/runner';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-vi.mock('electron', async () => ({
-    safeStorage: (await import('../support/safe-storage-double.js')).safeStorageDouble(),
-}));
-
+import { memoryTokenStore, type TokenStore } from '../../src/auth/oauth/token-store.js';
 import { resolveAuth } from '../../src/auth/resolve-auth.js';
-import { startTokenServer } from './oauth/fake-token-server.js';
+import { forgetSessionSecrets, sessionSecrets } from '../../src/secret/session-secrets.js';
+import { startTokenServer } from '../../src/testing/token-server.js';
 import { DIRECT_NETWORK } from '../support/direct-network.js';
 
 const WORKSPACE = 'api-de-pagos';
 
 let root: string;
+let store: TokenStore;
 
 beforeEach(async () => {
     forgetSessionSecrets();
+    store = memoryTokenStore();
     root = await mkdtemp(join(tmpdir(), 'mandor-repo-'));
 
     await writeRepoTree(root, 'Demo');
@@ -52,6 +51,7 @@ async function resolveOwn(own: AuthConfig | undefined): ReturnType<typeof resolv
         own,
         chain: await readFolderChain(root, WORKSPACE, null),
         networkFor: DIRECT_NETWORK,
+        oauth: { store },
         scope: scope(),
         environmentId: null,
     });
@@ -145,6 +145,7 @@ describe('resolveAuth', () => {
                 own: undefined,
                 chain: await readFolderChain(root, WORKSPACE, null),
                 networkFor: DIRECT_NETWORK,
+                oauth: { store },
                 scope: oauthScope,
                 environmentId: 'staging',
             };

@@ -1,24 +1,15 @@
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-
 import { DEFAULT_NETWORK_SETTINGS, type NetworkSettings } from '@mandor/schema';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { networkFor, type NetworkDeps } from '../../src/network/network-for.js';
-import { writeNetworkSettings } from '../../src/network/network-store.js';
 
-let userData: string;
+let settings: NetworkSettings;
 
-beforeEach(async () => {
-    userData = await mkdtemp(join(tmpdir(), 'mandor-dial-'));
+beforeEach(() => {
+    settings = DEFAULT_NETWORK_SETTINGS;
 });
 
-afterEach(async () => {
-    await rm(userData, { recursive: true, force: true });
-});
-
-type Overrides = Partial<Omit<NetworkDeps, 'userDataDir'>> & { secrets?: Record<string, string> };
+type Overrides = Partial<Omit<NetworkDeps, 'settings'>> & { secrets?: Record<string, string> };
 
 function dial(
     overrides: Overrides = {},
@@ -26,16 +17,17 @@ function dial(
     const { secrets = {}, ...deps } = overrides;
 
     return networkFor({
-        userDataDir: userData,
+        settings: () => Promise.resolve(settings),
         resolveProxy: () => Promise.resolve('DIRECT'),
         env: {},
-        readSecret: (key) => Promise.resolve(secrets[key] ?? null),
+        proxyPassword: () => Promise.resolve(secrets['proxy'] ?? null),
+        passphrase: (id) => Promise.resolve(secrets[`certificate:${id}`] ?? null),
         ...deps,
     });
 }
 
-async function settle(settings: Partial<NetworkSettings>): Promise<void> {
-    await writeNetworkSettings(userData, { ...DEFAULT_NETWORK_SETTINGS, ...settings });
+function settle(written: Partial<NetworkSettings>): void {
+    settings = { ...DEFAULT_NETWORK_SETTINGS, ...written };
 }
 
 function proxyOf(proxy: Partial<NetworkSettings['proxy']>): NetworkSettings['proxy'] {
@@ -63,7 +55,7 @@ describe('the proxy a url dials through', () => {
     });
 
     it('reads the environment of the process in its mode', async () => {
-        await settle({ proxy: proxyOf({ mode: 'environment' }) });
+        settle({ proxy: proxyOf({ mode: 'environment' }) });
 
         const network = await dial({ env: { HTTPS_PROXY: 'env.test:8080' } })('https://api.test');
 
@@ -71,7 +63,7 @@ describe('the proxy a url dials through', () => {
     });
 
     it('goes direct in its mode, whatever the system says', async () => {
-        await settle({ proxy: proxyOf({ mode: 'none' }) });
+        settle({ proxy: proxyOf({ mode: 'none' }) });
 
         const resolveProxy = (): Promise<string> => Promise.resolve('PROXY corp.test:1');
 
@@ -79,25 +71,25 @@ describe('the proxy a url dials through', () => {
     });
 
     it('dials the written proxy, with the user and the password of the keychain', async () => {
-        await settle({
+        settle({
             proxy: proxyOf({ mode: 'custom', url: 'socks5://corp.test:1080', username: 'ana' }),
         });
 
-        const network = await dial({ secrets: { 'network:proxy': 's3cr t' } })('https://api.test');
+        const network = await dial({ secrets: { proxy: 's3cr t' } })('https://api.test');
 
         expect(network.proxy).toEqual({ url: 'socks5://ana:s3cr%20t@corp.test:1080' });
     });
 
     it('dials the written proxy without credentials when no user is named', async () => {
-        await settle({ proxy: proxyOf({ mode: 'custom', url: 'http://corp.test:3128' }) });
+        settle({ proxy: proxyOf({ mode: 'custom', url: 'http://corp.test:3128' }) });
 
-        const network = await dial({ secrets: { 'network:proxy': 'unused' } })('https://api.test');
+        const network = await dial({ secrets: { proxy: 'unused' } })('https://api.test');
 
         expect(network.proxy).toEqual({ url: 'http://corp.test:3128/' });
     });
 
     it('goes direct to a host the written bypass names', async () => {
-        await settle({
+        settle({
             proxy: proxyOf({ mode: 'custom', url: 'http://corp.test:1', bypass: ['*.local'] }),
         });
 
@@ -105,8 +97,26 @@ describe('the proxy a url dials through', () => {
     });
 
     it('goes direct in custom mode while no proxy is written', async () => {
-        await settle({ proxy: proxyOf({ mode: 'custom' }) });
+        settle({ proxy: proxyOf({ mode: 'custom' }) });
 
         await expect(dial()('https://api.test')).resolves.toEqual({ tls: {} });
+    });
+});
+
+describe('the settings a dial reads', () => {
+    /** A change in the settings applies to the next request without building the network again. */
+    it('asks for them at each dial', async () => {
+        const network = dial();
+
+        settle({ proxy: proxyOf({ mode: 'none' }) });
+
+        await expect(network('https://api.test')).resolves.toEqual({ tls: {} });
+
+        settle({ proxy: proxyOf({ mode: 'custom', url: 'http://corp.test:3128' }) });
+
+        await expect(network('https://api.test')).resolves.toEqual({
+            proxy: { url: 'http://corp.test:3128/' },
+            tls: {},
+        });
     });
 });

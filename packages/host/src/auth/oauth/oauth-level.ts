@@ -4,14 +4,13 @@ import {
     type OAuth2ClientCredentials,
     type OAuth2CodePkce,
 } from '@mandor/schema';
-import { authTemplates, effectiveAuth, resolveTemplates } from '@mandor/vars';
-
 import {
     environmentScope,
+    resolvedOAuth,
     type EnvironmentPlace,
     variableScopeOf,
-} from '../../environment/environment-scope.js';
-import { resolvedOAuth } from './resolved-oauth.js';
+} from '@mandor/runner';
+import { authTemplates, effectiveAuth, resolveTemplates } from '@mandor/vars';
 
 export type OAuthLevelInput = {
     workspaceId: string;

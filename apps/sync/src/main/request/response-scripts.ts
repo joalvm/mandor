@@ -1,7 +1,11 @@
 import { readFile } from 'node:fs/promises';
 
-import { variableSnapshot } from '@mandor/host';
-import { answerRedactor, type ChainSnapshot, type ScriptVariablesPlace } from '@mandor/runner';
+import {
+    answerRedactor,
+    type ChainSnapshot,
+    type ScriptVariablesPlace,
+    variableSnapshot,
+} from '@mandor/runner';
 import type { HttpResponse, ResponseBody } from '@mandor/schema';
 import { SCRIPT_LIMITS } from '@mandor/script';
 import { bodyFile } from '@mandor/store-fs';

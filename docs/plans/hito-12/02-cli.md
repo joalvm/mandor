@@ -196,7 +196,7 @@ contains .dependency-cruiser.cjs "packages/runner/src/testing/in-process-script-
 (paquete nuevo toca herramientas). Con cada app abierta: un script con `test` corre y su resultado
 se ve como antes.
 
-### [ ] Fase 2: Red, auth y variables en `runner`
+### [x] Fase 2: Red, auth y variables en `runner`
 
 **Objetivo.** Lo que resuelve un request antes de enviarlo corre sin Electron.
 
@@ -215,18 +215,20 @@ no-file packages/host/src/script/script-send.ts
 
 **Cambios.**
 
-- `runner/network/`: `networkFor` con sus dependencias por parámetro (ajustes ya leídos, proxy del
-  sistema, entorno, secreto del proxy), `fetch-through`, `environment-proxy`, `host-matches`,
-  `pac-proxy`, errores. Quedan en `host`: `system-network-for` (Electron), `network-store`
-  (`userData`), handlers y diálogo.
+- `runner/network/`: `networkFor` con sus dependencias por parámetro (lector de ajustes, que se
+  lee en cada marcado; proxy del sistema; entorno; contraseña del proxy y passphrase de cada
+  certificado como funciones), `fetch-through`, `environment-proxy`, `host-matches`, `pac-proxy`,
+  errores. Quedan en `host`: `system-network-for` (Electron, llavero), `network-store` (`userData`
+  y nombres de las claves del llavero), handlers y diálogo.
 - `runner/script/script-send` (el `sendRequest` de un script) y `variable-snapshot`.
 - `runner/environment/`: `environment-scope`, `environment-secret-values`, `environment-secret-key`
   y `ReadSecretValue`.
 - `runner/auth/`: `resolve-auth`, `token-for`, client credentials, refresh, servidor, clave,
-  vuelo. Entran por parámetro la caché (`TokenStore`; por defecto memoria) y `signIn` (código con
-  PKCE; sin él, `auth-interactive`, código nuevo en `@mandor/ipc` con su texto en `i18n`). Quedan
-  en `host`: `token-cache` en disco como `TokenStore`, `code-pkce`, `loopback-callback`,
-  `authorization-url`, `open-in-system-browser` y los handlers.
+  vuelo. Entran por parámetro, como `OAuthAccess`, la caché (`TokenStore`; `memoryTokenStore` para
+  quien no tiene disco) y `signIn` (código con PKCE; sin él, `auth-interactive`, código nuevo en
+  `@mandor/ipc` con su texto en `i18n`). Quedan en `host`: `systemOAuthAccess` (`token-cache` en
+  disco y `code-pkce` con el navegador del sistema), `loopback-callback`, `authorization-url`,
+  `open-in-system-browser` y los handlers.
 - Main de las dos apps y `host` llaman a lo movido; nada cambia de conducta.
 - Tests se mudan; los de `auth` contra un servidor de tokens local (`node:http`).
 

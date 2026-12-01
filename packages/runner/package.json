@@ -6,15 +6,21 @@
     "exports": {
         ".": "./src/index.ts",
         "./script-worker": "./src/script/serve-scripts.ts",
-        "./testing/script-worker": "./src/testing/in-process-script-worker.ts"
+        "./testing/script-worker": "./src/testing/in-process-script-worker.ts",
+        "./testing/token-server": "./src/testing/token-server.ts"
     },
     "scripts": {
         "typecheck": "tsc --noEmit -p tsconfig.json"
     },
     "dependencies": {
+        "@mandor/ipc": "0.0.0",
         "@mandor/schema": "0.0.0",
         "@mandor/script": "0.0.0",
-        "@mandor/vars": "0.0.0"
+        "@mandor/store-fs": "0.0.0",
+        "@mandor/vars": "0.0.0",
+        "oauth4webapi": "3.8.8",
+        "undici": "8.13.0",
+        "zod": "4.6.7"
     },
     "devDependencies": {
         "@types/node": "26.6.6"

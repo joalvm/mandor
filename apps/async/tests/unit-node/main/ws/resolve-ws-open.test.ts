@@ -9,7 +9,7 @@ import {
     writeActiveEnvironments,
     writeEnvironment,
 } from '@mandor/store-fs';
-import type { NetworkFor } from '@mandor/host';
+import type { NetworkFor } from '@mandor/runner';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { resolveWsOpen } from '../../../../src/main/ws/resolve-ws-open.js';

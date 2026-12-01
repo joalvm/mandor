@@ -1,4 +1,4 @@
-import { environmentScope, type EnvironmentPlace, variableScopeOf } from '@mandor/host';
+import { type EnvironmentPlace, environmentScope, variableScopeOf } from '@mandor/runner';
 import type { WsSendRequest } from '@mandor/ipc';
 import { applyFrameTemplate, itemParentOf, parseFrameTemplate } from '@mandor/schema';
 import { compileSchema, loadSchemaChecker, validateValue } from '@mandor/validate';

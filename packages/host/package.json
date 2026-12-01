@@ -27,7 +27,6 @@
         "@mandor/vars": "0.0.0",
         "electron-updater": "6.8.11",
         "oauth4webapi": "3.8.8",
-        "undici": "8.13.0",
         "zod": "4.6.7"
     },
     "devDependencies": {

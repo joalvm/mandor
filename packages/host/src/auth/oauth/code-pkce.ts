@@ -7,18 +7,19 @@ import {
     validateAuthResponse,
 } from 'oauth4webapi';
 
-import type { OAuth2CodePkce } from '@mandor/schema';
-
 import {
     authorizationServerOf,
+    clientAuthenticationOf,
     requestOptionsOf,
+    storedTokenOf,
+    tokenFailure,
+    type StoredToken,
     type TokenFetch,
-} from './authorization-server-of.js';
+} from '@mandor/runner';
+import type { OAuth2CodePkce } from '@mandor/schema';
+
 import { authorizationUrlOf } from './authorization-url.js';
-import { clientAuthenticationOf } from './client-authentication.js';
 import { awaitCallback } from './loopback-callback.js';
-import { storedTokenOf, type StoredToken } from './stored-token.js';
-import { tokenFailure } from './token-failure.js';
 
 /** Long enough for a person to sign in, with a second factor, in a browser that was closed. */
 const DEFAULT_TIMEOUT_MS = 300_000;

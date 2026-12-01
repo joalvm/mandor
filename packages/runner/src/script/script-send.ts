@@ -1,9 +1,10 @@
-import { failedReply, type ScriptSender } from '@mandor/runner';
 import { SCRIPT_LIMITS } from '@mandor/script';
 import { z } from 'zod';
 
 import { fetchThrough } from '../network/fetch-through.js';
 import type { NetworkFor } from '../network/network-for.js';
+import type { ScriptSender } from './run-on-worker.js';
+import { failedReply } from './send-reply.js';
 
 /** What the guest sends: the request as plain text, which main reads again as untrusted. */
 const sendPayloadSchema = z.object({

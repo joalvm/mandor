@@ -32,7 +32,8 @@ export {
     type ScriptVariables,
     type ScriptVariablesPlace,
 } from './script/script-variables.js';
-export { failedReply } from './script/send-reply.js';
+export { newScriptSender } from './script/script-send.js';
+export { variableSnapshot } from './script/variable-snapshot.js';
 export {
     newScriptSlots,
     startScriptWorker,
@@ -40,3 +41,42 @@ export {
     type ScriptChainOptions,
     type ScriptSlotsOptions,
 } from './script/start-script-worker.js';
+
+/// The environment: what a template resolves against, the kept values asked by their key.
+export { environmentSecretKey, type SecretPlace } from './environment/environment-secret-key.js';
+export {
+    environmentScope,
+    globalValuesOf,
+    type EnvironmentPlace,
+    type EnvironmentScope,
+    variableScopeOf,
+} from './environment/environment-scope.js';
+export type { ReadSecretValue } from './environment/read-secret-value.js';
+
+/// The network: how a url reaches the network of the machine, and the request sent through it.
+export { fetchThrough } from './network/fetch-through.js';
+export { NetworkFileError } from './network/network-file-error.js';
+export {
+    type DialNetwork,
+    type DialTls,
+    networkFor,
+    type NetworkFor,
+} from './network/network-for.js';
+export { UnsupportedProxyError } from './network/unsupported-proxy-error.js';
+
+/// The auth: the parts a send applies, and the OAuth2 token it asks for and keeps.
+export { AuthTokenError } from './auth/auth-token-error.js';
+export {
+    authorizationServerOf,
+    endpointUrl,
+    requestOptionsOf,
+    type TokenFetch,
+} from './auth/oauth/authorization-server-of.js';
+export { clientAuthenticationOf } from './auth/oauth/client-authentication.js';
+export { resolvedOAuth } from './auth/oauth/resolved-oauth.js';
+export { storedTokenOf, type StoredToken } from './auth/oauth/stored-token.js';
+export { tokenFailure } from './auth/oauth/token-failure.js';
+export { tokenFor, type OAuthAccess, type SignIn } from './auth/oauth/token-for.js';
+export { tokenKeyOfAuth } from './auth/oauth/token-key.js';
+export { memoryTokenStore, type TokenStore } from './auth/oauth/token-store.js';
+export { resolveAuth, type TokenSource } from './auth/resolve-auth.js';

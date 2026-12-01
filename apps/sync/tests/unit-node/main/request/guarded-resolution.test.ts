@@ -1,4 +1,4 @@
-import { variableScopeOf, type EnvironmentScope } from '@mandor/host';
+import { type EnvironmentScope, variableScopeOf } from '@mandor/runner';
 import {
     createRequestItem,
     type FolderChainLevel,

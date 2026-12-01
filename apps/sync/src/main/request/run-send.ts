@@ -1,9 +1,5 @@
-import {
-    activeRepo,
-    type EnvironmentPlace,
-    type NetworkFor,
-    type ReadSecretValue,
-} from '@mandor/host';
+import { activeRepo } from '@mandor/host';
+import type { EnvironmentPlace, NetworkFor, ReadSecretValue } from '@mandor/runner';
 import {
     failure,
     requestSendRequestSchema,

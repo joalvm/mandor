@@ -8,14 +8,14 @@ import {
     type WsStatePush,
 } from '@mandor/ipc';
 
-import {
-    activeRepo,
-    type DialNetwork,
-    type EnvironmentPlace,
-    type NetworkFor,
-    type ReadSecretValue,
-} from '@mandor/host';
-import type { ChainResult } from '@mandor/runner';
+import { activeRepo } from '@mandor/host';
+import type {
+    ChainResult,
+    DialNetwork,
+    EnvironmentPlace,
+    NetworkFor,
+    ReadSecretValue,
+} from '@mandor/runner';
 import type { ConnectionScripts, ConnectionTransport } from '@mandor/schema';
 
 import {

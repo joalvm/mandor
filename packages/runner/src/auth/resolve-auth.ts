@@ -14,13 +14,12 @@ import {
     type AuthSigning,
     type VariableScope,
 } from '@mandor/vars';
-import { rememberSessionSecrets } from '@mandor/runner';
 
 import { fetchThrough } from '../network/fetch-through.js';
 import type { NetworkFor } from '../network/network-for.js';
-import { openInSystemBrowser } from './oauth/open-in-system-browser.js';
+import { rememberSessionSecrets } from '../secret/session-secrets.js';
 import { resolvedOAuth } from './oauth/resolved-oauth.js';
-import { tokenFor } from './oauth/token-for.js';
+import { tokenFor, type OAuthAccess } from './oauth/token-for.js';
 
 /** The parts one item or connection sends, and which level of its chain decided. */
 export type ResolvedAuth = {
@@ -61,12 +60,14 @@ export type ResolveAuthInput = {
 
 /**
  * Where an OAuth2 token comes from. `fetch`, the default, asks for it through the network the
- * send itself goes out by. `placeholder` puts the redaction marker in its place: a snippet does
- * not ask for a token, and PKCE opens a browser. `none` sends no token and asks for none: a send
- * whose destination a script moved carries no credential.
+ * send itself goes out by, keeping it where `oauth` says. `placeholder` puts the redaction marker
+ * in its place: a snippet does not ask for a token, and PKCE opens a browser. `none` sends no
+ * token and asks for none: a send whose destination a script moved carries no credential.
  */
 export type TokenSource =
-    { tokens?: 'fetch'; networkFor: NetworkFor } | { tokens: 'placeholder' } | { tokens: 'none' };
+    | { tokens?: 'fetch'; networkFor: NetworkFor; oauth: OAuthAccess }
+    | { tokens: 'placeholder' }
+    | { tokens: 'none' };
 
 /** The token of a source that asks no endpoint. */
 const UNFETCHED_TOKEN: Record<'placeholder' | 'none', string | undefined> = {
@@ -132,7 +133,7 @@ async function tokenOf(
         workspaceId: input.workspaceId,
         environmentId: input.environmentId,
         auth: resolvedOAuth(auth, values),
-        openExternal: openInSystemBrowser,
+        oauth: input.oauth,
         signal: input.signal,
         fetch: fetchThrough(input.networkFor),
     });

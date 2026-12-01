@@ -6,7 +6,6 @@ import type { ClientCertificate, NetworkSettings, ProxyMode } from '@mandor/sche
 import { environmentProxyOf, type ProcessEnvironment } from './environment-proxy.js';
 import { hostMatches } from './host-matches.js';
 import { NetworkFileError } from './network-file-error.js';
-import { passphraseKey, PROXY_PASSWORD_KEY, readNetworkSettings } from './network-store.js';
 import { pacProxyOf } from './pac-proxy.js';
 
 /**
@@ -32,11 +31,15 @@ export type NetworkFor = (url: string) => Promise<DialNetwork>;
 
 /** What finding the network of a url asks of the machine. */
 export type NetworkDeps = {
-    userDataDir: string;
+    /** The settings of the network, asked at each dial: a change applies to the next request. */
+    settings: () => Promise<NetworkSettings>;
     /** What the system says of a url, as a PAC answer. */
     resolveProxy: (url: string) => Promise<string>;
     env: ProcessEnvironment;
-    readSecret: (key: string) => Promise<string | null>;
+    /** The password of the written proxy, when this machine keeps one. */
+    proxyPassword: () => Promise<string | null>;
+    /** The passphrase that opens the key of one client certificate, when this machine keeps it. */
+    passphrase: (certificateId: string) => Promise<string | null>;
 };
 
 type ProxyContext = { deps: NetworkDeps; settings: NetworkSettings; target: URL };
@@ -57,7 +60,7 @@ async function writtenProxy({ deps, settings, target }: ProxyContext): Promise<s
 
     if (username !== '') {
         proxy.username = username;
-        proxy.password = (await deps.readSecret(PROXY_PASSWORD_KEY)) ?? '';
+        proxy.password = (await deps.proxyPassword()) ?? '';
     }
 
     return proxy.href;
@@ -98,7 +101,7 @@ async function clientOf(
         return {};
     }
 
-    const passphrase = (await deps.readSecret(passphraseKey(certificate.id))) ?? undefined;
+    const passphrase = (await deps.passphrase(certificate.id)) ?? undefined;
     const sealed = passphrase === undefined ? {} : { passphrase };
 
     if (certificate.pfxPath !== '') {
@@ -125,7 +128,7 @@ async function clientOf(
 export function networkFor(deps: NetworkDeps): NetworkFor {
     return async (url) => {
         const target = new URL(url);
-        const settings = await readNetworkSettings(deps.userDataDir);
+        const settings = await deps.settings();
         const proxy = await PROXY_OF_MODE[settings.proxy.mode]({ deps, settings, target });
         const certificate = settings.clientCertificates.find((entry) =>
             hostMatches(entry.host, target),

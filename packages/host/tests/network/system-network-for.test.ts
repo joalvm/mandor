@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -71,5 +71,35 @@ describe('the network of this machine', () => {
         const network = await systemNetworkFor(userData)('https://api.test');
 
         expect(network.proxy).toEqual({ url: 'http://ana@corp.test:1/' });
+    });
+
+    it('unseals the passphrase of a client certificate from the keychain', async () => {
+        const pfxPath = join(userData, 'client.p12');
+
+        await writeFile(pfxPath, 'PFX');
+        await writeNetworkSettings(userData, {
+            ...DEFAULT_NETWORK_SETTINGS,
+            proxy: { ...DEFAULT_NETWORK_SETTINGS.proxy, mode: 'none' },
+            clientCertificates: [
+                { id: 'one', host: 'api.test', certPath: '', keyPath: '', pfxPath },
+            ],
+        });
+        await storeSecret(userData, 'network:certificate:one', 'pass');
+
+        const { tls } = await systemNetworkFor(userData)('https://api.test');
+
+        expect(tls.passphrase).toBe('pass');
+    });
+
+    /** A change in the settings applies to the next request, without building the network again. */
+    it('reads the settings kept beside the app at each dial', async () => {
+        const network = systemNetworkFor(userData);
+
+        await network('https://api.test');
+        await writeNetworkSettings(userData, CUSTOM);
+
+        expect((await network('https://api.test')).proxy).toEqual({
+            url: 'http://ana@corp.test:1/',
+        });
     });
 });

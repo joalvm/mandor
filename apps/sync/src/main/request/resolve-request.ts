@@ -1,14 +1,15 @@
 import {
-    environmentScope,
-    globalValuesOf,
     type EnvironmentPlace,
     type EnvironmentScope,
+    environmentScope,
+    globalValuesOf,
     type NetworkFor,
     resolveAuth,
     type TokenSource,
     variableScopeOf,
-} from '@mandor/host';
-import { failure, type RequestSendRequest, type Result } from '@mandor/ipc';
+} from '@mandor/runner';
+import { systemOAuthAccess } from '@mandor/host';
+import { failure, success, type RequestSendRequest, type Result } from '@mandor/ipc';
 import { itemParentOf, type RequestItem, type RequestLine } from '@mandor/schema';
 import {
     assertSafeAuthority,
@@ -227,24 +228,21 @@ export async function resolvedRequestOf(
 
     const authHeaders = carriesSecret ? parts.headers.map(([name]) => name) : [];
 
-    return {
-        ok: true,
-        value: {
-            method: request.method.toUpperCase(),
-            url,
-            headers: headersWithAuth(
-                resolvedPairs('header', headers, values).map(([name, value]) => [
-                    name,
-                    trimHeaderValue(value),
-                ]),
-                parts,
-            ),
-            body: resolvedBody(request.body, values),
-            settings: request.settings,
-            signing: parts.signing,
-            ...(guarded === undefined ? {} : { guarded: guardedRequest(guarded, authHeaders) }),
-        },
-    };
+    return success({
+        method: request.method.toUpperCase(),
+        url,
+        headers: headersWithAuth(
+            resolvedPairs('header', headers, values).map(([name, value]) => [
+                name,
+                trimHeaderValue(value),
+            ]),
+            parts,
+        ),
+        body: resolvedBody(request.body, values),
+        settings: request.settings,
+        signing: parts.signing,
+        ...(guarded === undefined ? {} : { guarded: guardedRequest(guarded, authHeaders) }),
+    });
 }
 
 /** The request of a send: resolved, with the token fetched and the settings as transport. */
@@ -253,7 +251,11 @@ export async function resolveRequest(
     input: Omit<RequestSendRequest, 'sendId'>,
     options: ResolveOptions & { networkFor: NetworkFor },
 ): Promise<Result<WireRequest>> {
-    const resolved = await resolvedRequestOf(place, input, { ...options, tokens: 'fetch' });
+    const resolved = await resolvedRequestOf(place, input, {
+        ...options,
+        tokens: 'fetch',
+        oauth: systemOAuthAccess,
+    });
 
     if (!resolved.ok) {
         return resolved;
@@ -261,5 +263,5 @@ export async function resolveRequest(
 
     const { settings, ...rest } = resolved.value;
 
-    return { ok: true, value: { ...rest, ...wireSettingsOf(settings) } };
+    return success({ ...rest, ...wireSettingsOf(settings) });
 }

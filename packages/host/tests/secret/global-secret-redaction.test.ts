@@ -5,9 +5,13 @@ import { join } from 'node:path';
 import { createWorkspace, writeGlobals, writeRepoTree } from '@mandor/store-fs';
 import { globalsSecretKey, REDACTED, redact, resolveText } from '@mandor/vars';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { forgetSessionSecrets, sessionSecrets } from '@mandor/runner';
+import {
+    environmentScope,
+    forgetSessionSecrets,
+    sessionSecrets,
+    variableScopeOf,
+} from '@mandor/runner';
 
-import { environmentScope, variableScopeOf } from '../../src/environment/environment-scope.js';
 import { redactedIpc } from '../../src/ipc/redacted-ipc.js';
 import { spyIpc } from '../../src/testing/handler-harness.js';
 

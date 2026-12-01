@@ -11,13 +11,11 @@ import {
 import {
     activeRepo,
     type AppHandlerContext,
-    type EnvironmentPlace,
     type HandlerIpc,
-    type NetworkFor,
     type PushTarget,
     pushToWindow,
-    type ReadSecretValue,
 } from '@mandor/host';
+import type { EnvironmentPlace, NetworkFor, ReadSecretValue } from '@mandor/runner';
 
 import type { ActivityRecorder } from '../record/activity-recorder.js';
 import type { ConnectionScriptDeps } from './before-connect.js';

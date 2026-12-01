@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { requestRefresh } from '../../../src/auth/oauth/refresh-grant.js';
-import { startTokenServer, type FakeTokenServer } from './fake-token-server.js';
+import { startTokenServer, type FakeTokenServer } from '../../../src/testing/token-server.js';
 
 let server: FakeTokenServer;
 

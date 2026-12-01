@@ -2,7 +2,7 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { NetworkFor } from '@mandor/host';
+import type { NetworkFor } from '@mandor/runner';
 import type { RequestSendRequest } from '@mandor/ipc';
 import { createEnvironment, createRequestItem } from '@mandor/schema';
 import { createWorkspace, writeRepoTree, writeEnvironment } from '@mandor/store-fs';

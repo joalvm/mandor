@@ -1,6 +1,7 @@
 import { rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { memoryTokenStore } from '@mandor/runner';
 import { REDACTED } from '@mandor/vars';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -32,6 +33,7 @@ function resolve(
         signal: new AbortController().signal,
         tokens,
         networkFor: DIRECT_NETWORK,
+        oauth: { store: memoryTokenStore() },
     });
 }
 

@@ -12,11 +12,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { networkFor, type NetworkDeps } from '../../src/network/network-for.js';
 import { NetworkFileError } from '../../src/network/network-file-error.js';
-import { writeNetworkSettings } from '../../src/network/network-store.js';
 
 let userData: string;
+let settings: NetworkSettings;
 
 beforeEach(async () => {
+    settings = DEFAULT_NETWORK_SETTINGS;
     userData = await mkdtemp(join(tmpdir(), 'mandor-dial-tls-'));
 });
 
@@ -24,7 +25,7 @@ afterEach(async () => {
     await rm(userData, { recursive: true, force: true });
 });
 
-type Overrides = Partial<Omit<NetworkDeps, 'userDataDir'>> & { secrets?: Record<string, string> };
+type Overrides = Partial<Omit<NetworkDeps, 'settings'>> & { secrets?: Record<string, string> };
 
 function dial(
     overrides: Overrides = {},
@@ -32,16 +33,17 @@ function dial(
     const { secrets = {}, ...deps } = overrides;
 
     return networkFor({
-        userDataDir: userData,
+        settings: () => Promise.resolve(settings),
         resolveProxy: () => Promise.resolve('DIRECT'),
         env: {},
-        readSecret: (key) => Promise.resolve(secrets[key] ?? null),
+        proxyPassword: () => Promise.resolve(secrets['proxy'] ?? null),
+        passphrase: (id) => Promise.resolve(secrets[`certificate:${id}`] ?? null),
         ...deps,
     });
 }
 
-async function settle(settings: Partial<NetworkSettings>): Promise<void> {
-    await writeNetworkSettings(userData, { ...DEFAULT_NETWORK_SETTINGS, ...settings });
+function settle(written: Partial<NetworkSettings>): void {
+    settings = { ...DEFAULT_NETWORK_SETTINGS, ...written };
 }
 
 async function file(name: string, content: string): Promise<string> {
@@ -59,7 +61,7 @@ function certificate(fields: Partial<ClientCertificate>): ClientCertificate {
 describe('the certificates a url dials with', () => {
     /** Naming `ca` replaces the bundled roots in node: an added authority must not drop them. */
     it('trusts the added authorities beside the bundled ones', async () => {
-        await settle({ caPaths: [await file('corp.pem', 'CORP-ROOT')] });
+        settle({ caPaths: [await file('corp.pem', 'CORP-ROOT')] });
 
         const { tls } = await dial()('https://api.test');
         const ca = tls.ca ?? '';
@@ -69,7 +71,7 @@ describe('the certificates a url dials with', () => {
     });
 
     it('shows the certificate and the key of the host it matches, with its passphrase', async () => {
-        await settle({
+        settle({
             clientCertificates: [
                 certificate({
                     certPath: await file('c.pem', 'CERT'),
@@ -78,9 +80,7 @@ describe('the certificates a url dials with', () => {
             ],
         });
 
-        const { tls } = await dial({ secrets: { 'network:certificate:one': 'pass' } })(
-            'https://api.test',
-        );
+        const { tls } = await dial({ secrets: { 'certificate:one': 'pass' } })('https://api.test');
 
         expect(tls.cert).toBe('CERT');
         expect(tls.key).toBe('KEY');
@@ -88,7 +88,7 @@ describe('the certificates a url dials with', () => {
     });
 
     it('shows a PKCS#12 bundle in place of the pair when one is named', async () => {
-        await settle({
+        settle({
             clientCertificates: [certificate({ pfxPath: await file('id.p12', 'BUNDLE') })],
         });
 
@@ -100,7 +100,7 @@ describe('the certificates a url dials with', () => {
     });
 
     it('shows the first certificate whose host matches, in the order of the list', async () => {
-        await settle({
+        settle({
             clientCertificates: [
                 certificate({ id: 'a', host: 'other.test', pfxPath: await file('a.p12', 'A') }),
                 certificate({ id: 'b', host: '*.api.test', pfxPath: await file('b.p12', 'B') }),
@@ -114,7 +114,7 @@ describe('the certificates a url dials with', () => {
     });
 
     it('shows nothing while the pair is half chosen', async () => {
-        await settle({
+        settle({
             clientCertificates: [certificate({ certPath: await file('c.pem', 'CERT') })],
         });
 
@@ -123,7 +123,7 @@ describe('the certificates a url dials with', () => {
 
     /** Trusting less, or showing nothing, would be another request than the settings describe. */
     it('fails when a named file cannot be read', async () => {
-        await settle({ caPaths: [join(userData, 'gone.pem')] });
+        settle({ caPaths: [join(userData, 'gone.pem')] });
 
         await expect(dial()('https://api.test')).rejects.toBeInstanceOf(NetworkFileError);
     });

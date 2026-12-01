@@ -1,7 +1,7 @@
 import type { Environment, Variable } from '@mandor/schema';
 
-import { environmentSecretKey, type SecretPlace } from '../secret/environment-secret-key.js';
-import type { ReadSecretValue } from '../secret/read-secret-value.js';
+import { environmentSecretKey, type SecretPlace } from './environment-secret-key.js';
+import type { ReadSecretValue } from './read-secret-value.js';
 
 /**
  * The values of the secret variables of an environment, read one by one from the store of the

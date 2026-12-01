@@ -1,4 +1,4 @@
-import type { DialTls, EnvironmentPlace, NetworkFor } from '@mandor/host';
+import type { DialTls, EnvironmentPlace, NetworkFor } from '@mandor/runner';
 import { success, type RequestSendRequest, type Result } from '@mandor/ipc';
 import { withSendDefaults, type RequestBodyType } from '@mandor/schema';
 import {

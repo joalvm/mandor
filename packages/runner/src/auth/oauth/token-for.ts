@@ -1,18 +1,29 @@
 import type { OAuth2ClientCredentials, OAuth2CodePkce } from '@mandor/schema';
-import { rememberSessionSecrets } from '@mandor/runner';
 
+import { rememberSessionSecrets } from '../../secret/session-secrets.js';
 import { AuthTokenError } from '../auth-token-error.js';
 import { authorizationServerOf, type TokenFetch } from './authorization-server-of.js';
 import { requestClientCredentials } from './client-credentials.js';
-import { requestCodePkce } from './code-pkce.js';
 import { inFlight } from './in-flight.js';
 import { requestRefresh } from './refresh-grant.js';
 import type { StoredToken } from './stored-token.js';
-import { readToken, writeToken } from './token-cache.js';
 import { tokenKeyOfAuth } from './token-key.js';
+import type { TokenStore } from './token-store.js';
 
 /** A token that dies within this long is renewed now: it would not outlive the request. */
 const RENEW_MARGIN_MS = 30_000;
+
+/**
+ * Asks a person for an authorization code at a browser and trades it for a token. Only a run
+ * with a window has someone to ask; the level comes resolved.
+ */
+export type SignIn = (
+    auth: OAuth2CodePkce,
+    options: { signal?: AbortSignal | undefined; fetch?: TokenFetch | undefined },
+) => Promise<StoredToken>;
+
+/** How tokens are kept on this machine and, where there is a person, how one signs in. */
+export type OAuthAccess = { store: TokenStore; signIn?: SignIn | undefined };
 
 export type TokenForInput = {
     root: string;
@@ -21,8 +32,8 @@ export type TokenForInput = {
     environmentId: string | null;
     /** The level with every template already resolved. */
     auth: OAuth2ClientCredentials | OAuth2CodePkce;
-    /** Opens a url in the browser of the system; a flow that needs the person cannot run without. */
-    openExternal?: ((url: string) => Promise<void>) | undefined;
+    /** Where the token is kept between sends, and the sign-in a flow with a person needs. */
+    oauth: OAuthAccess;
     signal?: AbortSignal | undefined;
     /** The network the token endpoint is reached by: the proxy and certificates of the sends. */
     fetch?: TokenFetch | undefined;
@@ -40,11 +51,11 @@ export async function tokenFor(input: TokenForInput): Promise<StoredToken> {
     authorizationServerOf({ tokenUrl: auth.tokenUrl });
 
     const key = tokenKeyOfAuth(auth, input.workspaceId, input.environmentId);
-    const cached = await readToken(input.root, key);
+    const cached = await input.oauth.store.read(input.root, key);
     const token =
-        cached !== null && isValid(cached.token)
-            ? cached.token
-            : await inFlight(key, () => renewed(input, key, cached?.token));
+        cached !== null && isValid(cached)
+            ? cached
+            : await inFlight(key, () => renewed(input, key, cached ?? undefined));
 
     rememberSessionSecrets(
         token.refreshToken === undefined
@@ -66,7 +77,7 @@ async function renewed(
 ): Promise<StoredToken> {
     const token = await refreshedOrGranted(input, stale);
 
-    await writeToken(input.root, key, token);
+    await input.oauth.store.write(input.root, key, token);
 
     return token;
 }
@@ -103,15 +114,11 @@ function grant(input: TokenForInput): Promise<StoredToken> {
         return requestClientCredentials(input.auth, input.signal, input.fetch);
     }
 
-    if (input.openExternal === undefined) {
+    if (input.oauth.signIn === undefined) {
         return Promise.reject(
-            new AuthTokenError('auth-token-failed', 'there is no browser to ask the person in'),
+            new AuthTokenError('auth-interactive', 'the flow needs a person at a browser'),
         );
     }
 
-    return requestCodePkce(input.auth, {
-        openExternal: input.openExternal,
-        signal: input.signal,
-        fetch: input.fetch,
-    });
+    return input.oauth.signIn(input.auth, { signal: input.signal, fetch: input.fetch });
 }

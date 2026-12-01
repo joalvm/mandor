@@ -1,15 +1,13 @@
 import { GitError } from '@mandor/git';
 import { ImportOtherAppError } from '@mandor/interop-core';
 import { failure, type Err, type ErrorCode } from '@mandor/ipc';
+import { AuthTokenError, NetworkFileError, UnsupportedProxyError } from '@mandor/runner';
 import { FormatError, FormatVersionError, IdError } from '@mandor/schema';
 import { FileReadError, NameTakenError, RootItemError } from '@mandor/store-fs';
 import { UnsafeAuthorityError } from '@mandor/vars';
 
-import { AuthTokenError } from '../auth/auth-token-error.js';
 import { ConflictOpenError } from '../conflict/conflict-open-error.js';
 import { ImportCancelledError } from '../import/import-cancelled-error.js';
-import { NetworkFileError } from '../network/network-file-error.js';
-import { UnsupportedProxyError } from '../network/unsupported-proxy-error.js';
 import { OriginForeignError } from '../origin/origin-foreign-error.js';
 import { OriginUnreachableError } from '../origin/origin-unreachable-error.js';
 

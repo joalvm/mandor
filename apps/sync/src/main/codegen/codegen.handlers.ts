@@ -1,6 +1,6 @@
 import { curlRequestOf, snippetOf, SnippetError, type SnippetRequest } from '@mandor/codegen';
-import { activeRepo, type HandlerIpc, type ReadSecretValue } from '@mandor/host';
-import { redactMessage } from '@mandor/runner';
+import { activeRepo, type HandlerIpc } from '@mandor/host';
+import { type ReadSecretValue, redactMessage } from '@mandor/runner';
 import {
     CHANNELS,
     codegenFromCurlRequestSchema,

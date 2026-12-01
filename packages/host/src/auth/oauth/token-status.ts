@@ -1,8 +1,8 @@
 import type { AuthTokenStatus } from '@mandor/ipc';
+import { tokenKeyOfAuth } from '@mandor/runner';
 import type { OAuth2ClientCredentials, OAuth2CodePkce } from '@mandor/schema';
 
 import { readToken, type TokenStorage } from './token-cache.js';
-import { tokenKeyOfAuth } from './token-key.js';
 
 /** A token kept on disk outlives the app; one held in memory is valid until the app closes. */
 const STATE_OF_STORAGE: Readonly<Record<TokenStorage, 'memory-only' | 'valid'>> = {

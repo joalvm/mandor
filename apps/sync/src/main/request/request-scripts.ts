@@ -1,10 +1,13 @@
 import {
+    type ChainEntry,
+    type ChainResult,
+    type ChainSnapshot,
     type EnvironmentPlace,
-    environmentScope,
     type EnvironmentScope,
+    environmentScope,
+    type ScriptVariablesPlace,
     variableSnapshot,
-} from '@mandor/host';
-import type { ChainEntry, ChainResult, ChainSnapshot, ScriptVariablesPlace } from '@mandor/runner';
+} from '@mandor/runner';
 import {
     failure,
     success,

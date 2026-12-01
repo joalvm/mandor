@@ -2,15 +2,6 @@
 // package every module imports the file that defines the symbol.
 
 /// The kit of a handler: what any handler of main needs, wherever the app that registers it is.
-export { AuthTokenError } from './auth/auth-token-error.js';
-export { resolveAuth, type TokenSource } from './auth/resolve-auth.js';
-export {
-    environmentScope,
-    globalValuesOf,
-    type EnvironmentPlace,
-    type EnvironmentScope,
-    variableScopeOf,
-} from './environment/environment-scope.js';
 export type { ChooseSavePath } from './export/choose-save-path.js';
 export { systemSaveDialog } from './export/system-save-dialog.js';
 export { failureOf } from './ipc/failure-of.js';
@@ -22,20 +13,15 @@ export { repoRelative } from './repo/repo-relative.js';
 export { guardedWrite } from './repo/guarded-write.js';
 export { rememberText } from './repo/known-texts.js';
 export { reshapeRepo } from './repo/reshape-repo.js';
-export type { ReadSecretValue } from './secret/read-secret-value.js';
 
 export type { HandlerIpc } from './ipc/handler-ipc.js';
 export { pushToWindow, type PushTarget } from './ipc/push-to-window.js';
 
 export { readSecret } from './origin/secret-store.js';
-export { type DialNetwork, type DialTls, type NetworkFor } from './network/network-for.js';
-export { NetworkFileError } from './network/network-file-error.js';
 export { systemNetworkFor } from './network/system-network-for.js';
-export { UnsupportedProxyError } from './network/unsupported-proxy-error.js';
+export { systemOAuthAccess } from './auth/oauth/system-oauth-access.js';
 
 export { reportUnreadable, type UnreadableDeps } from './notice/unreadable-files.js';
 export type { AppHandlerContext, AppHandlers } from './runtime/register-handlers.js';
 export { failToStart } from './runtime/fail-to-start.js';
-export { variableSnapshot } from './script/variable-snapshot.js';
-export { newScriptSender, type ScriptSenderDeps } from './script/script-send.js';
 export { startHost, type StartHostConfig } from './runtime/start-host.js';

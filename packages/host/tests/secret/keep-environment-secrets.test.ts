@@ -2,11 +2,11 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { environmentSecretKey } from '@mandor/runner';
 import { writeRepoTree } from '@mandor/store-fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { readSecret } from '../../src/origin/secret-store.js';
-import { environmentSecretKey } from '../../src/secret/environment-secret-key.js';
 import {
     keepEnvironmentSecrets,
     keepSecretsAt,

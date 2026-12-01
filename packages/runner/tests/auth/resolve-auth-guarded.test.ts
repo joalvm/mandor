@@ -4,23 +4,22 @@ import { join } from 'node:path';
 
 import { createWorkspace, readFolderChain, writeRepoTree } from '@mandor/store-fs';
 import { composeScope } from '@mandor/vars';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { forgetSessionSecrets, sessionSecrets } from '@mandor/runner';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-vi.mock('electron', async () => ({
-    safeStorage: (await import('../support/safe-storage-double.js')).safeStorageDouble(),
-}));
-
+import { memoryTokenStore, type TokenStore } from '../../src/auth/oauth/token-store.js';
 import { resolveAuth } from '../../src/auth/resolve-auth.js';
+import { forgetSessionSecrets, sessionSecrets } from '../../src/secret/session-secrets.js';
 import { DIRECT_NETWORK } from '../support/direct-network.js';
-import { startTokenServer } from './oauth/fake-token-server.js';
+import { startTokenServer } from '../../src/testing/token-server.js';
 
 const WORKSPACE = 'api-de-pagos';
 
 let root: string;
+let store: TokenStore;
 
 beforeEach(async () => {
     forgetSessionSecrets();
+    store = memoryTokenStore();
     root = await mkdtemp(join(tmpdir(), 'mandor-repo-'));
 
     await writeRepoTree(root, 'Demo');
@@ -66,13 +65,23 @@ describe('resolveAuth for a send a script shaped', () => {
         await workspaceAuth(['  type: bearer', '  token: "{{token}}"']);
 
         await expect(
-            resolveAuth({ ...(await base()), scope: BEARER_SCOPE, networkFor: DIRECT_NETWORK }),
+            resolveAuth({
+                ...(await base()),
+                scope: BEARER_SCOPE,
+                networkFor: DIRECT_NETWORK,
+                oauth: { store },
+            }),
         ).resolves.toMatchObject({ carriesSecret: true });
 
         await workspaceAuth(['  type: bearer', '  token: by-hand']);
 
         await expect(
-            resolveAuth({ ...(await base()), scope: BEARER_SCOPE, networkFor: DIRECT_NETWORK }),
+            resolveAuth({
+                ...(await base()),
+                scope: BEARER_SCOPE,
+                networkFor: DIRECT_NETWORK,
+                oauth: { store },
+            }),
         ).resolves.toMatchObject({ carriesSecret: false });
     });
 
@@ -84,6 +93,7 @@ describe('resolveAuth for a send a script shaped', () => {
             scope: BEARER_SCOPE,
             secretsOff: true,
             networkFor: DIRECT_NETWORK,
+            oauth: { store },
         });
 
         expect(resolved.parts.headers).toEqual([['Authorization', 'Bearer {{token}}']]);
@@ -134,6 +144,7 @@ describe('resolveAuth for a send a script shaped', () => {
                 }),
                 oauthScope: composeScope({ environment, secret: ['secret'] }),
                 networkFor: DIRECT_NETWORK,
+                oauth: { store },
             });
 
             expect(resolved.parts.headers).toEqual([['Authorization', 'Bearer granted']]);

@@ -4,13 +4,13 @@ import { join } from 'node:path';
 
 import type { ImportResource } from '@mandor/interop-core';
 import { CHANNELS, type ImportApplied, type ImportPlanBuilt, type Result } from '@mandor/ipc';
+import { environmentSecretKey } from '@mandor/runner';
 import { globalsSecretKey } from '@mandor/vars';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { registerImportHandlers } from '../../src/import/import.handlers.js';
 import { setActiveOrigin } from '../../src/origin/active-origin.js';
 import { clearSecret, readSecret } from '../../src/origin/secret-store.js';
-import { environmentSecretKey } from '../../src/secret/environment-secret-key.js';
 import { spyIpc, type IpcSpy } from '../../src/testing/handler-harness.js';
 import { fixtureFormat, fixtureText } from '../interop/fixture-format.js';
 import { importRepo } from './support/import-workspace.js';

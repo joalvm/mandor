@@ -6,14 +6,14 @@ import { createEnvironment } from '@mandor/schema';
 import { createWorkspace, writeRepoTree, writeEnvironment, writeGlobals } from '@mandor/store-fs';
 import { globalsSecretKey, resolveTemplates } from '@mandor/vars';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { sessionSecrets } from '@mandor/runner';
 
 import {
     environmentScope,
     type EnvironmentPlace,
     variableScopeOf,
 } from '../../src/environment/environment-scope.js';
-import { environmentSecretKey } from '../../src/secret/environment-secret-key.js';
+import { environmentSecretKey } from '../../src/environment/environment-secret-key.js';
+import { sessionSecrets } from '../../src/secret/session-secrets.js';
 
 let root: string;
 let place: EnvironmentPlace;
