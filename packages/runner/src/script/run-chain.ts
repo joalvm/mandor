@@ -7,18 +7,14 @@ import {
     type ScriptSnapshot,
 } from '@mandor/script';
 
-import type { Logger } from '../log/create-logger.js';
-import { sortEntries, type ChainEntry } from './chain-entries.js';
-import { outputOfRun, redactedResult, type ChainResult } from './chain-output.js';
-import type { ApprovedScripts } from './approved-scripts.js';
-import type { ScriptEnvironment } from './script-environment.js';
-import type { ScriptSender } from './script-send.js';
+import { sortEntries, type ChainEntry, type ScriptApprovals } from './chain-entries.js';
+import { outputOfRun, redactedResult, type ChainLogger, type ChainResult } from './chain-output.js';
+import type { ScriptSender } from './run-on-worker.js';
 import type {
     ScriptVariableSet,
     ScriptVariables,
     ScriptVariablesPlace,
 } from './script-variables.js';
-import type { ScriptsSwitch } from './scripts-switch.js';
 import type { ScriptChain, ScriptChainOptions } from './start-script-worker.js';
 
 /** What a script sees, but its `info`: the chain writes that for each script. */
@@ -35,15 +31,28 @@ export type ChainRun = {
     send?: ScriptSender | undefined;
 };
 
+/** Where the values a script set go when the environment of the run declares their names. */
+export type ChainEnvironment = {
+    /**
+     * Writes into the environment of the place every value whose name it declares, and hands back
+     * the sets it did not take: those stay in memory, as before.
+     */
+    keep(
+        place: ScriptVariablesPlace,
+        sets: readonly ScriptVariableSet[],
+    ): Promise<readonly ScriptVariableSet[]>;
+};
+
 export type ChainDeps = {
-    approvals: Pick<ApprovedScripts, 'isApproved'>;
-    scriptsSwitch: Pick<ScriptsSwitch, 'enabled'>;
+    approvals: ScriptApprovals;
+    /** Whether the scripts of this machine run; asked once per chain, never from the window. */
+    scriptsSwitch: { enabled: () => boolean };
     variables: ScriptVariables;
     /** Where a value goes whose name the environment of the run declares; without it, memory. */
-    environment?: ScriptEnvironment | undefined;
+    environment?: ChainEnvironment | undefined;
     /** Where the scripts run: the workers of the app, or a double in a test. */
     startChain: (options: ScriptChainOptions) => ScriptChain;
-    logger: Pick<Logger, 'log'>;
+    logger: ChainLogger;
     limits?: Partial<Record<'chainMs' | 'chainScripts', number>>;
     /** Starts the clock of the chain with its time; without it, the clock of the runtime. */
     clock?: ((ms: number) => AbortSignal) | undefined;

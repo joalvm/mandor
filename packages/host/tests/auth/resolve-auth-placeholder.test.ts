@@ -5,13 +5,13 @@ import { join } from 'node:path';
 import { createWorkspace, readFolderChain, writeRepoTree } from '@mandor/store-fs';
 import { composeScope, REDACTED } from '@mandor/vars';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { forgetSessionSecrets } from '@mandor/runner';
 
 vi.mock('electron', async () => ({
     safeStorage: (await import('../support/safe-storage-double.js')).safeStorageDouble(),
 }));
 
 import { resolveAuth } from '../../src/auth/resolve-auth.js';
-import { forgetSessionSecrets } from '../../src/secret/session-secrets.js';
 import { startTokenServer } from './oauth/fake-token-server.js';
 
 const WORKSPACE = 'api-de-pagos';

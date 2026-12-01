@@ -1,5 +1,6 @@
 import type { FolderSetting, InteropFormat, StorableKind } from '@mandor/interop-core';
 import type { WorkspaceKind } from '@mandor/schema';
+import { createScriptVariables, type ScriptVariables } from '@mandor/runner';
 
 import { registerAboutHandlers, type AboutHandlerDeps } from '../about/about.handlers.js';
 import {
@@ -34,7 +35,6 @@ import { registerMenuHandlers } from '../menu/menu.handlers.js';
 import { registerWindowLogHandlers } from '../log/window-log.handlers.js';
 import { registerNetworkHandlers } from '../network/network.handlers.js';
 import { registerScriptsHandlers, type RunScripts } from '../script/scripts.handlers.js';
-import { createScriptVariables, type ScriptVariables } from '../script/script-variables.js';
 import { systemChooseNetworkFile } from '../network/system-choose-network-file.js';
 import { systemNetworkFor } from '../network/system-network-for.js';
 import { registerNoticeHandlers } from '../notice/notice.handlers.js';

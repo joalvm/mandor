@@ -151,7 +151,7 @@ Ninguna dependencia nueva del registro.
   apps aprende que `dependencies` de la CLI es lo que su bundle carga en ejecución: nada.
 - Ninguna librería nueva.
 
-### [ ] Fase 1: Cadena de scripts en `runner`
+### [x] Fase 1: Cadena de scripts en `runner`
 
 **Objetivo.** Las dos apps corren scripts desde `runner`; `host` ya no tiene la cadena ni el
 worker.
@@ -171,15 +171,16 @@ contains .dependency-cruiser.cjs "packages/runner/src/testing/in-process-script-
 
 **Cambios.**
 
-- Nace `runner` (deps `schema`, `script`, `vars`, `zod`): `script/` con cadena, orden y salida
+- Nace `runner` (deps `schema`, `script`, `vars`): `script/` con cadena, orden y salida
   (`run-chain`, `chain-entries`, `chain-output`, `approval-key`), worker y protocolo
   (`start-script-worker`, `run-on-worker`, `run-protocol`, `run-deadline`, `worker-slots`,
   `worker-events`, `script-link`, `send-reply`, `serve-scripts`) y `script-variables`. Subrutas
   `script-worker` y `testing/script-worker`, que `host` pierde.
-- `secret/session-secrets` y `answerRedactor` a `runner`; el resto de `redact-message` y el logger
-  de `host` leen de allí.
-- Tipos de lo que entra (`ScriptApprovals`, `ScriptsSwitch`, `ScriptEnvironment`, logger) los
-  declara `runner`; `host` los cumple con lo que ya tiene. Quedan en `host`: `approved-scripts`,
+- `secret/session-secrets` y `secret/redact-message` enteros a `runner`: la cadena redacta su
+  respuesta con ellos, y el logger, el IPC y la exportación de `host` leen de allí.
+- Tipos de lo que entra (`ScriptApprovals`, `ChainEnvironment`, `ChainLogger`, `ScriptSender` y el
+  interruptor de scripts) los declara `runner`; `host` los cumple con lo que ya tiene y deja de
+  declarar `ScriptSender`. Quedan en `host`: `approved-scripts`,
   `scripts-switch`, `script-environment`, `script-send` (fase 2) y `scripts.handlers`.
 - Main de las dos apps: su worker apunta a `runner`; `host` y main de Request importan la cadena
   de `runner`.

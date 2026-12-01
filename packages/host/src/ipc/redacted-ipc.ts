@@ -1,6 +1,6 @@
 import { CHANNELS } from '@mandor/ipc';
+import { redactMessage } from '@mandor/runner';
 
-import { redactMessage } from '../secret/redact-message.js';
 import type { HandlerIpc } from './handler-ipc.js';
 
 /**

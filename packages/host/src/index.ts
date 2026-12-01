@@ -23,8 +23,6 @@ export { guardedWrite } from './repo/guarded-write.js';
 export { rememberText } from './repo/known-texts.js';
 export { reshapeRepo } from './repo/reshape-repo.js';
 export type { ReadSecretValue } from './secret/read-secret-value.js';
-export { answerRedactor, redactMessage } from './secret/redact-message.js';
-export { rememberSessionSecrets } from './secret/session-secrets.js';
 
 export type { HandlerIpc } from './ipc/handler-ipc.js';
 export { pushToWindow, type PushTarget } from './ipc/push-to-window.js';
@@ -38,22 +36,6 @@ export { UnsupportedProxyError } from './network/unsupported-proxy-error.js';
 export { reportUnreadable, type UnreadableDeps } from './notice/unreadable-files.js';
 export type { AppHandlerContext, AppHandlers } from './runtime/register-handlers.js';
 export { failToStart } from './runtime/fail-to-start.js';
-export {
-    newScriptSlots,
-    startScriptWorker,
-    type ScriptChain,
-    type ScriptChainOptions,
-    type ScriptSlotsOptions,
-} from './script/start-script-worker.js';
-export type { ScriptOutcome } from './script/run-on-worker.js';
-export { runChain, type ChainDeps, type ChainRun, type ChainSnapshot } from './script/run-chain.js';
-export type { ChainEntry, ChainPlace } from './script/chain-entries.js';
-export type { ChainResult } from './script/chain-output.js';
-export {
-    createScriptVariables,
-    type ScriptVariables,
-    type ScriptVariablesPlace,
-} from './script/script-variables.js';
 export { variableSnapshot } from './script/variable-snapshot.js';
-export { newScriptSender, type ScriptSender, type ScriptSenderDeps } from './script/script-send.js';
+export { newScriptSender, type ScriptSenderDeps } from './script/script-send.js';
 export { startHost, type StartHostConfig } from './runtime/start-host.js';

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { historyEntryOf } from '../../../../src/main/history/history-entry-of.js';
 import { recordHistory } from '../../../../src/main/history/history-writer.js';
-import { rememberSessionSecrets } from '@mandor/host';
+import { rememberSessionSecrets } from '@mandor/runner';
 import { idOf, sendOf } from './history-fixture.js';
 
 let root: string;

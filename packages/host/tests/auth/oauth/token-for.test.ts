@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { forgetSessionSecrets, sessionSecrets } from '@mandor/runner';
 
 const keychain = vi.hoisted(() => ({ available: true }));
 
@@ -12,7 +13,6 @@ vi.mock('electron', async () => ({
     }),
 }));
 
-import { forgetSessionSecrets, sessionSecrets } from '../../../src/secret/session-secrets.js';
 import { tokenKey } from '../../../src/auth/oauth/token-key.js';
 import { forgetToken, readToken, writeToken } from '../../../src/auth/oauth/token-cache.js';
 import { tokenFor } from '../../../src/auth/oauth/token-for.js';

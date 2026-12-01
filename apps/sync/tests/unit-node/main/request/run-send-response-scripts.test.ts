@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import { rememberSessionSecrets } from '@mandor/host';
+import { rememberSessionSecrets } from '@mandor/runner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { approvedScripts } from './support/approved-scripts.js';

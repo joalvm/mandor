@@ -3,12 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { forgetSessionSecrets } from '@mandor/runner';
 
 vi.mock('electron', async () => ({
     safeStorage: (await import('../../support/safe-storage-double.js')).safeStorageDouble(),
 }));
 
-import { forgetSessionSecrets } from '../../../src/secret/session-secrets.js';
 import { forgetToken } from '../../../src/auth/oauth/token-cache.js';
 import { tokenKey } from '../../../src/auth/oauth/token-key.js';
 import { tokenFor } from '../../../src/auth/oauth/token-for.js';

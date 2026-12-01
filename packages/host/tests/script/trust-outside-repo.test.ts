@@ -7,10 +7,9 @@ import { promisify } from 'node:util';
 import { initRepo } from '@mandor/git';
 import { CHANNELS } from '@mandor/ipc';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { approvalKey, createScriptVariables } from '@mandor/runner';
 
 import { setActiveOrigin } from '../../src/origin/active-origin.js';
-import { approvalKey } from '../../src/script/approval-key.js';
-import { createScriptVariables } from '../../src/script/script-variables.js';
 import { openScripts, registerScriptsHandlers } from '../../src/script/scripts.handlers.js';
 import { spyIpc, type IpcSpy } from '../../src/testing/handler-harness.js';
 

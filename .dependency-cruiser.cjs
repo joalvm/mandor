@@ -130,7 +130,7 @@ module.exports = {
             'in-process-worker-only-in-tests',
             'The worker of scripts with no thread runs the engine in the thread that loads it: only a test may.',
             '^(packages|apps)/[^/]+/src/(?!testing/in-process-script-worker[.]ts$)',
-            '^packages/host/src/testing/in-process-script-worker[.]ts$',
+            '^packages/runner/src/testing/in-process-script-worker[.]ts$',
         ),
         never(
             'features-do-not-import-features',

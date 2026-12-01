@@ -14,20 +14,20 @@ import {
 } from '@mandor/ipc';
 import { SCRIPT_LIMITS } from '@mandor/script';
 import { z } from 'zod';
+import {
+    approvalKey,
+    newScriptSlots,
+    type ScriptChain,
+    type ScriptChainOptions,
+    type ScriptVariables,
+    startScriptWorker,
+} from '@mandor/runner';
 
 import { checkedRequest } from '../ipc/checked-request.js';
 import type { HandlerIpc } from '../ipc/handler-ipc.js';
 import { activeRepo } from '../origin/active-repo.js';
-import { approvalKey } from './approval-key.js';
 import { approvedScripts, type ApprovedScripts } from './approved-scripts.js';
 import { createScriptEnvironment, type ScriptEnvironment } from './script-environment.js';
-import type { ScriptVariables } from './script-variables.js';
-import {
-    newScriptSlots,
-    startScriptWorker,
-    type ScriptChain,
-    type ScriptChainOptions,
-} from './start-script-worker.js';
 import { createScriptsSwitch, type ScriptsSwitch } from './scripts-switch.js';
 
 type ScriptsHandlerDeps = {

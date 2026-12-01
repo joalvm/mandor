@@ -34,6 +34,7 @@
         "@mandor/ipc": "0.0.0",
         "@mandor/prefs": "0.0.0",
         "@mandor/repos": "0.0.0",
+        "@mandor/runner": "0.0.0",
         "@mandor/schema": "0.0.0",
         "@mandor/script": "0.0.0",
         "@mandor/shell": "0.0.0",

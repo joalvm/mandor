@@ -2,7 +2,6 @@ import { scriptNotice, type ChainLog, type ScriptLevel, type SkippedScript } fro
 import { SCRIPT_LIMITS, type ScriptRunInput } from '@mandor/script';
 
 import { approvalKey } from './approval-key.js';
-import type { ApprovedScripts } from './approved-scripts.js';
 
 /** One script of a chain, where it sits and the visible name of what holds it. */
 export type ChainEntry = {
@@ -12,6 +11,12 @@ export type ChainEntry = {
     source: string;
     enabled?: boolean | undefined;
 };
+
+/**
+ * Whether a script was approved on this machine, by its key. The desktop keeps the approvals in
+ * its own data folder; a run that the person started by hand passes one that approves everything.
+ */
+export type ScriptApprovals = { isApproved: (key: string) => Promise<boolean> };
 
 /** Whose approvals count: the origin open and the workspace of the send. */
 export type ChainPlace = { origin: string; workspaceId: string };
@@ -29,7 +34,7 @@ type Sorting = SortedEntries & { shown: number };
 async function verdictOf(
     entry: ChainEntry,
     place: ChainPlace,
-    approvals: Pick<ApprovedScripts, 'isApproved'>,
+    approvals: ScriptApprovals,
 ): Promise<Verdict> {
     if (Buffer.byteLength(entry.source) > SCRIPT_LIMITS.sourceBytes) {
         return 'tooLarge';
@@ -74,7 +79,7 @@ const SORT: Record<Verdict, (sorting: Sorting, entry: ChainEntry) => void> = {
 export async function sortEntries(
     entries: readonly ChainEntry[],
     place: ChainPlace,
-    approvals: Pick<ApprovedScripts, 'isApproved'>,
+    approvals: ScriptApprovals,
 ): Promise<SortedEntries> {
     const sorting: Sorting = { runnable: [], skipped: [], logs: [], shown: 0 };
     const verdicts = await Promise.all(entries.map((entry) => verdictOf(entry, place, approvals)));

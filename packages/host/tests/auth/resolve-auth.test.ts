@@ -6,13 +6,13 @@ import { createWorkspace, readFolderChain, writeRepoTree } from '@mandor/store-f
 import type { AuthConfig } from '@mandor/schema';
 import { composeScope } from '@mandor/vars';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { forgetSessionSecrets, sessionSecrets } from '@mandor/runner';
 
 vi.mock('electron', async () => ({
     safeStorage: (await import('../support/safe-storage-double.js')).safeStorageDouble(),
 }));
 
 import { resolveAuth } from '../../src/auth/resolve-auth.js';
-import { forgetSessionSecrets, sessionSecrets } from '../../src/secret/session-secrets.js';
 import { startTokenServer } from './oauth/fake-token-server.js';
 import { DIRECT_NETWORK } from '../support/direct-network.js';
 

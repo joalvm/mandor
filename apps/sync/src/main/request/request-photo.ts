@@ -1,4 +1,4 @@
-import type { ChainSnapshot } from '@mandor/host';
+import type { ChainSnapshot } from '@mandor/runner';
 import {
     inheritedHeaders,
     type FolderChainLevel,

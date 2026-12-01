@@ -10,12 +10,12 @@ import {
 
 import {
     activeRepo,
-    type ChainResult,
     type DialNetwork,
     type EnvironmentPlace,
     type NetworkFor,
     type ReadSecretValue,
 } from '@mandor/host';
+import type { ChainResult } from '@mandor/runner';
 import type { ConnectionScripts, ConnectionTransport } from '@mandor/schema';
 
 import {

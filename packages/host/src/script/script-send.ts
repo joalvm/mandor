@@ -1,10 +1,9 @@
+import { failedReply, type ScriptSender } from '@mandor/runner';
 import { SCRIPT_LIMITS } from '@mandor/script';
 import { z } from 'zod';
 
 import { fetchThrough } from '../network/fetch-through.js';
 import type { NetworkFor } from '../network/network-for.js';
-
-import { failedReply } from './send-reply.js';
 
 /** What the guest sends: the request as plain text, which main reads again as untrusted. */
 const sendPayloadSchema = z.object({
@@ -30,9 +29,6 @@ export type ScriptSenderDeps = {
     /** How long one request may take. */
     timeoutMs?: number;
 };
-
-/** Answers a send of the guest with the reply as text; it never rejects for a request that fails. */
-export type ScriptSender = (payload: string, signal: AbortSignal) => Promise<string>;
 
 function payloadOf(text: string): SendPayload | undefined {
     try {

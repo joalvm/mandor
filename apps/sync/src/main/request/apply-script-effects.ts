@@ -1,4 +1,4 @@
-import type { ChainResult } from '@mandor/host';
+import type { ChainResult } from '@mandor/runner';
 import {
     scriptNotice,
     type ChainLog,

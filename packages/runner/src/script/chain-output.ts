@@ -1,9 +1,11 @@
 import type { ChainLog, ScriptError, ScriptTest, SkippedScript } from '@mandor/schema';
 import { scriptRunOutputSchema, type ScriptEffect, type ScriptRunOutput } from '@mandor/script';
 
-import type { Logger } from '../log/create-logger.js';
 import { answerRedactor } from '../secret/redact-message.js';
 import type { ScriptOutcome } from './run-on-worker.js';
+
+/** Where a chain tells what the person does not see: a trap of the engine, a value that did not land. */
+export type ChainLogger = { log: (level: 'error' | 'warn', message: string) => void };
 
 /** What a chain of scripts gives back to the send that ran it. */
 export type ChainResult = {
@@ -67,7 +69,7 @@ function parsed(text: string): ScriptRunOutput | undefined {
 export function outputOfRun(
     outcome: ScriptOutcome,
     entry: { event: string; level: string; name: string },
-    logger: Pick<Logger, 'log'>,
+    logger: ChainLogger,
 ): ScriptRunOutput {
     if (outcome.ok) {
         return parsed(outcome.output) ?? { effects: [], logs: [], tests: [], error: UNREADABLE };

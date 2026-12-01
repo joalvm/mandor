@@ -1,13 +1,5 @@
-import {
-    answerRedactor,
-    environmentScope,
-    newScriptSender,
-    runChain,
-    variableScopeOf,
-    variableSnapshot,
-    type ChainResult,
-    type ChainSnapshot,
-} from '@mandor/host';
+import { environmentScope, newScriptSender, variableScopeOf, variableSnapshot } from '@mandor/host';
+import { answerRedactor, type ChainResult, type ChainSnapshot, runChain } from '@mandor/runner';
 import { scriptNotice, type ChainLog, type ConnectionTransport } from '@mandor/schema';
 import { SCRIPT_LIMITS } from '@mandor/script';
 import { resolveText } from '@mandor/vars';

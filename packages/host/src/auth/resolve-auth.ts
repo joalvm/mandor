@@ -14,10 +14,10 @@ import {
     type AuthSigning,
     type VariableScope,
 } from '@mandor/vars';
+import { rememberSessionSecrets } from '@mandor/runner';
 
 import { fetchThrough } from '../network/fetch-through.js';
 import type { NetworkFor } from '../network/network-for.js';
-import { rememberSessionSecrets } from '../secret/session-secrets.js';
 import { openInSystemBrowser } from './oauth/open-in-system-browser.js';
 import { resolvedOAuth } from './oauth/resolved-oauth.js';
 import { tokenFor } from './oauth/token-for.js';

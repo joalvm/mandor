@@ -1,5 +1,5 @@
-import { createScriptVariables } from '@mandor/host';
-import { startInProcessScriptWorker } from '@mandor/host/testing/script-worker';
+import { createScriptVariables } from '@mandor/runner';
+import { startInProcessScriptWorker } from '@mandor/runner/testing/script-worker';
 
 import type { SendScripts } from '../../../../../src/main/request/request-scripts.js';
 

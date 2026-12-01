@@ -1,9 +1,9 @@
 import { CHANNELS } from '@mandor/ipc';
 import { REDACTED } from '@mandor/vars';
 import { afterEach, describe, expect, it } from 'vitest';
+import { forgetSessionSecrets, rememberSessionSecrets } from '@mandor/runner';
 
 import { pushToWindow } from '../../src/ipc/push-to-window.js';
-import { forgetSessionSecrets, rememberSessionSecrets } from '../../src/secret/session-secrets.js';
 import { spyWindow } from '../../src/testing/handler-harness.js';
 
 afterEach(() => {

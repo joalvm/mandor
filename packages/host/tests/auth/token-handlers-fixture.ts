@@ -4,10 +4,10 @@ import { join } from 'node:path';
 
 import { createWorkspace, writeRepoTree } from '@mandor/store-fs';
 import { afterEach, beforeEach } from 'vitest';
+import { forgetSessionSecrets } from '@mandor/runner';
 
 import { registerAuthTokenHandlers } from '../../src/auth/auth-token.handlers.js';
 import { setActiveOrigin } from '../../src/origin/active-origin.js';
-import { forgetSessionSecrets } from '../../src/secret/session-secrets.js';
 import { spyIpc, type IpcSpy } from '../../src/testing/handler-harness.js';
 import { startTokenServer, type FakeTokenServer } from './oauth/fake-token-server.js';
 import { DIRECT_NETWORK } from '../support/direct-network.js';

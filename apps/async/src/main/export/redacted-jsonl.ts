@@ -1,6 +1,6 @@
 import type { ExportRecord } from '@mandor/ipc';
 
-import { redactMessage } from '@mandor/host';
+import { redactMessage } from '@mandor/runner';
 
 /**
  * A batch of records as one line of JSON each, with every secret of the session already

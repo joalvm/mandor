@@ -17,10 +17,10 @@ import {
     type Result,
 } from '@mandor/ipc';
 import { FormatError } from '@mandor/schema';
+import { redactedDocument } from '@mandor/runner';
 
 import { formattedHandler } from '../ipc/formatted-handler.js';
 import type { HandlerIpc } from '../ipc/handler-ipc.js';
-import { redactedDocument } from '../secret/redact-message.js';
 import type { ChooseSaveFolder } from './choose-save-folder.js';
 import type { ChooseSavePath } from './choose-save-path.js';
 import { workspaceDataOf } from './workspace-data-of.js';

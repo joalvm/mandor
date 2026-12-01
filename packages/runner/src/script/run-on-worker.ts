@@ -14,6 +14,9 @@ type Done = Extract<WorkerMessage, { kind: 'done' }>;
 type Failed = Extract<WorkerMessage, { kind: 'failed' }>;
 
 /** A failure is the script's own error, or the reason main cut the worker. */
+/** Answers the `sendRequest` of a script: the payload it asked for, the answer it reads. */
+export type ScriptSender = (payload: string, signal: AbortSignal) => Promise<string>;
+
 export type ScriptOutcome = { ok: true; output: string } | { ok: false; error: ScriptError };
 
 export type RunSettings = {
@@ -26,7 +29,7 @@ export type RunSettings = {
     /** The most bytes of UTF-8 the output, or the error as JSON, may have. */
     outputBytes: number;
     /** Answers a `send` of the guest. Without it every `send` is a violation. */
-    onSend?: ((payload: string, signal: AbortSignal) => Promise<string>) | undefined;
+    onSend?: ScriptSender | undefined;
 };
 
 /** How a run ended and whether its worker may take another one: only a clean `done` allows it. */

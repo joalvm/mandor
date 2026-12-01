@@ -1,4 +1,4 @@
-import type { ScriptVariablesPlace } from '@mandor/host';
+import type { ScriptVariablesPlace } from '@mandor/runner';
 
 /**
  * The `onResponse` chains still running, by the place whose values they may set. A send waits for

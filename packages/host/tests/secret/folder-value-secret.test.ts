@@ -6,9 +6,9 @@ import { createEnvironment } from '@mandor/schema';
 import { createWorkspace, writeEnvironment, writeRepoTree } from '@mandor/store-fs';
 import { REDACTED, redact, resolveText } from '@mandor/vars';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { forgetSessionSecrets, sessionSecrets } from '@mandor/runner';
 
 import { environmentScope, variableScopeOf } from '../../src/environment/environment-scope.js';
-import { forgetSessionSecrets, sessionSecrets } from '../../src/secret/session-secrets.js';
 
 /** Long enough to be hidden, and shaped like what a user pastes into a token field. */
 const VALUE = 'tok_9f4c2ae7';

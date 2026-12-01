@@ -2,8 +2,8 @@ import type { ScriptEffect } from '@mandor/script';
 
 import type { ChainEntry } from '../../../src/script/chain-entries.js';
 import type { ChainDeps, ChainRun, ChainSnapshot } from '../../../src/script/run-chain.js';
+import type { ScriptSender } from '../../../src/script/run-on-worker.js';
 import { createScriptVariables } from '../../../src/script/script-variables.js';
-import type { ScriptSender } from '../../../src/script/script-send.js';
 import { startInProcessScriptWorker } from '../../../src/testing/in-process-script-worker.js';
 
 export const PLACE = { origin: 'local', workspaceId: 'ws', environmentId: null };

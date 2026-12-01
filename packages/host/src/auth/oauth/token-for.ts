@@ -1,6 +1,6 @@
 import type { OAuth2ClientCredentials, OAuth2CodePkce } from '@mandor/schema';
+import { rememberSessionSecrets } from '@mandor/runner';
 
-import { rememberSessionSecrets } from '../../secret/session-secrets.js';
 import { AuthTokenError } from '../auth-token-error.js';
 import { authorizationServerOf, type TokenFetch } from './authorization-server-of.js';
 import { requestClientCredentials } from './client-credentials.js';

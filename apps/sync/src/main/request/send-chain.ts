@@ -1,16 +1,18 @@
 import {
-    answerRedactor,
-    newScriptSender,
-    runChain,
     type AppHandlerContext,
+    type EnvironmentPlace,
+    type NetworkFor,
+    newScriptSender,
+} from '@mandor/host';
+import {
+    answerRedactor,
     type ChainDeps,
     type ChainEntry,
     type ChainResult,
     type ChainRun,
-    type EnvironmentPlace,
-    type NetworkFor,
+    runChain,
     type ScriptVariablesPlace,
-} from '@mandor/host';
+} from '@mandor/runner';
 import type { RequestSendRequest } from '@mandor/ipc';
 import type { ChainLog } from '@mandor/schema';
 

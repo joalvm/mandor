@@ -8,7 +8,7 @@ import type { WsActivityPush } from '@mandor/ipc';
 
 import { createActivityRecorder } from '../../../../src/main/record/activity-recorder.js';
 import { RecordingActiveError } from '../../../../src/main/record/recording-active-error.js';
-import { rememberSessionSecrets } from '@mandor/host';
+import { rememberSessionSecrets } from '@mandor/runner';
 import { forgetSecrets } from '@mandor/host/testing';
 
 let root: string;

@@ -3,8 +3,8 @@ import type { AddressInfo } from 'node:net';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { newScriptSender, type ScriptSender } from '../../src/script/script-send.js';
-import { failedReply } from '../../src/script/send-reply.js';
+import { newScriptSender } from '../../src/script/script-send.js';
+import { failedReply, type ScriptSender } from '@mandor/runner';
 
 type Hit = { method: string; url: string; headers: IncomingMessage['headers']; body: string };
 type Handler = (request: IncomingMessage, response: ServerResponse, hit: Hit) => void;

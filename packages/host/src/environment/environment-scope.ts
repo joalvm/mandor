@@ -12,9 +12,9 @@ import {
     globalsSecretKey,
     type VariableScope,
 } from '@mandor/vars';
+import { rememberSessionSecrets } from '@mandor/runner';
 
 import type { ReadSecretValue } from '../secret/read-secret-value.js';
-import { rememberSessionSecrets } from '../secret/session-secrets.js';
 import { environmentSecretValues, secretValuesAt } from './environment-secret-values.js';
 
 /** Where the work lives, which origin it belongs to, and how a kept value is asked for. */
