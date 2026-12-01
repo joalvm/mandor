@@ -1,7 +1,7 @@
 # Plan 03 — Un agente registra y prueba requests por MCP, con una skill que le enseña
 
-> Escrito el 2026-11-22, antes de cerrar H11. Pide el plan 02 hecho (`runner`, `apps/cli`, CLI
-> publicada). Al abrir, re-anclar rutas y contratos contra el código.
+> Escrito el 2026-11-22; re-anclado el 2026-12-01 contra `main` (`f2aeac8`). Pide el plan 02 hecho
+> (`runner`, `apps/cli`, publicación por `release` con `app=cli`).
 
 ## Contexto
 
@@ -16,10 +16,13 @@
     - Scripts: «nunca» pasa a «solo con `--allow-scripts`». Los tests viven en scripts: un agente que
       prueba sin ellos ve estado y body, no si la API cumple. Confirmado por el dueño el
       2026-11-22.
-- Import vive en `packages/host/src/import/`: plan, choques, nombres libres y escritura de entradas
-  sobre `interop-core` y `store-fs`. Electron solo en el diálogo del sistema
-  (`system-open-dialog.ts`) y en los secretos (`safeStorage`). La lectura corre en un worker
-  (`@mandor/host/import-worker`).
+- Import vive en `packages/host/src/import/` (~1 200 líneas). Puro sobre `interop-core` y
+  `store-fs`: `apply-plan`, `write-*-entry`, `carried-settings`, `own-collection`,
+  `import-existing`, `global-clashes`, `held-secrets`, `free-workspace-name`,
+  `folder-import-taken-error`. Pegado al IPC o a Electron: `plan-builder` (handler con
+  `checked-request` y `rooted-handler`), `import-target` (`activeRepo`), `keep-imported-secrets`
+  (`safeStorage`), `system-open-dialog`, `read-in-worker` y `serve-import-reads` (worker de lectura,
+  `@mandor/host/import-worker`), `import.handlers`. `read-import.ts` lee en el hilo que lo llama.
 - Escrituras de items en `store-fs`, sin control de concurrencia: escribe lo que recibe.
 - La app vigila el repo del origen abierto (`watchRepo` de `store-fs`): lo que escribe otro proceso
   le llega como cambio externo.
@@ -32,8 +35,8 @@ ni nube; una skill le enseña a hacerlo bien a la primera.
 
 ## Decisiones base
 
-- **`mandor mcp`**: servidor MCP por stdio con `@modelcontextprotocol/sdk`. Sin HTTP remoto. Se
-  añade con `claude mcp add mandor -- npx -y @mandor/cli mcp`.
+- **`mandor mcp`**: servidor MCP por stdio con `@modelcontextprotocol/server` (SDK v2, spec
+  2026-07-28). Sin HTTP remoto. Se añade con `claude mcp add mandor -- npx -y @mandor/cli mcp`.
 - **Tres familias de tools**:
     - Leer, siempre: workspaces, colecciones, árbol, item, entornos (secreta = nombre y marca, nunca
       valor), docs.
@@ -47,6 +50,8 @@ ni nube; una skill le enseña a hacerlo bien a la primera.
   él, toma `MANDOR_VAR_*` del entorno del proceso, que el usuario pone en la config de su cliente.
   Nunca de `safeStorage`. Nunca en una respuesta: todo lo que vuelve al agente, body incluido, sale
   redactado.
+- **OAuth**: como `run` (plan 02): client credentials y refresh en memoria; código con PKCE falla
+  con `auth-interactive`.
 - **Scripts**: apagados; `--allow-scripts` los enciende al ejecutar (mismo QuickJS, mismos límites).
   Sin él, el resultado lista los scripts saltados.
 - **`--commit`**: tras registrar, commit local en el repo del origen, con el mismo armador de
@@ -56,14 +61,16 @@ ni nube; una skill le enseña a hacerlo bien a la primera.
 - **Repos**: orígenes de la máquina o `--repo` repetible, como `run`.
 - **Realtime**: leer y registrar conexiones y eventos, sí; ejecutar, no (escenarios,
   `pendiente.md` §5).
-- **Import sin Electron**: el camino puro (plan, choques, nombres libres, escritura de entradas)
-  baja de `host` a `store-fs`, entidad `import/`: es escribir el repo desde un IR. En `host` quedan
-  el diálogo, el worker de lectura y los secretos en `safeStorage`, que entran al camino por
-  parámetro. Sin `safeStorage` (CLI, MCP), un secreto importado queda con nombre y sin valor, y la
-  respuesta lo cuenta.
+- **Import sin Electron**: lo puro baja de `host` a `store-fs`, entidad `import/`: es escribir el
+  repo desde un IR. Armar el plan pasa a función (`buildImportPlan`), sin IPC; aplicarlo,
+  `applyImportPlan`. Lugar de destino (repo, workspace) y secretos entran por parámetro. En `host`
+  quedan el diálogo, el worker de lectura, los secretos en `safeStorage`, el destino del origen
+  activo y los handlers. Sin `safeStorage` (CLI, MCP), un secreto importado queda con nombre y sin
+  valor, y la respuesta lo cuenta.
 - **`mandor import <archivo> --workspace <nombre>`**: mismo camino, para el CI que mantiene una
-  colección al día desde un spec. El workspace dice la app; la app dice qué formatos valen. La CLI
-  lista sus formatos como cada main lista los suyos: `host` no nombra ninguno.
+  colección al día desde un spec. Lee en su hilo (`read-import`): un archivo y el proceso termina.
+  El workspace dice la app; la app dice qué formatos valen. La CLI lista sus formatos como cada main
+  lista los suyos: `host` no nombra ninguno.
 - **Skill `mandor`**: `apps/cli/skill/mandor/SKILL.md`, en inglés (lo que leen los agentes), viaja
   en el paquete npm. Enseña: leer antes de escribir, `expectedHash`, direcciones por nombre, el
   ciclo de probar (registrar → ejecutar → leer tests), qué nunca pedir (secretos) y qué abre cada
@@ -71,6 +78,7 @@ ni nube; una skill le enseña a hacerlo bien a la primera.
   `.claude/skills/mandor/` del proyecto o del usuario, o a la carpeta de otro agente;
   `npx skills add joalvm/mandor --skill mandor` la toma del repo. Apartada de `skills/`: esas son
   para desarrollar Mandor, no producto.
+- **Versión**: la que trae MCP, import y skill sale por `release` con `app=cli` (plan 02, fase 6).
 
 ## No entra aquí
 
@@ -82,12 +90,13 @@ ni nube; una skill le enseña a hacerlo bien a la primera.
 
 ## Librerías antes que código
 
-| Pieza        | Candidata                                            | Decisión                                                                                                                  |
-| ------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| MCP          | `@modelcontextprotocol/sdk` 1.32.2 (MIT, 2026-10-23) | Entra, solo en `apps/cli`. Al abrir, comprobar que toma esquemas zod 4; si no, JSON Schema desde zod con `z.toJSONSchema` |
-| Hash         | `node:crypto`                                        | Nativo                                                                                                                    |
-| Copiar skill | `node:fs` `cp`                                       | Nativo                                                                                                                    |
-| Commit       | `@mandor/git` (`simple-git`)                         | Se reusa, con su guarda de push                                                                                           |
+| Pieza        | Candidata                                                     | Decisión                                                                                                                                                                                                             |
+| ------------ | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MCP          | `@modelcontextprotocol/server` 2.4.0 (Apache-2.0, 2026-10-23) | Entra, solo en `apps/cli`. Deps `zod` ^4.2 y `@modelcontextprotocol/core`; subruta `./stdio`. El v1 (`@modelcontextprotocol/sdk` 1.32.2) arrastra `express` y `hono` para un servidor que solo habla stdio: no entra |
+| Cliente test | `@modelcontextprotocol/client` 2.4.0 (Apache-2.0, 2026-10-23) | Solo `devDependencies`: los tests hablan con el servidor como un agente                                                                                                                                              |
+| Hash         | `node:crypto`                                                 | Nativo                                                                                                                                                                                                               |
+| Copiar skill | `node:fs` `cp`                                                | Nativo                                                                                                                                                                                                               |
+| Commit       | `@mandor/git` (`simple-git`)                                  | Se reusa, con su guarda de push                                                                                                                                                                                      |
 
 ## Las dos apps
 
@@ -101,8 +110,9 @@ ni nube; una skill le enseña a hacerlo bien a la primera.
 ## Criterios de entrada
 
 - Ningún paquete nuevo: el servidor vive en `apps/cli`; el import baja a `store-fs`, que ya escribe
-  el repo.
-- `@modelcontextprotocol/sdk`: solo en `apps/cli`, con regla de depcruise que lo diga en su nombre.
+  el repo. `store-fs` gana `@mandor/interop-core` (puro, solo `schema`): sin ciclo.
+- `@modelcontextprotocol/server`: solo en `apps/cli`, con regla de depcruise que lo diga en su
+  nombre (`mcp-sdk-lives-in-the-cli`). Al bundle: `dependencies` publicadas siguen vacías.
 
 ### [ ] Fase 1: Import sin Electron y `mandor import`
 
@@ -110,38 +120,43 @@ ni nube; una skill le enseña a hacerlo bien a la primera.
 workspace.
 
 ```check
-file packages/store-fs/src/import
+file packages/store-fs/src/import/apply-import-plan.ts
+tested packages/store-fs/src/import/apply-import-plan.ts
 exports @mandor/store-fs applyImportPlan
-no-file packages/host/src/import/plan-builder.ts
+exports @mandor/store-fs buildImportPlan
 no-file packages/host/src/import/apply-plan.ts
+no-file packages/host/src/import/write-entry.ts
 file apps/cli/src/import/import-command.ts
 tested apps/cli/src/import/import-command.ts
 ```
 
 **Cambios.**
 
-- `store-fs/import/`: armar el plan contra el disco y aplicarlo. Secretos entran por parámetro.
-- `host` queda con diálogo, worker de lectura, secretos en `safeStorage` y handlers; llama a
-  `store-fs`. La app se porta igual: mismos tests de import, movidos.
+- `store-fs/import/`: armar el plan contra el disco (`buildImportPlan`) y aplicarlo
+  (`applyImportPlan`), con las escrituras por clase de entrada. Secretos y destino entran por
+  parámetro.
+- `host` queda con diálogo, worker de lectura, secretos en `safeStorage`, destino del origen activo
+  y handlers; llama a `store-fs`. La app se porta igual: mismos tests de import, movidos.
 - CLI: `mandor import <archivo> --workspace <nombre>`, salida con lo creado, lo renombrado por choque
   y los secretos sin valor.
 
 **No hacer.** MCP.
 
-**Cierre.** `npm run ci:test -- packages/store-fs/tests/import apps/cli/tests`, luego
-`npm run ci:check -- packages/store-fs packages/host apps/cli` y `npm run ci:local` (e2e de import en
-las dos apps).
+**Cierre.** `npm run ci:test -- packages/store-fs/tests/import packages/host/tests/import apps/cli/tests`,
+luego `npm run ci:check -- packages/store-fs packages/host apps/cli` y `npm run ci:local` (e2e de
+import en las dos apps).
 
 ### [ ] Fase 2: MCP que lee y registra
 
 **Objetivo.** Un agente lista, lee, crea, edita e importa por MCP sin pisar lo que cambió en disco.
 
 ```check
-contains apps/cli/package.json "@modelcontextprotocol/sdk"
+contains apps/cli/package.json "@modelcontextprotocol/server"
 file apps/cli/src/mcp/mcp-server.ts
 tested apps/cli/src/mcp/mcp-server.ts
 exports @mandor/store-fs contentHashOf
 exports @mandor/store-fs ChangedOnDiskError
+contains .dependency-cruiser.cjs "mcp-sdk-lives-in-the-cli"
 ```
 
 **Cambios.**
@@ -151,6 +166,7 @@ exports @mandor/store-fs ChangedOnDiskError
 - `mandor mcp`: stdio, tools de leer y registrar con esquemas zod y descripciones pensadas para un
   agente (qué devuelve, qué pide, qué error espera). Todo item lleva su hash.
 - `--commit` con el armador de mensajes de `git`; nunca push.
+- Depcruise: el SDK solo desde `apps/cli`; fila en `CONTRIBUTING.md`.
 - Tests: cliente MCP del SDK contra el servidor en proceso, repo temporal real; carrera de
   `expectedHash` (otro proceso escribe entre leer y editar); ningún valor secreto en ninguna
   respuesta.
@@ -158,8 +174,8 @@ exports @mandor/store-fs ChangedOnDiskError
 **No hacer.** Ejecutar.
 
 **Cierre.** `npm run ci:test -- apps/cli/tests packages/store-fs/tests`, luego
-`npm run ci:check -- apps/cli packages/store-fs`. Con Claude Code: añadir el servidor, pedirle que
-registre un request y verlo aparecer en Request abierta.
+`npm run ci:check -- apps/cli packages/store-fs .dependency-cruiser.cjs`. Con Claude Code: añadir el
+servidor, pedirle que registre un request y verlo aparecer en Request abierta.
 
 ### [ ] Fase 3: MCP que ejecuta, con permisos
 
@@ -208,13 +224,13 @@ contains README.md "claude mcp add mandor"
 - `mandor skill install` con `--project`, `--global` y `--dir`; dice dónde la dejó.
 - `files` del paquete npm incluye la skill.
 - README (es y en): «Usar con agentes»: `claude mcp add`, flags, `npx skills add`.
-- Versión nueva por el workflow del plan 02.
 
 **No hacer.** MCP remoto.
 
-**Cierre.** `npm run ci:test -- apps/cli/tests/skill`, luego `npm run ci:check -- apps/cli` y
-`npm run ci:verify`. Tras el tag: en una máquina limpia, `npx @mandor/cli skill install --project`
-y una sesión de agente que la use para registrar y probar un request.
+**Cierre.** `npm run ci:test -- apps/cli/tests/skill`, luego `npm run ci:check -- apps/cli` y el gate
+de integración (`npm run ci:local`). Tras el merge, `release` con `app=cli`: en una máquina limpia,
+`npx @mandor/cli@next skill install --project` y una sesión de agente que la use para registrar y
+probar un request.
 
 ## Deudas
 
