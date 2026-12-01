@@ -78,19 +78,24 @@ export function snippetText(text: string): string {
     return text.replace(/[$}\\]/g, '\\$&');
 }
 
+/** A text written as a JSON string, kept as it is inside the snippet that writes it. */
+export function jsonText(text: string): string {
+    return snippetText(JSON.stringify(text));
+}
+
 /** How a member is written by what follows it: a key alone before a colon, a comma before a key. */
 const WRITTEN_BEFORE: Readonly<Record<string, (key: string, value: string) => string>> = {
-    '"': (key, value) => `"${key}": ${value},`,
-    ':': (key) => `"${key}"`,
+    '"': (key, value) => `${key}: ${value},`,
+    ':': (key) => key,
 };
 
-/** The written form of a member: key, value and what keeps the object whole after it. */
+/** The written form of a member: its key as a JSON string, its value and what keeps the object whole after it. */
 export function memberText(key: string, value: string, next: string): string {
     const written = WRITTEN_BEFORE[next];
-    const name = snippetText(key);
+    const name = jsonText(key);
 
     if (written === undefined) {
-        return `"${name}": ${value}`;
+        return `${name}: ${value}`;
     }
 
     return written(name, value);
