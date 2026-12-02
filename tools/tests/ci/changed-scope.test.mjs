@@ -169,6 +169,7 @@ describe('whether a pull request runs the command line on its oldest node (cliSc
         'packages/runner/src/run-collection.ts',
         'packages/schema/tests/item.test.ts',
         'tools/cli/smoke-cli.mjs',
+        'tools/notices/write-notices.mjs',
         'package-lock.json',
         '.github/workflows/ci.yml',
         'vitest.config.ts',

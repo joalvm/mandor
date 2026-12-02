@@ -40,11 +40,13 @@ const SITE = [
 const CLI = [/^apps\/cli\//u, /^tools\/cli\//u];
 
 /**
- * What runs the command line on its oldest node besides what it ships: its smoke, the install, the
- * job that runs it and the setup its tests load there.
+ * What runs the command line on its oldest node besides what it ships: its smoke, the notices its
+ * build writes into the package, the install, the job that runs it and the setup its tests load
+ * there.
  */
 const CLI_GATE = [
     /^tools\/cli\//u,
+    /^tools\/notices\//u,
     /^package-lock\.json$/u,
     /^\.github\/workflows\/ci\.yml$/u,
     /^vitest\.config\.ts$/u,

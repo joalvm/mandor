@@ -1,0 +1,87 @@
+# @mandor/cli
+
+`mandor` runs the collections of [Mandor Request](https://joalvm.github.io/mandor/) from a
+terminal or a CI job: it sends the requests in the order the app shows them, runs their scripts
+and tests, and exits with a code that says how it went.
+
+It needs Node 22.19 or later, and nothing else: no account, no server, no app installed.
+
+```sh
+npm install -g @mandor/cli
+mandor ls                                   # every workspace on this machine, with names and ids
+mandor run "Payments/Orders" --env Staging
+```
+
+Or without installing it: `npx @mandor/cli run "Payments/Orders"`.
+
+## Where it reads from
+
+From any folder, `mandor` reads the origins Mandor shows on this machine. `--origin <name>`
+reads only one of them. On a machine without Mandor, like a CI job, point it at the folder your
+work syncs to with `--repo <dir>`.
+
+## Commands
+
+- `mandor ls [address]` lists the workspaces of Mandor Request and Mandor Realtime as a tree:
+  collections, folders and requests, with the method, the tags and the id of each request.
+- `mandor run <address>` runs a collection, a folder or a request. The address joins the names the
+  app shows with `/`: `"Payments/Orders/Create order"`. `--id <id>` names it by the id `ls`
+  prints instead.
+
+The main options of `run`:
+
+| Option                                   | What it does                                               |
+| ---------------------------------------- | ---------------------------------------------------------- |
+| `--env <name>`                           | Resolve against this environment, by name or id            |
+| `--var <name=value>`                     | Set a variable for the run, above every other; repeatable  |
+| `--tags <list>`, `--exclude-tags <list>` | Run only, or leave out, the requests with these tags       |
+| `--bail`                                 | Stop at the first request that does not pass               |
+| `--no-scripts`                           | Send the requests without running their scripts            |
+| `--cacert <file>`, `--insecure`          | Trust another authority, or skip verifying the certificate |
+| `--json`                                 | Print the run as one JSON document, for a program          |
+| `--out <dir>`, `--reporter <json,junit>` | Write `mandor-results.json` and `mandor-junit.xml` for CI  |
+
+`mandor run --help` and `mandor ls --help` list every option.
+
+## Secrets
+
+A value marked secret stays in the app that keeps it. A run gets it only from `--var` or from a
+variable of the process named `MANDOR_VAR_<NAME>` (`api-key` is `MANDOR_VAR_API_KEY`), and no
+report prints it. Without one, `{{name}}` is sent as written.
+
+## In GitHub Actions
+
+```yaml
+- uses: actions/checkout@v7
+  with:
+      repository: acme/api-collections # where your Mandor work syncs
+      path: collections
+      token: ${{ secrets.COLLECTIONS_TOKEN }}
+- uses: actions/setup-node@v7
+  with:
+      node-version: 22
+- run: npx @mandor/cli run "Payments/Orders" --repo collections --env Staging --out reports
+  env:
+      MANDOR_VAR_API_TOKEN: ${{ secrets.API_TOKEN }}
+- uses: actions/upload-artifact@v7
+  if: always()
+  with:
+      name: mandor-reports
+      path: reports # mandor-results.json and mandor-junit.xml
+```
+
+## Exit codes
+
+| Code  | Meaning                                                                       |
+| ----- | ----------------------------------------------------------------------------- |
+| `0`   | Every request answered and every test passed                                  |
+| `1`   | A request or a test failed, or a file under the address could not be read     |
+| `2`   | The command is written wrong, or the address matches nothing or more than one |
+| `130` | The run was cut with Ctrl+C                                                   |
+
+## License
+
+AGPL-3.0-only. The package carries the license beside the program, in `dist/LICENSE`, and the
+notices of the libraries it bundles in `dist/THIRD-PARTY-NOTICES.txt`. Each release is built by
+the `release` workflow of [joalvm/mandor](https://github.com/joalvm/mandor) and published with
+provenance.

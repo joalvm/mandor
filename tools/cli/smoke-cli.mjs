@@ -3,17 +3,18 @@
  * The built command line, run as a CI job runs it: on whatever node runs this script, against the
  * example repo in `smoke-repo/` and a server on this machine. It proves what the tests of the
  * sources cannot: that the build starts on that node, loads its worker and the engine of the
- * scripts, reads a repo from disk, and exits with the code and the report a job reads.
+ * scripts, reads a repo from disk, and exits with the code and the report a job reads; and that
+ * the license of Mandor and the notices of what it bundles travel with it.
  *
- * Usage: `node tools/cli/smoke-cli.mjs <entry>`, where `<entry>` is the `mandor.mjs` of a build or
- * of an installed package.
+ * Usage: `node tools/cli/smoke-cli.mjs <entry> [version]`, where `<entry>` is the `mandor.mjs` of
+ * a build or of an installed package, and `[version]` the one it must say it is, when known.
  */
 
 import { spawn } from 'node:child_process';
 import { cp, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 const REPO = join(import.meta.dirname, 'smoke-repo');
 
@@ -83,15 +84,40 @@ function parsedRun(stdout) {
     }
 }
 
+/** A version as the program prints it: the one it must be, or any well-formed one. */
+function versionLine(expected) {
+    return expected === undefined
+        ? /^\d+\.\d+\.\d+(?:-[\w.]+)?\n$/u
+        : new RegExp(`^${expected.replaceAll('.', '\\.')}\\n$`, 'u');
+}
+
+/** The files the package carries beside the program, each with a line its text must hold. */
+const BESIDE = [
+    { file: 'LICENSE', holds: 'GNU AFFERO GENERAL PUBLIC LICENSE' },
+    { file: 'THIRD-PARTY-NOTICES.txt', holds: 'License: ' },
+];
+
+/** The license and the notices beside the program: a copy of what it bundles owes them. */
+async function carried(entry) {
+    for (const { file, holds } of BESIDE) {
+        const text = await readFile(join(dirname(entry), file), 'utf8').catch(() => '');
+
+        if (!text.includes(holds)) {
+            throw new Error(`The program carries no ${file} beside it, in ${dirname(entry)}.`);
+        }
+    }
+}
+
 /** The checks, in order: each one names what it proves when it fails. */
-async function smoke(entry, { repo, out, origin, received }) {
+async function smoke(entry, { repo, out, origin, received, expected }) {
     const version = await mandor(entry, ['--version']);
 
     expectThat(
-        version.code === 0 && /^\d+\.\d+\.\d+(?:-[\w.]+)?\n$/u.test(version.stdout),
-        'mandor --version prints a version',
+        version.code === 0 && versionLine(expected).test(version.stdout),
+        `mandor --version prints ${expected ?? 'a version'}`,
         version,
     );
+    await carried(entry);
 
     const listing = await mandor(entry, ['ls', '--repo', repo]);
 
@@ -137,7 +163,7 @@ async function smoke(entry, { repo, out, origin, received }) {
     expectThat(unknown.code === 2, 'mandor run exits 2 when the address matches nothing', unknown);
 }
 
-async function main(entry) {
+async function main(entry, expected) {
     const dir = await mkdtemp(join(tmpdir(), 'mandor-smoke-'));
     const repo = join(dir, 'repo');
     const received = [];
@@ -145,7 +171,13 @@ async function main(entry) {
 
     try {
         await cp(REPO, repo, { recursive: true });
-        await smoke(resolve(entry), { repo, out: join(dir, 'reports'), origin, received });
+        await smoke(resolve(entry), {
+            repo,
+            out: join(dir, 'reports'),
+            origin,
+            received,
+            expected,
+        });
         console.log(`The command line at ${entry} passed its smoke on node ${process.version}.`);
     } finally {
         server.closeAllConnections();
@@ -154,11 +186,11 @@ async function main(entry) {
     }
 }
 
-const ENTRY = process.argv[2];
+const [ENTRY, VERSION] = process.argv.slice(2);
 
 if (ENTRY === undefined) {
-    console.error('Usage: node tools/cli/smoke-cli.mjs <path to mandor.mjs>');
+    console.error('Usage: node tools/cli/smoke-cli.mjs <path to mandor.mjs> [version]');
     process.exit(2);
 }
 
-await main(ENTRY);
+await main(ENTRY, VERSION);

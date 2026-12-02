@@ -92,7 +92,7 @@ seguiría abriendo en cualquier editor de texto.
 ## Correr en terminal y CI
 
 `mandor`, la línea de comandos, corre las colecciones de Mandor Request con sus scripts y tests, y
-sale con un código que dice cómo fue. Necesita Node 22 o posterior.
+sale con un código que dice cómo fue. Necesita Node 22.19 o posterior.
 
 ```sh
 npm install -g @mandor/cli

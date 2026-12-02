@@ -1,4 +1,12 @@
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { defineConfig } from 'vite';
+
+import { bundledPackages } from '../../tools/notices/bundled-packages.mjs';
+
+/** The folder of the CLI, two below the root of the repo. */
+const APP_DIR = fileURLToPath(new URL('.', import.meta.url));
 
 /** The program and the thread its scripts run in, each a file of its own beside the other. */
 const ENTRIES = { mandor: 'src/mandor.ts', 'script-worker': 'src/script-worker.ts' };
@@ -12,9 +20,17 @@ function bannerOf(chunk: { name: string }): string {
 
 // The CLI is a node program and ships as one: every package of the repo and every library it uses
 // goes inside the files it builds, so the package published depends on nothing at run time.
-// `node22` is the oldest node its manifest accepts, the LTS a CI of somebody else runs.
+// `node22` is the oldest node its manifest accepts, the LTS a CI of somebody else runs. What the
+// build bundles is noted for the notices the package carries: see tools/notices.
 export default defineConfig({
     ssr: { noExternal: true, target: 'node' },
+    plugins: [
+        bundledPackages({
+            outDir: join(APP_DIR, 'out', 'licenses'),
+            root: join(APP_DIR, '..', '..'),
+            target: 'cli',
+        }),
+    ],
     build: {
         ssr: true,
         target: 'node22',

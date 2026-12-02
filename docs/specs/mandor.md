@@ -163,6 +163,8 @@ Diseño público en `SCRIPTS.md` y `SECURITY.md`. Lo esencial:
 
 `mandor`: un proceso Node (≥22.19) sin Electron. Vite en modo SSR lo arma en `dist/mandor.mjs`
 con el worker de scripts al lado; todo `@mandor/*` y las librerías van dentro. Textos en inglés.
+Se instala de npm, `@mandor/cli`, y lleva al lado `LICENSE` y `THIRD-PARTY-NOTICES.txt` con lo que
+empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
 
 - **Dónde lee.** Corre desde cualquier carpeta y lee los orígenes que las dos apps muestran en la
   máquina: `origins.json` de cada una, en la carpeta de datos del sistema calculada como la arma
@@ -245,7 +247,7 @@ nuevo en el aviso pide una fila aquí o un nombre distinto.
 
 ## Publicación
 
-Una release sale del botón del workflow `release` (o `gh workflow run release -f app=<request|realtime> -f channel=<beta|stable>`), siempre desde `main`, y nadie la ve hasta que una persona la aprueba.
+Una release sale del botón del workflow `release` (o `gh workflow run release -f app=<request|realtime|cli> -f channel=<beta|stable>`), siempre desde `main`, y nadie la ve hasta que una persona la aprueba. Las apps entregan instaladores; la CLI, un paquete de npm (abajo).
 
 1. **plan**: la versión y las notas salen de los commits que tocan la app o un paquete que ella
    alcanza (`tools/publish/release-plan.mjs`). `feat` sube la minor; `fix` y `build(deps*)`, el
@@ -263,6 +265,33 @@ Una release sale del botón del workflow `release` (o `gh workflow run release -
 5. **publish**: espera la aprobación en el environment `release` (solo `main`). Publicar crea el
    tag `<realtime|request>-v<x.y.z>[-beta.<n>]` sobre el commit y apunta el feed a esa release.
    Rechazarla deja el borrador; la próxima corrida lo reemplaza.
+
+**La CLI** (`app=cli`) planea igual, con los commits de `apps/cli` y de los paquetes que
+empaqueta, y en vez de instaladores:
+
+1. **pack**: el commit del plan, con la versión escrita en el manifiesto antes del build (de ahí
+   sale `--version`) y sin `devDependencies` ni `scripts` después: el paquete no depende de nada.
+2. **smoke package**: Linux y Windows lo instalan con `npm install --global` en el Node mínimo
+   del manifiesto, comprueban `mandor --version` y corren `tools/cli/smoke-cli.mjs` contra un
+   servidor local, que también exige `LICENSE` y los avisos al lado del programa.
+3. **draft package**: el tarball, `SHA256SUMS` y la atestación, en un borrador que nunca es la
+   última release del repo: ahí se bajan las apps.
+4. **publish package**: tras la aprobación, `tools/publish/npm-publish.mjs` manda a npm el
+   tarball del borrador, por OIDC: npm confía en `release.yml` con el environment `release`, no
+   hay token guardado y la procedencia sale sola. Beta con dist-tag `next`, estable con `latest`.
+   Una versión que npm ya tiene con los mismos bytes no se reenvía; con otros, falla. Luego
+   publica el borrador, que crea el tag `cli-v<x.y.z>[-beta.<n>]`. Sin feed: npm actualiza.
+
+Puerta externa de la CLI, una sola vez y a mano, del dueño en npmjs.com:
+
+1. La organización `mandor`, dueña del scope `@mandor`.
+2. La primera versión: npm solo confía en un publicador para un paquete que ya existe. Se corre
+   `release` con `app=cli` y `channel=beta`; con el borrador esperando la aprobación, se baja su
+   tarball y se publica a mano (`npm publish ./mandor-cli-<versión>.tgz --tag next --access
+public`). Al aprobar, la corrida encuentra esos mismos bytes en npm y solo crea el tag.
+3. `npm trust github @mandor/cli --file release.yml --repo joalvm/mandor --env release
+--allow-publish` (npm ≥11.15). Una configuración que no publica en dos días caduca: se crea
+   justo antes de la siguiente release de la CLI; si caduca, `npm trust revoke` y otra vez.
 
 - Una release de una app espera a la anterior de la misma app; `feed-rollback` también.
 - Los tags de versión y de feed no se mueven ni se borran (ruleset del repo).

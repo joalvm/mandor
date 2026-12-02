@@ -384,34 +384,50 @@ ignora `.github` entero y falla si se le pasa) y `npm run ci:verify`. Con
 el build: `ls` lista los orígenes de la máquina; `run` de una colección de ejemplo sale 0 y escribe
 JUnit.
 
-### [ ] Fase 6: Publicación en npm por `release`
+### [x] Fase 6: Publicación en npm por `release`
 
 **Objetivo.** El botón `release` con `app=cli` publica `@mandor/cli` en npm tras la aprobación,
 con procedencia y sin token guardado.
 
 ```check
 contains .github/workflows/release.yml "options: [request, realtime, cli]"
-contains .github/workflows/release.yml "npm publish"
+contains .github/workflows/release.yml "registry-url: https://registry.npmjs.org"
+contains .github/workflows/release.yml "tools/publish/npm-publish.mjs"
+contains tools/publish/npm-publish.mjs "--ignore-scripts"
 contains tools/publish/release-tag.mjs "Mandor CLI"
 contains apps/cli/package.json "publishConfig"
+absent apps/cli/package.json "private"
+file apps/cli/README.md
+contains apps/cli/vite.config.ts "bundledPackages"
+contains tools/cli/smoke-cli.mjs "THIRD-PARTY-NOTICES.txt"
 contains docs/specs/mandor.md "npm trust github"
 ```
 
 **Cambios.**
 
-- `release-tag.mjs`: `cli` → carpeta `apps/cli`, tag `cli-v<x.y.z>[-beta.<n>]`. Versión y notas
-  por `release-plan.mjs` desde los commits que alcanzan `apps/cli`.
-- `release.yml`: con `app=cli`, build = `npm pack` del paquete construido; humo = instalar el
-  tarball en Linux y Windows con Node 22 y correr `mandor --version` y un `run` contra servidor
-  local; borrador con el tarball y `SHA256SUMS`; publish en el environment `release` =
-  `npm publish <tarball>` con `--tag next` (beta) o `latest` (estable) por OIDC. Sin feed: el
-  updater no aplica. Permisos mínimos, `timeout-minutes`.
-- Manifiesto publicable: `publishConfig` (`access: public`), `repository` exacto (lo exige la
-  procedencia), `license`, `files`, `engines`; README del paquete en inglés.
+- `release-tag.mjs`: `cli` → carpeta `apps/cli`, producto `Mandor CLI`, tag
+  `cli-v<x.y.z>[-beta.<n>]`. Cada app dice qué entrega (`installers` o `npm`), su feed y su
+  paquete. Versión y notas por `release-plan.mjs` desde los commits que alcanzan `apps/cli`.
+- `release.yml`: los jobs de instaladores solo con `ships == 'installers'`. Con `npm`: `pack`
+  (versión del plan escrita antes del build, manifiesto sin `devDependencies` ni `scripts`,
+  `npm pack`), humo del tarball instalado con `--global` en Linux y Windows con el Node mínimo del
+  manifiesto, borrador con el tarball, `SHA256SUMS` y la atestación, nunca la última release del
+  repo; publish en el environment `release` por OIDC (`id-token: write`, `registry-url`, sin
+  token) con `tools/publish/npm-publish.mjs`, y después el tag. Sin feed: el updater no aplica.
+  Permisos mínimos, `timeout-minutes`.
+- `npm-publish.mjs`: publica el tarball del borrador con `--tag next` (beta) o `latest` (estable),
+  `--access public` y `--ignore-scripts`. Una versión que npm ya tiene con los mismos bytes no se
+  republica (la primera, a mano; o una corrida que falló después); con otros bytes, falla.
+- Manifiesto publicable: sin `private`, `publishConfig` (`access: public`), `repository` exacto
+  (lo exige la procedencia), `license`, `files`, `engines`; README del paquete en inglés.
+- Avisos: la CLI empaqueta librerías ajenas y las lleva con sus licencias, como las apps. El build
+  anota lo que empaqueta (`bundledPackages`) y `write-notices.mjs node` escribe
+  `dist/THIRD-PARTY-NOTICES.txt` y copia `LICENSE` a su lado. El humo comprueba que el paquete
+  instalado los trae.
 - `mandor.md` §Publicación: la CLI, y la puerta externa una sola vez, a mano: org `mandor` en
-  npmjs.com, primera versión publicada por el dueño (npm exige que el paquete exista antes de
-  atarlo) y `npm trust github @mandor/cli --file release.yml --repo joalvm/mandor --env release
---allow-publish` (npm ≥11.15).
+  npmjs.com, primera versión publicada por el dueño desde el tarball del primer borrador (npm exige
+  que el paquete exista antes de atarlo) y `npm trust github @mandor/cli --file release.yml --repo
+joalvm/mandor --env release --allow-publish` (npm ≥11.15), que caduca si no publica en dos días.
 
 **No hacer.** MCP. Skill.
 

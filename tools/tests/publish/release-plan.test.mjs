@@ -203,7 +203,9 @@ describe('what the workflow reads of a plan', () => {
             'previous=',
             'app=sync',
             'product=Mandor Request',
+            'ships=installers',
             'feed=request-feed',
+            'package=',
         ]);
     });
 });

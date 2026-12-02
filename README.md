@@ -88,7 +88,7 @@ open in any text editor.
 ## Run in a terminal and CI
 
 `mandor`, the command line, runs the collections of Mandor Request with their scripts and tests,
-and exits with a code that says how it went. It needs Node 22 or later.
+and exits with a code that says how it went. It needs Node 22.19 or later.
 
 ```sh
 npm install -g @mandor/cli
