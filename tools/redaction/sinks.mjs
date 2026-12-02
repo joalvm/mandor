@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
 /** Where a border can appear: main, and the two windows. `packages/` beyond host is pure. */
-const TREES = ['packages/host/src', 'apps/async/src', 'apps/sync/src'];
+const TREES = ['packages/host/src', 'packages/runner/src', 'apps/async/src', 'apps/sync/src'];
 
 /**
  * What leaving the process looks like in this codebase: a file, the console, the push to the

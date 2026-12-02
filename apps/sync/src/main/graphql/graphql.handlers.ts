@@ -10,10 +10,8 @@ import {
     type Result,
 } from '@mandor/ipc';
 import type { GraphqlSchemaCache } from '@mandor/schema';
+import { dispatchItem, type DispatchContext, failureOfSend, resolveRequest } from '@mandor/runner';
 
-import { dispatchItem, type DispatchContext } from '../request/dispatch-item.js';
-import { failureOfSend } from '../request/failure-of-send.js';
-import { resolveRequest } from '../request/resolve-request.js';
 import type { SendDeps } from '../request/run-send.js';
 import { introspectionOf, MAX_SCHEMA_BYTES } from './introspection-of.js';
 import { readSchemaCache, writeSchemaCache } from './schema-cache.js';
@@ -39,6 +37,7 @@ async function keyOf(
     const resolved = await resolveRequest(context.place, withoutBody(input), {
         auth: 'skip',
         networkFor: context.networkFor,
+        oauth: context.oauth,
     });
 
     return resolved.ok ? success(schemaKey(resolved.value.url, input.environmentId)) : resolved;
@@ -118,14 +117,15 @@ export function registerGraphqlHandlers(ipc: HandlerIpc, deps: SendDeps): () => 
                 repo: repo.value.id,
                 readSecret: deps.readSecret,
             };
-            const context = { place, networkFor: deps.networkFor };
+            const { networkFor, transport, oauth } = deps;
+            const context = { place, networkFor, transport, oauth };
 
             inflight.add(controller);
 
             try {
                 return await work(context, input.data, controller.signal);
             } catch (error) {
-                return failureOfSend(error);
+                return failureOfSend(error, deps.transport.sendReasonOf);
             } finally {
                 inflight.delete(controller);
             }

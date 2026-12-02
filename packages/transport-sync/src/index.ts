@@ -1,5 +1,6 @@
 export { sendRequest } from './send/send-request.js';
 export { SyncSendError } from './send/sync-send-error.js';
+export { sendReasonOf } from './send/send-reason-of.js';
 export type { SyncSendReason } from './send/sync-send-reason.js';
 export type { CookiePort } from './cookie/cookie-port.js';
 export { withCookieHeader } from './cookie/with-cookie-header.js';

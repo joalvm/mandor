@@ -1,10 +1,8 @@
 import { GitError } from '@mandor/git';
 import { ImportOtherAppError } from '@mandor/interop-core';
 import { failure, type Err, type ErrorCode } from '@mandor/ipc';
-import { AuthTokenError, NetworkFileError, UnsupportedProxyError } from '@mandor/runner';
-import { FormatError, FormatVersionError, IdError } from '@mandor/schema';
-import { FileReadError, NameTakenError, RootItemError } from '@mandor/store-fs';
-import { UnsafeAuthorityError } from '@mandor/vars';
+import { failureOfRun } from '@mandor/runner';
+import { NameTakenError, RootItemError } from '@mandor/store-fs';
 
 import { ConflictOpenError } from '../conflict/conflict-open-error.js';
 import { ImportCancelledError } from '../import/import-cancelled-error.js';
@@ -27,24 +25,12 @@ const CODE_OF_CLASS: readonly CodedBy[] = [
     { error: ConflictOpenError, code: 'conflict-open' },
     // The name asked for is somebody else's, and nothing was written. The interface says so.
     { error: NameTakenError, code: 'name-taken' },
-    // A certificate the network settings name is gone: the settings say which, the log says where.
-    { error: NetworkFileError, code: 'network-file' },
-    // The system named a proxy no transport speaks: nothing went direct, and the interface says so.
-    { error: UnsupportedProxyError, code: 'network-proxy' },
-    { error: FileReadError, code: 'fs-read' },
     // The pick held more than an import reads: nothing was read, and the interface says the limits.
     { error: ImportCancelledError, code: 'import-cancelled' },
     // The document was written by the other app, whose items this one has no tab for.
     { error: ImportOtherAppError, code: 'import-other-app' },
-    // The file was written by a newer build: nothing here can read it, updating the app can.
-    { error: FormatVersionError, code: 'format-newer' },
-    // The domain refused the data, and the data came from the renderer: a name the renderer
-    // sent, a move the shape of the collection refuses, or a connection whose url and
-    // transport do not go together.
-    { error: IdError, code: 'bad-request' },
-    { error: FormatError, code: 'bad-request' },
+    // A move the shape of the collection refuses came from the renderer: the request was bad.
     { error: RootItemError, code: 'bad-request' },
-    { error: UnsafeAuthorityError, code: 'bad-request' },
 ];
 
 /**
@@ -59,14 +45,10 @@ export function failureOf(error: unknown): Err {
         return failure(error.code, error.detail);
     }
 
-    // The token did not come: refused by the server, an endpoint not to be trusted, or stopped.
-    if (error instanceof AuthTokenError) {
-        return failure(error.code, error.message);
-    }
-
     if (coded !== undefined && error instanceof Error) {
         return failure(coded.code, error.message);
     }
 
-    return failure('unknown', String(error));
+    // What a run throws, reading the work or reaching the network, has the codes of the runner.
+    return failureOfRun(error);
 }

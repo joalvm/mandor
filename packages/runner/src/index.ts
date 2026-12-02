@@ -80,3 +80,26 @@ export { tokenFor, type OAuthAccess, type SignIn } from './auth/oauth/token-for.
 export { tokenKeyOfAuth } from './auth/oauth/token-key.js';
 export { memoryTokenStore, type TokenStore } from './auth/oauth/token-store.js';
 export { resolveAuth, type TokenSource } from './auth/resolve-auth.js';
+
+/// The failures: a thrown error of a run, told as the code and the message a caller shows.
+export { failureOfRun } from './failure/failure-of-run.js';
+
+/// The cookies: the jar a send carries cookies from, and the port the transport calls on it.
+export type { CookieJars, CookieSession, JarPlace } from './cookies/cookie-jars.js';
+export { jarCookiePort } from './cookies/jar-cookie-port.js';
+export { sameSiteOf } from './cookies/same-site-of.js';
+export { COOKIES_PER_DOMAIN, trimJar } from './cookies/trim-jar.js';
+
+/// The send: a request item resolved, sent through the transport it is handed, and its answer.
+export { bodyHold, type BodyHold, removeUnheldBodies } from './request/body-holds.js';
+export { diskBodySpill } from './request/disk-body-spill.js';
+export { type DispatchContext, dispatchItem } from './request/dispatch-item.js';
+export { failureOfSend } from './request/failure-of-send.js';
+export type { ResolvedBody, ResolvedBodyOf } from './request/request-templates.js';
+export { resolvedRequestOf, resolveRequest } from './request/resolve-request.js';
+export type { ResolvedRequest } from './request/resolved-request.js';
+export { decodedBytes, encodingOf } from './request/response-of.js';
+export { responsesInFlight } from './request/responses-in-flight.js';
+export type { SendEvent, SendObserver, SentRequest } from './request/send-event.js';
+export { sendItem, type SendItemDeps } from './request/send-item.js';
+export type { SyncTransport } from './request/sync-transport.js';

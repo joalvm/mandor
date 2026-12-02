@@ -56,7 +56,7 @@ export const NOT_A_TEXT_BORDER = {
     'packages/host/src/runtime/start-host.ts': 'hands ipcMain to the registration that wraps it',
     'packages/host/src/dialogs/last-directory.ts':
         'the folder the last dialog of the system was left in, a path of this machine',
-    'apps/sync/src/main/request/disk-body-spill.ts':
+    'packages/runner/src/request/disk-body-spill.ts':
         'the bytes of a response as they arrived, in `.mandor/bodies`, which is never committed: a text read from there is redacted on its way out, and a binary body cannot carry a marker',
     'apps/sync/src/main/history/history-writer.ts':
         'the history of sends, one file per send, in `.mandor/history`, which is never committed',

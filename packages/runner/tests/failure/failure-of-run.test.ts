@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+
+import { FormatError, FormatVersionError, IdError } from '@mandor/schema';
+import { FileReadError } from '@mandor/store-fs';
+import { UnsafeAuthorityError } from '@mandor/vars';
+
+import { AuthTokenError } from '../../src/auth/auth-token-error.js';
+import { failureOfRun } from '../../src/failure/failure-of-run.js';
+import { NetworkFileError } from '../../src/network/network-file-error.js';
+import { UnsupportedProxyError } from '../../src/network/unsupported-proxy-error.js';
+
+describe('the refusal an error of a run becomes', () => {
+    /** Each way a token can fail has a text of its own, so the code travels as it is. */
+    it('keeps the code of a token that did not come', () => {
+        for (const code of ['auth-token-failed', 'auth-cancelled', 'auth-interactive'] as const) {
+            expect(failureOfRun(new AuthTokenError(code, 'detail')).error.code).toBe(code);
+        }
+    });
+
+    it.each<[string, Error, string]>([
+        [
+            'a certificate gone from disk',
+            new NetworkFileError('ca.pem', new Error('x')),
+            'network-file',
+        ],
+        ['a proxy no transport speaks', new UnsupportedProxyError('QUIC'), 'network-proxy'],
+        [
+            'a file of the work that cannot be read',
+            new FileReadError({ path: 'a', message: 'b' }),
+            'fs-read',
+        ],
+        ['a file of a newer build', new FormatVersionError(9, 2), 'format-newer'],
+        ['an id the domain refuses', new IdError('..'), 'bad-request'],
+        ['a shape the domain refuses', new FormatError(['broken']), 'bad-request'],
+        ['a variable in the host of a url', new UnsafeAuthorityError('token'), 'bad-request'],
+    ])('names %s', (_what, error, code) => {
+        expect(failureOfRun(error)).toEqual({ ok: false, error: { code, message: error.message } });
+    });
+
+    it('calls anything it does not recognise unknown', () => {
+        expect(failureOfRun('odd')).toEqual({
+            ok: false,
+            error: { code: 'unknown', message: 'odd' },
+        });
+    });
+});

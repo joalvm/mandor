@@ -8,8 +8,7 @@ import {
     type Result,
 } from '@mandor/ipc';
 import { bodyFile } from '@mandor/store-fs';
-
-import { encodingOf } from './response-of.js';
+import { encodingOf } from '@mandor/runner';
 
 /**
  * One window of a body that went to disk. The reference is a hash and `bodyFile` accepts

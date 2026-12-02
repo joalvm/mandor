@@ -1,6 +1,11 @@
 import { curlRequestOf, snippetOf, SnippetError, type SnippetRequest } from '@mandor/codegen';
 import { activeRepo, type HandlerIpc } from '@mandor/host';
-import { type ReadSecretValue, redactMessage } from '@mandor/runner';
+import {
+    type ReadSecretValue,
+    redactMessage,
+    failureOfSend,
+    resolvedRequestOf,
+} from '@mandor/runner';
 import {
     CHANNELS,
     codegenFromCurlRequestSchema,
@@ -12,8 +17,6 @@ import {
 } from '@mandor/ipc';
 import type { CurlParse } from '@mandor/schema';
 
-import { failureOfSend } from '../request/failure-of-send.js';
-import { resolvedRequestOf } from '../request/resolve-request.js';
 import { snippetRequestOf } from './snippet-request-of.js';
 
 export type CodegenHandlerDeps = {
@@ -21,6 +24,11 @@ export type CodegenHandlerDeps = {
 };
 
 type Snippet = { code: string; leftOutFile: string | null };
+
+/** A snippet sends nothing, so no error of it is the transport's. */
+function notSent(): undefined {
+    return undefined;
+}
 
 function fromCurl(raw: unknown): Result<CurlParse> {
     const input = codegenFromCurlRequestSchema.safeParse(raw);
@@ -79,7 +87,7 @@ async function snippet(deps: CodegenHandlerDeps, raw: unknown): Promise<Result<S
         return await snippetOfInput(deps, input.data);
     } catch (error) {
         // The same refusals a send gives for the same request, from the same function.
-        return failureOfSend(error);
+        return failureOfSend(error, notSent);
     }
 }
 

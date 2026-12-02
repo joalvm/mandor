@@ -1,7 +1,8 @@
 import { CookieJar } from 'tough-cookie';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { COOKIES_PER_DOMAIN } from '../../../../src/main/cookies/trim-jar.js';
+import { COOKIES_PER_DOMAIN } from '@mandor/runner';
+
 import { putCookieLine } from '../../../../src/main/cookies/put-cookie-line.js';
 
 let jar: CookieJar;

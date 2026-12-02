@@ -1,7 +1,6 @@
 import { SEND_LOG_BODY_MAX, type RequestSendLog } from '@mandor/ipc';
 import type { ResponseBody } from '@mandor/schema';
-
-import type { SendEvent, SendObserver } from './send-event.js';
+import type { SendEvent, SendObserver } from '@mandor/runner';
 
 const UTF8 = new TextDecoder('utf-8', { fatal: true });
 

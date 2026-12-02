@@ -9,8 +9,8 @@ import {
     readHistoryFiles,
     removeHistoryFiles,
 } from '@mandor/store-fs';
+import { removeUnheldBodies } from '@mandor/runner';
 
-import { removeUnheldBodies } from '../request/body-holds.js';
 import { historyElsewhere } from './history-elsewhere.js';
 import { DEFAULT_PRUNE_LIMITS, type PruneLimits } from './history-limits.js';
 

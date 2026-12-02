@@ -239,7 +239,7 @@ no-file packages/host/src/script/script-send.ts
 Con Request abierta: un request con OAuth client credentials y otro con PKCE piden y usan su
 token como antes.
 
-### [ ] Fase 3: Envío de un request en `runner`
+### [x] Fase 3: Envío de un request en `runner`
 
 **Objetivo.** Main de Request envía por `runner`; nada del envío queda pegado a la app.
 
@@ -260,16 +260,23 @@ contains .dependency-cruiser.cjs "runner-names-the-transport-it-is-handed"
 - `runner/request/`: resolver variables y auth, plantillas, cuerpo, scripts antes y después,
   efectos, despacho, respuesta tipada, desborde a disco y retención de cuerpos, error de envío.
   `sendItem(deps, place, input, signal)` es `run-send` sin IPC ni `activeRepo()`.
-- `runner/cookies/`: jar en memoria (`jar-cookie-port`, `trim-jar`). Queda en la app el que
-  persiste por entorno y sus handlers.
-- `transport-sync` exporta `sendReasonOf(error)`; main de Request y la CLI pasan
-  `{ sendRequest, withCookieHeader, sendReasonOf }`.
-- Depcruise: regla nueva de solo tipos para `runner`, con su motivo; fila en la tabla de reglas de
-  `CONTRIBUTING.md`.
+- `runner/cookies/`: el puerto del jar (`jar-cookie-port`, `trim-jar`, `same-site-of`) y el
+  contrato `CookieJars`, que presta una sesión por lugar y la cierra al terminar el envío.
+  `memoryCookieJars` vive en runner para la corrida de colección. Queda en la app el que persiste
+  por entorno (`createCookieJarStore`, que cumple `CookieJars`) y sus handlers.
+- `transport-sync` exporta `sendReasonOf(error)`. runner nombra su forma como `SyncTransport` y no
+  la carga: main de Request la elige en `request/sync-transport.ts` (`SYNC_TRANSPORT`) y la CLI
+  pasará la misma. `failureOfSend(error, reasonOf)` recibe el lector del transporte.
+- `failureOfRun` (lo que no es del transporte: auth, script, variables) vive en runner; el
+  `failureOf` de host le delega.
+- Depcruise: `runner-names-the-transport-it-is-handed` (runner/src importa `transport-*` solo como
+  tipo) y `no-app-type-choice-outside-apps` exceptúa runner; fila en `CONTRIBUTING.md`. La guarda
+  de redacción mira `packages/runner/src`.
 - Main de Request: `request.handlers`, `graphql` y `codegen` llaman a `runner`; quedan la ventana
   de body, guardar body, avisos a la ventana, el log de envíos y el jar que persiste.
 - Tests del envío se mudan, contra servidor HTTP real local (`node:http`), no dobles de `undici`;
-  los de main de Request quedan como contrato del cableado.
+  los de main de Request quedan como contrato del cableado (`request.handlers`, historia,
+  GraphQL, codegen con cabeceras heredadas).
 
 **No hacer.** Colección. CLI.
 

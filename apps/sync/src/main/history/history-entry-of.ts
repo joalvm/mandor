@@ -1,11 +1,15 @@
 import { createHash } from 'node:crypto';
 
 import type { HistoryEntry, HttpResponse, ResponseBody } from '@mandor/schema';
+import {
+    type BodyHold,
+    diskBodySpill,
+    decodedBytes,
+    encodingOf,
+    type SendEvent,
+    type SentRequest,
+} from '@mandor/runner';
 
-import type { BodyHold } from '../request/body-holds.js';
-import { diskBodySpill } from '../request/disk-body-spill.js';
-import { decodedBytes, encodingOf } from '../request/response-of.js';
-import type { SendEvent, SentRequest } from '../request/send-event.js';
 import { HISTORY_INLINE_BYTES } from './history-limits.js';
 
 /** A send that left the machine: the only kind that has a request to remember. */

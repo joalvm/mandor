@@ -1,9 +1,10 @@
-import { GraphqlPayloadError } from '@mandor/graphql';
-import { createRequestItem } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
+import { GraphqlPayloadError } from '@mandor/graphql';
+import { createRequestItem } from '@mandor/schema';
+import type { ResolvedRequest } from '@mandor/runner';
+
 import { snippetRequestOf } from '../../../../src/main/codegen/snippet-request-of.js';
-import type { ResolvedRequest } from '../../../../src/main/request/resolved-request.js';
 
 function resolved(
     body: ResolvedRequest['body'],

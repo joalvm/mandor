@@ -8,11 +8,10 @@ import {
     success,
     type Channel,
 } from '@mandor/ipc';
+import { responsesInFlight, type SendItemDeps } from '@mandor/runner';
 
 import { hideAnswer } from './hidden-answer.js';
 import { readBodyWindow } from './read-body-window.js';
-import type { SendScripts } from './request-scripts.js';
-import { responsesInFlight } from './responses-in-flight.js';
 import { runSend, type Inflight, type SendDeps } from './run-send.js';
 import { saveBody } from './save-body.js';
 
@@ -21,7 +20,7 @@ import { saveBody } from './save-body.js';
  * scripts of an answer still running are counted here, one count for the sends of this window.
  */
 export type RequestHandlerDeps = SendDeps &
-    Omit<SendScripts, 'inFlight'> & {
+    Omit<SendItemDeps, 'inFlight'> & {
         /** Where the user picks to save a body; the dialog of the system in the app. */
         chooseSavePath: ChooseSavePath;
     };

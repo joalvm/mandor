@@ -158,9 +158,15 @@ module.exports = {
         ),
         never(
             'no-app-type-choice-outside-apps',
-            'apps/* is the only place that picks async or sync.',
-            '^packages/(?!transport-)',
+            'apps/* is the only place that picks async or sync; runner sends with what it is handed.',
+            '^packages/(?!transport-|runner/)',
             '^packages/(transport-[^/]+)/',
+        ),
+        never(
+            'runner-names-the-transport-it-is-handed',
+            'runner sends with the transport an app hands it: it names the types of one and loads none.',
+            '^packages/runner/src/',
+            { path: '^packages/transport-[^/]+/', dependencyTypesNot: ['type-only'] },
         ),
         never(
             'the-two-apps-ignore-each-other',

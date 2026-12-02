@@ -1,8 +1,8 @@
 import { pushToWindow, type AppHandlerContext } from '@mandor/host';
 import { CHANNELS } from '@mandor/ipc';
 import { historySummaryOf } from '@mandor/schema';
+import type { SendEvent, SendObserver } from '@mandor/runner';
 
-import type { SendEvent, SendObserver } from '../request/send-event.js';
 import { historyEntryOf, type RecordedSend } from './history-entry-of.js';
 import type { HistoryRetention } from './history-retention.js';
 import { recordHistory } from './history-writer.js';

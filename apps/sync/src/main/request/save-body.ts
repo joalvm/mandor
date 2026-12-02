@@ -3,8 +3,7 @@ import { copyFile, writeFile } from 'node:fs/promises';
 import type { ChooseSavePath } from '@mandor/host';
 import { failure, success, type RequestBodySaveRequest, type Result } from '@mandor/ipc';
 import { bodyFile } from '@mandor/store-fs';
-
-import { decodedBytes } from './response-of.js';
+import { decodedBytes } from '@mandor/runner';
 
 /**
  * Saves a body where the user picks. The user asked for these bytes as they arrived, so they

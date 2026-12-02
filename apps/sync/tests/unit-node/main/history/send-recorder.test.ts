@@ -1,19 +1,19 @@
 import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { AppHandlerContext } from '@mandor/host';
 import { forgetSecrets, noScripts, silentNotices, spyWindow } from '@mandor/host/testing';
 import { CHANNELS } from '@mandor/ipc';
 import { historyDir, historyFileName } from '@mandor/store-fs';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { SendEvent } from '@mandor/runner';
 
 import { historyEntryOf } from '../../../../src/main/history/history-entry-of.js';
 import { HISTORY_MAX_AGE_DAYS } from '../../../../src/main/history/history-limits.js';
 import { createHistoryRetention } from '../../../../src/main/history/history-retention.js';
 import { recordHistory } from '../../../../src/main/history/history-writer.js';
 import { createSendRecorder } from '../../../../src/main/history/send-recorder.js';
-import type { SendEvent } from '../../../../src/main/request/send-event.js';
 import { failedSendOf, idOf, sendOf } from './history-fixture.js';
 
 const DAY = 24 * 60 * 60 * 1000;
