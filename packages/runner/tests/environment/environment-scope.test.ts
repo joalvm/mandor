@@ -120,6 +120,33 @@ describe('environmentScope', () => {
     });
 });
 
+describe('an origin whose files do not load', () => {
+    /** A resolution has to go on with what it can read: a broken file is a level that says nothing. */
+    it('reads no globals from a file that cannot be read, and goes on with the rest', async () => {
+        await writeFile(join(root, 'globals.yaml'), 'variables: not-a-list\n', 'utf8');
+
+        const scope = await environmentScope(place, 'payments', 'staging', null);
+
+        expect(scope.globals).toEqual({ values: {}, secrets: {} });
+        expect(scope.values).toEqual({ host: 'api.test' });
+    });
+
+    /** The file names a default, but it does not load: its word is not taken, and the chosen one is. */
+    it('takes no default environment from a workspace file that does not load', async () => {
+        await writeFile(
+            join(root, 'workspaces', 'payments', 'workspace.yaml'),
+            'id: payments\nname: Payments\nkind: nothing-known\ndefaultEnvironment: staging\n',
+            'utf8',
+        );
+
+        const none = await environmentScope(place, 'payments', null, null);
+        const chosen = await environmentScope(place, 'payments', 'staging', null);
+
+        expect(none.environment).toBeNull();
+        expect(chosen.values).toEqual({ host: 'api.test' });
+    });
+});
+
 describe('globalValuesOf', () => {
     /** A url resolves against the globals too: a kept value has to be there, not its blank. */
     it('gives the globals with the kept values over their blanks', async () => {

@@ -118,7 +118,8 @@ describe('guardedResolution', () => {
         expect(values['X-Store']).toBe('{{token}}');
         expect(values['X-Mine']).toBe('{{token}}');
         expect(body).toBe('hi {{token}}');
-        expect(guarded.verdict.fieldsOff('anything')).toBe(true);
+        // Resolved with secrets off, the send has no line left that a hop must not take.
+        expect(guarded.secrets).toMatchObject({ headers: [], bodySecret: false });
     });
 
     it('sends nothing secret when a value of a script moves where the url points', () => {

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { createRequestItem, type FolderChainLevel, type RequestItem } from '@mandor/schema';
+import {
+    createRequestItem,
+    type FolderChainLevel,
+    type RequestBody,
+    type RequestItem,
+} from '@mandor/schema';
 
 import { applyScriptEffects, noEffects } from '../../src/request/apply-script-effects.js';
 import { requestPhoto, sentHeaders } from '../../src/request/request-photo.js';
@@ -45,6 +50,32 @@ describe('requestPhoto', () => {
         const binary = { ...REQUEST, body: { type: 'binary' as const, file: 'secret.bin' } };
 
         expect(requestPhoto(CHAIN, noEffects(binary)).body).toEqual({ type: 'binary', text: '' });
+    });
+
+    it('shows the content of every body written as text', () => {
+        const xml = { ...REQUEST, body: { type: 'xml' as const, content: '<a>{{a}}</a>' } };
+        const text = { ...REQUEST, body: { type: 'text' as const, content: 'hello {{a}}' } };
+
+        expect(requestPhoto(CHAIN, noEffects(xml)).body).toEqual({
+            type: 'xml',
+            text: '<a>{{a}}</a>',
+        });
+        expect(requestPhoto(CHAIN, noEffects(text)).body).toEqual({
+            type: 'text',
+            text: 'hello {{a}}',
+        });
+    });
+
+    it.each<RequestBody>([
+        { type: 'none' },
+        { type: 'urlencoded', fields: [line('token', 'secret')] },
+        { type: 'form', fields: [{ ...line('token', 'secret'), kind: 'text' }] },
+        { type: 'graphql', query: '{ me { id } }', variables: '{"token":"secret"}' },
+    ])('shows a $type body by its type alone, none of what it holds', (body) => {
+        expect(requestPhoto(CHAIN, noEffects({ ...REQUEST, body })).body).toEqual({
+            type: body.type,
+            text: '',
+        });
     });
 
     it('leaves out an inherited header a script deleted, here and in what is sent', () => {

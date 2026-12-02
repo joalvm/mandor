@@ -3,8 +3,8 @@ import { join } from 'node:path';
 
 import { commitAll } from '@mandor/git';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { StoredOrigin } from '@mandor/store-fs';
 
-import type { StoredOrigin } from '../../src/origin/stored-origin.js';
 import { scheduleCommit } from '../../src/repo/commit-scheduler.js';
 import { syncStep, type SyncStepDeps } from '../../src/sync/sync-step.js';
 import { bareLog, type BareOrigin } from '../support/bare-origin.js';

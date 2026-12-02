@@ -1,0 +1,80 @@
+import { homedir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { styleText } from 'node:util';
+
+import { newScriptSlots, redactedText, startScriptWorker } from '@mandor/runner';
+
+import manifest from '../package.json' with { type: 'json' };
+import type { Output } from './cli/cli-io.js';
+import { EXIT_CODE } from './cli/exit-code.js';
+import { isLiveStream } from './cli/live-stream.js';
+import { runMandor } from './cli/run-mandor.js';
+import { appDataDir } from './repos/app-data-dir.js';
+
+/** What a line holds when the stream does not say: a pipe has no width. */
+const COLUMNS = 80;
+
+/**
+ * Plain where the stream is no terminal or `NO_COLOR` is set: Node decides, per stream. Every
+ * text is redacted on its way out, the last hand before a log others read, though the reports
+ * already redact before they cut or escape: a line that forgot to would still say nothing.
+ */
+function outputOf(stream: NodeJS.WriteStream): Output {
+    return {
+        write: (text) => {
+            stream.write(redactedText(text));
+        },
+        paint: (tone, text) => styleText(tone, text, { stream }),
+        live: isLiveStream(stream, process.env),
+        // Typed as always there, `columns` is only set on a terminal.
+        columns: () => (stream.isTTY ? stream.columns : COLUMNS),
+    };
+}
+
+/** Waits for what a stream holds: a pipe on Windows writes later, and an exit would cut it. */
+function drained(stream: NodeJS.WriteStream): Promise<void> {
+    return new Promise((resolve) => {
+        stream.write('', () => {
+            resolve();
+        });
+    });
+}
+
+/**
+ * The program: the only place that touches the process. The first Ctrl+C cuts the run, which
+ * still tells what it ran; a second one leaves at once. It exits when it is done: a socket a
+ * server keeps alive must not hold a CI job open.
+ */
+async function main(): Promise<void> {
+    const controller = new AbortController();
+    // Built, the worker is the file beside this one; no worker starts until a script runs.
+    const slots = newScriptSlots(fileURLToPath(new URL('script-worker.mjs', import.meta.url)));
+
+    function interrupt(): void {
+        if (controller.signal.aborted) {
+            process.exit(EXIT_CODE.cancelled);
+        }
+
+        controller.abort();
+    }
+
+    process.on('SIGINT', interrupt);
+
+    const code = await runMandor({
+        argv: process.argv.slice(2),
+        env: process.env,
+        out: outputOf(process.stdout),
+        err: outputOf(process.stderr),
+        signal: controller.signal,
+        appData: appDataDir({ platform: process.platform, env: process.env, home: homedir() }),
+        startChain: (options) => startScriptWorker(slots, options),
+        version: manifest.version,
+    });
+
+    process.off('SIGINT', interrupt);
+    slots.close();
+    await Promise.all([drained(process.stdout), drained(process.stderr)]);
+    process.exit(code);
+}
+
+await main();

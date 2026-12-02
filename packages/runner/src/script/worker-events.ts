@@ -1,7 +1,7 @@
 import type { WorkerMessage } from '@mandor/script';
 
 /** How a worker that threw on its own ended: out of memory, or dead for another reason. */
-export function failureOf(error: Error): { errorName: string; message: string } {
+export function workerEndOf(error: Error): { errorName: string; message: string } {
     const lost = 'code' in error && error.code === 'ERR_WORKER_OUT_OF_MEMORY';
 
     return {

@@ -5,9 +5,10 @@ import { readItem } from '@mandor/store-fs';
 
 import type { EnvironmentPlace } from '../environment/environment-scope.js';
 import { failureOfRun } from '../failure/failure-of-run.js';
-import { chainFailure } from '../request/request-scripts.js';
+import { SEND_END_CODES } from '../request/request-scripts.js';
 import { scriptPlaceOf } from '../request/send-chain.js';
 import { sendItem, type SendItemDeps } from '../request/send-item.js';
+import { chainFailure } from '../script/chain-failure.js';
 import { redactMessage } from '../secret/redact-message.js';
 import { collectionRunStepSchema, type CollectionRunStep } from './collection-run.js';
 import type { RunTarget } from './run-targets.js';
@@ -20,6 +21,8 @@ export type RequestRun = {
     workspaceId: string;
     environmentId: string | null;
     skipScripts: boolean;
+    /** Sends every request without checking the certificate of its server. */
+    insecure: boolean;
     /** What the scripts of each send said, by the id of the send, until its step takes it. */
     told: Map<string, RequestScriptOutput[]>;
     signal: AbortSignal;
@@ -34,6 +37,11 @@ async function requestOf(run: RequestRun, id: string): Promise<Result<RequestIte
     } catch (error) {
         return failureOfRun(error);
     }
+}
+
+/** The request as it is read, but trusting any certificate: what a run told so asks of each one. */
+function unverified(request: RequestItem): RequestItem {
+    return { ...request, settings: { ...request.settings, validateTls: false } };
 }
 
 /**
@@ -56,7 +64,7 @@ async function answerOf(
         workspaceId: run.workspaceId,
         itemPath: target.id,
         environmentId: run.environmentId,
-        request: read.value,
+        request: run.insecure ? unverified(read.value) : read.value,
         ...(run.skipScripts ? { skipScripts: true } : {}),
     };
     const answer = await sendItem(run.deps, run.place, input, run.signal);
@@ -82,7 +90,7 @@ function errorOf(answer: Result<HttpResponse>, outputs: readonly RequestScriptOu
         return null;
     }
 
-    return chainFailure(ended).error;
+    return chainFailure(ended, SEND_END_CODES).error;
 }
 
 /**
@@ -103,8 +111,9 @@ export async function runRequest(run: RequestRun, target: RunTarget): Promise<Co
     const step = {
         ...target,
         status: answer.ok ? answer.value.status : null,
-        durationMs: performance.now() - started,
+        durationMs: Math.round(performance.now() - started),
         tests,
+        logs: outputs.flatMap((output) => output.logs),
         error:
             error === null
                 ? null

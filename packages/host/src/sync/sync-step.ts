@@ -11,9 +11,8 @@ import {
     untrackPrivate,
 } from '@mandor/git';
 import type { OriginSyncStateName } from '@mandor/schema';
-import { inTurn } from '@mandor/store-fs';
+import { inTurn, type StoredOrigin } from '@mandor/store-fs';
 
-import type { StoredOrigin } from '../origin/stored-origin.js';
 import { flushCommits } from '../repo/commit-scheduler.js';
 import { mergeDivergence, type MergeDivergenceDeps } from './merge-divergence.js';
 

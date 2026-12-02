@@ -17,11 +17,16 @@ function inside(root: string, target: string): boolean {
     return path !== '' && !path.startsWith('..') && !isAbsolute(path);
 }
 
+/** Whether the first folder `target` sits in under `root` is one of the app. */
+function inAppFolder(root: string, target: string): boolean {
+    const [first] = relative(root, target).split(sep);
+
+    return first !== undefined && APP_FOLDERS.includes(first.toLowerCase());
+}
+
 /** Whether `target` lives under `root` and outside the folders of the app. */
 function servable(root: string, target: string): boolean {
-    const first = relative(root, target).split(sep)[0]?.toLowerCase() ?? '';
-
-    return inside(root, target) && !APP_FOLDERS.includes(first);
+    return inside(root, target) && !inAppFolder(root, target);
 }
 
 /**

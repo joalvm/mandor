@@ -58,6 +58,17 @@ describe('applyScriptEffects', () => {
         expect(setAgain.request.headers.at(-1)).toEqual(line('x-inherited', 'mine'));
     });
 
+    /** A script that sets a header without a value means to send it empty, not to leave it out. */
+    it('sets a line with no value as an empty one', () => {
+        const applied = applyScriptEffects(REQUEST, [
+            { kind: 'header', name: 'x-trace', op: 'set' },
+            { kind: 'query', name: 'sort', op: 'set' },
+        ]);
+
+        expect(applied.request.headers).toContainEqual(line('X-Trace', ''));
+        expect(applied.request.query).toContainEqual(line('sort', ''));
+    });
+
     it('matches query lines as written, and sets or deletes only those', () => {
         const applied = applyScriptEffects(REQUEST, [
             { kind: 'query', name: 'page', op: 'set', value: '2' },

@@ -10,7 +10,7 @@ import {
     type Result,
 } from '@mandor/ipc';
 import { OriginUrlError, splitOriginUrl, type Origin, type OriginSyncState } from '@mandor/schema';
-import { emptyRepo, loadRepo } from '@mandor/store-fs';
+import { emptyRepo, listOrigins, loadRepo, rememberOrigin, toOrigin } from '@mandor/store-fs';
 
 import { failureOf } from '../ipc/failure-of.js';
 import type { HandlerIpc } from '../ipc/handler-ipc.js';
@@ -25,9 +25,7 @@ import { forgetUnreadable, reportUnreadable } from '../notice/unreadable-files.j
 import type { OriginHandlerDeps } from './origin-handler-deps.js';
 import { originAccess } from './origin-access.js';
 import { checkOrigin, removeOrigin, renameOrigin } from './origin-manage.js';
-import { listOrigins, rememberOrigin } from './origins.js';
 import { storedOriginById } from './stored-origin-by-id.js';
-import { toOrigin } from './stored-origin.js';
 
 /**
  * The channels a renderer uses to reach an origin. It never learns a path layout, a git

@@ -11,7 +11,7 @@ type Header = readonly [string, string];
 /** What goes on the wire for the body, and the headers once the type it implies is added. */
 export type BodyBytes = { bytes: Uint8Array | undefined; headers: Header[] };
 
-type Encoded = { bytes: Uint8Array | undefined; contentType?: string | undefined };
+type Encoded = { bytes: Uint8Array | undefined; contentType?: string | null };
 
 async function formOf(root: string, body: ResolvedBodyOf<'form'>): Promise<Encoded> {
     const data = new FormData();
@@ -30,7 +30,7 @@ async function formOf(root: string, body: ResolvedBodyOf<'form'>): Promise<Encod
 
     return {
         bytes: new Uint8Array(await response.arrayBuffer()),
-        contentType: response.headers.get('content-type') ?? undefined,
+        contentType: response.headers.get('content-type'),
     };
 }
 
@@ -38,7 +38,7 @@ async function formOf(root: string, body: ResolvedBodyOf<'form'>): Promise<Encod
 function textOf(body: ResolvedBody, text: string): Encoded {
     return {
         bytes: new TextEncoder().encode(text),
-        contentType: bodyContentType(body) ?? undefined,
+        contentType: bodyContentType(body),
     };
 }
 
@@ -87,7 +87,7 @@ export async function requestBodyBytes(
     const { bytes, contentType } = await bytesOf(root, body);
     const written = headers.some(([name]) => name.toLowerCase() === 'content-type');
 
-    if (contentType === undefined || written) {
+    if (typeof contentType !== 'string' || written) {
         return { bytes, headers: [...headers] };
     }
 

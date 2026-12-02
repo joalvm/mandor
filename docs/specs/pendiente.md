@@ -89,7 +89,7 @@ Paridad, no diferencia. Entra cuando un usuario lo pida.
 | Hueco                                       | App      | Nota                                                                                                                                                                          |
 | ------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Diagnóstico sin telemetría                  | las dos  | `mandor.log` existe y nada en la interfaz lo abre. Falta «Copiar diagnóstico» (versión, sistema, últimas líneas redactadas) y plantilla de issue. Va antes del primer release |
-| Runner de colección                         | Request  | Los scripts ya traen `test` y `expect`, de a un request. Abre la CLI para CI                                                                                                  |
+| Runner de colección en la ventana           | Request  | `@mandor/runner` ya corre colecciones para la CLI; falta la superficie en la app                                                                                              |
 | SSE                                         | Realtime | Yaak y Hoppscotch lo tienen. `undici` ya está                                                                                                                                 |
 | Suscripciones GraphQL                       | Realtime | `graphql-ws` sobre el WebSocket que ya hay                                                                                                                                    |
 | Snippets de conexión                        | Realtime | Request genera código; Realtime no (wscat, cliente JS, Python)                                                                                                                |
@@ -105,7 +105,6 @@ Cada uno entra solo cuando cumple su criterio.
 | Idea                 | Entra cuando                                                                         |
 | -------------------- | ------------------------------------------------------------------------------------ |
 | MCP (`mandor-mcp`)   | H11 cerrado y un equipo real usando Mandor a diario                                  |
-| CLI para CI          | Existe el runner y alguien pide correr colecciones en CI                             |
 | Temas de interfaz    | Uso diario de las dos apps. Uno por PR sobre los tokens de `packages/ui/src/styles/` |
 | gRPC                 | El puerto de transporte aguantó dos añadidos. Entra en Realtime                      |
 | MQTT, STOMP          | Igual. Uno por PR                                                                    |

@@ -1,15 +1,12 @@
+import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { createRequestItem } from '@mandor/schema';
+import { bodyFile } from '@mandor/store-fs';
 
-import { memoryTokenStore } from '../../src/auth/oauth/token-store.js';
-import {
-    dispatchItem,
-    type DispatchContext,
-    type DispatchInput,
-} from '../../src/request/dispatch-item.js';
+import { dispatchItem, type DispatchContext } from '../../src/request/dispatch-item.js';
 import type { SentRequest } from '../../src/request/send-event.js';
-import { BIG, startSendFixture, TRANSPORT, type SendFixture } from './support/send-fixture.js';
+import { contextOf as contextWith, inputOf, SIGNAL } from './support/dispatch-fixture.js';
+import { BIG, startSendFixture, type SendFixture } from './support/send-fixture.js';
 
 let fixture: SendFixture;
 
@@ -21,26 +18,9 @@ afterEach(async () => {
     await fixture.stop();
 });
 
-function inputOf(request: Partial<DispatchInput['request']>): DispatchInput {
-    return {
-        workspaceId: 'payments',
-        itemPath: 'orders/list',
-        environmentId: 'local',
-        request: { ...createRequestItem({ name: 'Echo' }), ...request },
-    };
-}
-
 function contextOf(onSent?: (sent: SentRequest) => void): DispatchContext {
-    return {
-        place: { root: fixture.root, repo: 'demo', readSecret: () => Promise.resolve(null) },
-        networkFor: () => Promise.resolve({ tls: {} }),
-        transport: TRANSPORT,
-        oauth: { store: memoryTokenStore() },
-        onSent,
-    };
+    return contextWith(fixture, onSent);
 }
-
-const SIGNAL = new AbortController().signal;
 
 describe('taking a request from its variables to the wire', () => {
     it('resolves the environment, sends and hands back the response with the type of the body', async () => {
@@ -180,5 +160,21 @@ describe('taking a request from its variables to the wire', () => {
             ok: true,
             value: { response: { body: { kind: 'inline' } } },
         });
+    });
+
+    /** A caller that names no store of its own is the origin that sent: its history names the body. */
+    it('keeps a body over the threshold on disk, in the store of the origin', async () => {
+        const answer = await dispatchItem(
+            contextOf(),
+            inputOf({ url: '{{baseUrl}}/big' }),
+            {},
+            SIGNAL,
+        );
+
+        if (!answer.ok || answer.value.response.body.kind !== 'spilled') {
+            throw new Error('the body was not kept on disk');
+        }
+
+        expect(await readFile(bodyFile(fixture.root, answer.value.response.body.ref))).toEqual(BIG);
     });
 });

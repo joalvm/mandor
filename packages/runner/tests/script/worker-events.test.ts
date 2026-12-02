@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { failureOf, listen, type Listeners } from '../../src/script/worker-events.js';
+import { listen, type Listeners, workerEndOf } from '../../src/script/worker-events.js';
 
 import { spawn, terminateAll } from './fixtures/worker-runs.js';
 
@@ -21,14 +21,17 @@ describe('the failure of a worker', () => {
     it('says the worker ran out of memory when its heap burst', () => {
         const error = Object.assign(new Error('heap'), { code: 'ERR_WORKER_OUT_OF_MEMORY' });
 
-        expect(failureOf(error)).toEqual({
+        expect(workerEndOf(error)).toEqual({
             errorName: 'WorkerOutOfMemory',
             message: 'The script worker ran out of memory',
         });
     });
 
     it('keeps the message of any other error, as a death of the worker', () => {
-        expect(failureOf(new Error('gone'))).toEqual({ errorName: 'WorkerDied', message: 'gone' });
+        expect(workerEndOf(new Error('gone'))).toEqual({
+            errorName: 'WorkerDied',
+            message: 'gone',
+        });
     });
 });
 

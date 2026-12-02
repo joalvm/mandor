@@ -1,7 +1,6 @@
 import {
     failure,
     success,
-    type Err,
     type ErrorCode,
     type RequestScriptOutput,
     type RequestSendRequest,
@@ -18,6 +17,7 @@ import {
 import { SCRIPT_LIMITS } from '@mandor/script';
 
 import type { ChainEntry } from '../script/chain-entries.js';
+import { chainFailure } from '../script/chain-failure.js';
 import type { ChainResult } from '../script/chain-output.js';
 import type { ChainSnapshot } from '../script/run-chain.js';
 import {
@@ -108,7 +108,7 @@ export type BeforeSend = { output: ScriptsOutput | undefined; result: Result<Sen
 type ScriptEffect = ChainResult['effects'][number];
 
 /** A cancel is the person's: it ends the send as any cancel does. */
-const CODE_OF_END: Partial<Record<string, ErrorCode>> = { Cancelled: 'request-aborted' };
+export const SEND_END_CODES: Partial<Record<string, ErrorCode>> = { Cancelled: 'request-aborted' };
 
 /** The photo of a script: what the ones before it wrote, on the request and in the variables. */
 function photoOf(
@@ -142,13 +142,6 @@ function runBefore(
             return photoOf(scope, script, input.request, done);
         },
     });
-}
-
-/** The script that ended the chain, named in the refusal; a cancel ends the send as a cancel. */
-export function chainFailure(error: NonNullable<ChainResult['error']>): Err {
-    const where = `${error.level ?? ''} ${error.name ?? ''}`.trim();
-
-    return failure(CODE_OF_END[error.errorName] ?? 'script-failed', `${where}: ${error.message}`);
 }
 
 type BeforeParts = {
@@ -209,7 +202,7 @@ export async function scriptsBeforeSend(
             : await runBefore(deps, scope, input, { place: at, signal });
 
     if (output?.error !== undefined) {
-        return { output, result: chainFailure(output.error) };
+        return { output, result: chainFailure(output.error, SEND_END_CODES) };
     }
 
     return guardOf(deps, { scope, at, input, output });

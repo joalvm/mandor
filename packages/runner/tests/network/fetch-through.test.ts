@@ -104,6 +104,36 @@ const POST = {
     redirect: 'manual' as const,
 };
 
+/** A port nobody listens on: a dial there is refused by the machine unless something fails first. */
+async function closedPort(): Promise<number> {
+    const holder = createNetServer();
+
+    holder.listen(0, '127.0.0.1');
+    await once(holder, 'listening');
+
+    const address = holder.address();
+    const port = address !== null && typeof address === 'object' ? address.port : 0;
+
+    holder.close();
+    await once(holder, 'close');
+
+    return port;
+}
+
+/** The code of the system error under a fetch that failed; nothing when it failed otherwise. */
+async function causeCodeOf(network: DialNetwork, url: string): Promise<unknown> {
+    const failure = await through(network)(url, POST).then(
+        () => undefined,
+        (error: unknown) => error,
+    );
+
+    if (failure instanceof Error && failure.cause instanceof Error && 'code' in failure.cause) {
+        return failure.cause.code;
+    }
+
+    return undefined;
+}
+
 describe('a fetch that goes out by the network of this machine', () => {
     it('hands back what the endpoint answered: status, headers and body', async () => {
         const url = await endpoint();
@@ -155,6 +185,16 @@ describe('a fetch that goes out by the network of this machine', () => {
             socks.close();
             await once(socks, 'close');
         }
+    });
+
+    /** A bundle that cannot be read stops the dial itself, before the machine is asked to connect. */
+    it('dials with the PKCS#12 bundle of the network, which a bad one fails before connecting', async () => {
+        const url = `https://127.0.0.1:${String(await closedPort())}/`;
+
+        expect(await causeCodeOf({ tls: {} }, url)).toBe('ECONNREFUSED');
+        expect(await causeCodeOf({ tls: { pfx: new Uint8Array([1, 2, 3]) } }, url)).not.toBe(
+            'ECONNREFUSED',
+        );
     });
 
     it('hands back an answer that carries no body', async () => {

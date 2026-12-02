@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { listOrigins, rememberOrigin } from '../../src/origin/origins.js';
+import { forgetOrigin, listOrigins, rememberOrigin } from '../../src/origin/origins.js';
 import type { StoredOrigin } from '../../src/origin/stored-origin.js';
 
 let userData: string;
@@ -114,5 +114,26 @@ describe('the origins the app remembers', () => {
         await mkdir(join(userData, 'origins.json'));
 
         await expect(listOrigins(userData)).rejects.toThrow();
+    });
+});
+
+describe('forgetting an origin', () => {
+    it('takes off the list only the origin it names', async () => {
+        await rememberOrigin(userData, LOCAL);
+        await rememberOrigin(userData, remote('one'));
+        await rememberOrigin(userData, remote('two'));
+
+        await forgetOrigin(userData, 'one');
+
+        await expect(listOrigins(userData)).resolves.toEqual([LOCAL, remote('two')]);
+    });
+
+    /** A forget and a remember at once both land: neither writes a list read before the other. */
+    it('waits for a remember that overlaps it', async () => {
+        await rememberOrigin(userData, remote('one'));
+
+        await Promise.all([forgetOrigin(userData, 'one'), rememberOrigin(userData, remote('two'))]);
+
+        await expect(listOrigins(userData)).resolves.toEqual([remote('two')]);
     });
 });

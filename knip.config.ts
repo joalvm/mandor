@@ -50,6 +50,10 @@ const config: KnipConfig = {
                 'undici',
             ],
         },
+        'apps/cli': {
+            // The manifest names the build (`bin`), and vite builds the two from these sources.
+            entry: ['src/mandor.ts', 'src/script-worker.ts'],
+        },
         'packages/i18n': {
             // Same as the declarations of `tools/workspace`: the tests check types over the JS.
             ignore: ['tools/*.d.mts'],

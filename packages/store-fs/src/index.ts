@@ -119,6 +119,8 @@ export { emptyRepo } from './repo/empty-repo.js';
 export { loadRepo } from './repo/load-repo.js';
 export { mandorDir, globalsFile, repoFile } from './repo/repo-path.js';
 export { migrateRepoFormat, needsFormatMigration } from './repo/migrate-repo-format.js';
+export { forgetOrigin, listOrigins, rememberOrigin } from './origin/origins.js';
+export { toOrigin, type StoredOrigin } from './origin/stored-origin.js';
 
 export { readSession } from './session/read-session.js';
 export { bodiesBytes } from './body/bodies-bytes.js';

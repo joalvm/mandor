@@ -6,7 +6,7 @@ import { SCRIPT_LIMITS, workerMessageSchema, type WorkerMessage } from '@mandor/
 import { startRunDeadline, type RunDeadline } from './run-deadline.js';
 import { newRunProtocol, rulesOf, type RunProtocol } from './run-protocol.js';
 import { failedReply } from './send-reply.js';
-import { failureOf, listen, type Listeners, type RunWorker } from './worker-events.js';
+import { listen, type Listeners, type RunWorker, workerEndOf } from './worker-events.js';
 
 type Kind = WorkerMessage['kind'];
 type Done = Extract<WorkerMessage, { kind: 'done' }>;
@@ -187,7 +187,7 @@ function listenersOf(session: Session): Listeners {
             violation(session, 'a message could not be read');
         },
         error: (error: Error): void => {
-            const { errorName, message } = failureOf(error);
+            const { errorName, message } = workerEndOf(error);
 
             cut(session, errorName, message);
         },

@@ -35,8 +35,8 @@ export type RunFixture = {
     lines: [string, string][];
     /** Told the url of every request the server takes, before it answers. */
     onArrive: (arrive: (url: string) => void) => void;
-    /** A request item at `path`, its fields over a blank request. */
-    request: (path: string, fields?: Partial<RequestItem>) => Promise<void>;
+    /** A request item at `path`, its fields over a blank request, carrying `tags`. */
+    request: (path: string, fields?: Partial<RequestItem>, tags?: string[]) => Promise<void>;
     /** A file under the collections of the workspace, written as it comes. */
     file: (path: string, text: string) => Promise<void>;
     run: (
@@ -85,13 +85,13 @@ export async function startRunFixture(): Promise<RunFixture> {
         onArrive: (next) => {
             arrive = next;
         },
-        request: async (path, fields = {}) => {
+        request: async (path, fields = {}, tags = []) => {
             const { name, ...body } = { ...createRequestItem({ name: path }), ...fields };
 
             await writeItem(server.root, WORKSPACE, path, {
                 kind: 'request',
                 name,
-                tags: [],
+                tags,
                 body,
             });
         },

@@ -4,19 +4,29 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
-/** Where a border can appear: main, and the two windows. `packages/` beyond host is pure. */
-const TREES = ['packages/host/src', 'packages/runner/src', 'apps/async/src', 'apps/sync/src'];
+/**
+ * Where a border can appear: main, the two windows and the CLI. `packages/` beyond host and
+ * runner is pure.
+ */
+const TREES = [
+    'packages/host/src',
+    'packages/runner/src',
+    'apps/async/src',
+    'apps/sync/src',
+    'apps/cli/src',
+];
 
 /**
  * What leaving the process looks like in this codebase: a file, the console, the push to the
- * window, and the object `ipcMain` answers with. Names, not concepts: a guard that tried to
- * understand the code would be a guard nobody trusts.
+ * window, the object `ipcMain` answers with, and the streams of a program run in a terminal.
+ * Names, not concepts: a guard that tried to understand the code would be a guard nobody trusts.
  */
 const SINKS = [
     /\bwebContents\.send\(/,
     /\b(?:appendFile|writeFile|createWriteStream|atomicWrite|writeDoc|replaceDoc|retitleDoc)\(/,
     /\bconsole\./,
     /\bipcMain\b/,
+    /\bprocess\.(?:stdout|stderr)\b/,
 ];
 
 /** Prose is not code. A comment that names `ipcMain` describes a border, it does not open one. */

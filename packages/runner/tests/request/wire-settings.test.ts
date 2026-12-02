@@ -21,6 +21,13 @@ describe('the settings of a send as the transport takes them', () => {
         expect(wire.tls.verify).toBe(false);
     });
 
+    /** Zero is how a request says the response has no limit: the transport gets none to enforce. */
+    it('puts no limit on the response when the request asks for none', () => {
+        const wire = wireSettingsOf({ maxResponseSizeMiB: 0 });
+
+        expect(wire).not.toHaveProperty('maxResponseBytes');
+    });
+
     it('carries the authorization across origins, the limit and the handshake the request names', () => {
         const wire = wireSettingsOf({
             followAuthorizationOnRedirect: true,

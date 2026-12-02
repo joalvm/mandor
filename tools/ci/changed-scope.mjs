@@ -7,7 +7,8 @@
  * code opens Linux and Windows. macOS opens only where the app meets the system, or when the pull
  * request carries the label `e2e:macos`. A job that does not run reports as skipped, and a skipped
  * job passes the check it is named after. On top of that, a fix leaves out what an earlier run
- * already proved (`reused-checks.mjs`).
+ * already proved (`reused-checks.mjs`). Apart from the windows, the command line runs on the oldest
+ * node it accepts when the change reaches what it ships.
  *
  * Usage, in a workflow: `node tools/ci/changed-scope.mjs` with `QA_BASE` (the base to diff
  * against), `QA_LABELS` (the labels of the pull request, as JSON), `HEAD_REF`, `HEAD_SHA` and
@@ -16,8 +17,10 @@
 
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { appPaths } from '../publish/app-paths.mjs';
 import { readReusedChecks } from './reused-checks.mjs';
 
 const LABEL = 'e2e:macos';
@@ -31,6 +34,21 @@ const SITE = [
     /^tools\/site\//u,
     /^tools\/tests\/site\//u,
     /^\.github\/workflows\/pages\.yml$/u,
+];
+
+/** The command line, which runs in a terminal: no window of the apps draws it either. */
+const CLI = [/^apps\/cli\//u, /^tools\/cli\//u];
+
+/**
+ * What runs the command line on its oldest node besides what it ships: its smoke, the install, the
+ * job that runs it and the setup its tests load there.
+ */
+const CLI_GATE = [
+    /^tools\/cli\//u,
+    /^package-lock\.json$/u,
+    /^\.github\/workflows\/ci\.yml$/u,
+    /^vitest\.config\.ts$/u,
+    /^tools\/vitest\//u,
 ];
 
 /** Where the app meets the system it runs on: what can work on Linux and break on a Mac. */
@@ -55,7 +73,7 @@ export function scopeOf(files, labels) {
         return { e2e: true, macos: true };
     }
 
-    const drawn = files.filter((file) => !SITE.some((site) => site.test(file)));
+    const drawn = files.filter((file) => ![...SITE, ...CLI].some((apart) => apart.test(file)));
 
     return {
         e2e: drawn.some((file) => !PROSE.some((prose) => prose.test(file))),
@@ -86,6 +104,26 @@ export function checksToRun(scope, reused, labels) {
     };
 }
 
+/**
+ * Whether the change reaches the command line. It bundles every package it reaches, so a commit
+ * to one of them changes the program as much as a commit to its own folder.
+ *
+ * @param {readonly string[]} files the paths the pull request changes, with `/`
+ * @param {readonly string[]} paths the folders whose commits change what the CLI ships (`appPaths`)
+ * @returns {boolean}
+ */
+export function cliScope(files, paths) {
+    if (files.length === 0) {
+        return true;
+    }
+
+    return files.some(
+        (file) =>
+            CLI_GATE.some((gate) => gate.test(file)) ||
+            paths.some((path) => file.startsWith(`${path}/`)),
+    );
+}
+
 function changedFiles(base) {
     return execFileSync('git', ['diff', '--name-only', `${base}...HEAD`], { encoding: 'utf8' })
         .split('\n')
@@ -95,15 +133,19 @@ function changedFiles(base) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     const labels = JSON.parse(process.env['QA_LABELS'] ?? '[]');
-    const checks = checksToRun(
-        scopeOf(changedFiles(process.env['QA_BASE'] ?? 'origin/main'), labels),
-        readReusedChecks({
-            branch: process.env['HEAD_REF'] ?? '',
-            head: process.env['HEAD_SHA'] ?? 'HEAD',
-            runId: process.env['RUN_ID'] ?? '',
-        }),
-        labels,
-    );
+    const files = changedFiles(process.env['QA_BASE'] ?? 'origin/main');
+    const checks = {
+        ...checksToRun(
+            scopeOf(files, labels),
+            readReusedChecks({
+                branch: process.env['HEAD_REF'] ?? '',
+                head: process.env['HEAD_SHA'] ?? 'HEAD',
+                runId: process.env['RUN_ID'] ?? '',
+            }),
+            labels,
+        ),
+        cli: cliScope(files, appPaths(join(import.meta.dirname, '..', '..'), 'cli')),
+    };
     const lines = Object.entries(checks)
         .map(([name, runs]) => `${name}=${String(runs)}\n`)
         .join('');

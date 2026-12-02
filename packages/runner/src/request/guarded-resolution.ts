@@ -9,6 +9,7 @@ import {
 
 import { type EnvironmentScope, variableScopeOf } from '../environment/environment-scope.js';
 import { wroteAny, type AppliedEffects, type WrittenParts } from './apply-script-effects.js';
+import { resolvedText } from './request-templates.js';
 
 type ResolveTemplatesResult = ReturnType<typeof resolveTemplates>;
 
@@ -25,8 +26,6 @@ export type SendGuard = {
 
 /** What the rule of destination decided of one send. */
 type GuardVerdict = {
-    /** The fields that resolve with secrets off: the ones a script wrote, or all of them. */
-    fieldsOff: (field: string) => boolean;
     /** The destination moved: nothing secret goes out, the auth neither. */
     sendOff: boolean;
     influenced: boolean;
@@ -65,7 +64,7 @@ const KEY_OF_FIELD: Record<Field, string | undefined> = {
 const BODY_KEY = /^(?:body|field:|graphql:)/u;
 
 /** A header line, by its name or its value: either may carry the secret. */
-const HEADER_LINE = /^header:(\d+):(?:key|value)$/u;
+const HEADER_LINE = /^header:\d+:(?:key|value)$/u;
 
 function lineKeys(prefix: string, lines: readonly RequestLine[], written: Set<RequestLine>) {
     return lines.flatMap((line, index) =>
@@ -116,21 +115,21 @@ function secretKeys(
 
 /** The resolved names of the header lines whose name or value carries a secret, once each. */
 function headerNames(keys: readonly string[], resolved: ResolveTemplatesResult): string[] {
-    const lines = keys.flatMap((key) => HEADER_LINE.exec(key)?.[1] ?? []);
+    const names = new Set(
+        keys.filter((key) => HEADER_LINE.test(key)).map((key) => key.replace(/:value$/u, ':key')),
+    );
 
-    return [...new Set(lines)].map((index) => resolved.values[`header:${index}:key`] ?? '');
+    return Object.entries(resolved.values)
+        .filter(([key]) => names.has(key))
+        .map(([, name]) => name);
 }
 
+/** What a hop to another origin must not take, given the keys of the templates with a secret. */
 function secretsOf(
     guard: SendGuard,
-    templates: Record<string, string>,
     resolved: ResolveTemplatesResult,
-    verdict: GuardVerdict,
+    keys: readonly string[],
 ): GuardedSecrets {
-    const keys =
-        verdict.influenced && !verdict.sendOff
-            ? secretKeys(templates, variableScopeOf(guard.scope, guard.script), verdict.fieldsOff)
-            : [];
     const { secrets, globals } = guard.scope;
 
     return {
@@ -159,8 +158,7 @@ export function guardedResolution(
 
     if (!written && Object.keys(guard.script).length === 0) {
         const resolved = resolveTemplates(templates, scope);
-        const verdict = {
-            fieldsOff: () => false,
+        const verdict: GuardVerdict = {
             sendOff: false,
             influenced: false,
             destinationMoved: false,
@@ -176,7 +174,7 @@ export function guardedResolution(
     const first = resolveTemplates(templates, scope, { secretsOff: fieldsOff });
     const { influenced, destinationMoved } = scriptGuard({
         base: resolveText(guard.base.url, base).text,
-        final: first.values['url'] ?? '',
+        final: resolvedText(first.values, 'url'),
         wroteHost: guard.applied.wroteHost,
         hostMoved: hostMoved(sent, base, scope),
         written,
@@ -186,14 +184,15 @@ export function guardedResolution(
         ? resolveTemplates(templates, scope, { secretsOff: () => true })
         : first;
     const verdict: GuardVerdict = {
-        fieldsOff: destinationMoved ? () => true : fieldsOff,
         sendOff: destinationMoved,
         influenced,
         destinationMoved,
         withheld: resolved.withheld ?? [],
     };
+    // A send whose destination moved resolved with secrets off: no secret is left to hold back.
+    const carrying = influenced && !destinationMoved ? secretKeys(templates, scope, fieldsOff) : [];
 
-    return { resolved, verdict, secrets: secretsOf(guard, templates, resolved, verdict) };
+    return { resolved, verdict, secrets: secretsOf(guard, resolved, carrying) };
 }
 
 /** The verdict a send carries to the wire; the lines of an auth that carries a secret count too. */

@@ -1,4 +1,4 @@
-import { failure, type RequestScriptOutput, type Result, success } from '@mandor/ipc';
+import { type Err, failure, type RequestScriptOutput, type Result, success } from '@mandor/ipc';
 import { readCollectionTree } from '@mandor/store-fs';
 
 import { memoryCookieJars } from '../cookies/memory-cookie-jars.js';
@@ -20,7 +20,7 @@ import {
 } from './collection-run.js';
 import { type RequestRun, runRequest } from './run-request.js';
 import { openRunScratch } from './run-scratch.js';
-import { type RunTarget, runTargets } from './run-targets.js';
+import { type RunTarget, runTargets, type TagFilter } from './run-targets.js';
 import { unreadableUnder } from './unreadable-under.js';
 
 /** What a run asks of whoever runs it: the scripts, the network, the transport and the log. */
@@ -44,6 +44,10 @@ export type CollectionRunInput = {
     bail?: boolean | undefined;
     /** Values the run starts with, above those of the environment, as if a script had set them. */
     variables?: Readonly<Record<string, string>> | undefined;
+    /** Keeps only the requests these tags keep: none left is a refusal, not a run of nothing. */
+    tags?: TagFilter | undefined;
+    /** Sends every request without checking the certificate of its server. */
+    insecure?: boolean | undefined;
 };
 
 type Stopped = CollectionRun['stopped'];
@@ -123,7 +127,7 @@ function runOf(
             tests: tests.length,
             testsFailed: tests.filter((test) => !test.passed).length,
         },
-        durationMs: performance.now() - started,
+        durationMs: Math.round(performance.now() - started),
         stopped,
         passed: failed === 0 && unreadable.length === 0 && stopped === null,
     };
@@ -153,9 +157,30 @@ function requestRun(
         workspaceId: input.workspaceId,
         environmentId: input.environmentId,
         skipScripts: input.skipScripts === true,
+        insecure: input.insecure === true,
         told,
         signal,
     };
+}
+
+/**
+ * Why a run sends nothing at all: the tree does not hold its target, or the tags it was handed
+ * leave the target no request. A tag written wrong must not pass as a run of nothing.
+ */
+function refusalOf(
+    { found, targets }: { found: boolean; targets: readonly RunTarget[] },
+    unreadable: CollectionRun['unreadable'],
+    input: CollectionRunInput,
+): Err | null {
+    if (!found && unreadable.length === 0) {
+        return failure('not-found', `The collections hold nothing at ${input.path}.`);
+    }
+
+    if (found && targets.length === 0 && input.tags !== undefined) {
+        return failure('not-found', `No request at ${input.path} matches the tags.`);
+    }
+
+    return null;
 }
 
 /**
@@ -173,13 +198,15 @@ export async function runCollection(
 ): Promise<Result<CollectionRun>> {
     const started = performance.now();
     const { nodes, warnings } = await readCollectionTree(place.root, input.workspaceId);
-    const { found, targets } = runTargets(nodes, input.path);
+    const { found, targets } = runTargets(nodes, input.path, input.tags);
     const at = { root: place.root, workspaceId: input.workspaceId };
     const unreadable = unreadableUnder(warnings, at, input.path);
     const variables = runVariables(scriptPlaceOf(place, input), input.variables ?? {});
 
-    if (!found && unreadable.length === 0) {
-        return failure('not-found', `The collections hold nothing at ${input.path}.`);
+    const refused = refusalOf({ found, targets }, unreadable, input);
+
+    if (refused !== null) {
+        return refused;
     }
 
     if (variables === null) {

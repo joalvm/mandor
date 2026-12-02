@@ -1,0 +1,32 @@
+{
+    "name": "@mandor/cli",
+    "version": "0.0.0",
+    "private": true,
+    "description": "Run Mandor Request collections from a terminal or a CI job.",
+    "author": "Mandor contributors",
+    "license": "AGPL-3.0-only",
+    "homepage": "https://joalvm.github.io/mandor/",
+    "type": "module",
+    "bin": {
+        "mandor": "./dist/mandor.mjs"
+    },
+    "files": [
+        "dist"
+    ],
+    "engines": {
+        "node": ">=22.19.0"
+    },
+    "scripts": {
+        "build": "vite build",
+        "typecheck": "tsc --noEmit -p tsconfig.json"
+    },
+    "devDependencies": {
+        "@mandor/runner": "0.0.0",
+        "@mandor/schema": "0.0.0",
+        "@mandor/store-fs": "0.0.0",
+        "@mandor/transport-sync": "0.0.0",
+        "@mandor/vars": "0.0.0",
+        "@types/node": "26.6.6",
+        "vite": "8.3.8"
+    }
+}

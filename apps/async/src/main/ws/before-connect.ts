@@ -1,6 +1,7 @@
 import type { AppHandlerContext } from '@mandor/host';
 import {
     answerRedactor,
+    chainFailure,
     type ChainDeps,
     type ChainEntry,
     type ChainResult,
@@ -14,7 +15,7 @@ import {
     type ScriptVariablesPlace,
     variableSnapshot,
 } from '@mandor/runner';
-import { failure, success, type ErrorCode, type Result, type WsOpenRequest } from '@mandor/ipc';
+import { success, type ErrorCode, type Result, type WsOpenRequest } from '@mandor/ipc';
 import { scriptNotice } from '@mandor/schema';
 
 import {
@@ -144,13 +145,6 @@ function runBefore(deps: ConnectionScriptDeps, run: BeforeRun): Promise<ChainRes
     );
 }
 
-/** The script that ended the chain, named in the refusal; a cancel ends the open as a cancel. */
-function failureOf(error: NonNullable<ChainResult['error']>): Result<never> {
-    const where = `${error.level ?? ''} ${error.name ?? ''}`.trim();
-
-    return failure(CODE_OF_END[error.errorName] ?? 'script-failed', `${where}: ${error.message}`);
-}
-
 /** The line a socket whose script ran leaves: it stops retrying on its own. */
 const NO_RECONNECT_NOTE = scriptNotice('no-reconnect');
 
@@ -178,7 +172,7 @@ export async function scriptsBeforeConnect(
     const ran = output !== undefined && ranAny(entries, output);
 
     if (output?.error !== undefined) {
-        return { output, ran, result: failureOf(output.error) };
+        return { output, ran, result: chainFailure(output.error, CODE_OF_END) };
     }
 
     const applied =

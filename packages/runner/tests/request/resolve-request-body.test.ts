@@ -62,6 +62,25 @@ describe('resolving the body and the settings of a request', () => {
         });
     });
 
+    /** The index of a row is the one the person sees, so a row switched off does not shift the next. */
+    it('resolves an urlencoded body by the rows that are sent', async () => {
+        const result = await resolveRequest(
+            place(),
+            input({
+                url: 'http://a.test/',
+                body: {
+                    type: 'urlencoded',
+                    fields: [line('off', '1', false), line('{{page}}', 'p={{page}}')],
+                },
+            }),
+            direct(),
+        );
+
+        expect(result).toMatchObject({
+            value: { body: { type: 'urlencoded', fields: [['2', 'p=2']] } },
+        });
+    });
+
     it('turns the settings of the request into what the transport asks for', async () => {
         const result = await resolveRequest(
             place(),

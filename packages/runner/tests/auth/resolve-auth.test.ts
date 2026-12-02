@@ -92,6 +92,18 @@ describe('resolveAuth', () => {
         expect(sessionSecrets()).not.toContain('eu-west-1');
     });
 
+    it('remembers only the credentials a signature has, when it carries no session token', async () => {
+        await resolveOwn({
+            type: 'awsv4',
+            accessKeyId: 'AKID',
+            secretAccessKey: '{{token}}',
+            region: 'eu-west-1',
+        });
+
+        expect(sessionSecrets()).toEqual(expect.arrayContaining(['AKID', 's3cret']));
+        expect(sessionSecrets()).toHaveLength(2);
+    });
+
     it.each(['query', 'cookie'] as const)(
         'remembers a key that travels in the %s as a session secret',
         async (placement) => {

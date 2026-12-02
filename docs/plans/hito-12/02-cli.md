@@ -71,18 +71,30 @@ sincroniza, con el mismo motor que la app, reporte JUnit y código de salida.
   siguiente request; jar en memoria, nuevo por corrida; `bail` corta al primer fallo; Ctrl+C corta
   el request en vuelo y reporta lo corrido. Sin `setNextRequest`, datasets ni iteraciones
   (`pendiente.md` §6).
-- **Resultado tipado** (zod) en `runner`: por request, nombre, camino de nombres, estado,
-  duración, tests (nombre, pasó, mensaje) y error. Reportes en la CLI: terminal (`styleText`, que
-  se apaga sin TTY o con `NO_COLOR`), JSON y JUnit. Salida: 0 verde, 1 algún test o request falló,
-  2 uso mal escrito, 130 Ctrl+C.
+- **Resultado tipado** (zod) en `runner`: por request, nombre, camino de nombres, método, estado,
+  duración, tests (nombre, pasó, mensaje), consola de sus scripts y error. Salida: 0 verde, 1 algún
+  test o request falló, 2 uso mal escrito, 130 Ctrl+C.
+- **Salida para personas, por defecto** (decidido el 2026-12-02, tras mirar `bru`): en una
+  terminal, encabezado (workspace, entorno, cuántos requests), spinner en el request que corre,
+  línea final con método, nombres, estado con su texto (`200 OK`, color por rango) y tiempo; tests,
+  error y consola de scripts debajo; al cerrar, los fallos repetidos y una tabla de totales. Nunca
+  pregunta. Sin TTY, con `CI` o `TERM=dumb`, nada se redibuja; sin TTY o con `NO_COLOR`, sin
+  color (`styleText`). `ls`, árbol con guías.
+- **Salida para agentes**: `--json` en `run` y `ls`, un documento en stdout y nada más; los
+  avisos, a stderr. Archivos de CI: `--out <dir>` escribe `mandor-results.json` y
+  `mandor-junit.xml`; `--reporter json|junit` deja uno.
+- **Filtro por tags**: `--tags` corre solo los requests con alguno; `--exclude-tags` quita los que
+  tienen alguno. Tags del item, los que trae un import o el YAML. Si el filtro deja la dirección sin
+  requests, salida 2: un tag mal escrito no deja verde un CI.
 - **Secretos en la CLI**: valor solo de `--var nombre=valor` o de `MANDOR_VAR_<NOMBRE>`
   (mayúsculas; lo que no es letra ni dígito pasa a `_`; dos nombres que caen en la misma salen 2
   con ambos). Nunca del disco: `safeStorage` es del escritorio. Nunca impreso: todo reporte
   redacta. Sin valor, `{{nombre}}` queda literal y el request sale igual.
 - **Entorno**: `--env <nombre>` elige un entorno del workspace; `--var` pisa cualquier variable.
 - **Red en la CLI**: proxy de `HTTP(S)_PROXY`/`NO_PROXY` (modo `environment`), autoridades del
-  runtime más `NODE_EXTRA_CA_CERTS`. No lee los ajustes de red de la app (su clave de proxy está
-  en `safeStorage`).
+  runtime más `NODE_EXTRA_CA_CERTS` y `--cacert <archivo>` (repetible). `--insecure` apaga la
+  verificación TLS de cada request de la corrida, como `bru --insecure`. No lee los ajustes de red
+  de la app (su clave de proxy está en `safeStorage`).
 - **Scripts corren**: escribir `mandor run` es el consentimiento, como `bru run`. Mismo QuickJS en
   worker, mismos límites. `--no-scripts` los salta. Sin aprobaciones: son del escritorio.
 - **Repos**: por defecto, los orígenes de la máquina (`origins.json` de cada app; ruta calculada
@@ -115,17 +127,21 @@ sincroniza, con el mismo motor que la app, reporte JUnit y código de salida.
 
 ## Librerías antes que código
 
-| Pieza      | Candidata                                                     | Decisión                                                                                                                                                              |
-| ---------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Argumentos | `node:util` `parseArgs`; commander, yargs                     | Nativo. Subcomandos y flags caben; sin dependencia                                                                                                                    |
-| Colores    | `node:util` `styleText`; chalk, picocolors                    | Nativo; respeta `NO_COLOR` y TTY                                                                                                                                      |
-| JUnit      | `junit-report-builder` 5.1.2 (MIT)                            | No entra: arrastra `lodash`, `make-dir` y `xmlbuilder` para unas 40 líneas de XML. A mano, con escape probado contra nombres hostiles (`<`, `&`, comillas, controles) |
-| Bundle     | Vite 8.3.8 en modo SSR                                        | Se reusa: ya construye las apps                                                                                                                                       |
-| HTTP       | `undici` 8.13.0 vía `transport-sync`                          | Se reusa                                                                                                                                                              |
-| Scripts    | `quickjs-emscripten-core` 0.32.0 vía `script`                 | Se reusa                                                                                                                                                              |
-| Cookies    | `tough-cookie` (ya en `apps/sync`)                            | Se reusa; baja a `runner` con el jar en memoria                                                                                                                       |
-| OAuth      | `oauth4webapi` 3.8.8 (ya en `host`)                           | Se reusa; baja a `runner` con client credentials y refresh                                                                                                            |
-| Publicar   | `npm publish` con publicador de confianza (OIDC, npm ≥11.5.1) | Sin token guardado; procedencia automática (repo público)                                                                                                             |
+| Pieza                                                                                 | Candidata                                                     | Decisión                                                                                                                                                              |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Argumentos                                                                            | `node:util` `parseArgs`; commander, yargs                     | Nativo. Subcomandos y flags caben; sin dependencia                                                                                                                    |
+| Colores                                                                               | `node:util` `styleText`; chalk, picocolors                    | Nativo; respeta `NO_COLOR` y TTY                                                                                                                                      |
+| Spinner                                                                               | `ora` 10.0.0, `nanospinner` 1.2.2 (MIT)                       | No entran: un renglón que se redibuja con `                                                                                                                           |
+| `y un temporizador. Sin selector (decidido 2026-12-02),`@clack/prompts` 1.9.0 tampoco |
+| Tabla                                                                                 | `cli-table3` 0.6.5 (MIT, sin publicar desde 2024-05)          | No entra: dos columnas de ancho fijo                                                                                                                                  |
+| Estado                                                                                | `node:http` `STATUS_CODES`                                    | Nativo: el texto de cada código                                                                                                                                       |
+| JUnit                                                                                 | `junit-report-builder` 5.1.2 (MIT)                            | No entra: arrastra `lodash`, `make-dir` y `xmlbuilder` para unas 40 líneas de XML. A mano, con escape probado contra nombres hostiles (`<`, `&`, comillas, controles) |
+| Bundle                                                                                | Vite 8.3.8 en modo SSR                                        | Se reusa: ya construye las apps                                                                                                                                       |
+| HTTP                                                                                  | `undici` 8.13.0 vía `transport-sync`                          | Se reusa                                                                                                                                                              |
+| Scripts                                                                               | `quickjs-emscripten-core` 0.32.0 vía `script`                 | Se reusa                                                                                                                                                              |
+| Cookies                                                                               | `tough-cookie` (ya en `apps/sync`)                            | Se reusa; baja a `runner` con el jar en memoria                                                                                                                       |
+| OAuth                                                                                 | `oauth4webapi` 3.8.8 (ya en `host`)                           | Se reusa; baja a `runner` con client credentials y refresh                                                                                                            |
+| Publicar                                                                              | `npm publish` con publicador de confianza (OIDC, npm ≥11.5.1) | Sin token guardado; procedencia automática (repo público)                                                                                                             |
 
 Ninguna dependencia nueva del registro.
 
@@ -311,7 +327,7 @@ tested packages/runner/src/collection/run-collection.ts
 **Cierre.** `npm run ci:test -- packages/runner/tests/collection`, luego
 `npm run ci:check -- packages/runner`.
 
-### [ ] Fase 5: `mandor ls` y `mandor run`
+### [x] Fase 5: `mandor ls` y `mandor run`
 
 **Objetivo.** Desde terminal o CI, `mandor` lista y corre colecciones de un repo y sale con código
 y reporte.
@@ -328,6 +344,12 @@ tested apps/cli/src/report/junit-report.ts
 exports @mandor/store-fs listOrigins
 no-file packages/host/src/origin/origins.ts
 matches .github/workflows /node-version: ['"]?22/
+file apps/cli/src/report/live-line.ts
+tested apps/cli/src/report/live-line.ts
+contains apps/cli/src/run/run-options.ts "exclude-tags"
+contains apps/cli/src/run/run-options.ts "cacert"
+contains apps/cli/src/run/run-options.ts "json:"
+contains packages/runner/src/collection/collection-run.ts "chainLogSchema"
 ```
 
 **Cambios.**
@@ -337,10 +359,14 @@ matches .github/workflows /node-version: ['"]?22/
 - Orígenes de las dos apps por la carpeta de datos del sistema, o `--repo`. `origins.json` en
   `store-fs`, movido desde `host`.
 - `run`: dirección o `--id`, `--env`, `--var`, `MANDOR_VAR_*`, `--bail`, `--no-scripts`,
-  `--reporter terminal|json|junit` (varios con coma), `--out`. Llama a `runCollection` con
-  `transport-sync`, red de Node y sin aprobaciones.
-- `ls`: árbol de workspaces, colecciones, carpetas e items de las dos apps; `--json`.
-- Reportes: terminal en vivo; JSON = el resultado zod; JUnit a mano, con escape probado.
+  `--tags`, `--exclude-tags`, `--insecure`, `--cacert`, `--json`, `--out` y `--reporter json|junit`.
+  Llama a `runCollection` con `transport-sync`, red de Node y sin aprobaciones.
+- `runner`: el paso lleva método y consola de scripts; la corrida filtra por tags y apaga la
+  verificación TLS con `insecure`.
+- `ls`: árbol con guías de workspaces, colecciones, carpetas e items (método y tags) de las dos
+  apps; `--json`.
+- Reportes: terminal en vivo (spinner, estado con texto, consola, fallos al final, totales); JSON =
+  el resultado zod; JUnit a mano, con escape probado y la consola en `system-out`.
 - Redacción: ningún reporte imprime un valor secreto. Centinela en test, por los tres reportes.
 - Build SSR: `mandor.mjs` y worker; `bin` y `files` en el manifiesto. Herramientas que enumeran
   apps la aprenden.
@@ -353,7 +379,8 @@ matches .github/workflows /node-version: ['"]?22/
 **No hacer.** Publicar. MCP.
 
 **Cierre.** `npm run ci:test -- apps/cli/tests packages/store-fs/tests/origin`, luego
-`npm run ci:check -- apps/cli packages/store-fs packages/host .github` y `npm run ci:verify`. Con
+`npm run ci:check -- apps/cli packages/runner packages/store-fs packages/host tools` (ESLint
+ignora `.github` entero y falla si se le pasa) y `npm run ci:verify`. Con
 el build: `ls` lista los orígenes de la máquina; `run` de una colección de ejemplo sale 0 y escribe
 JUnit.
 
@@ -388,7 +415,8 @@ contains docs/specs/mandor.md "npm trust github"
 
 **No hacer.** MCP. Skill.
 
-**Cierre.** `npm run ci:check -- apps/cli tools .github docs`, luego el gate de integración
+**Cierre.** `npm run ci:test -- tools/tests` y `npm run ci:check -- apps/cli tools` (ESLint no
+recibe `.github` ni `docs`: los ignora y falla), luego el gate de integración
 (`npm run ci:local`) sobre el último commit. Tras el merge: `release` con `app=cli` y `channel=beta`
 llega a la espera de aprobación; tras ella, `npx @mandor/cli@next --version` responde en una
 máquina limpia.

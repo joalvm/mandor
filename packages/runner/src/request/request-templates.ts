@@ -83,6 +83,14 @@ export function requestTemplates(request: RequestItem): Record<string, string> {
     };
 }
 
+/**
+ * The resolved text of one template. Every template the request wrote is resolved, so a key that
+ * is not there is a template nobody wrote, and it reads empty.
+ */
+export function resolvedText(values: Record<string, string>, key: string): string {
+    return values[key] ?? '';
+}
+
 /** The pairs of one list of rows, resolved. */
 export function resolvedPairs(
     prefix: string,
@@ -90,8 +98,8 @@ export function resolvedPairs(
     values: Record<string, string>,
 ): [string, string][] {
     return sendable(lines).map(({ index }) => [
-        values[`${prefix}:${String(index)}:key`] ?? '',
-        values[`${prefix}:${String(index)}:value`] ?? '',
+        resolvedText(values, `${prefix}:${String(index)}:key`),
+        resolvedText(values, `${prefix}:${String(index)}:value`),
     ]);
 }
 
@@ -99,7 +107,7 @@ function resolvedContent(
     body: RequestBodyOf<'json' | 'text' | 'xml'>,
     values: Templates,
 ): ResolvedBody {
-    return { type: body.type, content: values['body'] ?? '' };
+    return { type: body.type, content: resolvedText(values, 'body') };
 }
 
 function asWritten(body: RequestBodyOf<'binary' | 'none'>): ResolvedBody {
@@ -114,12 +122,12 @@ const RESOLVED_OF_TYPE: {
     form: (body, values) => ({
         type: 'form',
         fields: sendable(body.fields).map(({ line, index }) => ({
-            key: values[`field:${String(index)}:key`] ?? '',
-            value: values[`field:${String(index)}:value`] ?? '',
+            key: resolvedText(values, `field:${String(index)}:key`),
+            value: resolvedText(values, `field:${String(index)}:value`),
             kind: line.kind,
         })),
     }),
-    graphql: (body, values) => ({ ...body, variables: values['graphql:variables'] ?? '' }),
+    graphql: (body, values) => ({ ...body, variables: resolvedText(values, 'graphql:variables') }),
     json: resolvedContent,
     none: asWritten,
     text: resolvedContent,

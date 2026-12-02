@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import type { CollectionNode } from '@mandor/schema';
+import type { CollectionItemNode, CollectionNode } from '@mandor/schema';
 
 import { runTargets, underTarget } from '../../src/collection/run-targets.js';
 
-function item(path: string, name: string, itemKind = 'request'): CollectionNode {
+function item(path: string, name: string, itemKind = 'request'): CollectionItemNode {
     return { kind: 'item', path, name, itemKind, tags: [] };
 }
 
@@ -39,8 +39,13 @@ describe('the requests a run is pointed at', () => {
         expect(runTargets(TREE, 'orders')).toEqual({
             found: true,
             targets: [
-                { id: 'orders/create', name: 'Create', trail: ['Orders', 'Create'] },
-                { id: 'orders/admin/purge', name: 'Purge', trail: ['Orders', 'Admin', 'Purge'] },
+                { id: 'orders/create', name: 'Create', trail: ['Orders', 'Create'], method: null },
+                {
+                    id: 'orders/admin/purge',
+                    name: 'Purge',
+                    trail: ['Orders', 'Admin', 'Purge'],
+                    method: null,
+                },
             ],
         });
     });
@@ -57,6 +62,38 @@ describe('the requests a run is pointed at', () => {
 
     it('are none, and the target not found, when the tree does not hold it', () => {
         expect(runTargets(TREE, 'orders/gone')).toEqual({ found: false, targets: [] });
+    });
+});
+
+describe('the requests a run keeps by their tags', () => {
+    const tagged: CollectionNode[] = [
+        {
+            kind: 'collection',
+            path: 'set',
+            name: 'Set',
+            children: [
+                { ...item('set/a', 'A'), mark: 'POST', tags: ['smoke'] },
+                { ...item('set/b', 'B'), tags: ['smoke', 'slow'] },
+                item('set/c', 'C'),
+            ],
+        },
+    ];
+
+    function kept(include: string[], exclude: string[]): string[] {
+        return runTargets(tagged, 'set', { include, exclude }).targets.map(({ id }) => id);
+    }
+
+    it('are those with a tag asked for, and none with a tag excluded', () => {
+        expect(kept([], [])).toEqual(['set/a', 'set/b', 'set/c']);
+        expect(kept(['smoke'], [])).toEqual(['set/a', 'set/b']);
+        expect(kept(['smoke'], ['slow'])).toEqual(['set/a']);
+        expect(kept([], ['smoke'])).toEqual(['set/c']);
+    });
+
+    it('carry the method the item wears', () => {
+        expect(runTargets(tagged, 'set/a').targets).toEqual([
+            { id: 'set/a', name: 'A', trail: ['Set', 'A'], method: 'POST' },
+        ]);
     });
 });
 

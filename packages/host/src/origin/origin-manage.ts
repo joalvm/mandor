@@ -12,16 +12,15 @@ import {
     type Result,
 } from '@mandor/ipc';
 import { LOCAL_ORIGIN_ID, splitOriginUrl, type Origin } from '@mandor/schema';
+import { forgetOrigin, rememberOrigin, type StoredOrigin, toOrigin } from '@mandor/store-fs';
 
 import { failureOf } from '../ipc/failure-of.js';
 import { activeOriginRoot } from './active-origin.js';
 import { leaveActiveOrigin } from './leave-active-origin.js';
-import { forgetOrigin, rememberOrigin } from './origins.js';
 import { storedOriginById } from './stored-origin-by-id.js';
 import { clearSecret, readSecret } from './secret-store.js';
 import { originSecretKey } from './origin-secret-key.js';
 import type { OriginHandlerDeps } from './origin-handler-deps.js';
-import { toOrigin, type StoredOrigin } from './stored-origin.js';
 
 /**
  * The check of one origin: the same question the add asked, again. A refusal to answer is the

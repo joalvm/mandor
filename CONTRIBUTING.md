@@ -120,7 +120,7 @@ by something.
 `a-format-library-stays-in-its-format` · `listing-a-format-loads-no-parser` · `transport-stays-a-leaf` ·
 `features-do-not-import-features` · `shell-knows-no-feature-and-no-host` · `host-has-no-renderer`
 · `host-names-no-format` · `no-app-type-choice-outside-apps` · `runner-names-the-transport-it-is-handed`
-· `the-two-apps-ignore-each-other` ·
+· `the-cli-loads-only-pure-packages` · `the-two-apps-ignore-each-other` ·
 `js-yaml-drops-comments` · `quickjs-lives-in-script` · `engine-loads-only-in-the-worker` ·
 `node-vm-is-no-sandbox`.
 

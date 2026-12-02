@@ -1,6 +1,6 @@
 import type { OriginSyncStateName } from '@mandor/schema';
+import type { StoredOrigin } from '@mandor/store-fs';
 
-import type { StoredOrigin } from '../origin/stored-origin.js';
 import { onCommitted } from '../repo/commit-events.js';
 import { forgetSyncState, setSyncState, syncStateOf } from './sync-state.js';
 

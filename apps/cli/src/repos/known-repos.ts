@@ -1,0 +1,72 @@
+import { join, resolve } from 'node:path';
+
+import { listOrigins, type StoredOrigin } from '@mandor/store-fs';
+
+import { UsageError } from '../cli/usage-error.js';
+import type { AppName } from './app-names.js';
+
+/**
+ * The folder each app keeps its data in, inside the one of the system: Electron names it after
+ * the manifest of the app, and the build does not rename it.
+ */
+const APP_FOLDERS: Record<AppName, string> = { request: '@mandor/sync', realtime: '@mandor/async' };
+
+/** A repo the CLI reads: the name the person knows it by, its id and its folder. */
+export type KnownRepo = { origin: string; id: string; root: string };
+
+export type RepoAsk = {
+    appData: string;
+    apps: readonly AppName[];
+    /** The folders written with `--repo`; with any, the origins of the machine are not read. */
+    repos: readonly string[];
+    /** The name written with `--origin`; null reads every origin. */
+    origin: string | null;
+};
+
+/** A folder handed on the command line stands for itself: it is its own name and its own id. */
+function handed(repos: readonly string[]): KnownRepo[] {
+    return repos.map((dir) => ({ origin: dir, id: resolve(dir), root: resolve(dir) }));
+}
+
+async function stored(appData: string, apps: readonly AppName[]): Promise<StoredOrigin[]> {
+    const lists = await Promise.all(
+        apps.map((app) => listOrigins(join(appData, APP_FOLDERS[app]))),
+    );
+
+    return lists.flat();
+}
+
+function named(origins: readonly StoredOrigin[], name: string | null): StoredOrigin[] {
+    const kept = origins.filter((origin) => name === null || origin.name === name);
+    const names = [...new Set(origins.map((origin) => origin.name))].join(', ');
+
+    if (kept.length === 0) {
+        throw new UsageError(`No origin is named "${String(name)}". The origins here: ${names}.`);
+    }
+
+    return kept;
+}
+
+/**
+ * The repos a command reads: the folders it was handed, or the origins each app of this machine
+ * remembers, the same list its window shows.
+ */
+export async function knownRepos(ask: RepoAsk): Promise<KnownRepo[]> {
+    if (ask.repos.length > 0 && ask.origin !== null) {
+        throw new UsageError('Pass --repo or --origin, not both.');
+    }
+
+    if (ask.repos.length > 0) {
+        return handed(ask.repos);
+    }
+
+    const origins = await stored(ask.appData, ask.apps);
+
+    if (origins.length === 0) {
+        throw new UsageError(
+            'Mandor has no origin on this machine yet. Open Mandor once, or pass --repo <dir>.',
+        );
+    }
+
+    return named(origins, ask.origin).map(({ name, id, root }) => ({ origin: name, id, root }));
+}

@@ -85,6 +85,43 @@ workspaces/
 No database, no binary blobs, no lock-in. If Mandor disappeared tomorrow, your work would still
 open in any text editor.
 
+## Run in a terminal and CI
+
+`mandor`, the command line, runs the collections of Mandor Request with their scripts and tests,
+and exits with a code that says how it went. It needs Node 22 or later.
+
+```sh
+npm install -g @mandor/cli
+mandor ls                                  # every workspace on this machine, with names and ids
+mandor run "Payments/Orders" --env Staging
+```
+
+From any folder it reads what the apps show on this machine. On a machine without them, like a
+CI job, point it at the folder your work syncs to with `--repo`. Secrets come only from `--var` or
+from variables named `MANDOR_VAR_<NAME>`, and no report prints them. In GitHub Actions:
+
+```yaml
+- uses: actions/checkout@v7
+  with:
+      repository: acme/api-collections # where your Mandor work syncs
+      path: collections
+      token: ${{ secrets.COLLECTIONS_TOKEN }}
+- uses: actions/setup-node@v7
+  with:
+      node-version: 22
+- run: npx @mandor/cli run "Payments/Orders" --repo collections --env Staging --out reports
+  env:
+      MANDOR_VAR_API_TOKEN: ${{ secrets.API_TOKEN }}
+- uses: actions/upload-artifact@v7
+  if: always()
+  with:
+      name: mandor-reports
+      path: reports # mandor-results.json and mandor-junit.xml
+```
+
+In a terminal the report is drawn live and in color; `--json` prints one JSON document for a
+program instead. `mandor run --help` lists every option.
+
 ## Principles
 
 - **Local first.** Everything works offline, forever. Nothing that works locally today will

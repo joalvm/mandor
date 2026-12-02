@@ -43,7 +43,12 @@ describe('running a collection', () => {
             ok: true,
             value: {
                 steps: [
-                    { id: 'orders/create', name: 'Create', trail: ['Orders', 'Create'] },
+                    {
+                        id: 'orders/create',
+                        name: 'Create',
+                        trail: ['Orders', 'Create'],
+                        method: 'POST',
+                    },
                     { id: 'orders/admin/purge', trail: ['Orders', 'Admin', 'Purge'] },
                     { id: 'orders/list', status: 200, error: null, passed: true },
                 ],
@@ -53,6 +58,17 @@ describe('running a collection', () => {
                 passed: true,
             },
         });
+    });
+
+    /** A fraction of a millisecond is noise: a report for a program carries whole ones. */
+    it('times each request and the whole run in whole milliseconds', async () => {
+        const run = await fixture.run({ path: 'orders' });
+        const durations = run.ok
+            ? [run.value.durationMs, ...run.value.steps.map((step) => step.durationMs)]
+            : [];
+
+        expect(durations).toHaveLength(4);
+        expect(durations.every((ms) => Number.isInteger(ms) && ms >= 0)).toBe(true);
     });
 
     /** A terminal draws each request as it starts and as it ends: that is what it is told. */
@@ -72,6 +88,7 @@ describe('running a collection', () => {
             id: 'orders/admin/purge',
             name: 'Purge',
             trail: ['Orders', 'Admin', 'Purge'],
+            method: 'GET',
             index: 1,
             total: 3,
         });
@@ -195,6 +212,18 @@ describe('the scripts of a run', () => {
                 totals: { requests: 1, failed: 0, tests: 1, testsFailed: 0 },
             },
         });
+    });
+
+    it('keeps what the scripts wrote to the console with their request', async () => {
+        await fixture.request('orders/list', {
+            name: 'List',
+            url: '{{baseUrl}}/echo',
+            ...onResponse("console.log('seen', mandor.response.status);"),
+        });
+
+        const run = await fixture.run({ path: 'orders/list' });
+
+        expect(run.ok && run.value.steps[0]?.logs).toEqual([{ level: 'log', text: 'seen 200' }]);
     });
 
     it('runs none when told to skip them', async () => {

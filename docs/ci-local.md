@@ -46,7 +46,13 @@ por job: Linux ×1, Windows ×2, macOS ×10.
 | `e2e (macos-latest)`      | lo mismo, cada app en su runner             | la app toca el sistema, o etiqueta `e2e:macos` |
 
 - El alcance lo calcula `tools/ci/changed-scope.mjs`. Prosa (`docs/`, `skills/`, `*.md`) no abre
-  ninguna ventana, ni el sitio público (`site/`, `tools/site/`, sus tests y `pages.yml`).
+  ninguna ventana, ni el sitio público (`site/`, `tools/site/`, sus tests y `pages.yml`), ni la
+  CLI (`apps/cli/`, `tools/cli/`).
+- `cli on node 22`, no requerido: si el PR alcanza lo que la CLI lleva (`apps/cli`, los paquetes
+  que bundlea, `tools/cli/`, el lockfile, `ci.yml` o el setup de vitest), instala y construye con
+  Node 26 y corre sus tests y los de `runner`, más el humo del build
+  (`tools/cli/smoke-cli.mjs` sobre `tools/cli/smoke-repo/`), con Node 22.19.0, el piso de su
+  `engines`. Sin ensayo local.
 - Un job saltado por su condición cuenta como superado: los checks son jobs fijos, sin matriz.
 - Todo job lleva `timeout-minutes`. En CI, Playwright reintenta una vez y para a los tres fallos.
 - `installers` arranca solo si el PR toca un `electron-builder.yml`, `tools/ci/Dockerfile` o su

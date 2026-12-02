@@ -17,6 +17,7 @@ export {
 /// The scripts: the chain of a send, the workers it runs on and what the scripts set.
 export { approvalKey, type ApprovalSubject } from './script/approval-key.js';
 export type { ChainEntry, ChainPlace, ScriptApprovals } from './script/chain-entries.js';
+export { chainFailure } from './script/chain-failure.js';
 export type { ChainLogger, ChainResult } from './script/chain-output.js';
 export {
     runChain,
@@ -117,3 +118,4 @@ export {
     type CollectionRunDeps,
     type CollectionRunInput,
 } from './collection/run-collection.js';
+export type { TagFilter } from './collection/run-targets.js';

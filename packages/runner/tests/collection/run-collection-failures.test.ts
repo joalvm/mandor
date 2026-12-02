@@ -170,6 +170,28 @@ describe('a run that stops early', () => {
         expect(urls()).toEqual(['/slow']);
     });
 
+    /** Nothing is left to skip, but the run was cut all the same and does not report as complete. */
+    it('stops as cut when the cut comes during its last request', async () => {
+        const cut = new AbortController();
+
+        await fixture.request('orders/list', { name: 'List', url: '{{baseUrl}}/slow' });
+        fixture.onArrive((url) => {
+            if (url === '/slow') {
+                cut.abort();
+            }
+        });
+
+        const run = await fixture.run({ path: 'orders/list' }, { signal: cut.signal });
+
+        expect(run).toMatchObject({
+            ok: true,
+            value: {
+                steps: [{ id: 'orders/list', error: { code: 'request-aborted' } }],
+                stopped: 'cancelled',
+            },
+        });
+    });
+
     it('sends nothing when it is cut before it starts', async () => {
         const run = await fixture.run({ path: 'orders' }, { signal: AbortSignal.abort() });
 

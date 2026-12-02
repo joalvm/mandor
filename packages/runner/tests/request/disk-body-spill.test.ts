@@ -67,6 +67,23 @@ describe('the spill that keeps a big body on disk', () => {
         await spill.abort();
     });
 
+    /** Clearing is housekeeping: a leftover that will not go must not stop the send. */
+    it('goes on with the send when a leftover cannot be cleared', async () => {
+        const bytes = Buffer.from('new body');
+
+        await mkdir(join(bodiesDir(root), 'tmp-stuck'), { recursive: true });
+        await writeFile(join(bodiesDir(root), 'tmp-left-by-a-crash'), 'half');
+
+        const spill = await diskBodySpill(root);
+
+        await spill.write(bytes);
+        await spill.finish(hashOf(bytes));
+
+        expect((await readdir(bodiesDir(root))).sort()).toEqual(
+            [hashOf(bytes), 'tmp-stuck'].sort(),
+        );
+    });
+
     it('never clears the half body of a spill in flight', async () => {
         const bodies = [Buffer.from('first'), Buffer.from('second'), Buffer.from('third')];
         const spills = await Promise.all(bodies.map(() => diskBodySpill(root)));
@@ -79,6 +96,15 @@ describe('the spill that keeps a big body on disk', () => {
         );
 
         expect((await readdir(bodiesDir(root))).sort()).toEqual(bodies.map(hashOf).sort());
+    });
+
+    it('refuses a chunk that arrives once the spill is over', async () => {
+        const spill = await diskBodySpill(root);
+
+        await spill.abort();
+
+        await expect(spill.write(Buffer.from('late'))).rejects.toBeInstanceOf(Error);
+        expect(await readdir(bodiesDir(root))).toEqual([]);
     });
 
     it('leaves nothing behind when the request dies mid-body', async () => {

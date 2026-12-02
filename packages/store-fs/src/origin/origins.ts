@@ -1,8 +1,10 @@
 import { join } from 'node:path';
 
 import { LOCAL_ORIGIN_ID } from '@mandor/schema';
-import { atomicWrite, inTurn, readTextOrNull } from '@mandor/store-fs';
 
+import { atomicWrite } from '../disk/atomic-write.js';
+import { inTurn } from '../disk/in-turn.js';
+import { readTextOrNull } from '../disk/read-text.js';
 import { storedOriginListSchema, type StoredOrigin } from './stored-origin.js';
 
 /**

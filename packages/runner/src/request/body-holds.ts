@@ -26,10 +26,10 @@ function countsOf(root: string): Map<string, number> {
 
 function letGo(root: string, ref: string): void {
     const counts = countsOf(root);
-    const left = (counts.get(ref) ?? 1) - 1;
+    const held = counts.get(ref);
 
-    if (left > 0) {
-        counts.set(ref, left);
+    if (held !== undefined && held > 1) {
+        counts.set(ref, held - 1);
 
         return;
     }

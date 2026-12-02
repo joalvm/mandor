@@ -63,6 +63,7 @@ jobs:
             e2e-windows-sync: ${{ steps.scope.outputs.e2e-windows-sync }}
             e2e-macos-async: ${{ steps.scope.outputs.e2e-macos-async }}
             e2e-macos-sync: ${{ steps.scope.outputs.e2e-macos-sync }}
+            cli: ${{ steps.scope.outputs.cli }}
         env:
             NODE_OPTIONS: --max-old-space-size=4096
         steps:
@@ -98,6 +99,31 @@ jobs:
                   path: apps/*/out
                   if-no-files-found: error
                   retention-days: 1
+
+    # The command line runs on the node of the machine that installs it, and the oldest it accepts
+    # is the floor of its `engines`, which the network library it bundles sets. The install and
+    # the build run on the node of the repo; its tests and the built program then run on that
+    # floor. Only when the change reaches what the CLI ships: `tools/ci/changed-scope.mjs`. No
+    # check of `main` waits for it, and it fails the pull request all the same.
+    cli-node22:
+        name: cli on node 22 (ubuntu-latest)
+        needs: tests-linux
+        if: needs.tests-linux.outputs.cli == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 26
+                  cache: npm
+            - run: npm ci --ignore-scripts
+            - run: npm run build -w apps/cli
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 22.19.0
+            - run: npx vitest run '--project=node*' apps/cli packages/runner
+            - run: node tools/cli/smoke-cli.mjs apps/cli/dist/mandor.mjs
 
     # Keep the protected check name stable. A skipped or cancelled prerequisite is not success;
     # always() ensures its failure is reported instead of making this required check skip too.

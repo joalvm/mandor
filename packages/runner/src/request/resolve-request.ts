@@ -33,6 +33,7 @@ import {
     requestTemplates,
     resolvedBody,
     resolvedPairs,
+    resolvedText,
     type ResolvedBody,
 } from './request-templates.js';
 import { sentHeaders } from './request-photo.js';
@@ -87,7 +88,7 @@ function headersWithAuth(written: [string, string][], parts: AuthParts): [string
     return [...written.filter(([name]) => name.toLowerCase() !== 'cookie'), cookie, ...authHeaders];
 }
 
-export type ResolveOptions = {
+type ResolveOptions = {
     /** Stops the wait for an OAuth2 token, which may be a person at a browser. */
     signal?: AbortSignal | undefined;
     /** `skip` leaves the auth out: a question about the url alone must not ask for a token. */
@@ -206,7 +207,7 @@ export async function resolvedRequestOf(
 
     const { values, headers, guarded } = resolution;
     const filled = fillPathParams(
-        values['url'] ?? '',
+        resolvedText(values, 'url'),
         resolvedPairs('path', request.pathParams, values),
     );
 

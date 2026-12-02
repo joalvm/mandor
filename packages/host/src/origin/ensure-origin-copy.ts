@@ -1,11 +1,11 @@
 import { stat } from 'node:fs/promises';
 
 import { GitError } from '@mandor/git';
+import type { StoredOrigin } from '@mandor/store-fs';
 
 import { cloneOrigin } from './clone-origin.js';
 import { originAccess } from './origin-access.js';
 import { OriginUnreachableError } from './origin-unreachable-error.js';
-import type { StoredOrigin } from './stored-origin.js';
 
 /**
  * A remote origin with no working copy on this machine gets its work brought down. Local has

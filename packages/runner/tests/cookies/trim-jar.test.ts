@@ -73,6 +73,63 @@ describe('the cap on what one jar keeps (trim-jar)', () => {
         expect(kept).not.toContain('gone');
     });
 
+    /** A cookie nobody has sent yet has only its creation to say when it was last used. */
+    it('ranks a cookie never sent by when it was created', async () => {
+        const cookies = Array.from({ length: COOKIES_PER_DOMAIN + 1 }, (_, index) => {
+            const cookie = cookieOf('a.test', `c${String(index)}`, index);
+
+            cookie.lastAccessed = null;
+
+            return cookie;
+        });
+        const jar = await jarOf(cookies);
+
+        await trimJar(jar, NOW);
+
+        const kept = await namesIn(jar);
+
+        expect(kept).toHaveLength(COOKIES_PER_DOMAIN);
+        expect(kept).not.toContain(`c${String(COOKIES_PER_DOMAIN)}`);
+    });
+
+    it('drops first a cookie that says neither when it was created nor when it was used', async () => {
+        const undated = cookieOf('a.test', 'undated', 0);
+
+        undated.creation = 'Infinity';
+        undated.lastAccessed = null;
+
+        const others = Array.from({ length: COOKIES_PER_DOMAIN }, (_, index) =>
+            cookieOf('a.test', `c${String(index)}`, 10 + index),
+        );
+        const jar = await jarOf([undated, ...others]);
+
+        await trimJar(jar, NOW);
+
+        const kept = await namesIn(jar);
+
+        expect(kept).toHaveLength(COOKIES_PER_DOMAIN);
+        expect(kept).not.toContain('undated');
+    });
+
+    /** A cookie with no expiry lives as long as the jar does: it is not one of the expired. */
+    it('does not take a cookie with no expiry for an expired one', async () => {
+        const lasting = cookieOf('a.test', 'lasting', 10_000);
+
+        lasting.expires = null;
+
+        const others = Array.from({ length: COOKIES_PER_DOMAIN - 1 }, (_, index) =>
+            cookieOf('a.test', `c${String(index)}`, 10 + index),
+        );
+        const jar = await jarOf([lasting, ...others, cookieOf('a.test', 'gone', 0, true)]);
+
+        await trimJar(jar, NOW);
+
+        const kept = await namesIn(jar);
+
+        expect(kept).toContain('lasting');
+        expect(kept).not.toContain('gone');
+    });
+
     /** Spread over many hosts, a server still meets the cap of the whole jar. */
     it('caps the whole jar across domains, dropping the ones used longest ago', async () => {
         const domains = Math.ceil(COOKIES_PER_JAR / 100) + 1;

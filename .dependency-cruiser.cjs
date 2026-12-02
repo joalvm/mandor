@@ -169,6 +169,12 @@ module.exports = {
             { path: '^packages/transport-[^/]+/', dependencyTypesNot: ['type-only'] },
         ),
         never(
+            'the-cli-loads-only-pure-packages',
+            'The CLI is node on a machine with no Electron and no window: it loads only the pure core.',
+            '^apps/cli/',
+            `^packages/(?!(${CLASSES.pure.join('|')})/)`,
+        ),
+        never(
             'the-two-apps-ignore-each-other',
             'One app reaching into the other makes the two a single one. What both need goes up to packages/.',
             '^apps/([^/]+)/',

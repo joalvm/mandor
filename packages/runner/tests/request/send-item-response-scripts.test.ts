@@ -126,6 +126,32 @@ describe('a send whose scripts read its answer', () => {
         );
     });
 
+    /** The answer is the person's already; what went wrong with the scripts of it is for the log. */
+    it('keeps the answer and writes down a chain of scripts that could not start', async () => {
+        const approved = approvedScripts();
+
+        await fixture.stop();
+        fixture = await startSendFixture({
+            ...approved,
+            scripts: {
+                ...approved.scripts,
+                startChain: () => {
+                    throw new Error('no worker to run them');
+                },
+            },
+        });
+
+        const answer = await fixture.send({ url: '{{baseUrl}}/echo', ...scripts('1;') });
+
+        await settle();
+
+        expect(answer.ok).toBe(true);
+        expect(fixture.lines).toContainEqual([
+            'error',
+            'the scripts of an answer ended: Error: no worker to run them',
+        ]);
+    });
+
     it('gives a script no text of a body that is not text, and says so', async () => {
         await fixture.send({
             url: '{{baseUrl}}/binary',

@@ -75,4 +75,26 @@ describe('sending with the cookie jar of the environment', () => {
 
         expect(fixture.sends.at(-1)?.headers).toContainEqual(['Cookie', 'sid=abc']);
     });
+
+    it('leaves the jar out of a send whose request does, and carries it again in the next', async () => {
+        await fixture.send({ url: '{{baseUrl}}/login' });
+        await fixture.send({ url: '{{baseUrl}}/echo', settings: { useCookieJar: false } });
+        await fixture.send({ url: '{{baseUrl}}/echo' });
+
+        expect(fixture.received.slice(2).map((one) => one.headers.cookie)).toEqual([
+            undefined,
+            'sid=abc',
+        ]);
+    });
+
+    it('keeps no cookie of an answer whose request leaves the jar out', async () => {
+        await fixture.send({ url: '{{baseUrl}}/login', settings: { useCookieJar: false } });
+        await fixture.send({ url: '{{baseUrl}}/echo' });
+
+        expect(fixture.received.map((one) => one.headers.cookie)).toEqual([
+            undefined,
+            undefined,
+            undefined,
+        ]);
+    });
 });

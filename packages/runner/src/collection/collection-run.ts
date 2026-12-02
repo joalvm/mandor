@@ -1,5 +1,5 @@
 import { errorCodeSchema } from '@mandor/ipc';
-import { scriptTestSchema } from '@mandor/schema';
+import { chainLogSchema, scriptTestSchema } from '@mandor/schema';
 import { z } from 'zod';
 
 /** Why a request of a run did not answer, or what ended the scripts of its answer. */
@@ -16,11 +16,15 @@ export const collectionRunStepSchema = z
         name: z.string(),
         /** The names from the collection down to the request, the request last. */
         trail: z.array(z.string()),
+        /** The method the request wears in its collection; null when the tree shows it none. */
+        method: z.string().nullable(),
         /** The status the server answered with; null when no answer came. */
         status: z.number().int().nullable(),
-        /** From the first script before it to the last one of its answer. */
-        durationMs: z.number().nonnegative(),
+        /** From the first script before it to the last one of its answer, in whole milliseconds. */
+        durationMs: z.number().int().nonnegative(),
         tests: z.array(scriptTestSchema),
+        /** What its scripts wrote to the console, and what the run said of them, in order. */
+        logs: z.array(chainLogSchema),
         error: stepErrorSchema.nullable(),
         /** An answer came, no test of it failed and no script of it ended in an error. */
         passed: z.boolean(),
@@ -49,7 +53,8 @@ export const collectionRunSchema = z
                 testsFailed: z.number().int().nonnegative(),
             })
             .strict(),
-        durationMs: z.number().nonnegative(),
+        /** In whole milliseconds: a fraction of one is noise a report only carries. */
+        durationMs: z.number().int().nonnegative(),
         /** What ended the run before its last request: the first failure, or a cancel. */
         stopped: z.enum(['bail', 'cancelled']).nullable(),
         /** Every request ran and passed, and none was left unread. */
@@ -66,6 +71,7 @@ export type CollectionRunEvent =
           id: string;
           name: string;
           trail: string[];
+          method: string | null;
           /** Zero based, out of `total`. */
           index: number;
           total: number;

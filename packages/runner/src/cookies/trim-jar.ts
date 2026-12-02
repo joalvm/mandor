@@ -26,14 +26,13 @@ function inLeavingOrder(cookies: Cookie[], now: number): Cookie[] {
 
 /** The cookies past the cap of their domain, in leaving order. */
 function pastDomainCap(ordered: Cookie[]): Set<Cookie> {
-    const byDomain = new Map<string, Cookie[]>();
+    const byDomain = new Map<string | null, Cookie[]>();
 
     for (const cookie of ordered) {
-        const domain = cookie.domain ?? '';
-        const group = byDomain.get(domain);
+        const group = byDomain.get(cookie.domain);
 
         if (group === undefined) {
-            byDomain.set(domain, [cookie]);
+            byDomain.set(cookie.domain, [cookie]);
         } else {
             group.push(cookie);
         }
@@ -60,6 +59,6 @@ export async function trimJar(jar: CookieJar, now = Date.now()): Promise<void> {
     });
 
     for (const cookie of leaving) {
-        await jar.store.removeCookie(cookie.domain ?? '', cookie.path ?? '', cookie.key);
+        await jar.store.removeCookie(cookie.domain, cookie.path, cookie.key);
     }
 }

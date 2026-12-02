@@ -6,11 +6,10 @@ import { initRepo as initGitRepo } from '@mandor/git';
 import { CHANNELS, type OriginCheck, type Result } from '@mandor/ipc';
 import type { Origin } from '@mandor/schema';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { rememberOrigin, type StoredOrigin } from '@mandor/store-fs';
 
 import { activeOriginRoot, setActiveOrigin } from '../../src/origin/active-origin.js';
 import { openOriginRuntime } from '../../src/origin/origin-runtime.js';
-import { rememberOrigin } from '../../src/origin/origins.js';
-import type { StoredOrigin } from '../../src/origin/stored-origin.js';
 import { silentReporting } from '../../src/testing/handler-harness.js';
 
 import {

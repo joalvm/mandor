@@ -1,0 +1,4 @@
+id: demo
+kind: sync
+name: Demo
+defaultEnvironment: local

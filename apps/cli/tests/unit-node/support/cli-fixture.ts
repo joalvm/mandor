@@ -1,0 +1,163 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+import { forgetSessionSecrets } from '@mandor/runner';
+import { createEnvironment, createRequestItem, type RequestItem } from '@mandor/schema';
+import {
+    collectionDir,
+    createWorkspace,
+    rememberOrigin,
+    type StoredOrigin,
+    writeDefaultEnvironment,
+    writeEnvironment,
+    writeItem,
+    writeRepoTree,
+} from '@mandor/store-fs';
+
+export const WORKSPACE = 'payments';
+
+/** What the local server took: the url and the headers of each request, in order. */
+type Received = { url: string; headers: IncomingMessage['headers'] };
+
+/**
+ * A machine as the CLI finds it: the folder of the data of both apps, each remembering its
+ * origin "Local"; a workspace of Request whose environment points at a local server, and one of
+ * Realtime.
+ */
+export type CliFixture = {
+    appData: string;
+    root: string;
+    realtimeRoot: string;
+    /** Where the local server listens: what `{{baseUrl}}` of the environment "Local" is. */
+    origin: string;
+    received: Received[];
+    /** A request item at `path`, its fields over a blank request, wearing `tags`. */
+    request: (
+        path: string,
+        fields?: Partial<RequestItem>,
+        tags?: readonly string[],
+    ) => Promise<void>;
+    /** A file under the collections of the workspace of Request, written as it comes. */
+    file: (path: string, text: string) => Promise<void>;
+    stop: () => Promise<void>;
+};
+
+/** Remembers an origin as an app does: Electron makes the folder of its data before it writes. */
+export async function rememberIn(userData: string, origin: StoredOrigin): Promise<void> {
+    await mkdir(userData, { recursive: true });
+    await rememberOrigin(userData, origin);
+}
+
+/** Every request is answered with what it carried, but `/slow`, which the test ends. */
+function answer(request: IncomingMessage, response: ServerResponse): void {
+    if (request.url === '/slow') {
+        return;
+    }
+
+    response.writeHead(200, { 'content-type': 'application/json' });
+    response.end(JSON.stringify({ url: request.url, headers: request.headers }));
+}
+
+async function serve(received: Received[]): Promise<{ server: Server; origin: string }> {
+    const server = createServer((request, response) => {
+        received.push({ url: request.url ?? '', headers: request.headers });
+        request.resume();
+        request.on('end', () => {
+            answer(request, response);
+        });
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+    const { port } = server.address() as AddressInfo;
+
+    return { server, origin: `http://127.0.0.1:${String(port)}` };
+}
+
+async function repoAt(root: string): Promise<string> {
+    await mkdir(root, { recursive: true });
+    await writeRepoTree(root, 'Demo');
+
+    return root;
+}
+
+async function requestRepo(root: string, origin: string): Promise<void> {
+    await createWorkspace(root, { id: WORKSPACE, name: 'Payments', kind: 'sync' });
+    await writeEnvironment(
+        root,
+        WORKSPACE,
+        createEnvironment({
+            id: 'local',
+            name: 'Local',
+            variables: [
+                { name: 'baseUrl', value: origin, enabled: true, secret: false },
+                { name: 'token', value: '', enabled: true, secret: true },
+            ],
+        }),
+    );
+    await writeDefaultEnvironment(root, WORKSPACE, 'local');
+}
+
+export async function startCliFixture(): Promise<CliFixture> {
+    const dir = await mkdtemp(join(tmpdir(), 'mandor-cli-'));
+    const appData = join(dir, 'app-data');
+    const received: Received[] = [];
+    const { server, origin } = await serve(received);
+    const root = await repoAt(join(dir, 'request'));
+    const realtimeRoot = await repoAt(join(dir, 'realtime'));
+    const local = { id: 'local', name: 'Local', kind: 'local' } as const;
+
+    await requestRepo(root, origin);
+    await createWorkspace(realtimeRoot, { id: 'chat', name: 'Chat', kind: 'async' });
+    await rememberIn(join(appData, '@mandor', 'sync'), { ...local, root });
+    await rememberIn(join(appData, '@mandor', 'async'), { ...local, root: realtimeRoot });
+
+    return {
+        appData,
+        root,
+        realtimeRoot,
+        origin,
+        received,
+        request: async (path, fields = {}, tags = []) => {
+            const { name, ...body } = { ...createRequestItem({ name: path }), ...fields };
+
+            await writeItem(root, WORKSPACE, path, {
+                kind: 'request',
+                name,
+                tags: [...tags],
+                body,
+            });
+        },
+        file: async (path, text) => {
+            const file = join(collectionDir(root, WORKSPACE), path);
+
+            await mkdir(dirname(file), { recursive: true });
+            await writeFile(file, text);
+        },
+        stop: async () => {
+            forgetSessionSecrets();
+            server.closeAllConnections();
+            await new Promise((resolve) => server.close(resolve));
+            await rm(dir, { recursive: true, force: true, maxRetries: 5 });
+        },
+    };
+}
+
+/** A collection "Orders" with two requests: Create, then List. */
+export async function seedOrders(fixture: CliFixture): Promise<void> {
+    await fixture.file('orders/collection.yaml', 'name: Orders\norder: [create, list]\n');
+    await fixture.request('orders/create', {
+        name: 'Create',
+        method: 'POST',
+        url: '{{baseUrl}}/echo?step=create',
+    });
+    await fixture.request('orders/list', { name: 'List', url: '{{baseUrl}}/echo?step=list' });
+}
+
+/** The scripts of a request that runs `source` once its answer is in. */
+export function onResponse(source: string): Partial<RequestItem> {
+    return { scripts: { onResponse: { source } } };
+}

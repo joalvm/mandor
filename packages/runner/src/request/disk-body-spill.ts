@@ -57,8 +57,9 @@ export async function diskBodySpill(root: string, hold?: BodyHold): Promise<Body
     const temporary = join(directory, `${TEMPORARY}${randomUUID()}`);
 
     LIVE.add(temporary);
-    await mkdir(directory, { recursive: true });
+    // Before the folder exists too: a first spill finds nothing to clear, and that is not a failure.
     await sweepLeftovers(directory);
+    await mkdir(directory, { recursive: true });
 
     const stream = createWriteStream(temporary);
     const closed = once(stream, 'close');
@@ -82,10 +83,10 @@ export async function diskBodySpill(root: string, hold?: BodyHold): Promise<Body
         write: (chunk) =>
             new Promise((resolve, reject) => {
                 stream.write(chunk, (error) => {
-                    if (error === null || error === undefined) {
-                        resolve();
-                    } else {
+                    if (error instanceof Error) {
                         reject(error);
+                    } else {
+                        resolve();
                     }
                 });
             }),
