@@ -1,6 +1,7 @@
 import {
     failure,
     success,
+    type Err,
     type ErrorCode,
     type RequestScriptOutput,
     type RequestSendRequest,
@@ -144,7 +145,7 @@ function runBefore(
 }
 
 /** The script that ended the chain, named in the refusal; a cancel ends the send as a cancel. */
-function failureOf(error: NonNullable<ChainResult['error']>): Result<never> {
+export function chainFailure(error: NonNullable<ChainResult['error']>): Err {
     const where = `${error.level ?? ''} ${error.name ?? ''}`.trim();
 
     return failure(CODE_OF_END[error.errorName] ?? 'script-failed', `${where}: ${error.message}`);
@@ -208,7 +209,7 @@ export async function scriptsBeforeSend(
             : await runBefore(deps, scope, input, { place: at, signal });
 
     if (output?.error !== undefined) {
-        return { output, result: failureOf(output.error) };
+        return { output, result: chainFailure(output.error) };
     }
 
     return guardOf(deps, { scope, at, input, output });

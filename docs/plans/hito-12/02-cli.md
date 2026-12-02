@@ -285,7 +285,7 @@ contains .dependency-cruiser.cjs "runner-names-the-transport-it-is-handed"
 `npm run ci:local` (e2e de Request con envío real). Con Request abierta: enviar, ver respuesta,
 tests, cookies y GraphQL como antes.
 
-### [ ] Fase 4: Corrida de colección
+### [x] Fase 4: Corrida de colección
 
 **Objetivo.** `runner` corre una colección, carpeta o request en orden y devuelve un resultado
 tipado.

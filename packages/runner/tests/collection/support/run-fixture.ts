@@ -1,0 +1,113 @@
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+
+import { createRequestItem, type RequestItem } from '@mandor/schema';
+import { collectionDir, writeItem } from '@mandor/store-fs';
+
+import { memoryTokenStore } from '../../../src/auth/oauth/token-store.js';
+import type { CollectionRunEvent } from '../../../src/collection/collection-run.js';
+import {
+    runCollection,
+    type CollectionRunDeps,
+    type CollectionRunInput,
+} from '../../../src/collection/run-collection.js';
+import type { EnvironmentPlace } from '../../../src/environment/environment-scope.js';
+import { approvedScripts } from '../../request/support/approved-scripts.js';
+import {
+    SECRET,
+    startSendFixture,
+    TRANSPORT,
+    type SendFixture,
+} from '../../request/support/send-fixture.js';
+
+export const WORKSPACE = 'payments';
+
+/** What a run is asked: the target is required, the rest falls back to the local environment. */
+type RunAsk = Partial<CollectionRunInput> & Pick<CollectionRunInput, 'path'>;
+
+/** A local server, a workspace whose environment points at it, and runs made against it. */
+export type RunFixture = {
+    server: SendFixture;
+    place: EnvironmentPlace;
+    /** What every run told as it went, in order. */
+    events: CollectionRunEvent[];
+    /** What the runs wrote down: the log of whoever runs. */
+    lines: [string, string][];
+    /** Told the url of every request the server takes, before it answers. */
+    onArrive: (arrive: (url: string) => void) => void;
+    /** A request item at `path`, its fields over a blank request. */
+    request: (path: string, fields?: Partial<RequestItem>) => Promise<void>;
+    /** A file under the collections of the workspace, written as it comes. */
+    file: (path: string, text: string) => Promise<void>;
+    run: (
+        ask: RunAsk,
+        options?: { signal?: AbortSignal; deps?: Partial<CollectionRunDeps> },
+    ) => ReturnType<typeof runCollection>;
+    stop: () => Promise<void>;
+};
+
+export async function startRunFixture(): Promise<RunFixture> {
+    let arrive: (url: string) => void = () => undefined;
+    const server = await startSendFixture(undefined, {
+        route: (request) => {
+            arrive(request.url ?? '');
+
+            return false;
+        },
+    });
+    const place = { root: server.root, repo: 'local', readSecret: () => Promise.resolve(SECRET) };
+    const events: CollectionRunEvent[] = [];
+    const lines: [string, string][] = [];
+    const dir = collectionDir(server.root, WORKSPACE);
+    const deps: CollectionRunDeps = {
+        scripts: approvedScripts().scripts,
+        transport: TRANSPORT,
+        oauth: { store: memoryTokenStore() },
+        networkFor: () => Promise.resolve({ tls: {} }),
+        logger: {
+            log: (level, message) => {
+                lines.push([level, message]);
+            },
+        },
+        warn: (message) => {
+            lines.push(['warn', message]);
+        },
+        onEvent: (event) => {
+            events.push(event);
+        },
+    };
+
+    return {
+        server,
+        place,
+        events,
+        lines,
+        onArrive: (next) => {
+            arrive = next;
+        },
+        request: async (path, fields = {}) => {
+            const { name, ...body } = { ...createRequestItem({ name: path }), ...fields };
+
+            await writeItem(server.root, WORKSPACE, path, {
+                kind: 'request',
+                name,
+                tags: [],
+                body,
+            });
+        },
+        file: async (path, text) => {
+            const file = join(dir, path);
+
+            await mkdir(dirname(file), { recursive: true });
+            await writeFile(file, text);
+        },
+        run: (ask, options = {}) =>
+            runCollection(
+                { ...deps, ...options.deps },
+                place,
+                { workspaceId: WORKSPACE, environmentId: 'local', ...ask },
+                options.signal ?? new AbortController().signal,
+            ),
+        stop: () => server.stop(),
+    };
+}

@@ -1,0 +1,204 @@
+import { failure, type RequestScriptOutput, type Result, success } from '@mandor/ipc';
+import { readCollectionTree } from '@mandor/store-fs';
+
+import { memoryCookieJars } from '../cookies/memory-cookie-jars.js';
+import type { EnvironmentPlace } from '../environment/environment-scope.js';
+import { responsesInFlight } from '../request/responses-in-flight.js';
+import { scriptPlaceOf } from '../request/send-chain.js';
+import type { SendItemDeps } from '../request/send-item.js';
+import {
+    createScriptVariables,
+    type ScriptVariables,
+    type ScriptVariablesPlace,
+} from '../script/script-variables.js';
+import { redactMessage } from '../secret/redact-message.js';
+import {
+    type CollectionRun,
+    type CollectionRunEvent,
+    collectionRunSchema,
+    type CollectionRunStep,
+} from './collection-run.js';
+import { type RequestRun, runRequest } from './run-request.js';
+import { openRunScratch } from './run-scratch.js';
+import { type RunTarget, runTargets } from './run-targets.js';
+import { unreadableUnder } from './unreadable-under.js';
+
+/** What a run asks of whoever runs it: the scripts, the network, the transport and the log. */
+export type CollectionRunDeps = Pick<
+    SendItemDeps,
+    'scripts' | 'logger' | 'networkFor' | 'transport' | 'oauth' | 'warn'
+> & {
+    /** Told as each request starts and as it ends, so a terminal can draw the run live. */
+    onEvent: (event: CollectionRunEvent) => void;
+};
+
+/** What a run is pointed at, and how it goes. */
+export type CollectionRunInput = {
+    workspaceId: string;
+    /** The collection, folder or request to run, by its place in the collections. */
+    path: string;
+    environmentId: string | null;
+    /** Sends without running any script; the values the run is handed still resolve. */
+    skipScripts?: boolean | undefined;
+    /** Stops at the first request that does not pass. */
+    bail?: boolean | undefined;
+    /** Values the run starts with, above those of the environment, as if a script had set them. */
+    variables?: Readonly<Record<string, string>> | undefined;
+};
+
+type Stopped = CollectionRun['stopped'];
+
+type Steps = { steps: CollectionRunStep[]; stopped: Stopped };
+
+/** The values of one run, starting with those it is handed; none when they are more than it holds. */
+function runVariables(
+    at: ScriptVariablesPlace,
+    values: Readonly<Record<string, string>>,
+): ScriptVariables | null {
+    const variables = createScriptVariables();
+    const sets = Object.entries(values).map(([name, value]) => ({ name, value }));
+    const verdict = variables.apply(at, variables.generation(at), sets);
+
+    if (verdict === 'full') {
+        return null;
+    }
+
+    return variables;
+}
+
+/** Why a run goes no further after `last`: a cut, or a failure it was told to bail on. */
+function stopOf(signal: AbortSignal, bail: boolean, last: CollectionRunStep | undefined): Stopped {
+    if (signal.aborted) {
+        return 'cancelled';
+    }
+
+    if (bail && last?.passed === false) {
+        return 'bail';
+    }
+
+    return null;
+}
+
+/** The requests of the target one after the other, each told as it starts and as it ends. */
+async function runSteps(
+    run: RequestRun,
+    targets: readonly RunTarget[],
+    { bail, onEvent }: { bail: boolean; onEvent: CollectionRunDeps['onEvent'] },
+): Promise<Steps> {
+    const steps: CollectionRunStep[] = [];
+
+    for (const [index, target] of targets.entries()) {
+        const stopped = stopOf(run.signal, bail, steps.at(-1));
+
+        if (stopped !== null) {
+            return { steps, stopped };
+        }
+
+        onEvent({ kind: 'started', ...target, index, total: targets.length });
+
+        const step = await runRequest(run, target);
+
+        steps.push(step);
+        onEvent({ kind: 'finished', step });
+    }
+
+    return { steps, stopped: run.signal.aborted ? 'cancelled' : null };
+}
+
+/** What the run comes to: its requests, what it could not read, and the totals of both. */
+function runOf(
+    { steps, stopped }: Steps,
+    unreadable: CollectionRun['unreadable'],
+    started: number,
+): CollectionRun {
+    const tests = steps.flatMap((step) => step.tests);
+    const failed = steps.filter((step) => !step.passed).length;
+
+    return {
+        steps,
+        unreadable,
+        totals: {
+            requests: steps.length,
+            failed,
+            tests: tests.length,
+            testsFailed: tests.filter((test) => !test.passed).length,
+        },
+        durationMs: performance.now() - started,
+        stopped,
+        passed: failed === 0 && unreadable.length === 0 && stopped === null,
+    };
+}
+
+/** The sends of one run: its values, its jars, its scripts in flight and its own store of bodies. */
+function requestRun(
+    deps: CollectionRunDeps,
+    place: EnvironmentPlace,
+    input: CollectionRunInput,
+    parts: Pick<RequestRun, 'signal' | 'told'> & { variables: ScriptVariables; bodies: string },
+): RequestRun {
+    const { told, variables, bodies, signal } = parts;
+
+    return {
+        deps: {
+            ...deps,
+            scriptVariables: variables,
+            inFlight: responsesInFlight(),
+            cookieJars: memoryCookieJars(),
+            bodiesRoot: bodies,
+            tell: (output) => {
+                told.set(output.sendId, [...(told.get(output.sendId) ?? []), output]);
+            },
+        },
+        place,
+        workspaceId: input.workspaceId,
+        environmentId: input.environmentId,
+        skipScripts: input.skipScripts === true,
+        told,
+        signal,
+    };
+}
+
+/**
+ * Runs a collection, a folder or one request of a workspace, request after request in the order
+ * the tree shows, and answers what each one did. A run is a world of its own: what its scripts set
+ * reaches the requests after them and no other run, its cookies live in memory, and the big bodies
+ * it spills go to a folder that goes with it. What it tells hides every secret of the session and
+ * names no folder of the machine.
+ */
+export async function runCollection(
+    deps: CollectionRunDeps,
+    place: EnvironmentPlace,
+    input: CollectionRunInput,
+    signal: AbortSignal,
+): Promise<Result<CollectionRun>> {
+    const started = performance.now();
+    const { nodes, warnings } = await readCollectionTree(place.root, input.workspaceId);
+    const { found, targets } = runTargets(nodes, input.path);
+    const at = { root: place.root, workspaceId: input.workspaceId };
+    const unreadable = unreadableUnder(warnings, at, input.path);
+    const variables = runVariables(scriptPlaceOf(place, input), input.variables ?? {});
+
+    if (!found && unreadable.length === 0) {
+        return failure('not-found', `The collections hold nothing at ${input.path}.`);
+    }
+
+    if (variables === null) {
+        return failure('bad-request', 'The run was handed more values than a run may hold.');
+    }
+
+    const scratch = await openRunScratch(deps.logger);
+    const told = new Map<string, RequestScriptOutput[]>();
+    const run = requestRun(deps, place, input, { signal, told, variables, bodies: scratch.root });
+    const bail = input.bail === true;
+
+    try {
+        const steps =
+            bail && unreadable.length > 0
+                ? { steps: [], stopped: 'bail' as const }
+                : await runSteps(run, targets, { bail, onEvent: deps.onEvent });
+
+        return success(collectionRunSchema.parse(redactMessage(runOf(steps, unreadable, started))));
+    } finally {
+        await scratch.drop();
+    }
+}

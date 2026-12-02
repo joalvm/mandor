@@ -103,3 +103,17 @@ export { responsesInFlight } from './request/responses-in-flight.js';
 export type { SendEvent, SendObserver, SentRequest } from './request/send-event.js';
 export { sendItem, type SendItemDeps } from './request/send-item.js';
 export type { SyncTransport } from './request/sync-transport.js';
+
+/// The run: a collection, a folder or a request sent in order, and what came of each.
+export {
+    type CollectionRun,
+    type CollectionRunEvent,
+    collectionRunSchema,
+    type CollectionRunStep,
+    collectionRunStepSchema,
+} from './collection/collection-run.js';
+export {
+    runCollection,
+    type CollectionRunDeps,
+    type CollectionRunInput,
+} from './collection/run-collection.js';

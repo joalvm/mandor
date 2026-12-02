@@ -29,6 +29,11 @@ export type SendItemDeps = SendScripts & {
     afterSend?: SendObserver | undefined;
     /** Where a failure that must not cost the send its answer is written down: the log. */
     warn?: ((message: string) => void) | undefined;
+    /**
+     * The root whose store keeps the bodies a send spills; that of the origin when absent, where
+     * its history names them. A run that keeps no history hands its own, and drops it at the end.
+     */
+    bodiesRoot?: string | undefined;
 };
 
 /**
@@ -38,6 +43,8 @@ export type SendItemDeps = SendScripts & {
 type Trace = {
     signal: AbortSignal;
     sent: SentRequest | undefined;
+    /** The root whose store the bodies of the send go to, and are read from. */
+    bodies: string;
     hold: BodyHold;
 } & SendMarks;
 
@@ -63,6 +70,7 @@ async function dispatch(
         oauth: deps.oauth,
         cookies: session?.port,
         hold: trace.hold,
+        bodiesRoot: trace.bodies,
         guard,
         onSent: (sent: SentRequest) => {
             trace.sent = sent;
@@ -119,7 +127,7 @@ async function launchOnResponse(
         guard,
         sent: trace.sent,
         response: trace.response,
-        text: await responseText(place.root, trace.response.body),
+        text: await responseText(trace.bodies, trace.response.body),
     };
     const run = scriptsOnResponse(deps, at, answered, trace.signal).then(
         (output) => {
@@ -180,7 +188,8 @@ export async function sendItem(
     signal: AbortSignal,
 ): Promise<Result<HttpResponse>> {
     const startedAt = new Date();
-    const trace: Trace = { signal, sent: undefined, hold: bodyHold(place.root) };
+    const bodies = deps.bodiesRoot ?? place.root;
+    const trace: Trace = { signal, sent: undefined, bodies, hold: bodyHold(bodies) };
     let outcome: Result<HttpResponse>;
 
     try {

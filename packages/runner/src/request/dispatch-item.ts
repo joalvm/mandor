@@ -34,6 +34,8 @@ export type DispatchContext = {
     onSent?: ((sent: SentRequest) => void) | undefined;
     /** Keeps what the send spills from removal until its entry names it. Absent, nobody will. */
     hold?: BodyHold | undefined;
+    /** The root whose store keeps what the send spills; that of the origin when absent. */
+    bodiesRoot?: string | undefined;
     /** The scripts a send of the person ran. Absent: a question of the app, which runs none. */
     guard?: SendGuard | undefined;
     /** Told what the guard left the send with once it is resolved: what it withheld, and why. */
@@ -167,7 +169,7 @@ export async function dispatchItem(
             dial,
             spill: {
                 thresholdBytes: overrides.spillThresholdBytes ?? SPILL_BYTES,
-                open: () => diskBodySpill(context.place.root, context.hold),
+                open: () => diskBodySpill(context.bodiesRoot ?? context.place.root, context.hold),
             },
         },
         signal,
