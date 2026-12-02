@@ -1,7 +1,8 @@
-import { activeRepo } from '@mandor/host';
-import { failure, requestSendRequestSchema, type Result } from '@mandor/ipc';
+import { requestSendRequestSchema, type Result } from '@mandor/ipc';
 import { sendItem, type ReadSecretValue, type SendItemDeps } from '@mandor/runner';
 import type { HttpResponse } from '@mandor/schema';
+
+import { inOpenOrigin } from './in-open-origin.js';
 
 /**
  * What every request that leaves Sync asks of the app, a send or a question: how a kept value is
@@ -24,25 +25,20 @@ export async function runSend(
     inflight: Inflight,
     raw: unknown,
 ): Promise<Result<HttpResponse>> {
-    const input = requestSendRequestSchema.safeParse(raw);
-    const repo = activeRepo();
+    const read = inOpenOrigin(requestSendRequestSchema, raw, deps.readSecret);
 
-    if (!input.success) {
-        return failure('bad-request', input.error.message);
+    if (!read.ok) {
+        return read;
     }
 
-    if (!repo.ok) {
-        return repo;
-    }
-
+    const { input, place } = read.value;
     const controller = new AbortController();
-    const place = { root: repo.value.root, repo: repo.value.id, readSecret: deps.readSecret };
 
-    inflight.set(input.data.sendId, controller);
+    inflight.set(input.sendId, controller);
 
     try {
-        return await sendItem(deps, place, input.data, controller.signal);
+        return await sendItem(deps, place, input, controller.signal);
     } finally {
-        inflight.delete(input.data.sendId);
+        inflight.delete(input.sendId);
     }
 }

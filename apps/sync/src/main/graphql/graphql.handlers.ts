@@ -1,5 +1,5 @@
 import { INTROSPECTION_QUERY } from '@mandor/graphql';
-import { activeRepo, type HandlerIpc } from '@mandor/host';
+import type { HandlerIpc } from '@mandor/host';
 import {
     CHANNELS,
     failure,
@@ -12,6 +12,7 @@ import {
 import type { GraphqlSchemaCache } from '@mandor/schema';
 import { dispatchItem, type DispatchContext, failureOfSend, resolveRequest } from '@mandor/runner';
 
+import { inOpenOrigin } from '../request/in-open-origin.js';
 import type { SendDeps } from '../request/run-send.js';
 import { introspectionOf, MAX_SCHEMA_BYTES } from './introspection-of.js';
 import { readSchemaCache, writeSchemaCache } from './schema-cache.js';
@@ -100,30 +101,21 @@ export function registerGraphqlHandlers(ipc: HandlerIpc, deps: SendDeps): () => 
 
     function handle<T>(channel: Channel, work: Work<T>): void {
         ipc.handle(channel, async (_event, raw): Promise<Result<T>> => {
-            const input = graphqlSchemaReadRequestSchema.safeParse(raw);
-            const repo = activeRepo();
+            const read = inOpenOrigin(graphqlSchemaReadRequestSchema, raw, deps.readSecret);
 
-            if (!input.success) {
-                return failure('bad-request', input.error.message);
+            if (!read.ok) {
+                return read;
             }
 
-            if (!repo.ok) {
-                return repo;
-            }
-
+            const { input, place } = read.value;
             const controller = new AbortController();
-            const place = {
-                root: repo.value.root,
-                repo: repo.value.id,
-                readSecret: deps.readSecret,
-            };
             const { networkFor, transport, oauth } = deps;
             const context = { place, networkFor, transport, oauth };
 
             inflight.add(controller);
 
             try {
-                return await work(context, input.data, controller.signal);
+                return await work(context, input, controller.signal);
             } catch (error) {
                 return failureOfSend(error, deps.transport.sendReasonOf);
             } finally {
