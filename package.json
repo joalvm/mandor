@@ -47,7 +47,7 @@
         "verify:checks": "node tools/verify.mjs checks",
         "verify:tests-build": "node tools/verify.mjs tests-build",
         "skills:link": "node tools/link-agent-skills.mjs",
-        "deps:upgrade": "ncu -u && npm install --foreground-scripts && npm audit"
+        "deps:upgrade": "ncu -u && npm install --foreground-scripts && node tools/deps/upgrade-overrides.mjs && npm audit"
     },
     "devDependencies": {
         "@eslint/js": "10.0.1",
@@ -69,6 +69,7 @@
         "knip": "6.49.0",
         "npm-check-updates": "23.1.1",
         "prettier": "3.10.1",
+        "semver": "7.8.6",
         "shiki": "4.6.0",
         "turbo": "2.11.13",
         "typescript": "6.0.3",
@@ -81,20 +82,16 @@
     },
     "packageManager": "npm@11.20.0",
     "overrides": {
-        "cookie@~0.4.1": "0.7.2",
-        "debug@~4.1.0": "4.4.3",
-        "dompurify": "3.4.18",
+        "dompurify": "3.5.0",
         "engine.io-client@~6.6.1": {
             "ws": "8.23.1"
         },
         "js-beautify": {
-            "glob": "14.0.7"
+            "glob": "15.0.0"
         },
         "minimatch@^9.0.3": "11.0.10",
         "minimatch@^10": "11.0.10",
         "parseuri": "file:packages/transport-async/vendor/parseuri",
-        "react-dom": "19.3.1",
-        "react": "19.3.1",
         "tar": "8.0.4"
     },
     "allowScripts": {

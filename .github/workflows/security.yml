@@ -21,33 +21,7 @@ jobs:
             - uses: actions/setup-node@v7
               with:
                   node-version: 26
-            # The lockfile is enough: the audit asks the registry about it and installs nothing.
-            # Advisories with no upgrade path and already dismissed at the Dependabot alert go
-            # in the allowlist so they do not turn this red forever and hide new ones. Today, only
-            # engine.io in the Socket.IO v2 server the tests run: 3.6.3 carries the fix of 6.6.12
-            # (errors of an invalid upgrade are caught), and the advisory still names only 6.6.12.
-            # Drop it once the advisory lists 3.6.3.
-            - run: |
-                  npm audit --audit-level=low --json > audit.json || true
-                  node -e "
-                      const audit = require(process.cwd() + '/audit.json');
-                      const vulns = audit.vulnerabilities ?? {};
-                      const allowlist = new Set([
-                          'GHSA-v775-f652-7rv6',
-                      ]);
-                      // A package is pardoned when every advisory it carries, however deep in
-                      // the packages it pulls in, is on the allowlist. A package met again down
-                      // a cycle is already being judged above, so the cycle pardons nothing.
-                      const pardoned = (name, seen = new Set()) =>
-                          seen.has(name) ||
-                          (vulns[name]?.via ?? []).every((via) =>
-                              typeof via === 'object'
-                                  ? allowlist.has(via.url.split('/').pop())
-                                  : pardoned(via, new Set([...seen, name])),
-                          );
-                      const counted = Object.keys(vulns).filter((name) => !pardoned(name));
-                      if (counted.length > 0) {
-                          console.error(JSON.stringify(counted, null, 4));
-                          process.exit(1);
-                      }
-                  "
+            # The lockfile is enough: the audit asks the registry about it and installs nothing. There is
+            # no allowlist: an advisory is fixed by an upgrade, by our code, or by an override with its
+            # row in CONTRIBUTING.md §Dependencies, never by looking away.
+            - run: npm audit --audit-level=low
