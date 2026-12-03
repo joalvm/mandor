@@ -46,4 +46,14 @@ describe('what a suggestion writes', () => {
         expect(memberText('$comment', '"$1"', ',')).toBe('"\\$comment": "$1"');
         expect(memberText('$ref', '"$1"', ':')).toBe('"\\$ref"');
     });
+
+    /**
+     * A property is named by the writer, and its name can hold what a JSON string escapes: written
+     * bare, a quote breaks the object and a backslash or a tab names another key.
+     */
+    it('writes the key as the JSON string of its name, kept as it is inside the snippet', () => {
+        expect(memberText('a"b', '$1', '}')).toBe(String.raw`"a\\"b": $1`);
+        expect(memberText('a\\b', '$1', '"')).toBe(String.raw`"a\\\\b": $1,`);
+        expect(memberText('a\tb', '$1', ':')).toBe(String.raw`"a\\tb"`);
+    });
 });

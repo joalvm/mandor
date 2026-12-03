@@ -11,11 +11,11 @@ import {
 import type { KeywordFact, KeywordValue } from './schema-keywords.js';
 import {
     filterOf,
+    jsonText,
     type Replaced,
     type SchemaDoc,
     type SchemaSuggestion,
     type SchemaSuggestionKind,
-    snippetText,
 } from './schema-suggestion.js';
 import { DIALECT_URIS, ENCODINGS, FORMATS, INSTANCE_TYPES, MEDIA_TYPES } from './schema-values.js';
 
@@ -35,11 +35,6 @@ export type ValueSpot = {
 type Offer = { doc?: SchemaDoc; insert: string; kind: SchemaSuggestionKind; label: string };
 
 type OffersOf = (spot: ValueSpot) => Offer[];
-
-/** A choice written as a JSON string, kept as it is inside the snippet that writes it. */
-function jsonText(label: string): string {
-    return snippetText(JSON.stringify(label));
-}
 
 /** Choices written as JSON strings, each said by its own words when the group has them. */
 function quoted(
