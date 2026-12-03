@@ -6,9 +6,9 @@ module.exports = {
     cooldown: 3,
     deep: false,
     peer: true,
-    // The old protocol is why these two exist: the client reaches v2 servers, and the server tests
-    // it. npm comes with Node and moves with it.
-    reject: ['npm', 'socket.io-client-v2', 'socket.io-v2'],
+    // The old protocol is why the v2 client exists: it reaches v2 servers. npm comes with Node and
+    // moves with it.
+    reject: ['npm', 'socket.io-client-v2'],
     root: true,
     // TypeScript 7 ships no compiler API yet, and typescript-eslint, knip and dependency-cruiser read
     // the program through it. `typescript-native` is the one that moves to 7.

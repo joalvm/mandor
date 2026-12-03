@@ -101,11 +101,48 @@ In an app's `package.json`, `dependencies` lists only what main loads from `node
 time, which is all the installer carries. Everything the bundles already hold, the `@mandor/*`
 packages included, goes under `devDependencies`.
 
-Every dependency has one exact version across all the manifests; a test fails otherwise.
-`npm run deps:upgrade` moves them together to the latest stable release that has been out for three
-days, installs and runs `npm audit`; `.ncurc.cjs` says what it holds back and why. `npm audit` must
-stay at zero. `packages/transport-async/vendor/parseuri` replaces, through an override, a parser of
-the Socket.IO v2 client with no fix in its own shape.
+## Dependencies
+
+Every dependency sits at its latest stable release and `npm audit` stays at zero. This is not
+housekeeping: an old version is a bug nobody has filed yet, and a gap left open for months closes
+only through a jump nobody can review. Every dependency has one exact version across all the
+manifests; a test fails otherwise.
+
+`npm run deps:upgrade` moves everything to the latest stable release that has been out for three
+days: the manifests through `ncu` (`.ncurc.cjs` says what it holds back and why), then the
+overrides below along their own line, since `ncu` never reads them. It installs, then runs
+`npm audit`. It names a new major of an override instead of taking it.
+
+A release that breaks something is adopted by changing the code that uses it, in the same pull
+request. Pinning the old one is not a fix, and neither is hiding the new one behind an override.
+
+`overrides` in the root `package.json` is the last resort, for one case only: a package we do not
+own asks for a version with an advisory, no release of it asks for a fixed one, and no change of
+ours removes it. Every override is a cost: npm stops resolving that package, `ncu` and Dependabot
+stop moving it, and nobody sees the day upstream ships the fix. So every override:
+
+- has its row below: why it exists, and what makes it go;
+- still replaces a version a dependent asks for, and holds none below what it asks;
+- gives the same version Mandor declares, when Mandor depends on that package too;
+- crosses a major of what its dependent asks only with its proof: a `describe` named after its
+  key in `tools/tests/override-majors.test.mjs`, which shows that what the major changed is out
+  of the dependent's way.
+
+`tools/tests/overrides.test.mjs` fails on any of these. When it says an override is no longer
+needed, it goes with its row in that same pull request.
+
+| Override                       | Why                                                                                                                                                                                                              | Goes when                                                                 |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `dompurify`                    | `monaco-editor` pins 3.4.17, under the fix of GHSA-qm7q-q8h9-jg8q.                                                                                                                                               | `monaco-editor` pins a fixed release.                                     |
+| `engine.io-client@~6.6.1 > ws` | The Socket.IO client asks for `ws` ~8.21, under the fix of GHSA-37g9-w4hg-h9qr; it gets the `ws` the apps use.                                                                                                   | `engine.io-client` asks for `ws` 8.23 or later.                           |
+| `js-beautify > glob`           | `js-beautify` asks for glob 13, which has no fix of GHSA-qxr8-q827-836c. Only its command line reads glob, and the app loads its markup layout alone.                                                            | `js-beautify` asks for a fixed glob.                                      |
+| `minimatch@^9.0.3`             | `@electron/universal` 2, under electron-builder 26, asks for minimatch 9; the fix of GHSA-c859-jr93-m5j4 is only in 11.                                                                                          | electron-builder ships `@electron/universal` 3, which needs no minimatch. |
+| `minimatch@^10`                | electron-builder 26 and the `editorconfig` of `js-beautify` ask for minimatch 10, with the same advisory.                                                                                                        | electron-builder 27 and `js-beautify` ask for minimatch 11.               |
+| `parseuri`                     | The Socket.IO v2 client, which reaches v2 servers, asks for parseuri 0.0.6, open to GHSA-6fx8-h7jm-663j with no fix in that shape. `packages/transport-async/vendor/parseuri` is our own copy, without the flaw. | Mandor stops speaking Socket.IO v2.                                       |
+| `tar`                          | electron-builder and node-gyp ask for tar 7; the advisories against it are fixed only in 8.                                                                                                                      | electron-builder and node-gyp ask for tar 8.                              |
+
+The weekly `security` workflow runs the same `npm audit` on `main`, for advisories published since
+the last merge.
 
 ## Boundaries
 

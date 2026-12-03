@@ -17,7 +17,7 @@ export const TLS = {
 export type Closable = { close: () => Promise<void> };
 
 /** Tracks the sockets of a server so closing it never waits on one a test left open. */
-function closer(server: net.Server): () => Promise<void> {
+export function closer(server: net.Server): () => Promise<void> {
     const open = new Set<net.Socket>();
 
     server.on('connection', (socket: net.Socket) => {
@@ -37,7 +37,8 @@ function closer(server: net.Server): () => Promise<void> {
         });
 }
 
-async function listening(server: net.Server): Promise<number> {
+/** The server listening on a free port of the loopback, and that port. */
+export async function listening(server: net.Server): Promise<number> {
     await new Promise<void>((resolve) => {
         server.listen(0, '127.0.0.1', resolve);
     });
