@@ -2,6 +2,7 @@ import { redactedText } from '@mandor/runner';
 
 import { importCommand } from '../import/import-command.js';
 import { listCommand } from '../list/list-command.js';
+import { mcpCommand } from '../mcp/mcp-command.js';
 import { runCommand } from '../run/run-command.js';
 import type { CliIo } from './cli-io.js';
 import { EXIT_CODE } from './exit-code.js';
@@ -26,6 +27,7 @@ const COMMANDS = new Map<string, Command>([
     ['run', runCommand],
     ['ls', listCommand],
     ['import', importCommand],
+    ['mcp', mcpCommand],
 ]);
 
 const FLAGS = new Map<string, (io: CliIo) => number>([

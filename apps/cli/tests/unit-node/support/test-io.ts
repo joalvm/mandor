@@ -51,6 +51,9 @@ export function testIo(argv: readonly string[], fields: Partial<CliIo> = {}): Te
             signal: new AbortController().signal,
             appData: NO_APP_DATA,
             startChain: (options) => startInProcessScriptWorker(options),
+            mcpWire: () => {
+                throw new Error('This test hands no MCP wire.');
+            },
             version: '1.2.3',
             ...fields,
         },

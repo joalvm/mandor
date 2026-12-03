@@ -1,14 +1,20 @@
 import type { ImportPlan } from '@mandor/interop-core';
-import { applyImportPlan, buildImportPlan, type HeldSecrets } from '@mandor/store-fs';
+import {
+    applyImportPlan,
+    buildImportPlan,
+    type HeldSecrets,
+    repoRelative,
+    workspaceDir,
+} from '@mandor/store-fs';
 
 import type { CliIo } from '../cli/cli-io.js';
 import { EXIT_CODE } from '../cli/exit-code.js';
 import { IMPORT_USAGE } from '../cli/usage.js';
 import { APP_LABELS, APP_OF_KIND } from '../repos/app-names.js';
+import { commitChange } from '../repos/commit-change.js';
 import { knownRepos } from '../repos/known-repos.js';
 import { repoWorkspaces } from '../repos/repo-workspaces.js';
 import { APP_IMPORTS } from './app-imports.js';
-import { commitImport } from './commit-import.js';
 import { IMPORT_SCOPE, importDocument } from './import-document.js';
 import { importOptions, type ImportOptions } from './import-options.js';
 import { importReport, type ImportReport } from './import-report.js';
@@ -33,8 +39,11 @@ function chosen(plan: ImportPlan, prune: boolean): ImportPlan {
     };
 }
 
-/** Finds the workspace, reads the document as its app would, writes the plan and saves it. */
-async function imported(io: CliIo, options: ImportOptions): Promise<ImportReport> {
+/**
+ * Finds the workspace, reads the document as its app would, writes the plan and saves it: what
+ * `mandor import` prints and the tool of the MCP answers.
+ */
+export async function importReportOf(io: CliIo, options: ImportOptions): Promise<ImportReport> {
     const repos = await knownRepos({
         appData: io.appData,
         apps: ['request', 'realtime'],
@@ -62,7 +71,14 @@ async function imported(io: CliIo, options: ImportOptions): Promise<ImportReport
     const commit =
         applied === null
             ? { committed: false }
-            : await commitImport(repo, workspace.id, built.name);
+            : await commitChange(
+                  repo,
+                  [repoRelative(repo.root, workspaceDir(repo.root, workspace.id))],
+                  {
+                      kind: 'import-document',
+                      name: built.name,
+                  },
+              );
 
     return importReport({
         found,
@@ -89,7 +105,7 @@ export async function importCommand(io: CliIo, args: readonly string[]): Promise
         return EXIT_CODE.passed;
     }
 
-    const report = await imported(io, options);
+    const report = await importReportOf(io, options);
     const failed = report.entries.some((entry) => entry.outcome === 'failed');
 
     io.out.write(

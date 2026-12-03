@@ -5,6 +5,7 @@ Commands:
   run <address>   Run a collection, a folder or a request of Mandor Request
   ls [address]    List the workspaces of this machine, with what each one holds
   import <path>   Import an OpenAPI, Postman, Insomnia, Bruno, HAR or AsyncAPI document
+  mcp             Serve the workspaces of this machine to an agent, over MCP
 
 Options:
   -h, --help      Show this help
@@ -135,4 +136,26 @@ Exit codes:
   0  the document was imported, or would be with --dry-run
   1  the document cannot be read as its format, or an entry could not be written
   2  the command is written wrong, or the workspace or the document is not one it imports
+`;
+
+/** What `mandor mcp --help` prints. */
+export const MCP_USAGE = `Usage: mandor mcp [options]
+
+Serves the workspaces of this machine to an AI agent over MCP, on stdin and stdout: it lists and
+reads collections, environments and docs; it creates, updates and deletes collections, folders,
+requests, messages and connections; and it imports API documents. An agent starts it, a person
+does not: add it to the agent once, for example
+
+  claude mcp add mandor -- npx -y @mandor/cli mcp
+
+Every edit carries the hash of what the agent read, and nothing that changed since is
+overwritten. In an origin of Mandor each change is saved in its history, and Mandor sends it
+when it syncs; the server never sends anything. The value of a secret variable never reaches
+the agent.
+
+Options:
+  --origin <name>   Serve only the origin with this name
+  --repo <dir>      Serve the repo in this folder instead of the origins of this machine;
+                    repeatable. Nothing is committed there
+  -h, --help        Show this help
 `;

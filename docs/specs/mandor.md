@@ -207,6 +207,24 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
   lo commitea, y la sincronización espera un árbol limpio. Si git lo rechaza, queda escrito y
   el reporte lo avisa; la app lo toma al abrir. En una carpeta de `--repo`, git es del job.
   Nunca empuja: empuja la app.
+- **`mcp`**: servidor MCP por stdio (`@modelcontextprotocol/server`, solo en `apps/cli`) para
+  un agente: `claude mcp add mandor -- npx -y @mandor/cli mcp`. Sirve los orígenes de las dos
+  apps, `--origin` o `--repo`, releídos en cada llamada. Stdout es del protocolo; lo que se
+  avisa a una persona va a stderr.
+    - Leer: workspaces, árbol de colecciones, item, entornos, conexiones y docs. De una variable
+      secreta, nombre y marca: el valor nunca sale, ni el que un archivo traiga a mano.
+    - Registrar: colección y carpeta; crear y editar request, mensaje y conexión, en tools
+      aparte; importar un documento (el mismo import de `import`). Lo enviado se valida con el
+      esquema con que la app lee sus archivos, y el error nombra el campo.
+    - Borrar: items y conexiones en lote; una carpeta, solo vacía.
+    - Ids `<workspace>/<ruta>`. Todo lo leído lleva el hash de su archivo (sha256, 16 hex) y
+      toda edición o borrado lo pide (`expectedHash`): si el archivo cambió desde la lectura, no
+      se escribe nada y el agente lee otra vez. En un lote de borrado, si uno cambió, no se borra
+      ninguno.
+    - Cada cambio es un commit en un origen de la máquina, con solo sus rutas y el mensaje de la
+      app; las escrituras van en serie por repo. Una tool de una app sobre un workspace de la
+      otra se rechaza diciendo qué guarda ese workspace. Las que quitan algo llevan
+      `destructiveHint`; las que leen, `readOnlyHint`.
 
 ## Límites vigentes
 

@@ -45,9 +45,14 @@ ni nube; una skill le enseña a hacerlo bien a la primera.
 - **Tres familias de tools**:
     - Leer, siempre: workspaces, colecciones, árbol, item, entornos (secreta = nombre y marca, nunca
       valor), docs.
-    - Registrar, siempre: crear y editar colección, carpeta y request; importar un archivo a un
-      workspace. Toda edición pide el `expectedHash` del item leído: distinto, error «cambió desde que
-      lo leíste» y nada se pisa.
+    - Registrar, siempre: crear colección y carpeta; crear y editar request, mensaje y conexión
+      (tools aparte para crear y para editar); importar un archivo a un workspace. Toda edición
+      pide el `expectedHash` del item leído: distinto, error «cambió desde que lo leíste» y nada se
+      pisa.
+    - Borrar, siempre: items y conexiones en lote, cada uno con su `expectedHash`; si uno cambió,
+      no se borra ninguno. Una carpeta solo vacía. Un commit por cosa borrada, como la app: el
+      historial del origen la conserva. Las tools que quitan algo llevan `destructiveHint`. Confirmado
+      por el dueño el 2026-12-02: un agente que creó de más deshace lo suyo sin pedirle al usuario.
     - Ejecutar, con `--allow-execute`: enviar un item que existe y correr una colección (`runner`).
       El destino es el del item: lo que sale a la red quedó escrito antes en el repo, a la vista del
       usuario.
@@ -65,7 +70,8 @@ ni nube; una skill le enseña a hacerlo bien a la primera.
   respuesta lo dice y la app lo commitea por `watchRepo`. En una carpeta de `--repo`, nada. Nunca
   push.
 - **Tool oculta sin su flag**: el listado no la nombra; llamarla igual es herramienta desconocida.
-- **Repos**: orígenes de la máquina o `--repo` repetible, como `run`.
+- **Repos**: orígenes de la máquina, `--origin <nombre>` o `--repo` repetible, como `run`; se
+  releen en cada llamada, así lo que la app crea mientras el servidor corre está en la siguiente.
 - **Realtime**: leer y registrar conexiones y eventos, sí; ejecutar, no (escenarios,
   `pendiente.md` §5).
 - **Import sin Electron**: lo puro baja de `host` a `store-fs`, entidad `import/`: es escribir el
@@ -156,7 +162,7 @@ tested apps/cli/src/import/import-command.ts
 luego `npm run ci:check -- packages/store-fs packages/host apps/cli` y `npm run ci:local` (e2e de
 import en las dos apps).
 
-### [ ] Fase 2: MCP que lee y registra
+### [x] Fase 2: MCP que lee y registra
 
 **Objetivo.** Un agente lista, lee, crea, edita e importa por MCP sin pisar lo que cambió en disco.
 
@@ -171,11 +177,23 @@ contains .dependency-cruiser.cjs "mcp-sdk-lives-in-the-cli"
 
 **Cambios.**
 
-- `store-fs`: hash del contenido leído y escritura que compara antes de escribir; error tipado si
-  cambió.
-- `mandor mcp`: stdio, tools de leer y registrar con esquemas zod y descripciones pensadas para un
-  agente (qué devuelve, qué pide, qué error espera). Todo item lleva su hash.
-- Commit tras registrar en un origen de la máquina, como `mandor import`; nunca push.
+- `store-fs`: hash del contenido leído (`contentHashOf`, sha256 en 16 hex), lectura con hash
+  (`readHashed`), edición que compara antes de escribir (`editItem`, `editConnection`,
+  `unchangedText`) y `ChangedOnDiskError`. Bajan de `host` `repoRelative` y `collection-places`
+  (`nodePlaces`, `itemPlace`, `orderPlace`, `isFolder`): las rutas exactas de un commit.
+- `mandor mcp`: stdio, 18 tools con esquemas zod y descripciones pensadas para un agente (qué
+  devuelve, qué pide, qué error espera):
+    - leer: `list_workspaces`, `list_items`, `get_item`, `list_environments`, `list_connections`,
+      `list_docs`, `get_doc`;
+    - registrar: `create_collection`, `create_folder`, `create_request`, `update_request`,
+      `create_message`, `update_message`, `create_connection`, `update_connection`,
+      `import_document`;
+    - borrar: `delete_items`, `delete_folder`.
+      Ids `<workspace>/<ruta>`, como `ls`. Todo item y conexión leídos llevan su hash; lo escrito
+      devuelve el nuevo. Lo enviado se valida con el esquema con que la app lee sus archivos.
+- Commit por cambio en un origen de la máquina, solo las rutas tocadas, con el armador de mensajes
+  de la app (`commitChange`, compartido con `mandor import`); escrituras en serie por repo. Nunca
+  push.
 - Depcruise: el SDK solo desde `apps/cli`; fila en `CONTRIBUTING.md`.
 - Tests: cliente MCP del SDK contra el servidor en proceso, repo temporal real; carrera de
   `expectedHash` (otro proceso escribe entre leer y editar); ningún valor secreto en ninguna

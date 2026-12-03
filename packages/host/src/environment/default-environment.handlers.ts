@@ -8,13 +8,17 @@ import {
     type Empty,
     type Result,
 } from '@mandor/ipc';
-import { readWorkspace, workspaceFile, writeDefaultEnvironment } from '@mandor/store-fs';
+import {
+    readWorkspace,
+    workspaceFile,
+    writeDefaultEnvironment,
+    repoRelative,
+} from '@mandor/store-fs';
 
 import { failureOf } from '../ipc/failure-of.js';
 import type { HandlerIpc } from '../ipc/handler-ipc.js';
 import { activeRepo } from '../origin/active-repo.js';
 import { nameOnDisk } from '../repo/name-on-disk.js';
-import { repoRelative } from '../repo/repo-relative.js';
 import { writeInRepo } from '../repo/write-in-repo.js';
 
 /**

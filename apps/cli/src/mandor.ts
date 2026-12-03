@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { styleText } from 'node:util';
 
 import { newScriptSlots, redactedText, startScriptWorker } from '@mandor/runner';
+import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 
 import manifest from '../package.json' with { type: 'json' };
 import type { Output } from './cli/cli-io.js';
@@ -68,6 +69,7 @@ async function main(): Promise<void> {
         signal: controller.signal,
         appData: appDataDir({ platform: process.platform, env: process.env, home: homedir() }),
         startChain: (options) => startScriptWorker(slots, options),
+        mcpWire: () => new StdioServerTransport(),
         version: manifest.version,
     });
 

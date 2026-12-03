@@ -104,20 +104,18 @@ Cada uno entra solo cuando cumple su criterio.
 
 | Idea                 | Entra cuando                                                                         |
 | -------------------- | ------------------------------------------------------------------------------------ |
-| MCP (`mandor-mcp`)   | H11 cerrado y un equipo real usando Mandor a diario                                  |
+| MCP que ejecuta      | En curso: plan 03 del hito 12                                                        |
 | Temas de interfaz    | Uso diario de las dos apps. Uno por PR sobre los tokens de `packages/ui/src/styles/` |
 | gRPC                 | El puerto de transporte aguantó dos añadidos. Entra en Realtime                      |
 | MQTT, STOMP          | Igual. Uno por PR                                                                    |
 | Plugins de terceros  | Existe una segunda implementación real de un transporte                              |
 | Colaboración en vivo | Nunca mientras el trinquete siga en pie                                              |
 
-**MCP, lo ya decidido**: proceso Node sin Electron, por stdio; prueba de que el núcleo no depende
-del host. Multi repo. Capacidades apagadas por defecto (`--allow-execute`, `--allow-secrets-env`); sin
-el flag, la tool no aparece en el listado. Lo que escribe en un origen de la máquina lo
-commitea; en `--repo`, nada. Destino de un envío: solo el de un
-item que ya existe en el repo. `expectedHash` para no pisar a la app abierta. Nunca hace push,
-nunca devuelve un secreto, nunca ejecuta scripts. Paquete `mcp` más binario `apps/mcp`; `mcp` no
-importa `host`, `ui`, `shell` ni features.
+**MCP, lo que falta**: leer, registrar, borrar e importar ya están (`mandor mcp`, `mandor.md`
+§CLI). Falta ejecutar: enviar un item que existe y correr una colección, con
+`--allow-execute`; secretos de `MANDOR_VAR_*` solo con `--allow-secrets-env`; scripts solo con
+`--allow-scripts`. Sin su flag, la tool no aparece en el listado. Y la skill `mandor` con
+`mandor skill install`.
 
 **Scripts, fuera de v1**: `setNextRequest`, datasets, visualizador, módulos, variables de script
 persistidas, scripts de workspace, scripts por mensaje en Realtime.

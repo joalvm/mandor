@@ -48,10 +48,25 @@ The main options of `run`:
 
 `mandor run --help`, `mandor ls --help` and `mandor import --help` list every option.
 
+## Use with agents
+
+`mandor mcp` serves your workspaces to an AI agent over MCP. Add it to the agent once:
+
+```sh
+claude mcp add mandor -- npx -y @mandor/cli mcp
+```
+
+The agent can then list and read collections, environments, connections and docs; create and
+update collections, folders, requests, messages and connections; import an API document; and
+delete what it made. Everything it reads carries a hash, and every edit or deletion hands that
+hash back: if the file changed since, because you saved it in the app, nothing is written and
+the agent reads it again. The value of a secret variable never reaches it. `--origin <name>`
+or `--repo <dir>` limit what it sees.
+
 ## Saved to the history
 
-What `mandor import` writes into an origin of Mandor is saved as one change, as the app saves
-it, and the app sends it on when it syncs. In a folder handed with `--repo` nothing is
+What `mandor import` and `mandor mcp` write into an origin of Mandor is saved, one change at a
+time, as the app saves it, and the app sends it on when it syncs. In a folder handed with `--repo` nothing is
 committed: git there is yours, or your job's. `mandor` never pushes.
 
 ## Secrets

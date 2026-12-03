@@ -14,7 +14,6 @@ import {
     type HandlerIpc,
     nameOnDisk,
     rememberText,
-    repoRelative,
     reportUnreadable,
     reshapeRepo,
     rootedHandler,
@@ -22,6 +21,7 @@ import {
 } from '@mandor/host';
 import {
     connectionFile,
+    repoRelative,
     connectionTextWith,
     createConnection as writeConnection,
     deleteConnection as dropConnection,

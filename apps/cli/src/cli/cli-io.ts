@@ -1,4 +1,5 @@
 import type { ScriptChain, ScriptChainOptions } from '@mandor/runner';
+import type { Transport } from '@modelcontextprotocol/server';
 
 /** The tones the CLI writes in. */
 export type Tone = 'green' | 'red' | 'yellow' | 'cyan' | 'dim' | 'bold';
@@ -28,5 +29,7 @@ export type CliIo = {
     appData: string;
     /** Where the scripts of a run go: the worker beside the program, or the engine of a test. */
     startChain: (options: ScriptChainOptions) => ScriptChain;
+    /** Where `mandor mcp` talks to its agent: the stdio of the process, or one end of a pair in a test. */
+    mcpWire: () => Transport;
     version: string;
 };

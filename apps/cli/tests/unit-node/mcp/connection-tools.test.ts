@@ -1,0 +1,138 @@
+import { readFile, writeFile } from 'node:fs/promises';
+
+import { initRepo } from '@mandor/git';
+import { connectionFile, readConnection } from '@mandor/store-fs';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { z } from 'zod';
+
+import { type CliFixture, startCliFixture } from '../support/cli-fixture.js';
+import { lastCommit, type McpSession, startMcpSession } from '../support/mcp-session.js';
+
+const WRITTEN = z.object({ id: z.string(), hash: z.string(), committed: z.boolean() });
+
+const LISTED = z.object({
+    connections: z.array(z.object({ id: z.string(), hash: z.string() })),
+});
+
+let fixture: CliFixture;
+let session: McpSession;
+
+beforeEach(async () => {
+    fixture = await startCliFixture();
+    session = await startMcpSession(fixture.appData);
+    await initRepo(fixture.realtimeRoot);
+});
+
+afterEach(async () => {
+    await session.close();
+    await fixture.stop();
+});
+
+/** The connection the app reads from the file of an id the tool answered. */
+async function connectionAt(id: string): ReturnType<typeof readConnection> {
+    return readConnection(fixture.realtimeRoot, 'chat', id.replace('chat/', ''));
+}
+
+async function live(): Promise<z.infer<typeof WRITTEN>> {
+    return session.json(
+        'create_connection',
+        {
+            workspace: 'Chat',
+            name: 'Live',
+            url: 'wss://chat.test/socket',
+            headers: [{ key: 'Authorization', value: 'Bearer {{token}}' }],
+        },
+        WRITTEN,
+    );
+}
+
+describe('registering connections from an agent', () => {
+    it('makes a connection the app reads, listed with the hash it answered', async () => {
+        const written = await live();
+        const listed = await session.json('list_connections', { workspace: 'Chat' }, LISTED);
+
+        expect(written.committed).toBe(true);
+        expect(listed.connections).toEqual([
+            expect.objectContaining({ id: written.id, hash: written.hash }),
+        ]);
+        expect(await connectionAt(written.id)).toMatchObject({
+            name: 'Live',
+            transport: 'websocket',
+            url: 'wss://chat.test/socket',
+            headers: [{ key: 'Authorization', value: 'Bearer {{token}}', enabled: true }],
+            environmentId: null,
+        });
+        expect(lastCommit(fixture.realtimeRoot)).toBe('create connection Live');
+    });
+
+    it('changes only the fields an update names, and keeps the rest', async () => {
+        const { id, hash } = await live();
+        const updated = await session.json(
+            'update_connection',
+            { id, expectedHash: hash, transport: 'socketio', url: 'https://chat.test' },
+            WRITTEN,
+        );
+
+        expect(await connectionAt(id)).toMatchObject({
+            name: 'Live',
+            transport: 'socketio',
+            url: 'https://chat.test',
+            headers: [{ key: 'Authorization', value: 'Bearer {{token}}', enabled: true }],
+        });
+        expect(updated.hash).not.toBe(hash);
+        expect(lastCommit(fixture.realtimeRoot)).toBe('update connection Live');
+    });
+
+    /** The scheme belongs to the transport; the refusal says so, or the agent guesses again. */
+    it('refuses a url its transport does not dial, saying which schemes each one takes', async () => {
+        const created = await session.call('create_connection', {
+            workspace: 'Chat',
+            name: 'Wrong',
+            url: 'https://chat.test',
+        });
+        const { id, hash } = await live();
+        const updated = await session.call('update_connection', {
+            id,
+            expectedHash: hash,
+            url: 'https://chat.test',
+        });
+
+        for (const answer of [created, updated]) {
+            expect(answer.isError).toBe(true);
+            expect(answer.text).toContain('A websocket dials ws:// or wss://');
+        }
+
+        expect(await connectionAt(id)).toMatchObject({ url: 'wss://chat.test/socket' });
+    });
+
+    it('writes nothing when the connection changed since the agent read it', async () => {
+        const { id, hash } = await live();
+        const file = connectionFile(fixture.realtimeRoot, 'chat', id.replace('chat/', ''));
+
+        await writeFile(file, (await readFile(file, 'utf8')).replace('chat.test', 'app.test'));
+
+        const answer = await session.call('update_connection', {
+            id,
+            expectedHash: hash,
+            name: 'Agent',
+        });
+
+        expect(answer.isError).toBe(true);
+        expect(answer.text).toContain('changed since');
+        expect(await connectionAt(id)).toMatchObject({
+            name: 'Live',
+            url: 'wss://app.test/socket',
+        });
+    });
+
+    it('refuses a connection in a workspace of Request', async () => {
+        const answer = await session.call('create_connection', {
+            workspace: 'Payments',
+            name: 'Live',
+            url: 'wss://chat.test',
+        });
+
+        expect(answer.isError).toBe(true);
+        expect(answer.text).toContain('holds requests');
+    });
+});

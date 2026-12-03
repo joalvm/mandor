@@ -175,6 +175,12 @@ module.exports = {
             `^packages/(?!(${CLASSES.pure.join('|')})/)`,
         ),
         never(
+            'mcp-sdk-lives-in-the-cli',
+            'The MCP server is a command of the CLI: no package and no window speaks the protocol, and the SDK stays out of the apps.',
+            '^(?!apps/cli/)',
+            'node_modules/@modelcontextprotocol/',
+        ),
+        never(
             'the-two-apps-ignore-each-other',
             'One app reaching into the other makes the two a single one. What both need goes up to packages/.',
             '^apps/([^/]+)/',

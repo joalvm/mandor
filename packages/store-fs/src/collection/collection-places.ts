@@ -1,9 +1,9 @@
 import { stat } from 'node:fs/promises';
 
 import { collectionPlace } from '@mandor/schema';
-import { folderDir, itemFile, orderFile } from '@mandor/store-fs';
-
 import { repoRelative } from '../repo/repo-relative.js';
+import { orderFile } from './collection-level.js';
+import { folderDir, itemFile } from './collection-path.js';
 
 /**
  * Where the files of a collection node sit inside the repo, spelled for git. A change of the

@@ -1,8 +1,14 @@
 import type { ImportTarget } from '@mandor/ipc';
 import { newId, type WorkspaceKind } from '@mandor/schema';
-import { createWorkspace, loadRepo, globalsFile, repoFile, workspaceDir } from '@mandor/store-fs';
+import {
+    createWorkspace,
+    loadRepo,
+    globalsFile,
+    repoFile,
+    workspaceDir,
+    repoRelative,
+} from '@mandor/store-fs';
 
-import { repoRelative } from '../repo/repo-relative.js';
 import { freeWorkspaceName } from './free-workspace-name.js';
 
 /**

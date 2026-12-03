@@ -14,6 +14,7 @@ import {
     readGlobals,
     readTextOrNull,
     writeGlobals,
+    repoRelative,
 } from '@mandor/store-fs';
 import { globalsSecretKey } from '@mandor/vars';
 
@@ -22,7 +23,6 @@ import type { HandlerIpc } from '../ipc/handler-ipc.js';
 import { activeRepo } from '../origin/active-repo.js';
 import { guardedWrite } from '../repo/guarded-write.js';
 import { rememberText } from '../repo/known-texts.js';
-import { repoRelative } from '../repo/repo-relative.js';
 import { keepSecretsAt } from '../secret/keep-environment-secrets.js';
 
 export type GlobalsHandlerDeps = {

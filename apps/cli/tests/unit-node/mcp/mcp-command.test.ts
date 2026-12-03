@@ -1,0 +1,87 @@
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { EXIT_CODE } from '../../../src/cli/exit-code.js';
+import { runMandor } from '../../../src/cli/run-mandor.js';
+import { MCP_USAGE } from '../../../src/cli/usage.js';
+import { type CliFixture, startCliFixture } from '../support/cli-fixture.js';
+import { type TestIo, testIo } from '../support/test-io.js';
+
+let fixture: CliFixture;
+
+beforeEach(async () => {
+    fixture = await startCliFixture();
+});
+
+afterEach(async () => {
+    await fixture.stop();
+});
+
+/** `mandor mcp` started as an agent starts it, its stdio played by one end of a linked pair. */
+function started(
+    argv: string[],
+    signal = new AbortController().signal,
+): {
+    ran: TestIo;
+    agent: InMemoryTransport;
+    code: Promise<number>;
+} {
+    const [agent, wire] = InMemoryTransport.createLinkedPair();
+    const ran = testIo(['mcp', ...argv], { appData: fixture.appData, signal, mcpWire: () => wire });
+
+    return { ran, agent, code: runMandor(ran.io) };
+}
+
+async function connected(agent: InMemoryTransport): Promise<Client> {
+    const client = new Client({ name: 'test-agent', version: '1.0.0' });
+
+    await client.connect(agent);
+
+    return client;
+}
+
+describe('mandor mcp', () => {
+    it('prints its help with --help and serves nothing', async () => {
+        const ran = testIo(['mcp', '--help'], { appData: fixture.appData });
+
+        await expect(runMandor(ran.io)).resolves.toBe(EXIT_CODE.passed);
+        expect(ran.out.text()).toBe(MCP_USAGE);
+    });
+
+    /** The agent owns the life of the server: it ends when the agent closes its end. */
+    it('serves the agent until it closes, then exits 0', async () => {
+        const { ran, agent, code } = started([]);
+        const client = await connected(agent);
+        const { tools } = await client.listTools();
+
+        expect(tools.map(({ name }) => name)).toContain('list_workspaces');
+
+        await client.close();
+
+        await expect(code).resolves.toBe(EXIT_CODE.passed);
+        expect(ran.out.text()).toBe('');
+    });
+
+    it('stops serving on the first Ctrl+C', async () => {
+        const abort = new AbortController();
+        const { agent, code } = started([], abort.signal);
+        const client = await connected(agent);
+        const closed = new Promise<void>((resolve) => {
+            client.onclose = resolve;
+        });
+
+        abort.abort();
+
+        await expect(code).resolves.toBe(EXIT_CODE.passed);
+        await closed;
+    });
+
+    /** A server started wrong says why at once, not at the first call of an agent. */
+    it('refuses an origin that is not here before it serves', async () => {
+        const ran = testIo(['mcp', '--origin', 'Nope'], { appData: fixture.appData });
+
+        await expect(runMandor(ran.io)).resolves.toBe(EXIT_CODE.usage);
+        expect(ran.err.text()).toContain('No origin is named "Nope"');
+        expect(ran.err.text()).not.toContain('MCP wire');
+    });
+});

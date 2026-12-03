@@ -9,7 +9,6 @@ export { rootedHandler } from './ipc/rooted-handler.js';
 export { activeRepo } from './origin/active-repo.js';
 export { flushAllCommits } from './repo/commit-scheduler.js';
 export { nameOnDisk } from './repo/name-on-disk.js';
-export { repoRelative } from './repo/repo-relative.js';
 export { guardedWrite } from './repo/guarded-write.js';
 export { rememberText } from './repo/known-texts.js';
 export { reshapeRepo } from './repo/reshape-repo.js';
