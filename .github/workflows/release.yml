@@ -357,7 +357,7 @@ jobs:
                       echo "::error::The installed mandor says $shown, not $VERSION."
                       exit 1
                   fi
-                  node tools/cli/smoke-cli.mjs "$(npm root --global)/@mandor/cli/dist/mandor.mjs" "$VERSION"
+                  node tools/cli/smoke-cli.mjs "$(npm root --global)/@usemandor/cli/dist/mandor.mjs" "$VERSION"
 
     draft-package:
         name: draft package

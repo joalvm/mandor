@@ -91,7 +91,7 @@ open in any text editor.
 and exits with a code that says how it went. It needs Node 22.19 or later.
 
 ```sh
-npm install -g @mandor/cli
+npm install -g @usemandor/cli
 mandor ls                                  # every workspace on this machine, with names and ids
 mandor run "Payments/Orders" --env Staging
 ```
@@ -109,7 +109,7 @@ from variables named `MANDOR_VAR_<NAME>`, and no report prints them. In GitHub A
 - uses: actions/setup-node@v7
   with:
       node-version: 22
-- run: npx @mandor/cli run "Payments/Orders" --repo collections --env Staging --out reports
+- run: npx @usemandor/cli run "Payments/Orders" --repo collections --env Staging --out reports
   env:
       MANDOR_VAR_API_TOKEN: ${{ secrets.API_TOKEN }}
 - uses: actions/upload-artifact@v7
@@ -130,7 +130,7 @@ deletes what it made. Every edit checks that nothing changed since the agent rea
 in the history Mandor syncs. Add it to your agent once:
 
 ```sh
-claude mcp add mandor -- npx -y @mandor/cli mcp
+claude mcp add mandor -- npx -y @usemandor/cli mcp
 ```
 
 Nothing goes to the network unless you allow it:

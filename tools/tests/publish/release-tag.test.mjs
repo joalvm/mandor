@@ -30,7 +30,7 @@ describe('what a release tag names', () => {
             product: 'Mandor CLI',
             ships: 'npm',
             feed: '',
-            package: '@mandor/cli',
+            package: '@usemandor/cli',
             version: '0.1.0-beta.2',
             prerelease: true,
         });

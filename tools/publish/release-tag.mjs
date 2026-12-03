@@ -18,7 +18,7 @@ const APPS = {
         feed: 'request-feed',
         package: '',
     },
-    cli: { app: 'cli', product: 'Mandor CLI', ships: 'npm', feed: '', package: '@mandor/cli' },
+    cli: { app: 'cli', product: 'Mandor CLI', ships: 'npm', feed: '', package: '@usemandor/cli' },
 };
 
 /** A number of a version, which semver writes with no leading zero. */
