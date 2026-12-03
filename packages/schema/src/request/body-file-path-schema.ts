@@ -11,11 +11,11 @@ export const bodyFilePathSchema = z
     .string()
     .min(1)
     .refine((path) => !path.startsWith('/') && !/^[A-Za-z]:/.test(path), {
-        message: 'The path of a body file is relative to the root of the repo.',
+        error: 'The path of a body file is relative to the root of the repo.',
     })
     .refine((path) => !path.includes('\\'), {
-        message: 'The path of a body file separates its segments with «/».',
+        error: 'The path of a body file separates its segments with «/».',
     })
     .refine((path) => path.split('/').every((segment) => segment !== '..'), {
-        message: 'The path of a body file stays inside the repo.',
+        error: 'The path of a body file stays inside the repo.',
     });

@@ -9,7 +9,7 @@ import { SEGMENT } from '../id/segment-pattern.js';
 export const collectionPathSchema = z
     .string()
     .refine((value) => value.split('/').every((segment) => SEGMENT.test(segment)), {
-        message: 'A collection path is made of id segments joined by "/"',
+        error: 'A collection path is made of id segments joined by "/"',
     });
 
 /**
