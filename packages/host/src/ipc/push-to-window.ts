@@ -1,6 +1,5 @@
 import type { Channel } from '@mandor/ipc';
-
-import { redactMessage } from '../secret/redact-message.js';
+import { redactMessage } from '@mandor/runner';
 
 /**
  * The slice of a `BrowserWindow` a push needs, named structurally: somewhere to send and a

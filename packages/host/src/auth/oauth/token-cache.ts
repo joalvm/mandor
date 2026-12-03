@@ -4,11 +4,10 @@ import { dirname, join } from 'node:path';
 import { safeStorage } from 'electron';
 import { z } from 'zod';
 
+import type { StoredToken } from '@mandor/runner';
 import { mandorDir, atomicWrite, inTurn } from '@mandor/store-fs';
 
 import { hasSystemKeychain } from '../../origin/system-keychain.js';
-
-import type { StoredToken } from './stored-token.js';
 
 /** What a key looks like: the hex of a sha256, which is also what keeps it from being a path. */
 const KEY = /^[0-9a-f]{64}$/;

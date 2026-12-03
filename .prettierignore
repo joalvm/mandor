@@ -9,3 +9,6 @@ package-lock.json
 
 # Copied as published, so a new version of the standard diffs against the old one.
 packages/interop-formats/tests/conformance/official/
+
+# Written by the writers of the app, as a repo of a person holds it: the smoke reads that.
+tools/cli/smoke-repo/

@@ -30,3 +30,4 @@ CLAUDE.md
 # nothing and only answers on 127.0.0.1 inside the test run.
 !packages/transport-sync/tests/support/tls/*.pem
 !packages/transport-async/tests/support/tls/*.pem
+!apps/cli/tests/unit-node/support/tls/*.pem

@@ -4,12 +4,12 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_LANGUAGE } from '@mandor/i18n';
+import { listOrigins } from '@mandor/store-fs';
 
 import type { Logger } from '../../src/log/create-logger.js';
 import { activeOrigin, setActiveOrigin } from '../../src/origin/active-origin.js';
 import { openLocalOrigin } from '../../src/origin/open-local-origin.js';
 import { closeOriginRuntime } from '../../src/origin/origin-runtime.js';
-import { listOrigins } from '../../src/origin/origins.js';
 
 vi.mock('electron', async () => ({
     app: { getPath: () => '' },

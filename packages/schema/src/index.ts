@@ -144,6 +144,7 @@ export { slugify } from './id/slugify.js';
 
 export { createMessageItem } from './message/create-message-item.js';
 export { messageItemBody } from './message/message-item-body.js';
+export { messageItemSchema } from './message/message-item-schema.js';
 export { MESSAGE_ITEM_KIND } from './message/message-item-kind.js';
 export type { MessageItem } from './message/message-item.js';
 export {

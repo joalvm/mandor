@@ -1,6 +1,8 @@
 ---
 name: testing
 description: Estándar de pruebas — TDD en rojo primero, el tipo de test más barato que puede fallar, recursos reales en vez de mocks, consultas por rol, dobles que implementan el contrato y e2e solo entre procesos. Usar al escribir, revisar o depurar cualquier test.
+metadata:
+    internal: true
 ---
 
 # Testing

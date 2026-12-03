@@ -12,7 +12,7 @@ module.exports = (never) => [
     never(
         'engine-loads-only-in-the-worker',
         'The engine runs inside the worker of scripts. Main that loads it would run the code of a user in its own thread.',
-        '^(?!packages/script/|packages/host/src/script/serve-scripts[.]ts$|packages/host/src/testing/|packages/[^/]+/tests/|apps/[^/]+/tests/|tools/)',
+        '^(?!packages/script/|packages/runner/src/script/serve-scripts[.]ts$|packages/runner/src/testing/|packages/[^/]+/tests/|apps/[^/]+/tests/|tools/)',
         '^packages/script/src/engine/',
     ),
     never(

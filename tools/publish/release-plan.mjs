@@ -191,8 +191,19 @@ function gitWorkflowsBetween(from, to) {
 /** The lines the workflow appends to `$GITHUB_OUTPUT`, one `key=value` each. */
 export function planOutputs(plan, app) {
     const { tag, version, prerelease, sha, previous = '' } = plan;
-    const { app: folder, product, feed } = app;
-    const values = { tag, version, prerelease, sha, previous, app: folder, product, feed };
+    const { app: folder, product, ships, feed, package: name } = app;
+    const values = {
+        tag,
+        version,
+        prerelease,
+        sha,
+        previous,
+        app: folder,
+        product,
+        ships,
+        feed,
+        package: name,
+    };
 
     return Object.entries(values)
         .map(([key, value]) => `${key}=${String(value)}`)

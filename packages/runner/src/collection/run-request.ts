@@ -1,0 +1,142 @@
+import { type RequestScriptOutput, type Result, success } from '@mandor/ipc';
+import { type HttpResponse, parseRequestItem, type RequestItem } from '@mandor/schema';
+import { SCRIPT_LIMITS } from '@mandor/script';
+import { readItem } from '@mandor/store-fs';
+
+import type { EnvironmentPlace } from '../environment/environment-scope.js';
+import { failureOfRun } from '../failure/failure-of-run.js';
+import { SEND_END_CODES } from '../request/request-scripts.js';
+import { scriptPlaceOf } from '../request/send-chain.js';
+import { sendItem, type SendItemDeps } from '../request/send-item.js';
+import { chainFailure } from '../script/chain-failure.js';
+import { redactAnswer, redactMessage } from '../secret/redact-message.js';
+import {
+    collectionRunStepSchema,
+    type CollectionRunStep,
+    type RequestAnswer,
+    requestAnswerSchema,
+} from './collection-run.js';
+import type { RunTarget } from './run-targets.js';
+import { withoutRoot } from './without-root.js';
+
+/** What every request of one run is sent with, and where what its scripts said is gathered. */
+export type RequestRun = {
+    deps: SendItemDeps;
+    place: EnvironmentPlace;
+    workspaceId: string;
+    environmentId: string | null;
+    skipScripts: boolean;
+    /** Sends every request without checking the certificate of its server. */
+    insecure: boolean;
+    /** What the scripts of each send said, by the id of the send, until its step takes it. */
+    told: Map<string, RequestScriptOutput[]>;
+    signal: AbortSignal;
+};
+
+type StepError = CollectionRunStep['error'];
+
+/** The request a target names, read from its file: one that does not hold a request is a refusal. */
+async function requestOf(run: RequestRun, id: string): Promise<Result<RequestItem>> {
+    try {
+        return success(parseRequestItem(await readItem(run.place.root, run.workspaceId, id)));
+    } catch (error) {
+        return failureOfRun(error);
+    }
+}
+
+/** The request as it is read, but trusting any certificate: what a run told so asks of each one. */
+function unverified(request: RequestItem): RequestItem {
+    return { ...request, settings: { ...request.settings, validateTls: false } };
+}
+
+/**
+ * Sends the request of a target, then waits for the scripts of its answer: the send lets them run
+ * on, and what they test belongs to this request, not to the next.
+ */
+async function answerOf(
+    run: RequestRun,
+    target: RunTarget,
+    sendId: string,
+): Promise<Result<HttpResponse>> {
+    const read = await requestOf(run, target.id);
+
+    if (!read.ok) {
+        return read;
+    }
+
+    const input = {
+        sendId,
+        workspaceId: run.workspaceId,
+        itemPath: target.id,
+        environmentId: run.environmentId,
+        request: run.insecure ? unverified(read.value) : read.value,
+        ...(run.skipScripts ? { skipScripts: true } : {}),
+    };
+    const answer = await sendItem(run.deps, run.place, input, run.signal);
+
+    await run.deps.inFlight.settled(
+        scriptPlaceOf(run.place, input),
+        SCRIPT_LIMITS.chainMs,
+        run.signal,
+    );
+
+    return answer;
+}
+
+/** Why a request did not pass beside its tests: no answer, or a script of its answer that ended. */
+function errorOf(answer: Result<HttpResponse>, outputs: readonly RequestScriptOutput[]): StepError {
+    if (!answer.ok) {
+        return answer.error;
+    }
+
+    const ended = outputs.find((output) => output.error !== undefined)?.error;
+
+    if (ended === undefined) {
+        return null;
+    }
+
+    return chainFailure(ended, SEND_END_CODES).error;
+}
+
+/** One request of a run as it ended: its step, told, and what came back beside it. */
+export type RequestRan = { step: CollectionRunStep } & RequestAnswer;
+
+/**
+ * One request of a run, sent and told: its status, its tests and why it did not pass. Every
+ * secret of the session is hidden in the step and in the answer beside it, however the server
+ * wrote it back, and no folder of the machine is named in the step.
+ */
+export async function runRequest(run: RequestRun, target: RunTarget): Promise<RequestRan> {
+    const sendId = crypto.randomUUID();
+    const started = performance.now();
+    const answer = await answerOf(run, target, sendId);
+    const outputs = run.told.get(sendId) ?? [];
+    const tests = outputs.flatMap((output) => output.tests);
+    const error = errorOf(answer, outputs);
+    const place = { root: run.place.root, workspaceId: run.workspaceId };
+
+    run.told.delete(sendId);
+
+    const step = {
+        ...target,
+        status: answer.ok ? answer.value.status : null,
+        durationMs: Math.round(performance.now() - started),
+        tests,
+        logs: outputs.flatMap((output) => output.logs),
+        error:
+            error === null
+                ? null
+                : { code: error.code, message: withoutRoot(error.message, place) },
+        passed: error === null && tests.every((test) => test.passed),
+    };
+
+    const answered = {
+        response: answer.ok ? answer.value : null,
+        skippedScripts: outputs.flatMap((output) => output.skipped),
+    };
+
+    return {
+        step: collectionRunStepSchema.parse(redactMessage(step)),
+        ...requestAnswerSchema.parse(redactAnswer(answered)),
+    };
+}

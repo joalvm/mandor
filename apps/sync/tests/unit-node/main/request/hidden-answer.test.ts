@@ -1,4 +1,4 @@
-import { rememberSessionSecrets } from '@mandor/host';
+import { rememberSessionSecrets } from '@mandor/runner';
 import { forgetSecrets } from '@mandor/host/testing';
 import { REDACTED } from '@mandor/vars';
 import { afterEach, describe, expect, it } from 'vitest';

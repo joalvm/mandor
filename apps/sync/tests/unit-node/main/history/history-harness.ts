@@ -21,10 +21,12 @@ import { CHANNELS } from '@mandor/ipc';
 import { createEnvironment, createRequestItem } from '@mandor/schema';
 import { createWorkspace, writeRepoTree, writeEnvironment } from '@mandor/store-fs';
 
+import { createCookieJarStore } from '../../../../src/main/cookies/cookie-jar-store.js';
 import { createHistoryRetention } from '../../../../src/main/history/history-retention.js';
 import { registerHistoryHandlers } from '../../../../src/main/history/history.handlers.js';
 import { createSendRecorder } from '../../../../src/main/history/send-recorder.js';
 import { registerRequestHandlers } from '../../../../src/main/request/request.handlers.js';
+import { testDialing } from '../request/support/test-dialing.js';
 
 /** The secret the origin hands out, and the one the server echoes back. */
 export const SECRET = 'tok_history_secret_value';
@@ -116,8 +118,8 @@ export async function startHarness(): Promise<Harness> {
     openRepo(root);
 
     const stopRequests = registerRequestHandlers(redactingIpc(ipc), {
-        readSecret: () => Promise.resolve(SECRET),
-        networkFor: () => Promise.resolve({ tls: {} }),
+        ...testDialing(() => Promise.resolve(SECRET)),
+        cookieJars: createCookieJarStore(),
         chooseSavePath: () => Promise.resolve(null),
         afterSend: createSendRecorder(context, retention),
         scripts: context.scripts,

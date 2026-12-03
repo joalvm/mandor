@@ -19,7 +19,9 @@ import { createWorkspace, writeRepoTree, writeEnvironment } from '@mandor/store-
 import { REDACTED } from '@mandor/vars';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { createCookieJarStore } from '../../../../src/main/cookies/cookie-jar-store.js';
 import { registerRequestHandlers } from '../../../../src/main/request/request.handlers.js';
+import { testDialing } from './support/test-dialing.js';
 
 const SECRET = 'tok_handlers_secret_value';
 
@@ -87,8 +89,8 @@ beforeEach(async () => {
     openRepo(root);
     ipc = spyIpc();
     dispose = registerRequestHandlers(redactingIpc(ipc), {
-        readSecret: () => Promise.resolve(SECRET),
-        networkFor: () => Promise.resolve({ tls: {} }),
+        ...testDialing(() => Promise.resolve(SECRET)),
+        cookieJars: createCookieJarStore(),
         chooseSavePath: () => Promise.resolve(saved),
         ...noScripts(),
         logger: { log: () => undefined },
@@ -171,8 +173,13 @@ describe('the channels of a request', () => {
         ).toEqual({ ok: true, value: { path: saved } });
     });
 
-    it('refuses to read or save while no origin is open', async () => {
+    it('refuses to send, read or save while no origin is open', async () => {
         closeRepo();
+
+        expect(await ipc.call(CHANNELS.requestSend, payload('{{baseUrl}}/echo'))).toMatchObject({
+            ok: false,
+            error: { code: 'bad-request' },
+        });
 
         expect(
             await ipc.call(CHANNELS.requestBodyRead, { ref: 'a'.repeat(64), offset: 0, length: 1 }),

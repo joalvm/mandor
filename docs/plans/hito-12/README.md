@@ -7,6 +7,6 @@ re-ancla contra el código al empezarlo. Qué falta: [`specs/pendiente.md`](../.
 | Plan                             | Entrega                                                                          | Prerequisitos | Estado    |
 | -------------------------------- | -------------------------------------------------------------------------------- | ------------- | --------- |
 | [01](01-docs-publicadas.md)      | Una publicación del workspace sale como archivo HTML o como enlace, sin servidor | H11 cerrado   | pendiente |
-| [02](02-cli.md)                  | `mandor` corre colecciones de Request en terminal y CI                           | H11 cerrado   | pendiente |
-| [03](03-mcp-y-skill.md)          | Un agente registra y prueba requests por MCP, con una skill que le enseña        | 02            | pendiente |
+| [02](02-cli.md)                  | `mandor` corre colecciones de Request en terminal y CI                           | H11 cerrado   | hecho     |
+| [03](03-mcp-y-skill.md)          | Un agente registra y prueba requests por MCP, con una skill que le enseña        | 02            | hecho     |
 | [04](04-variables-por-ambito.md) | Un script lee y escribe las variables de cada ámbito por su nombre               | ninguno       | pendiente |

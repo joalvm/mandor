@@ -3,10 +3,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { StoredOrigin } from '@mandor/store-fs';
 
 import { cloneOrigin } from '../../src/origin/clone-origin.js';
 import { ensureOriginCopy } from '../../src/origin/ensure-origin-copy.js';
-import type { StoredOrigin } from '../../src/origin/stored-origin.js';
 import { bareOrigin, publishMandorRepo } from '../support/bare-origin.js';
 
 vi.mock('electron', async () => ({

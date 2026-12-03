@@ -1,7 +1,10 @@
 name: release
 
 # A person starts a release of one app from the button of this workflow, on `main`, and approves
-# it once its installers have opened on a real installation. Nothing reaches anyone before that.
+# it once what it ships has run on a real installation. Nothing reaches anyone before that.
+#
+# The two apps ship installers, and the CLI a package of npm: the plan says which, and only the
+# jobs of that one run.
 #
 # - plan: the version and the notes come from the commits that changed what the app ships. A beta
 #   is built from the head of `main`; a stable promotes the last beta, built again from its commit.
@@ -20,13 +23,24 @@ name: release
 # The feed is a fixed release per app, `realtime-feed` or `request-feed`, that holds only the
 # update files. They name the installers in full, on the release of their version, since the two
 # apps share the repository and its latest release can be either of them.
+#
+# The CLI has no feed: npm is where it is installed and updated from.
+#
+# - pack: the commit of the plan, built with its version, packed as npm will hold it.
+# - smoke package: Linux and Windows install that tarball as a person does, with the oldest node
+#   its manifest accepts, and run it against a server of their own.
+# - draft package: the tarball with its checksum and attestation, on a draft that is never the
+#   latest release of the repository: a person downloads the apps there, not the CLI.
+# - publish package: waits in the `release` environment, then sends the tarball of the draft to
+#   npm, which trusts this workflow in that environment and hands the run a token of its own: no
+#   token of npm is kept anywhere, and the provenance names this run. Then it tags the commit.
 on:
     workflow_dispatch:
         inputs:
             app:
                 description: The app to release.
                 type: choice
-                options: [request, realtime]
+                options: [request, realtime, cli]
             channel:
                 description: A beta from the head of main, or a stable that promotes the last beta.
                 type: choice
@@ -57,7 +71,9 @@ jobs:
             sha: ${{ steps.plan.outputs.sha }}
             app: ${{ steps.plan.outputs.app }}
             product: ${{ steps.plan.outputs.product }}
+            ships: ${{ steps.plan.outputs.ships }}
             feed: ${{ steps.plan.outputs.feed }}
+            package: ${{ steps.plan.outputs.package }}
         steps:
             # Every commit of `main` passed the checks of its pull request: a release starts only
             # there, before a single build is paid for.
@@ -88,9 +104,11 @@ jobs:
                   retention-days: 1
                   path: release-notes.md
 
+    # The installers of an app: smoke, draft and publish follow only once these are built.
     build:
         name: build (${{ matrix.os }})
         needs: plan
+        if: needs.plan.outputs.ships == 'installers'
         runs-on: ${{ matrix.os }}
         timeout-minutes: 30
         strategy:
@@ -271,3 +289,145 @@ jobs:
                   fi
                   gh release download "$TAG" --dir feed --pattern 'latest*.yml' --pattern 'beta*.yml' --pattern 'alpha*.yml'
                   gh release upload "$FEED" feed/*.yml --clobber
+
+    # The package of the CLI: its smoke, draft and publish follow only once it is packed.
+    pack:
+        name: pack
+        needs: plan
+        if: needs.plan.outputs.ships == 'npm'
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        env:
+            TURBO_TELEMETRY_DISABLED: 1
+            VERSION: ${{ needs.plan.outputs.version }}
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  ref: ${{ needs.plan.outputs.sha }}
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 26
+                  cache: npm
+            # The CLI runs no binary an install script downloads: Electron and the rest stay out.
+            - run: npm ci --ignore-scripts
+            # The plan is the version, written before the build, which carries it into `--version`.
+            - run: npm pkg set "version=$VERSION" -w apps/cli
+            - run: npm run build -w apps/cli
+            # What a person installs depends on nothing: the build carries every package inside it,
+            # with their notices and the license of Mandor beside it.
+            - run: npm pkg delete devDependencies scripts -w apps/cli
+            - run: |
+                  mkdir -p "$RUNNER_TEMP/package"
+                  npm pack -w apps/cli --pack-destination "$RUNNER_TEMP/package"
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: package
+                  if-no-files-found: error
+                  retention-days: 1
+                  path: ${{ runner.temp }}/package/*.tgz
+
+    smoke-package:
+        name: smoke package (${{ matrix.os }})
+        needs: [plan, pack]
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 10
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [ubuntu-latest, windows-latest]
+        env:
+            VERSION: ${{ needs.plan.outputs.version }}
+        steps:
+            # The smoke of `main`, which a stable promoted from an older commit may not have had.
+            - uses: actions/checkout@v7
+            # The oldest node the manifest of the CLI accepts: the one a CI of somebody else may run.
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 22.19.0
+            - uses: actions/download-artifact@v8
+              with:
+                  name: package
+                  path: release
+            # Installed as a person installs it, then run by its name and from the files it brought.
+            - shell: bash
+              run: |
+                  npm install --global --no-audit --no-fund ./release/*.tgz
+                  shown="$(mandor --version)"
+                  if [ "$shown" != "$VERSION" ]; then
+                      echo "::error::The installed mandor says $shown, not $VERSION."
+                      exit 1
+                  fi
+                  node tools/cli/smoke-cli.mjs "$(npm root --global)/@mandor/cli/dist/mandor.mjs" "$VERSION"
+
+    draft-package:
+        name: draft package
+        needs: [plan, smoke-package]
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: write
+            id-token: write
+            attestations: write
+        env:
+            GH_TOKEN: ${{ github.token }}
+            GH_REPO: ${{ github.repository }}
+            TAG: ${{ needs.plan.outputs.tag }}
+            SHA: ${{ needs.plan.outputs.sha }}
+            PRODUCT: ${{ needs.plan.outputs.product }}
+            VERSION: ${{ needs.plan.outputs.version }}
+            PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+        steps:
+            - uses: actions/download-artifact@v8
+              with:
+                  name: package
+                  path: release
+            - uses: actions/download-artifact@v8
+              with:
+                  name: notes
+            - working-directory: release
+              shell: bash
+              run: sha256sum *.tgz > SHA256SUMS
+            - uses: actions/attest-build-provenance@v4
+              with:
+                  subject-checksums: release/SHA256SUMS
+            # A run that was turned down left its draft: the new one replaces it.
+            - shell: bash
+              run: |
+                  if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null)" = 'true' ]; then
+                      gh release delete "$TAG" --yes
+                  fi
+                  flags=(--draft --target "$SHA" --title "$PRODUCT $VERSION" --notes-file release-notes.md --latest=false)
+                  if [ "$PRERELEASE" = 'true' ]; then flags+=(--prerelease); fi
+                  gh release create "$TAG" "${flags[@]}" release/*.tgz release/SHA256SUMS
+
+    publish-package:
+        name: publish package
+        needs: [plan, draft-package]
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        # The run stops here until a person approves it. npm trusts this workflow only in it.
+        environment: release
+        permissions:
+            contents: write
+            id-token: write
+        env:
+            GH_TOKEN: ${{ github.token }}
+            GH_REPO: ${{ github.repository }}
+            TAG: ${{ needs.plan.outputs.tag }}
+            PACKAGE: ${{ needs.plan.outputs.package }}
+            VERSION: ${{ needs.plan.outputs.version }}
+            PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+        steps:
+            # The script that publishes, from `main`: nothing of the build runs here.
+            - uses: actions/checkout@v7
+            # npm reads its token from the run itself (OIDC): the registry is all it is told.
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 26
+                  registry-url: https://registry.npmjs.org
+            # The tarball the draft holds, which the smoke installed and the attestation names.
+            - run: gh release download "$TAG" --pattern '*.tgz' --dir release
+            - run: node tools/publish/npm-publish.mjs release "$PACKAGE" "$VERSION" "$PRERELEASE"
+            # Publishing the draft tags the commit, as for the apps, and the plan of the next
+            # release counts from it. Never the latest release: a stable would take it otherwise.
+            - run: gh release edit "$TAG" --draft=false --latest=false

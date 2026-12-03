@@ -32,6 +32,10 @@ import {
     nameInText,
     readTextOrNull,
     writeItem,
+    isFolder,
+    itemPlace,
+    nodePlaces,
+    orderPlace,
 } from '@mandor/store-fs';
 
 import type { HandlerIpc } from '../ipc/handler-ipc.js';
@@ -43,7 +47,6 @@ import { nameOnDisk } from '../repo/name-on-disk.js';
 import { reshapeRepo } from '../repo/reshape-repo.js';
 import { writeInRepo } from '../repo/write-in-repo.js';
 import { readTree } from './collection-tree.js';
-import { isFolder, itemPlace, nodePlaces, orderPlace } from './collection-places.js';
 import { holderName, nodeName } from './node-names.js';
 import { searchCollection } from './search-collection.js';
 

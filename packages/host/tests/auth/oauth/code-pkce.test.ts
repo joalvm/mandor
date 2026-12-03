@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { requestCodePkce } from '../../../src/auth/oauth/code-pkce.js';
-import { startTokenServer, type FakeTokenServer } from './fake-token-server.js';
+import { startTokenServer, type FakeTokenServer } from '@mandor/runner/testing/token-server';
 
 let server: FakeTokenServer;
 let opened: URL[];

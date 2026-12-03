@@ -1,8 +1,12 @@
 import { join } from 'node:path';
 
-import { entityOfPath, nameInText, readFileText, workspaceFile } from '@mandor/store-fs';
-
-import { repoRelative } from './repo-relative.js';
+import {
+    entityOfPath,
+    nameInText,
+    readFileText,
+    workspaceFile,
+    repoRelative,
+} from '@mandor/store-fs';
 
 /** The visible name of a file of the repo, read from disk; `''` when it has none or is gone. */
 export async function nameOnDisk(root: string, path: string): Promise<string> {

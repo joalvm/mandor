@@ -132,6 +132,7 @@ describe('the guard an open resolves with', () => {
         });
     });
 
+    /** A cancel cuts the script that runs: the refusal names it, as any end of a script does. */
     it('ends the open as a cancel when it was stopped', async () => {
         const controller = new AbortController();
 
@@ -144,6 +145,9 @@ describe('the guard an open resolves with', () => {
             controller.signal,
         );
 
-        expect(before.result).toMatchObject({ ok: false, error: { code: 'ws-open-cancelled' } });
+        expect(before.result).toMatchObject({
+            ok: false,
+            error: { code: 'ws-open-cancelled', message: 'connection echo: The run was cancelled' },
+        });
     });
 });

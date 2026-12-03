@@ -2,6 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { tokenKeyOfAuth } from '@mandor/runner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const keychain = vi.hoisted(() => ({ available: true }));
@@ -13,7 +14,6 @@ vi.mock('electron', async () => ({
 }));
 
 import { forgetToken, writeToken } from '../../../src/auth/oauth/token-cache.js';
-import { tokenKeyOfAuth } from '../../../src/auth/oauth/token-key.js';
 import { tokenStatusOf } from '../../../src/auth/oauth/token-status.js';
 
 const AUTH = {

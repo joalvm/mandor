@@ -84,11 +84,14 @@ describe('the notices text', () => {
     });
 
     it('lists each package once, by name and then version, with its license text', () => {
-        const text = noticesText([
-            entry('zod', '4.0.0', [{ file: 'LICENSE', text: 'Zod license' }]),
-            entry('react', '19.0.0', [{ file: 'LICENSE', text: 'React license' }]),
-            entry('zod', '4.0.0', [{ file: 'LICENSE', text: 'Zod license' }]),
-        ]);
+        const text = noticesText(
+            [
+                entry('zod', '4.0.0', [{ file: 'LICENSE', text: 'Zod license' }]),
+                entry('react', '19.0.0', [{ file: 'LICENSE', text: 'React license' }]),
+                entry('zod', '4.0.0', [{ file: 'LICENSE', text: 'Zod license' }]),
+            ],
+            'electron',
+        );
 
         expect(text.indexOf('react 19.0.0')).toBeLessThan(text.indexOf('zod 4.0.0'));
         expect(text.match(/zod 4\.0\.0/gu)).toHaveLength(1);
@@ -97,19 +100,32 @@ describe('the notices text', () => {
     });
 
     it('says which license a package declares when it ships no file of it', () => {
-        expect(noticesText([entry('tiny', '1.0.0')])).toContain(
+        expect(noticesText([entry('tiny', '1.0.0')], 'electron')).toContain(
             'The package ships no license file; its manifest declares MIT.',
         );
-        expect(noticesText([{ ...entry('old', '0.0.1'), license: 'UNKNOWN' }])).toContain(
-            'The package ships no license file and its manifest names no license.',
-        );
+        expect(
+            noticesText([{ ...entry('old', '0.0.1'), license: 'UNKNOWN' }], 'electron'),
+        ).toContain('The package ships no license file and its manifest names no license.');
     });
 
     it('opens with the license of the app and the place of the Chromium notices', () => {
-        const text = noticesText([]);
+        const text = noticesText([], 'electron');
 
         expect(text).toContain('GNU Affero General Public License v3.0 only');
         expect(text).toContain('LICENSES.chromium.html');
+    });
+
+    /** A node program carries no Chromium: its notices name the license beside them and no more. */
+    it('opens a node program with its license beside it, and no word of Chromium', () => {
+        const text = noticesText([], 'node');
+
+        expect(text).toContain('GNU Affero General Public License v3.0 only');
+        expect(text).toContain('LICENSE beside this file');
+        expect(text).not.toContain('Chromium');
+    });
+
+    it('refuses a build it has no opening for', () => {
+        expect(() => noticesText([], 'go')).toThrow(/electron or node/u);
     });
 });
 

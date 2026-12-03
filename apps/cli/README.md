@@ -1,0 +1,137 @@
+# @mandor/cli
+
+`mandor` runs the collections of [Mandor Request](https://joalvm.github.io/mandor/) from a
+terminal or a CI job: it sends the requests in the order the app shows them, runs their scripts
+and tests, and exits with a code that says how it went.
+
+It needs Node 22.19 or later, and nothing else: no account, no server, no app installed.
+
+```sh
+npm install -g @mandor/cli
+mandor ls                                   # every workspace on this machine, with names and ids
+mandor run "Payments/Orders" --env Staging
+```
+
+Or without installing it: `npx @mandor/cli run "Payments/Orders"`.
+
+## Where it reads from
+
+From any folder, `mandor` reads the origins Mandor shows on this machine. `--origin <name>`
+reads only one of them. On a machine without Mandor, like a CI job, point it at the folder your
+work syncs to with `--repo <dir>`.
+
+## Commands
+
+- `mandor ls [address]` lists the workspaces of Mandor Request and Mandor Realtime as a tree:
+  collections, folders and requests, with the method, the tags and the id of each request.
+- `mandor run <address>` runs a collection, a folder or a request. The address joins the names the
+  app shows with `/`: `"Payments/Orders/Create order"`. `--id <id>` names it by the id `ls`
+  prints instead.
+- `mandor import <file> --workspace <name>` brings an OpenAPI, Postman, Insomnia, Bruno, HAR or
+  AsyncAPI document into a workspace, as the app does. Run it again and it updates what it
+  wrote; what you edited since, and what the document no longer has, stay as they are.
+  `--prune` removes what the document dropped, `--dry-run` tells what it would do, `--json`
+  prints it for a program.
+
+The main options of `run`:
+
+| Option                                   | What it does                                               |
+| ---------------------------------------- | ---------------------------------------------------------- |
+| `--env <name>`                           | Resolve against this environment, by name or id            |
+| `--var <name=value>`                     | Set a variable for the run, above every other; repeatable  |
+| `--tags <list>`, `--exclude-tags <list>` | Run only, or leave out, the requests with these tags       |
+| `--bail`                                 | Stop at the first request that does not pass               |
+| `--no-scripts`                           | Send the requests without running their scripts            |
+| `--cacert <file>`, `--insecure`          | Trust another authority, or skip verifying the certificate |
+| `--json`                                 | Print the run as one JSON document, for a program          |
+| `--out <dir>`, `--reporter <json,junit>` | Write `mandor-results.json` and `mandor-junit.xml` for CI  |
+
+`mandor run --help`, `mandor ls --help` and `mandor import --help` list every option.
+
+## Use with agents
+
+`mandor mcp` serves your workspaces to an AI agent over MCP. Add it to the agent once:
+
+```sh
+claude mcp add mandor -- npx -y @mandor/cli mcp
+```
+
+The agent can then list and read collections, environments, connections and docs; create and
+update collections, folders, requests, messages and connections; import an API document; and
+delete what it made. Everything it reads carries a hash, and every edit or deletion hands that
+hash back: if the file changed since, because you saved it in the app, nothing is written and
+the agent reads it again. The value of a secret variable never reaches it. `--origin <name>`
+or `--repo <dir>` limit what it sees.
+
+Nothing reaches the network unless you allow it, one flag at a time:
+
+```sh
+claude mcp add mandor -e MANDOR_VAR_TOKEN=... -- npx -y @mandor/cli mcp --allow-execute --allow-secrets-env --allow-scripts
+```
+
+| Flag                  | What the agent can do                                                     |
+| --------------------- | ------------------------------------------------------------------------- |
+| `--allow-execute`     | Send a request and run a collection, to the url written in each item      |
+| `--allow-secrets-env` | Use `MANDOR_VAR_<NAME>` of the server's environment, secrets included     |
+| `--allow-scripts`     | Run the scripts of what it sends; without it, their tests are not checked |
+
+An agent allowed secrets can send them to any url it writes in a request: allow them where you
+trust the agent with them. Whatever comes back to it reads `[redacted]` in place of a secret,
+however the server echoed it.
+
+The `mandor` skill teaches the agent this CLI and the server: how to find, register, import,
+run and test, and what never to ask for. Install it from [skills.sh](https://skills.sh) like any
+skill, in the project or with `-g` for all of them:
+
+```sh
+npx skills add joalvm/mandor
+```
+
+## Saved to the history
+
+What `mandor import` and `mandor mcp` write into an origin of Mandor is saved, one change at a
+time, as the app saves it, and the app sends it on when it syncs. In a folder handed with `--repo` nothing is
+committed: git there is yours, or your job's. `mandor` never pushes.
+
+## Secrets
+
+A value marked secret stays in the app that keeps it. A run gets it only from `--var` or from a
+variable of the process named `MANDOR_VAR_<NAME>` (`api-key` is `MANDOR_VAR_API_KEY`), and no
+report prints it. Without one, `{{name}}` is sent as written.
+
+## In GitHub Actions
+
+```yaml
+- uses: actions/checkout@v7
+  with:
+      repository: acme/api-collections # where your Mandor work syncs
+      path: collections
+      token: ${{ secrets.COLLECTIONS_TOKEN }}
+- uses: actions/setup-node@v7
+  with:
+      node-version: 22
+- run: npx @mandor/cli run "Payments/Orders" --repo collections --env Staging --out reports
+  env:
+      MANDOR_VAR_API_TOKEN: ${{ secrets.API_TOKEN }}
+- uses: actions/upload-artifact@v7
+  if: always()
+  with:
+      name: mandor-reports
+      path: reports # mandor-results.json and mandor-junit.xml
+```
+
+## Exit codes
+
+| Code  | Meaning                                                                                                             |
+| ----- | ------------------------------------------------------------------------------------------------------------------- |
+| `0`   | Every request answered and every test passed                                                                        |
+| `1`   | A request or a test failed, a file under the address could not be read, or an import could not write an entry       |
+| `2`   | The command is written wrong, the address matches nothing or more than one, or the app does not import the document |
+| `130` | The run was cut with Ctrl+C                                                                                         |
+
+## License
+
+AGPL-3.0-only. The package carries the license beside the program, in `dist/LICENSE`, and the
+notices of the libraries it bundles in `dist/THIRD-PARTY-NOTICES.txt`. Each release is built by
+the `release` workflow of [joalvm/mandor](https://github.com/joalvm/mandor) and published with
+provenance.

@@ -1,8 +1,8 @@
 import type { NetworkAccess } from '@mandor/git';
+import type { StoredOrigin } from '@mandor/store-fs';
 
 import { originSecretKey } from './origin-secret-key.js';
 import { readSecret } from './secret-store.js';
-import type { StoredOrigin } from './stored-origin.js';
 
 /**
  * What git needs to talk to an origin: its address and, when the user gave one, its token. The

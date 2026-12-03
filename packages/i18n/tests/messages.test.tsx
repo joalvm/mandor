@@ -27,6 +27,7 @@ const ERROR_CODES = [
     'graphql-introspection',
     'auth-token-failed',
     'auth-cancelled',
+    'auth-interactive',
     'name-taken',
     'conflict-open',
     'bad-request',

@@ -1,0 +1,63 @@
+import { McpServer } from '@modelcontextprotocol/server';
+
+import { registerConnectionTools } from './connection-tools.js';
+import { registerDeleteTool } from './delete-tool.js';
+import { registerExecuteTools } from './execute-tools.js';
+import { registerFolderTools } from './folder-tools.js';
+import { registerImportTool } from './import-tool.js';
+import { registerItemReadTools } from './item-read-tools.js';
+import type { McpContext } from './mcp-context.js';
+import { registerMessageTools } from './message-tools.js';
+import { registerRequestTools } from './request-tools.js';
+import { registerWorkspaceReadTools } from './workspace-read-tools.js';
+
+/** What the agent is told once, when it connects: how the tools fit together. */
+const INSTRUCTIONS = `Mandor keeps API collections as files in repos on this machine, and the Mandor apps show them: Request (HTTP and GraphQL requests) and Realtime (WebSocket and Socket.IO messages and connections).
+Read before you write: list_workspaces, then list_items, then get_item. Ids are <workspace id>/<path>, as list_items gives them.
+Every read and write of an item or connection answers a hash. update_* and delete_items take it as expectedHash and refuse when the file changed since: read again, and decide with what is there now.
+Each write is saved in the history of its origin; the app sends it when it syncs, never this server.
+A secret variable shows its name, never its value: never ask the person for one.`;
+
+/** Told only when the person let the agent send: how to test what it registered. */
+const SENDING = `
+To test what you registered: send_request sends one request and answers its status, headers, body and tests; run_collection runs a collection or folder and answers each request's tests. Each goes to the url written in the item, nowhere else. Every secret in what comes back reads [redacted].`;
+
+/** What the agent is told of the scripts: they ran, or they are listed as skipped, untested. */
+const SCRIPTS: Record<'run' | 'skip', string> = {
+    run: '\nScripts run as they do in the app, tests included.',
+    skip: '\nScripts do not run: skippedScripts lists them, and their tests were not checked. Only the person can allow them.',
+};
+
+function instructionsOf({ allow }: McpContext): string {
+    if (!allow.execute) {
+        return INSTRUCTIONS;
+    }
+
+    return `${INSTRUCTIONS}${SENDING}${SCRIPTS[allow.scripts ? 'run' : 'skip']}`;
+}
+
+/**
+ * The server an agent talks to: one per connection, every tool it may use registered. The tools
+ * read the repos again on each call, so the server holds no state of its own between calls.
+ */
+export function mandorMcpServer(context: McpContext): McpServer {
+    const server = new McpServer(
+        { name: 'mandor', version: context.io.version },
+        { capabilities: { tools: {} }, instructions: instructionsOf(context) },
+    );
+
+    registerWorkspaceReadTools(server, context);
+    registerItemReadTools(server, context);
+    registerFolderTools(server, context);
+    registerRequestTools(server, context);
+    registerMessageTools(server, context);
+    registerConnectionTools(server, context);
+    registerDeleteTool(server, context);
+    registerImportTool(server, context);
+
+    if (context.allow.execute) {
+        registerExecuteTools(server, context);
+    }
+
+    return server;
+}

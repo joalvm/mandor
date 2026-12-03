@@ -1,7 +1,6 @@
 import type { ChangedEntity } from '@mandor/schema';
-import { listConflicts } from '@mandor/store-fs';
+import { listConflicts, type StoredOrigin } from '@mandor/store-fs';
 
-import type { StoredOrigin } from '../origin/stored-origin.js';
 import { announceMergeNote } from '../repo/conflict-events.js';
 import { entitiesOfPaths } from '../repo/entities-of-paths.js';
 import { migrateOrigin } from '../repo/migrate-origin.js';

@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 
-import { redactMessage } from '@mandor/host';
+import { redactMessage } from '@mandor/runner';
 import type { HistoryEntry } from '@mandor/schema';
 import { atomicWrite, historyDir, historyEntryFile, historyFileName } from '@mandor/store-fs';
 

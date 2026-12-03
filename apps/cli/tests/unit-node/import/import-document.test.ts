@@ -1,0 +1,126 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { FormatInputError, type InteropCodec, type InteropFormat } from '@mandor/interop-core';
+import { openapiFormat } from '@mandor/interop-formats';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { UsageError } from '../../../src/cli/usage-error.js';
+import { APP_IMPORTS } from '../../../src/import/app-imports.js';
+import { importDocument } from '../../../src/import/import-document.js';
+import { SHOP_OPENAPI } from '../support/shop-openapi.js';
+
+let dir: string;
+
+beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'mandor-import-doc-'));
+});
+
+afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+});
+
+const REQUEST = APP_IMPORTS.request.formats;
+
+/** A format that takes any file, covers what it is told and reads as the codec it is given. */
+function anyFile(fields: Partial<InteropFormat>, codec: Partial<InteropCodec> = {}): InteropFormat {
+    return {
+        ...openapiFormat,
+        label: 'Plain',
+        sniff: () => true,
+        load: () =>
+            Promise.resolve({
+                read: () => Promise.resolve({ name: 'Plain', resources: [] }),
+                documentsOf: () => [],
+                textOf: () => '',
+                ...codec,
+            }),
+        ...fields,
+    };
+}
+
+describe('the document an import reads', () => {
+    it('reads a file with the first format of the app that recognizes it', async () => {
+        await writeFile(join(dir, 'openapi.yaml'), SHOP_OPENAPI);
+
+        const { format, read } = await importDocument(
+            [join(dir, 'openapi.yaml')],
+            REQUEST,
+            'Mandor Request',
+        );
+
+        expect(format.label).toBe('OpenAPI');
+        expect(read.name).toBe('Shop');
+        expect(read.resources.map((resource) => resource.name)).toContain('List orders');
+    });
+
+    it('reads a folder whole, as when it is picked in the window', async () => {
+        await mkdir(join(dir, 'spec'));
+        await writeFile(join(dir, 'spec', 'openapi.yaml'), SHOP_OPENAPI);
+
+        const { read } = await importDocument([join(dir, 'spec')], REQUEST, 'Mandor Request');
+
+        expect(read.name).toBe('Shop');
+    });
+
+    it('takes a path that cannot be read as the command written wrong', async () => {
+        const missing = join(dir, 'missing.yaml');
+
+        await expect(importDocument([missing], REQUEST, 'Mandor Request')).rejects.toThrow(
+            new UsageError(`import cannot read "${missing}".`),
+        );
+        await expect(importDocument([], REQUEST, 'Mandor Request')).rejects.toThrow(UsageError);
+    });
+
+    it('names what the app imports when no format recognizes the files', async () => {
+        await writeFile(join(dir, 'notes.txt'), 'just words');
+
+        await expect(
+            importDocument([join(dir, 'notes.txt')], REQUEST, 'Mandor Request'),
+        ).rejects.toThrow(
+            'Mandor Request imports none of this. It imports OpenAPI, Postman, Insomnia, Bruno, HAR.',
+        );
+    });
+
+    it('sends a format that only makes whole workspaces to the app', async () => {
+        await writeFile(join(dir, 'bundle.json'), '{}');
+
+        await expect(
+            importDocument(
+                [join(dir, 'bundle.json')],
+                [anyFile({ scopes: ['workspace'] })],
+                'Mandor Request',
+            ),
+        ).rejects.toThrow(
+            'A Plain document makes a workspace of its own: import it in Mandor Request.',
+        );
+    });
+
+    /** A document its format refuses is no command written wrong: the run failed, with every reason. */
+    it('tells every problem of a document its format refuses, as a failure', async () => {
+        const refusing = anyFile(
+            {},
+            { read: () => Promise.reject(new FormatInputError(['no info', 'no paths'])) },
+        );
+
+        await writeFile(join(dir, 'bad.yaml'), 'openapi: 3.0.3');
+
+        const read = importDocument([join(dir, 'bad.yaml')], [refusing], 'Mandor Request');
+
+        await expect(read).rejects.toThrow(
+            'The Plain document cannot be imported:\n  no info\n  no paths',
+        );
+        await expect(read).rejects.not.toBeInstanceOf(UsageError);
+    });
+
+    it('lets any other error of the parser through as it came', async () => {
+        const broken = anyFile({}, { read: () => Promise.reject(new Error('parser broke')) });
+
+        await writeFile(join(dir, 'odd.yaml'), 'x: 1');
+
+        await expect(
+            importDocument([join(dir, 'odd.yaml')], [broken], 'Mandor Request'),
+        ).rejects.toThrow('parser broke');
+    });
+});

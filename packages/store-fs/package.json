@@ -10,6 +10,7 @@
         "typecheck": "tsc --noEmit -p tsconfig.json"
     },
     "dependencies": {
+        "@mandor/interop-core": "0.0.0",
         "@mandor/schema": "0.0.0",
         "yaml": "2.9.1",
         "zod": "4.6.7"

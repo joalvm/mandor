@@ -1,5 +1,6 @@
+import { isFolder, itemPlace, orderPlace } from '@mandor/store-fs';
+
 import { nameOnDisk } from '../repo/name-on-disk.js';
-import { isFolder, itemPlace, orderPlace } from './collection-places.js';
 
 /**
  * The name a person reads for one node of the collection, taken from its file. A folder or a

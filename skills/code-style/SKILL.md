@@ -1,6 +1,8 @@
 ---
 name: code-style
 description: Estándar de escritura TypeScript — un archivo una idea, forma de función en bloques, guardas, techos de complejidad, tipos estrictos, nombres, errores y comentarios; implementar en vez de parchear. Usar al escribir, revisar o refactorizar cualquier archivo .ts o .tsx.
+metadata:
+    internal: true
 ---
 
 # Code style

@@ -5,10 +5,10 @@ import { join } from 'node:path';
 import { CHANNELS, SCRIPTS_STATUS_MAX } from '@mandor/ipc';
 import { SCRIPT_LIMITS } from '@mandor/script';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createScriptVariables, type ScriptVariables } from '@mandor/runner';
 
 import { setActiveOrigin } from '../../src/origin/active-origin.js';
 import { approvedScripts } from '../../src/script/approved-scripts.js';
-import { createScriptVariables, type ScriptVariables } from '../../src/script/script-variables.js';
 import { openScripts, registerScriptsHandlers } from '../../src/script/scripts.handlers.js';
 import { createScriptsSwitch } from '../../src/script/scripts-switch.js';
 import { spyIpc, type IpcSpy } from '../../src/testing/handler-harness.js';

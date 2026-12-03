@@ -62,7 +62,7 @@ describe('the notices an installer carries', () => {
             workspaces: [join(root, 'packages', 'ui')],
         });
 
-        expect(writeNotices(app)).toBe(4);
+        expect(writeNotices(app, 'electron')).toBe(4);
 
         const text = readFileSync(join(app, 'out', 'licenses', 'THIRD-PARTY-NOTICES.txt'), 'utf8');
 
@@ -76,6 +76,37 @@ describe('the notices an installer carries', () => {
     it('fail when a part of the build left no record of what it bundled', () => {
         const { app } = repo();
 
-        expect(() => writeNotices(app)).toThrow(/renderer/u);
+        expect(() => writeNotices(app, 'electron')).toThrow(/renderer/u);
+    });
+
+    /**
+     * A node program ships as a package, not as an installer: the notices go where the package
+     * ships, the license of Mandor beside them, and no Electron, which it does not carry.
+     */
+    it('go with a node program where its package ships, with the license beside them', () => {
+        const { root, app } = repo();
+
+        writeFileSync(join(root, 'LICENSE'), 'GNU AFFERO GENERAL PUBLIC LICENSE', 'utf8');
+        bundled(app, 'cli', {
+            packages: [join(root, 'node_modules', 'react')],
+            workspaces: [join(root, 'packages', 'ui')],
+        });
+
+        expect(writeNotices(app, 'node')).toBe(3);
+
+        const text = readFileSync(join(app, 'dist', 'THIRD-PARTY-NOTICES.txt'), 'utf8');
+
+        expect(text).toContain('react 19.0.0');
+        expect(text).toContain('c 3.0.0');
+        expect(text).not.toContain('electron 45.0.0');
+        expect(readFileSync(join(app, 'dist', 'LICENSE'), 'utf8')).toBe(
+            'GNU AFFERO GENERAL PUBLIC LICENSE',
+        );
+    });
+
+    it('refuse a build they do not know', () => {
+        const { app } = repo();
+
+        expect(() => writeNotices(app, 'go')).toThrow(/electron or node/u);
     });
 });

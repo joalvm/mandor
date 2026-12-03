@@ -2,6 +2,7 @@ import {
     pushToWindow,
     readSecret,
     systemNetworkFor,
+    systemOAuthAccess,
     systemSaveDialog,
     type AppHandlerContext,
     type AppHandlers,
@@ -17,6 +18,7 @@ import { registerHistoryHandlers } from './history/history.handlers.js';
 import { createSendRecorder } from './history/send-recorder.js';
 import { registerRequestHandlers } from './request/request.handlers.js';
 import type { SendDeps } from './request/run-send.js';
+import { SYNC_TRANSPORT } from './request/sync-transport.js';
 import { tellingSendLog } from './request/send-log.js';
 
 /** The jars of the app: one in memory per file, so every send and the window see the same cookies. */
@@ -30,6 +32,8 @@ function dialing(context: AppHandlerContext): SendDeps {
     return {
         readSecret: (key) => readSecret(context.userDataDir, key),
         networkFor: systemNetworkFor(context.userDataDir),
+        transport: SYNC_TRANSPORT,
+        oauth: systemOAuthAccess,
     };
 }
 

@@ -1,0 +1,122 @@
+// The only barrel in the package. It states the public API and nothing else: inside the
+// package every module imports the file that defines the symbol.
+
+/// The session: the secrets this process learned, and the hiding every edge does before it writes.
+export {
+    forgetSessionSecrets,
+    rememberSessionSecrets,
+    sessionSecrets,
+} from './secret/session-secrets.js';
+export {
+    answerRedactor,
+    redactMessage,
+    redactedDocument,
+    redactedText,
+} from './secret/redact-message.js';
+
+/// The scripts: the chain of a send, the workers it runs on and what the scripts set.
+export { approvalKey, type ApprovalSubject } from './script/approval-key.js';
+export type { ChainEntry, ChainPlace, ScriptApprovals } from './script/chain-entries.js';
+export { chainFailure } from './script/chain-failure.js';
+export type { ChainLogger, ChainResult } from './script/chain-output.js';
+export {
+    runChain,
+    type ChainDeps,
+    type ChainEnvironment,
+    type ChainRun,
+    type ChainSnapshot,
+} from './script/run-chain.js';
+export type { ScriptOutcome, ScriptSender } from './script/run-on-worker.js';
+export {
+    createScriptVariables,
+    type ScriptVariableSet,
+    type ScriptVariables,
+    type ScriptVariablesPlace,
+} from './script/script-variables.js';
+export { newScriptSender } from './script/script-send.js';
+export { variableSnapshot } from './script/variable-snapshot.js';
+export {
+    newScriptSlots,
+    startScriptWorker,
+    type ScriptChain,
+    type ScriptChainOptions,
+    type ScriptSlotsOptions,
+} from './script/start-script-worker.js';
+
+/// The environment: what a template resolves against, the kept values asked by their key.
+export { environmentSecretKey, type SecretPlace } from './environment/environment-secret-key.js';
+export {
+    environmentScope,
+    globalValuesOf,
+    type EnvironmentPlace,
+    type EnvironmentScope,
+    variableScopeOf,
+} from './environment/environment-scope.js';
+export type { ReadSecretValue } from './environment/read-secret-value.js';
+
+/// The network: how a url reaches the network of the machine, and the request sent through it.
+export { fetchThrough } from './network/fetch-through.js';
+export { NetworkFileError } from './network/network-file-error.js';
+export {
+    type DialNetwork,
+    type DialTls,
+    networkFor,
+    type NetworkFor,
+} from './network/network-for.js';
+export { UnsupportedProxyError } from './network/unsupported-proxy-error.js';
+
+/// The auth: the parts a send applies, and the OAuth2 token it asks for and keeps.
+export { AuthTokenError } from './auth/auth-token-error.js';
+export {
+    authorizationServerOf,
+    endpointUrl,
+    requestOptionsOf,
+    type TokenFetch,
+} from './auth/oauth/authorization-server-of.js';
+export { clientAuthenticationOf } from './auth/oauth/client-authentication.js';
+export { resolvedOAuth } from './auth/oauth/resolved-oauth.js';
+export { storedTokenOf, type StoredToken } from './auth/oauth/stored-token.js';
+export { tokenFailure } from './auth/oauth/token-failure.js';
+export { tokenFor, type OAuthAccess, type SignIn } from './auth/oauth/token-for.js';
+export { tokenKeyOfAuth } from './auth/oauth/token-key.js';
+export { memoryTokenStore, type TokenStore } from './auth/oauth/token-store.js';
+export { resolveAuth, type TokenSource } from './auth/resolve-auth.js';
+
+/// The failures: a thrown error of a run, told as the code and the message a caller shows.
+export { failureOfRun } from './failure/failure-of-run.js';
+
+/// The cookies: the jar a send carries cookies from, and the port the transport calls on it.
+export type { CookieJars, CookieSession, JarPlace } from './cookies/cookie-jars.js';
+export { jarCookiePort } from './cookies/jar-cookie-port.js';
+export { sameSiteOf } from './cookies/same-site-of.js';
+export { COOKIES_PER_DOMAIN, trimJar } from './cookies/trim-jar.js';
+
+/// The send: a request item resolved, sent through the transport it is handed, and its answer.
+export { bodyHold, type BodyHold, removeUnheldBodies } from './request/body-holds.js';
+export { diskBodySpill } from './request/disk-body-spill.js';
+export { type DispatchContext, dispatchItem } from './request/dispatch-item.js';
+export { failureOfSend } from './request/failure-of-send.js';
+export type { ResolvedBody, ResolvedBodyOf } from './request/request-templates.js';
+export { resolvedRequestOf, resolveRequest } from './request/resolve-request.js';
+export type { ResolvedRequest } from './request/resolved-request.js';
+export { decodedBytes, encodingOf } from './request/response-of.js';
+export { responsesInFlight } from './request/responses-in-flight.js';
+export type { SendEvent, SendObserver, SentRequest } from './request/send-event.js';
+export { sendItem, type SendItemDeps } from './request/send-item.js';
+export type { SyncTransport } from './request/sync-transport.js';
+
+/// The run: a collection, a folder or a request sent in order, and what came of each.
+export {
+    type CollectionRun,
+    type CollectionRunEvent,
+    collectionRunSchema,
+    type CollectionRunStep,
+    collectionRunStepSchema,
+    type RequestAnswer,
+} from './collection/collection-run.js';
+export {
+    runCollection,
+    type CollectionRunDeps,
+    type CollectionRunInput,
+} from './collection/run-collection.js';
+export type { TagFilter } from './collection/run-targets.js';

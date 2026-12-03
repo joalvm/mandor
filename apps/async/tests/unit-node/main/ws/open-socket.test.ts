@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { createWorkspace, writeRepoTree } from '@mandor/store-fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { UnsupportedProxyError, type DialNetwork } from '@mandor/host';
+import { type DialNetwork, UnsupportedProxyError } from '@mandor/runner';
 import { SocketOpenError } from '@mandor/transport-async';
 import { closeRepo, openRepo } from '@mandor/host/testing';
 import { openSocket, type OpenedSocket } from '../../../../src/main/ws/open-socket.js';

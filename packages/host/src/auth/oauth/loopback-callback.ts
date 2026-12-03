@@ -1,8 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 
 import { createPlainI18n, DEFAULT_LANGUAGE, LANGUAGE_CODES, type Language } from '@mandor/i18n';
-
-import { AuthTokenError } from '../auth-token-error.js';
+import { AuthTokenError } from '@mandor/runner';
 
 const LOOPBACK_HOST = '127.0.0.1';
 const CALLBACK_PATH = '/callback';

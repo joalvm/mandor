@@ -1,6 +1,8 @@
 ---
 name: architecture
 description: Estándar de estructura de un monorepo TypeScript con varias apps — capas, paquetes por entidad o por rol, apps como raíces de composición, barriles, registros, fronteras, IPC de Electron y dominio en disco. Usar al crear o mover archivos, carpetas o paquetes, al decidir dónde vive código compartido, y al tocar main, preload, IPC, dominio o persistencia.
+metadata:
+    internal: true
 ---
 
 # Architecture

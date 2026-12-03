@@ -26,7 +26,7 @@ flowchart TB
 
 No hay una jerarquía de clases para entender este paquete: sus piezas principales son funciones y contratos. Sus clases propias son errores con nombre (`OriginForeignError`, `ConflictOpenError`…), que [`failureOf`](src/ipc/failure-of.ts) traduce a un código para el renderer.
 
-Depende de `@mandor/ipc`, `@mandor/schema`, `@mandor/store-fs`, `@mandor/git`, `@mandor/merge`, `@mandor/interop-core`, `@mandor/vars` y `@mandor/i18n`; de fuera, `zod`, `oauth4webapi` para los flujos de token y `electron-updater`. Usa Electron en el proceso que lo monta; el renderer recibe solo el puente.
+Depende de `@mandor/ipc`, `@mandor/schema`, `@mandor/store-fs`, `@mandor/git`, `@mandor/merge`, `@mandor/interop-core`, `@mandor/vars`, `@mandor/runner` y `@mandor/i18n`; de fuera, `zod`, `oauth4webapi` para los flujos de token y `electron-updater`. Usa Electron en el proceso que lo monta; el renderer recibe solo el puente.
 
 Rutas recomendadas: [`runtime/start-host.ts`](src/runtime/start-host.ts), [`runtime/register-handlers.ts`](src/runtime/register-handlers.ts), [`window/create-window.ts`](src/window/create-window.ts), [`preload/create-bridge.ts`](src/preload/create-bridge.ts) y [`preload/expose-bridge.ts`](src/preload/expose-bridge.ts).
 
@@ -60,7 +60,7 @@ El barril [`src/index.ts`](src/index.ts) ofrece funciones y contratos agrupados 
 | Arranque                 | `startHost`, `StartHostConfig`, `AppHandlers`, `AppHandlerContext`, `failToStart`                       | Levantar una app, añadirle sus handlers y decir, sin ventana, que no pudo arrancar.                                                    |
 | IPC                      | `HandlerIpc`, `rootedHandler`, `failureOf`, `pushToWindow`, `PushTarget`                                | Registrar handlers, validar y ubicar los que tocan el disco, convertir lo que lanzaron en una negativa y empujar a una ventana viva.   |
 | Repositorio              | `activeRepo`, `repoRelative`, `guardedWrite`, `rememberText`, `reshapeRepo`, `flushAllCommits`          | El origen activo, rutas como las escribe git, escrituras que no pisan una edición más nueva, cambios de estructura y vaciado al salir. |
-| Secretos                 | `readSecret`, `ReadSecretValue`, `rememberSessionSecrets`, `redactMessage`                              | Leer un valor guardado, recordar los que produjo la sesión y ocultarlos en todo lo que sale hacia la ventana.                          |
+| Secretos                 | `readSecret`, `ReadSecretValue`                                                                         | Leer un valor guardado. Los secretos de la sesión y su ocultación viven en `@mandor/runner`.                                           |
 | Entornos y autenticación | `environmentScope`, `EnvironmentPlace`, `resolveAuth`, `AuthTokenError`                                 | Leer un entorno con lo que una plantilla necesita y resolver la cadena de autenticación; el token que no llegó.                        |
 | Red                      | `systemNetworkFor`, `NetworkFor`, `DialNetwork`, `DialTls`, `NetworkFileError`, `UnsupportedProxyError` | El proxy y el TLS con que sale cada URL, como los resuelve el sistema; un certificado ilegible o un proxy que ningún transporte habla. |
 | Exportar                 | `systemSaveDialog`, `ChooseSavePath`                                                                    | El diálogo del sistema, único origen de la ruta donde se escribe una exportación.                                                      |

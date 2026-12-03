@@ -15,15 +15,16 @@ import {
     readFolderSettings,
     workspaceFile,
     writeFolderSettings,
+    isFolder,
+    orderPlace,
+    repoRelative,
 } from '@mandor/store-fs';
 
 import { failureOf } from '../ipc/failure-of.js';
 import type { HandlerIpc } from '../ipc/handler-ipc.js';
 import { activeRepo } from '../origin/active-repo.js';
 import { rememberDisk } from '../repo/remember-disk.js';
-import { repoRelative } from '../repo/repo-relative.js';
 import { guardedWrite } from '../repo/guarded-write.js';
-import { isFolder, orderPlace } from './collection-places.js';
 
 /**
  * What the collections and folders of the active origin say about themselves, as the window

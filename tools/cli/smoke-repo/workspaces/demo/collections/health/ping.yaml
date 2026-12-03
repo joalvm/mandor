@@ -1,0 +1,20 @@
+kind: request
+name: Ping
+method: GET
+url: "{{baseUrl}}/ping"
+query: []
+headers: []
+pathParams: []
+body:
+  type: none
+examples: []
+settings: {}
+scripts:
+  onResponse:
+    source: |-
+      mandor.test('answers 200', () => {
+          if (mandor.response.status !== 200) {
+              throw new Error(`got ${mandor.response.status}`);
+          }
+      });
+      mandor.variables.set('seen', mandor.response.json().url);

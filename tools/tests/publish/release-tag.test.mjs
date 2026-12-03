@@ -14,9 +14,25 @@ describe('what a release tag names', () => {
             name: 'request',
             app: 'sync',
             product: 'Mandor Request',
+            ships: 'installers',
+            feed: 'request-feed',
+            package: '',
             version: '1.2.3',
             prerelease: false,
-            feed: 'request-feed',
+        });
+    });
+
+    /** The CLI ships as a package of npm: no installer, so no feed the updater reads. */
+    it('reads the CLI, which ships to npm and has no feed', () => {
+        expect(parseReleaseTag('cli-v0.1.0-beta.2')).toEqual({
+            name: 'cli',
+            app: 'cli',
+            product: 'Mandor CLI',
+            ships: 'npm',
+            feed: '',
+            package: '@mandor/cli',
+            version: '0.1.0-beta.2',
+            prerelease: true,
         });
     });
 
@@ -25,9 +41,11 @@ describe('what a release tag names', () => {
             name: 'realtime',
             app: 'async',
             product: 'Mandor Realtime',
+            ships: 'installers',
+            feed: 'realtime-feed',
+            package: '',
             version: '0.1.0-beta.1',
             prerelease: true,
-            feed: 'realtime-feed',
         });
     });
 
@@ -41,7 +59,9 @@ describe('what a release tag names', () => {
         ['the feed of an app', 'request-feed'],
         ['the folder of an app, which a person never sees', 'sync-v1.0.0'],
     ])('refuses %s', (_name, tag) => {
-        expect(() => parseReleaseTag(tag)).toThrow(/<realtime\|request>-v<x\.y\.z>\[-beta\.<n>\]/u);
+        expect(() => parseReleaseTag(tag)).toThrow(
+            /<realtime\|request\|cli>-v<x\.y\.z>\[-beta\.<n>\]/u,
+        );
     });
 });
 
@@ -81,17 +101,19 @@ describe('the release the notes start from', () => {
 });
 
 describe('the app a person names', () => {
-    it('is one of the two, with its folder, its product and its feed', () => {
+    it('is one of the three, with its folder, its product, what it ships and where', () => {
         expect(appNamed('realtime')).toEqual({
             name: 'realtime',
             app: 'async',
             product: 'Mandor Realtime',
+            ships: 'installers',
             feed: 'realtime-feed',
+            package: '',
         });
     });
 
     it.each(['async', 'mcp', ''])('refuses %j', (name) => {
-        expect(() => appNamed(name)).toThrow(/realtime or request/u);
+        expect(() => appNamed(name)).toThrow(/realtime, request or cli/u);
     });
 
     it('reads nothing off a tag that is no release', () => {

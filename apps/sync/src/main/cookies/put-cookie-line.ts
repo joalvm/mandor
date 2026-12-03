@@ -1,7 +1,7 @@
-import { failure, success, type Empty, type Result } from '@mandor/ipc';
 import type { Cookie, CookieJar } from 'tough-cookie';
 
-import { trimJar } from './trim-jar.js';
+import { failure, success, type Empty, type Result } from '@mandor/ipc';
+import { trimJar } from '@mandor/runner';
 
 /** What names one cookie of a jar. */
 type CookieIdentity = { domain: string; path: string; name: string };

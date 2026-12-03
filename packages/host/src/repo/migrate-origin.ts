@@ -1,6 +1,10 @@
-import { listConflicts, migrateRepoFormat, needsFormatMigration } from '@mandor/store-fs';
+import {
+    listConflicts,
+    migrateRepoFormat,
+    needsFormatMigration,
+    repoRelative,
+} from '@mandor/store-fs';
 
-import { repoRelative } from './repo-relative.js';
 import { reshapeRepo } from './reshape-repo.js';
 
 /**

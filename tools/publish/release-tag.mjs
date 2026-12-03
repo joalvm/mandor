@@ -1,10 +1,24 @@
 /**
  * The apps a release can name, by the name a person sees: each one with the folder it lives in,
- * which keeps the name it has inside the code.
+ * which keeps the name it has inside the code, and what it ships. The two apps ship installers,
+ * with a feed the updater reads; the CLI ships a package of npm, which npm updates.
  */
 const APPS = {
-    realtime: { app: 'async', product: 'Mandor Realtime' },
-    request: { app: 'sync', product: 'Mandor Request' },
+    realtime: {
+        app: 'async',
+        product: 'Mandor Realtime',
+        ships: 'installers',
+        feed: 'realtime-feed',
+        package: '',
+    },
+    request: {
+        app: 'sync',
+        product: 'Mandor Request',
+        ships: 'installers',
+        feed: 'request-feed',
+        package: '',
+    },
+    cli: { app: 'cli', product: 'Mandor CLI', ships: 'npm', feed: '', package: '@mandor/cli' },
 };
 
 /** A number of a version, which semver writes with no leading zero. */
@@ -22,10 +36,10 @@ const TAG = new RegExp(
 /** The app a person names, or a refusal that lists the ones there are. */
 export function appNamed(name) {
     if (!Object.hasOwn(APPS, name)) {
-        throw new Error(`"${name}" is no app: it is realtime or request.`);
+        throw new Error(`"${name}" is no app: it is realtime, request or cli.`);
     }
 
-    return { name, ...APPS[name], feed: `${name}-feed` };
+    return { name, ...APPS[name] };
 }
 
 /** What a tag names, or nothing when it is not the tag of a release. */
@@ -41,13 +55,13 @@ export function releaseOf(tag) {
     return { ...appNamed(name), version, prerelease: beta !== undefined };
 }
 
-/** What a release tag names: the app, its version, whether it is a beta and the feed it fills. */
+/** What a release tag names: the app, its version, whether it is a beta and what it ships. */
 export function parseReleaseTag(tag) {
     const release = releaseOf(tag);
 
     if (release === undefined) {
         throw new Error(
-            `"${tag}" is no release tag: it reads <realtime|request>-v<x.y.z>[-beta.<n>].`,
+            `"${tag}" is no release tag: it reads <realtime|request|cli>-v<x.y.z>[-beta.<n>].`,
         );
     }
 

@@ -1,0 +1,92 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import type { CliIo } from '../../../src/cli/cli-io.js';
+import { runMandor } from '../../../src/cli/run-mandor.js';
+import { LIST_USAGE } from '../../../src/cli/usage.js';
+import { type CliFixture, seedOrders, startCliFixture } from '../support/cli-fixture.js';
+import { type TestIo, testIo } from '../support/test-io.js';
+
+let fixture: CliFixture;
+
+function list(args: readonly string[], fields: Partial<CliIo> = {}): TestIo {
+    return testIo(['ls', ...args], { appData: fixture.appData, ...fields });
+}
+
+beforeEach(async () => {
+    fixture = await startCliFixture();
+    await seedOrders(fixture);
+});
+
+afterEach(async () => {
+    await fixture.stop();
+});
+
+describe('mandor ls', () => {
+    it('lists the workspaces of both apps on this machine, with what each holds', async () => {
+        const { io, out } = list([]);
+
+        await expect(runMandor(io)).resolves.toBe(0);
+        expect(out.text()).toBe(
+            'Local\n' +
+                '├─ Payments (Request)  payments\n' +
+                '│  └─ Orders  payments/orders\n' +
+                '│     ├─ POST Create  payments/orders/create\n' +
+                '│     └─ GET  List  payments/orders/list\n' +
+                '└─ Chat (Realtime)  chat\n',
+        );
+    });
+
+    it('lists as JSON with --json', async () => {
+        const { io, out } = list(['--json']);
+
+        await expect(runMandor(io)).resolves.toBe(0);
+        expect(JSON.parse(out.text())).toMatchObject({
+            origins: [
+                {
+                    origin: 'Local',
+                    workspaces: [
+                        {
+                            id: 'payments',
+                            app: 'request',
+                            collections: [{ id: 'payments/orders' }],
+                        },
+                        { id: 'chat', app: 'realtime', collections: [] },
+                    ],
+                },
+            ],
+        });
+    });
+
+    it('lists only what the address reaches', async () => {
+        const { io, out } = list(['Payments/Orders/List']);
+
+        await expect(runMandor(io)).resolves.toBe(0);
+        expect(out.text()).toBe(
+            'Local\n└─ Payments (Request)  payments\n   └─ GET List  payments/orders/list\n',
+        );
+    });
+
+    it('exits 2 when the address reaches nothing', async () => {
+        const { io, err } = list(['Payments/Refunds']);
+
+        await expect(runMandor(io)).resolves.toBe(2);
+        expect(err.text()).toContain('Nothing matches "Payments/Refunds".');
+    });
+
+    it('reads the folder handed with --repo, by the name it was written with', async () => {
+        const { io, out } = list(['--repo', fixture.root], { appData: fixture.root });
+
+        await expect(runMandor(io)).resolves.toBe(0);
+        expect(out.text().startsWith(`${fixture.root}\n└─ Payments (Request)  payments\n`)).toBe(
+            true,
+        );
+        expect(out.text()).not.toContain('Chat');
+    });
+
+    it('prints its help with --help', async () => {
+        const { io, out } = list(['--help']);
+
+        await expect(runMandor(io)).resolves.toBe(0);
+        expect(out.text()).toBe(LIST_USAGE);
+    });
+});

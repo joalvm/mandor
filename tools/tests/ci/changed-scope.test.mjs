@@ -1,6 +1,11 @@
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
-import { checksToRun, scopeOf } from '../../ci/changed-scope.mjs';
+import { checksToRun, cliScope, scopeOf } from '../../ci/changed-scope.mjs';
+import { appPaths } from '../../publish/app-paths.mjs';
+
+const ROOT = join(import.meta.dirname, '..', '..', '..');
 
 describe('what a pull request runs once its earlier proof is read (checksToRun)', () => {
     const FULL = { e2e: true, macos: true };
@@ -79,6 +84,21 @@ describe('what a pull request has to run (scopeOf)', () => {
         ).toEqual({ e2e: false, macos: false });
     });
 
+    /** The command line runs in a terminal: its own job proves it, on the node it accepts. */
+    it('opens no window for a change that only touches the command line', () => {
+        expect(
+            scopeOf(
+                [
+                    'apps/cli/package.json',
+                    'apps/cli/src/run/run-command.ts',
+                    'apps/cli/tests/unit-node/manifest.test.ts',
+                    'tools/cli/smoke-cli.mjs',
+                ],
+                [],
+            ),
+        ).toEqual({ e2e: false, macos: false });
+    });
+
     it('still opens the windows the rest of the change reaches', () => {
         expect(scopeOf(['site/styles.css', 'apps/sync/src/main/index.ts'], [])).toEqual({
             e2e: true,
@@ -138,5 +158,53 @@ describe('what a pull request has to run (scopeOf)', () => {
     /** No list of files is no evidence: an empty diff runs everything rather than nothing. */
     it('runs everything when it cannot tell what changed', () => {
         expect(scopeOf([], [])).toEqual({ e2e: true, macos: true });
+    });
+});
+
+describe('whether a pull request runs the command line on its oldest node (cliScope)', () => {
+    const PATHS = ['apps/cli', 'packages/runner', 'packages/schema'];
+
+    it.each([
+        'apps/cli/src/mandor.ts',
+        'packages/runner/src/run-collection.ts',
+        'packages/schema/tests/item.test.ts',
+        'tools/cli/smoke-cli.mjs',
+        'tools/notices/write-notices.mjs',
+        'package-lock.json',
+        '.github/workflows/ci.yml',
+        'vitest.config.ts',
+        'tools/vitest/main.ts',
+    ])('runs when %s changes', (file) => {
+        expect(cliScope(['docs/notes.md', file], PATHS)).toBe(true);
+    });
+
+    /** A folder is matched whole: `packages/schema-x` is another package than `packages/schema`. */
+    it('runs for nothing the command line neither ships nor runs on', () => {
+        expect(
+            cliScope(
+                [
+                    'docs/notes.md',
+                    'apps/sync/src/renderer/app/App.tsx',
+                    'packages/collections/src/collection-store.ts',
+                    'packages/schema-x/src/index.ts',
+                    '.github/workflows/release.yml',
+                ],
+                PATHS,
+            ),
+        ).toBe(false);
+    });
+
+    it('runs when it cannot tell what changed', () => {
+        expect(cliScope([], PATHS)).toBe(true);
+    });
+
+    /** The real manifests: the CLI bundles the core it runs on, and no package that draws. */
+    it('reaches the packages the CLI bundles, read from the manifests', () => {
+        const paths = appPaths(ROOT, 'cli');
+
+        expect(cliScope(['packages/store-fs/src/index.ts'], paths)).toBe(true);
+        expect(cliScope(['packages/transport-sync/src/index.ts'], paths)).toBe(true);
+        expect(cliScope(['packages/ui/src/index.ts'], paths)).toBe(false);
+        expect(cliScope(['packages/host/src/index.ts'], paths)).toBe(false);
     });
 });

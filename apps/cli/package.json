@@ -1,0 +1,58 @@
+{
+    "name": "@mandor/cli",
+    "version": "0.0.0",
+    "description": "Run Mandor Request collections from a terminal or a CI job.",
+    "keywords": [
+        "mandor",
+        "api",
+        "http",
+        "rest",
+        "graphql",
+        "testing",
+        "collections",
+        "ci"
+    ],
+    "author": "Mandor contributors",
+    "license": "AGPL-3.0-only",
+    "homepage": "https://joalvm.github.io/mandor/",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/joalvm/mandor.git",
+        "directory": "apps/cli"
+    },
+    "bugs": {
+        "url": "https://github.com/joalvm/mandor/issues"
+    },
+    "type": "module",
+    "bin": {
+        "mandor": "./dist/mandor.mjs"
+    },
+    "files": [
+        "dist"
+    ],
+    "engines": {
+        "node": ">=22.19.0"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "scripts": {
+        "build": "vite build && node ../../tools/notices/write-notices.mjs node",
+        "typecheck": "tsc --noEmit -p tsconfig.json"
+    },
+    "devDependencies": {
+        "@mandor/git": "0.0.0",
+        "@mandor/interop-core": "0.0.0",
+        "@mandor/interop-formats": "0.0.0",
+        "@mandor/runner": "0.0.0",
+        "@mandor/schema": "0.0.0",
+        "@mandor/store-fs": "0.0.0",
+        "@mandor/transport-sync": "0.0.0",
+        "@mandor/vars": "0.0.0",
+        "@modelcontextprotocol/client": "2.4.0",
+        "@modelcontextprotocol/server": "2.4.0",
+        "@types/node": "26.6.6",
+        "vite": "8.3.8",
+        "zod": "4.6.7"
+    }
+}

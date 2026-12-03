@@ -12,11 +12,11 @@ import {
     writeRepoTree,
     writeItem,
 } from '@mandor/store-fs';
+import { forgetSessionSecrets } from '@mandor/runner';
 
 import type { ChooseSaveFolder } from '../../src/export/choose-save-folder.js';
 import { registerExportHandlers } from '../../src/export/export.handlers.js';
 import { setActiveOrigin } from '../../src/origin/active-origin.js';
-import { forgetSessionSecrets } from '../../src/secret/session-secrets.js';
 import { spyIpc, type IpcSpy } from '../../src/testing/handler-harness.js';
 import { fixtureFormat } from '../interop/fixture-format.js';
 

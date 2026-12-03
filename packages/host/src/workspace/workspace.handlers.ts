@@ -16,12 +16,12 @@ import {
     repoFile,
     workspaceDir,
     workspaceFile,
+    repoRelative,
 } from '@mandor/store-fs';
 
 import type { HandlerIpc } from '../ipc/handler-ipc.js';
 import { rootedHandler } from '../ipc/rooted-handler.js';
 import { nameOnDisk } from '../repo/name-on-disk.js';
-import { repoRelative } from '../repo/repo-relative.js';
 import { reshapeRepo } from '../repo/reshape-repo.js';
 
 export type WorkspaceHandlerDeps = {

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { redactedJsonl } from '../../../../src/main/export/redacted-jsonl.js';
-import { rememberSessionSecrets } from '@mandor/host';
+import { rememberSessionSecrets } from '@mandor/runner';
 import { forgetSecrets } from '@mandor/host/testing';
 
 afterEach(() => {

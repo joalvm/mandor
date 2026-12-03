@@ -4,9 +4,9 @@ import { join } from 'node:path';
 
 import { OriginUrlError } from '@mandor/schema';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { listOrigins } from '@mandor/store-fs';
 
 import { addOrigin } from '../../src/origin/add-origin.js';
-import { listOrigins } from '../../src/origin/origins.js';
 
 vi.mock('electron', async () => ({
     safeStorage: (await import('../support/safe-storage-double.js')).safeStorageDouble(),

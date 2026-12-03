@@ -5,10 +5,14 @@ import { join } from 'node:path';
 import { createWorkspace, writeGlobals, writeRepoTree } from '@mandor/store-fs';
 import { globalsSecretKey, REDACTED, redact, resolveText } from '@mandor/vars';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+    environmentScope,
+    forgetSessionSecrets,
+    sessionSecrets,
+    variableScopeOf,
+} from '@mandor/runner';
 
-import { environmentScope, variableScopeOf } from '../../src/environment/environment-scope.js';
 import { redactedIpc } from '../../src/ipc/redacted-ipc.js';
-import { forgetSessionSecrets, sessionSecrets } from '../../src/secret/session-secrets.js';
 import { spyIpc } from '../../src/testing/handler-harness.js';
 
 /** Long enough to be hidden, and shaped like what a user pastes into a token field. */

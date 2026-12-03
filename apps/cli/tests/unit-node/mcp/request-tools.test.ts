@@ -1,0 +1,165 @@
+import { readFile, writeFile } from 'node:fs/promises';
+
+import { initRepo } from '@mandor/git';
+import { parseRequestItem, type RequestItem } from '@mandor/schema';
+import { contentHashOf, itemFile, readItem } from '@mandor/store-fs';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { z } from 'zod';
+
+import { type CliFixture, seedOrders, startCliFixture, WORKSPACE } from '../support/cli-fixture.js';
+import { lastCommit, type McpSession, startMcpSession } from '../support/mcp-session.js';
+
+const WRITTEN = z.object({ id: z.string(), hash: z.string(), committed: z.boolean() });
+
+let fixture: CliFixture;
+let session: McpSession;
+
+beforeEach(async () => {
+    fixture = await startCliFixture();
+    session = await startMcpSession(fixture.appData);
+    await seedOrders(fixture);
+    await initRepo(fixture.root);
+});
+
+afterEach(async () => {
+    await session.close();
+    await fixture.stop();
+});
+
+/** The request the app reads from the file of an id the tool answered. */
+async function requestAt(id: string): Promise<RequestItem> {
+    return parseRequestItem(
+        await readItem(fixture.root, WORKSPACE, id.replace(`${WORKSPACE}/`, '')),
+    );
+}
+
+async function fileOf(id: string): Promise<string> {
+    return readFile(itemFile(fixture.root, WORKSPACE, id.replace(`${WORKSPACE}/`, '')), 'utf8');
+}
+
+describe('registering requests from an agent', () => {
+    it('makes a request the app reads, and saves it in the history of the origin', async () => {
+        const written = await session.json(
+            'create_request',
+            {
+                parent: 'payments/orders',
+                name: 'Refund',
+                method: 'POST',
+                url: '{{baseUrl}}/orders/{id}/refund',
+                pathParams: [{ key: 'id', value: '42' }],
+                body: { type: 'json', content: '{"reason":"{{reason}}"}' },
+                tags: ['smoke'],
+            },
+            WRITTEN,
+        );
+
+        expect(written.committed).toBe(true);
+        expect(written.hash).toBe(contentHashOf(await fileOf(written.id)));
+        expect(await requestAt(written.id)).toMatchObject({
+            name: 'Refund',
+            method: 'POST',
+            pathParams: [{ key: 'id', value: '42', enabled: true }],
+            body: { type: 'json', content: '{"reason":"{{reason}}"}' },
+        });
+        expect(lastCommit(fixture.root)).toBe('create item Refund');
+        expect((await session.call('list_items', { under: 'payments/orders' })).text).toContain(
+            '"name":"Refund"',
+        );
+    });
+
+    it('changes only the fields an update names, with the hash it read', async () => {
+        const { hash } = await session.json(
+            'get_item',
+            { id: 'payments/orders/create' },
+            WRITTEN.pick({ hash: true }),
+        );
+        const written = await session.json(
+            'update_request',
+            {
+                id: 'payments/orders/create',
+                expectedHash: hash,
+                headers: [{ key: 'X-Trace', value: '1' }],
+            },
+            WRITTEN,
+        );
+
+        expect(await requestAt(written.id)).toMatchObject({
+            name: 'Create',
+            method: 'POST',
+            url: '{{baseUrl}}/echo?step=create',
+            headers: [{ key: 'X-Trace', value: '1', enabled: true }],
+        });
+        expect(written.hash).not.toBe(hash);
+        expect(lastCommit(fixture.root)).toBe('update item Create');
+    });
+
+    /** The app saved between the read and the edit: its change stays, and the agent reads again. */
+    it('writes nothing when the request changed since the agent read it', async () => {
+        const { hash } = await session.json(
+            'get_item',
+            { id: 'payments/orders/create' },
+            WRITTEN.pick({ hash: true }),
+        );
+        const file = itemFile(fixture.root, WORKSPACE, 'orders/create');
+
+        await writeFile(file, (await readFile(file, 'utf8')).replace('step=create', 'step=app'));
+
+        const answer = await session.call('update_request', {
+            id: 'payments/orders/create',
+            expectedHash: hash,
+            url: 'https://agent.test',
+        });
+
+        expect(answer.isError).toBe(true);
+        expect(answer.text).toContain('changed since');
+        expect(await readFile(file, 'utf8')).toContain('step=app');
+    });
+
+    it('refuses a request the app would not read, saying why, and writes nothing', async () => {
+        const answer = await session.call('create_request', {
+            parent: 'payments/orders',
+            name: 'Bad',
+            method: 'NOT A METHOD',
+        });
+
+        expect(answer.isError).toBe(true);
+        expect(answer.text).toContain('method');
+        expect((await session.call('list_items', { workspace: 'Payments' })).text).not.toContain(
+            'Bad',
+        );
+    });
+
+    it('refuses to put a request where messages go, or under an item', async () => {
+        const { id } = await session.json(
+            'create_collection',
+            { workspace: 'Chat', name: 'Events' },
+            z.object({ id: z.string() }),
+        );
+
+        expect(await session.refusal('create_request', { parent: id, name: 'X' })).toContain(
+            'holds messages',
+        );
+        expect(
+            (await session.call('create_request', { parent: 'payments/orders/create', name: 'X' }))
+                .text,
+        ).toContain('no collection or folder');
+    });
+
+    it('refuses to turn an item of another kind into a request', async () => {
+        await fixture.file('orders/note.yaml', 'kind: note\nname: Note\n');
+
+        const { hash } = await session.json(
+            'get_item',
+            { id: 'payments/orders/note' },
+            WRITTEN.pick({ hash: true }),
+        );
+
+        expect(
+            await session.refusal('update_request', {
+                id: 'payments/orders/note',
+                expectedHash: hash,
+                url: 'x',
+            }),
+        ).toContain('is a note, not a request');
+    });
+});

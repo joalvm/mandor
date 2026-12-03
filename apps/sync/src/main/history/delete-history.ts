@@ -1,7 +1,7 @@
 import type { HistoryDeleteRequest } from '@mandor/ipc';
 import { listHistory, orphanBodies, removeHistoryEntries } from '@mandor/store-fs';
+import { removeUnheldBodies } from '@mandor/runner';
 
-import { removeUnheldBodies } from '../request/body-holds.js';
 import { historyElsewhere } from './history-elsewhere.js';
 
 /**
