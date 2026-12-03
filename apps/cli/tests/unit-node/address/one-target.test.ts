@@ -14,7 +14,7 @@ function target(
     paths: (string | null)[] = ['orders'],
 ): AddressTarget {
     return {
-        found: { repo: { origin, id: origin, root: origin }, workspace },
+        found: { repo: { origin, id: origin, root: origin, commits: true }, workspace },
         places: paths.map((path) => ({ path, nodes: [] })),
         warnings: [],
     };

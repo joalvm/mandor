@@ -16,6 +16,11 @@
     - Scripts: «nunca» pasa a «solo con `--allow-scripts`». Los tests viven en scripts: un agente que
       prueba sin ellos ve estado y body, no si la API cumple. Confirmado por el dueño el
       2026-11-22.
+    - Commit: `--commit` desaparece. Lo que la CLI o el MCP escriben en un origen de la máquina
+      se commitea al terminar, un commit, con el armador de mensajes de la app: con la app
+      cerrada nadie más lo commitea, y la sincronización espera un árbol limpio. En una carpeta
+      de `--repo` (un CI), git es del job: nada se commitea. Nunca push: empuja la app. Confirmado
+      por el dueño el 2026-12-02.
 - Import vive en `packages/host/src/import/` (~1 200 líneas). Puro sobre `interop-core` y
   `store-fs`: `apply-plan`, `write-*-entry`, `carried-settings`, `own-collection`,
   `import-existing`, `global-clashes`, `held-secrets`, `free-workspace-name`,
@@ -54,9 +59,11 @@ ni nube; una skill le enseña a hacerlo bien a la primera.
   con `auth-interactive`.
 - **Scripts**: apagados; `--allow-scripts` los enciende al ejecutar (mismo QuickJS, mismos límites).
   Sin él, el resultado lista los scripts saltados.
-- **`--commit`**: tras registrar, commit local en el repo del origen, con el mismo armador de
-  mensajes que usa la app (paquete `git`). Nunca push. `.mandor/` queda fuera, como en la app. Sin
-  el flag, el cambio queda en disco y la app lo ve por `watchRepo`.
+- **Commit**: en un origen de la máquina, lo escrito se commitea al terminar, un commit con el
+  armador de mensajes de la app (paquete `git`), solo la carpeta tocada: `.mandor/` y lo ajeno
+  quedan fuera. Si git lo rechaza (la app abierta guardando), el cambio queda en disco, la
+  respuesta lo dice y la app lo commitea por `watchRepo`. En una carpeta de `--repo`, nada. Nunca
+  push.
 - **Tool oculta sin su flag**: el listado no la nombra; llamarla igual es herramienta desconocida.
 - **Repos**: orígenes de la máquina o `--repo` repetible, como `run`.
 - **Realtime**: leer y registrar conexiones y eventos, sí; ejecutar, no (escenarios,
@@ -114,7 +121,7 @@ ni nube; una skill le enseña a hacerlo bien a la primera.
 - `@modelcontextprotocol/server`: solo en `apps/cli`, con regla de depcruise que lo diga en su
   nombre (`mcp-sdk-lives-in-the-cli`). Al bundle: `dependencies` publicadas siguen vacías.
 
-### [ ] Fase 1: Import sin Electron y `mandor import`
+### [x] Fase 1: Import sin Electron y `mandor import`
 
 **Objetivo.** El import corre igual en la app y en la CLI; `mandor import` escribe un spec en un
 workspace.
@@ -137,8 +144,11 @@ tested apps/cli/src/import/import-command.ts
   parámetro.
 - `host` queda con diálogo, worker de lectura, secretos en `safeStorage`, destino del origen activo
   y handlers; llama a `store-fs`. La app se porta igual: mismos tests de import, movidos.
-- CLI: `mandor import <archivo> --workspace <nombre>`, salida con lo creado, lo renombrado por choque
-  y los secretos sin valor.
+- CLI: `mandor import <archivo> --workspace <nombre>`, con `--prune`, `--dry-run` y `--json`.
+  Entra al workspace como la puerta «colección» de la app; un formato que solo crea workspaces se
+  rechaza con la app que lo importa. Salida con lo que entró, lo que quedó fuera y por qué, y los
+  secretos sin valor; un commit en orígenes de la máquina.
+- Paridad: un test de `tools` compara formatos y lo que guarda cada app con los de la CLI.
 
 **No hacer.** MCP.
 
@@ -165,7 +175,7 @@ contains .dependency-cruiser.cjs "mcp-sdk-lives-in-the-cli"
   cambió.
 - `mandor mcp`: stdio, tools de leer y registrar con esquemas zod y descripciones pensadas para un
   agente (qué devuelve, qué pide, qué error espera). Todo item lleva su hash.
-- `--commit` con el armador de mensajes de `git`; nunca push.
+- Commit tras registrar en un origen de la máquina, como `mandor import`; nunca push.
 - Depcruise: el SDK solo desde `apps/cli`; fila en `CONTRIBUTING.md`.
 - Tests: cliente MCP del SDK contra el servidor en proceso, repo temporal real; carrera de
   `expectedHash` (otro proceso escribe entre leer y editar); ningún valor secreto en ninguna

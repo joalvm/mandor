@@ -195,6 +195,18 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
   `NODE_EXTRA_CA_CERTS` en esa corrida. No lee los ajustes de red de la app.
 - **OAuth**: client credentials y refresh, con caché en memoria. El código con PKCE necesita
   navegador: el request falla con `auth-interactive`.
+- **`import <archivo> --workspace <nombre o id>`**: el mismo import de la app (`buildImportPlan`
+  y `applyImportPlan` de `store-fs`), por la puerta «colección»: el workspace dice la app y la
+  app, qué formatos valen. Un formato que solo crea workspaces sale 2 con la app que lo importa.
+  Entran las altas y las actualizaciones; lo editado a mano desde el último import, lo que choca
+  con algo ajeno y lo que el documento ya no trae quedan fuera, y el reporte dice por qué.
+  `--prune` quita lo último; `--dry-run` cuenta sin escribir; `--json`, un documento. Un
+  secreto importado queda con nombre y sin valor. Sale 1 si una entrada no se escribió.
+- **Commit**: lo que la CLI escribe en un origen de la máquina queda en un commit, con el
+  armador de mensajes de la app y solo la carpeta del workspace: con la app cerrada nadie más
+  lo commitea, y la sincronización espera un árbol limpio. Si git lo rechaza, queda escrito y
+  el reporte lo avisa; la app lo toma al abrir. En una carpeta de `--repo`, git es del job.
+  Nunca empuja: empuja la app.
 
 ## Límites vigentes
 

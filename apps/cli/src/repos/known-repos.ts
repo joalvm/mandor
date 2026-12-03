@@ -12,7 +12,17 @@ import type { AppName } from './app-names.js';
 const APP_FOLDERS: Record<AppName, string> = { request: '@mandor/sync', realtime: '@mandor/async' };
 
 /** A repo the CLI reads: the name the person knows it by, its id and its folder. */
-export type KnownRepo = { origin: string; id: string; root: string };
+export type KnownRepo = {
+    origin: string;
+    id: string;
+    root: string;
+    /**
+     * Whether what the CLI writes there is committed. An origin of the app is: its history is the
+     * app's, and a change left pending would hold its sync back. A folder handed with `--repo`
+     * is not: git there belongs to whoever runs the CLI, as the job of a CI.
+     */
+    commits: boolean;
+};
 
 export type RepoAsk = {
     appData: string;
@@ -25,7 +35,12 @@ export type RepoAsk = {
 
 /** A folder handed on the command line stands for itself: it is its own name and its own id. */
 function handed(repos: readonly string[]): KnownRepo[] {
-    return repos.map((dir) => ({ origin: dir, id: resolve(dir), root: resolve(dir) }));
+    return repos.map((dir) => ({
+        origin: dir,
+        id: resolve(dir),
+        root: resolve(dir),
+        commits: false,
+    }));
 }
 
 async function stored(appData: string, apps: readonly AppName[]): Promise<StoredOrigin[]> {
@@ -68,5 +83,10 @@ export async function knownRepos(ask: RepoAsk): Promise<KnownRepo[]> {
         );
     }
 
-    return named(origins, ask.origin).map(({ name, id, root }) => ({ origin: name, id, root }));
+    return named(origins, ask.origin).map(({ name, id, root }) => ({
+        origin: name,
+        id,
+        root,
+        commits: true,
+    }));
 }

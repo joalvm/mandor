@@ -18,6 +18,7 @@ const config: KnipConfig = {
             ignore: [
                 // Declarations of the `.mjs` beside them, for the files that check types over JS.
                 'tools/workspace/*.d.mts',
+                'tools/notices/*.d.mts',
                 // The source of the website: `tools/site/build-site.mjs` copies it, never imports it.
                 'site/**',
             ],
@@ -49,10 +50,6 @@ const config: KnipConfig = {
                 'jsonc-parser',
                 'undici',
             ],
-        },
-        'apps/cli': {
-            // The manifest names the build (`bin`), and vite builds the two from these sources.
-            entry: ['src/mandor.ts', 'src/script-worker.ts'],
         },
         'packages/i18n': {
             // Same as the declarations of `tools/workspace`: the tests check types over the JS.

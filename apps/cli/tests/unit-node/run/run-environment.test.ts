@@ -11,7 +11,7 @@ let fixture: CliFixture;
 
 async function payments(): Promise<FoundWorkspace> {
     const [found] = await repoWorkspaces(
-        [{ origin: 'Local', id: 'local', root: fixture.root }],
+        [{ origin: 'Local', id: 'local', root: fixture.root, commits: true }],
         captured(),
     );
 

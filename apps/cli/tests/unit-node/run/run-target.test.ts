@@ -16,6 +16,7 @@ beforeEach(async () => {
         origin: 'Local',
         id: 'local',
         root,
+        commits: true,
     }));
 
     found = await repoWorkspaces(repos, captured());

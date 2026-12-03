@@ -4,6 +4,7 @@ export const MAIN_USAGE = `Usage: mandor <command> [options]
 Commands:
   run <address>   Run a collection, a folder or a request of Mandor Request
   ls [address]    List the workspaces of this machine, with what each one holds
+  import <path>   Import an OpenAPI, Postman, Insomnia, Bruno, HAR or AsyncAPI document
 
 Options:
   -h, --help      Show this help
@@ -99,4 +100,39 @@ Examples:
   mandor ls
   mandor ls Payments/Orders
   mandor ls --json
+`;
+
+/** What `mandor import --help` prints. */
+export const IMPORT_USAGE = `Usage: mandor import <file or folder>... --workspace <name> [options]
+
+Imports a document into a workspace that is there, as importing a collection does in the app:
+OpenAPI, Postman, Insomnia, Bruno or HAR into a workspace of Mandor Request, and AsyncAPI into
+one of Mandor Realtime. The workspace says which app it belongs to. A folder is read whole.
+
+Importing the same document again updates what it wrote before. What a person edited since
+stays as it is, and what the document no longer carries stays unless --prune removes it.
+
+Options:
+  --workspace <name>   The workspace to import into, by name or id, as "mandor ls" prints it
+  --prune              Also remove what the document wrote before and no longer carries
+  --dry-run            Tell what the import would do, and write nothing
+  --json               Print what it did as one JSON document, for a program
+  --origin <name>      Look for the workspace only in the origin with this name
+  --repo <dir>         Look in the repo in this folder instead of the origins of this machine,
+                       as on one without Mandor, like a CI job; repeatable
+  -h, --help           Show this help
+
+In an origin of Mandor the import is saved as one change, and Mandor sends it with the rest
+when it syncs. In a folder handed with --repo nothing is committed: that is the job's to do.
+The value of a secret the document brings is left out; fill it in Mandor.
+
+Examples:
+  mandor import openapi.yaml --workspace Payments
+  mandor import ./bruno-collection --workspace Payments --prune
+  mandor import openapi.yaml --workspace Payments --repo . --dry-run --json
+
+Exit codes:
+  0  the document was imported, or would be with --dry-run
+  1  the document cannot be read as its format, or an entry could not be written
+  2  the command is written wrong, or the workspace or the document is not one it imports
 `;

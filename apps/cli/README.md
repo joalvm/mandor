@@ -27,6 +27,11 @@ work syncs to with `--repo <dir>`.
 - `mandor run <address>` runs a collection, a folder or a request. The address joins the names the
   app shows with `/`: `"Payments/Orders/Create order"`. `--id <id>` names it by the id `ls`
   prints instead.
+- `mandor import <file> --workspace <name>` brings an OpenAPI, Postman, Insomnia, Bruno, HAR or
+  AsyncAPI document into a workspace, as the app does. Run it again and it updates what it
+  wrote; what you edited since, and what the document no longer has, stay as they are.
+  `--prune` removes what the document dropped, `--dry-run` tells what it would do, `--json`
+  prints it for a program.
 
 The main options of `run`:
 
@@ -41,7 +46,13 @@ The main options of `run`:
 | `--json`                                 | Print the run as one JSON document, for a program          |
 | `--out <dir>`, `--reporter <json,junit>` | Write `mandor-results.json` and `mandor-junit.xml` for CI  |
 
-`mandor run --help` and `mandor ls --help` list every option.
+`mandor run --help`, `mandor ls --help` and `mandor import --help` list every option.
+
+## Saved to the history
+
+What `mandor import` writes into an origin of Mandor is saved as one change, as the app saves
+it, and the app sends it on when it syncs. In a folder handed with `--repo` nothing is
+committed: git there is yours, or your job's. `mandor` never pushes.
 
 ## Secrets
 
@@ -72,12 +83,12 @@ report prints it. Without one, `{{name}}` is sent as written.
 
 ## Exit codes
 
-| Code  | Meaning                                                                       |
-| ----- | ----------------------------------------------------------------------------- |
-| `0`   | Every request answered and every test passed                                  |
-| `1`   | A request or a test failed, or a file under the address could not be read     |
-| `2`   | The command is written wrong, or the address matches nothing or more than one |
-| `130` | The run was cut with Ctrl+C                                                   |
+| Code  | Meaning                                                                                                             |
+| ----- | ------------------------------------------------------------------------------------------------------------------- |
+| `0`   | Every request answered and every test passed                                                                        |
+| `1`   | A request or a test failed, a file under the address could not be read, or an import could not write an entry       |
+| `2`   | The command is written wrong, the address matches nothing or more than one, or the app does not import the document |
+| `130` | The run was cut with Ctrl+C                                                                                         |
 
 ## License
 

@@ -41,6 +41,9 @@
         "typecheck": "tsc --noEmit -p tsconfig.json"
     },
     "devDependencies": {
+        "@mandor/git": "0.0.0",
+        "@mandor/interop-core": "0.0.0",
+        "@mandor/interop-formats": "0.0.0",
         "@mandor/runner": "0.0.0",
         "@mandor/schema": "0.0.0",
         "@mandor/store-fs": "0.0.0",

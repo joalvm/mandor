@@ -17,3 +17,11 @@ export const ASYNC_FORMATS: StartHostConfig['formats'] = [
     { ...brunoFormat, scopes: ['workspace'] },
     mandorFormatFor('async'),
 ];
+
+/** What an import keeps here, whatever the format: the CLI keeps the same, and a test says so. */
+export const ASYNC_KEEPS = {
+    // Events travel through connections: HTTP requests have no place here.
+    stores: ['message', 'connection'],
+    // A connection sends no request: an auth or a header on a folder would mean nothing here.
+    folderSettings: ['description', 'variables'],
+} satisfies Pick<StartHostConfig, 'stores' | 'folderSettings'>;

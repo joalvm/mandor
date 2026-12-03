@@ -32,13 +32,13 @@ afterEach(async () => {
 });
 
 describe('the repos a command reads', () => {
-    it('reads the origins each app of this machine remembers', async () => {
+    it('reads the origins each app of this machine remembers, which commit what is written', async () => {
         await remember('sync', 'local', 'Local');
         await remember('async', 'work', 'Work');
 
         await expect(knownRepos(ask({}))).resolves.toEqual([
-            { origin: 'Local', id: 'local', root: join('repos', 'local') },
-            { origin: 'Work', id: 'work', root: join('repos', 'work') },
+            { origin: 'Local', id: 'local', root: join('repos', 'local'), commits: true },
+            { origin: 'Work', id: 'work', root: join('repos', 'work'), commits: true },
         ]);
         await expect(knownRepos(ask({ apps: ['realtime'] }))).resolves.toHaveLength(1);
     });
@@ -48,18 +48,18 @@ describe('the repos a command reads', () => {
         await remember('sync', 'work', 'Work');
 
         await expect(knownRepos(ask({ origin: 'Work' }))).resolves.toEqual([
-            { origin: 'Work', id: 'work', root: join('repos', 'work') },
+            { origin: 'Work', id: 'work', root: join('repos', 'work'), commits: true },
         ]);
         await expect(knownRepos(ask({ origin: 'Home' }))).rejects.toThrow(
             'No origin is named "Home". The origins here: Local, Work.',
         );
     });
 
-    it('reads the folders handed with --repo instead, each standing for itself', async () => {
+    it('reads the folders handed with --repo instead, and leaves their git to whoever runs it', async () => {
         const dir = join('some', 'repo');
 
         await expect(knownRepos(ask({ repos: [dir] }))).resolves.toEqual([
-            { origin: dir, id: resolve(dir), root: resolve(dir) },
+            { origin: dir, id: resolve(dir), root: resolve(dir), commits: false },
         ]);
     });
 

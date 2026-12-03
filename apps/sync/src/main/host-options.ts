@@ -2,7 +2,7 @@ import { join } from 'node:path';
 
 import type { StartHostConfig } from '@mandor/host';
 import { createI18n } from '@mandor/i18n';
-import { SYNC_FORMATS } from './formats.js';
+import { SYNC_FORMATS, SYNC_KEEPS } from './formats.js';
 import { forgetWorkspaceHistory } from './history/delete-history.js';
 import { SYNC_HANDLERS } from './sync-handlers.js';
 
@@ -17,9 +17,7 @@ export const SYNC_HOST_OPTIONS = {
     // The history of a workspace and its bodies live outside its folder, and go with it.
     forgetWorkspace: forgetWorkspaceHistory,
     handlers: SYNC_HANDLERS,
-    // Requests carry their own destination: connections and their messages have no place here.
-    stores: ['request'],
-    folderSettings: ['description', 'variables', 'auth', 'headers'],
+    ...SYNC_KEEPS,
     homepage: 'https://joalvm.github.io/mandor/#request',
     icon: join(mainDir, '../../resources/icon.png'),
     kind: 'sync',

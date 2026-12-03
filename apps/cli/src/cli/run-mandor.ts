@@ -1,5 +1,6 @@
 import { redactedText } from '@mandor/runner';
 
+import { importCommand } from '../import/import-command.js';
 import { listCommand } from '../list/list-command.js';
 import { runCommand } from '../run/run-command.js';
 import type { CliIo } from './cli-io.js';
@@ -24,6 +25,7 @@ function version(io: CliIo): number {
 const COMMANDS = new Map<string, Command>([
     ['run', runCommand],
     ['ls', listCommand],
+    ['import', importCommand],
 ]);
 
 const FLAGS = new Map<string, (io: CliIo) => number>([

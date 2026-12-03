@@ -39,8 +39,6 @@ export const REDACTED_EDGES = {
 export const NOT_A_TEXT_BORDER = {
     'packages/host/src/doc/doc.handlers.ts':
         'the docs the user writes by hand, which they put in the workspace to be committed',
-    'packages/host/src/import/write-doc-entry.ts':
-        'the notes of a folder the user chose to import, as they wrote them, which go to the workspace to be committed',
     'packages/host/src/repo/guarded-write.ts':
         'the merge of texts the repo already holds, items and docs of the user, which go to git as they are',
     'packages/host/src/sync/merge-divergence.ts':

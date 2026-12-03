@@ -1,0 +1,153 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import type { ImportResource, InteropRead } from '@mandor/interop-core';
+
+import {
+    applyImportPlan,
+    buildImportPlan,
+    createWorkspace,
+    heldOf,
+    writeGlobals,
+    writeRepoTree,
+    type HeldSecrets,
+} from '../../src/index.js';
+
+const origin = { kind: 'asyncapi', sourceId: 'pasarela' } as const;
+
+const KEEPS = { stores: ['message', 'connection'], folderSettings: [] } as const;
+
+let root: string;
+
+beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), 'mandor-build-plan-'));
+
+    await writeRepoTree(root, 'Demo');
+    await createWorkspace(root, { id: 'pasarela', name: 'Pasarela', kind: 'async' });
+});
+
+afterEach(async () => {
+    await rm(root, { recursive: true, force: true });
+});
+
+function resource(place: ImportResource['place'], fields: Record<string, unknown>): ImportResource {
+    return {
+        place,
+        itemKind: null,
+        route: 'produccion',
+        name: 'produccion',
+        fields,
+        origin,
+        degradations: [],
+    };
+}
+
+const CONNECTION = resource('connection', {
+    name: 'produccion',
+    url: 'wss://pasarela.example/v1',
+    transport: 'websocket',
+    headers: [],
+});
+
+function secretEnvironment(value: string): ImportResource {
+    return resource('environment', {
+        name: 'produccion',
+        variables: [{ name: 'token', value, enabled: true, secret: true }],
+    });
+}
+
+function readOf(...resources: ImportResource[]): InteropRead {
+    return { name: 'Pasarela', resources };
+}
+
+function classesOf(entries: readonly { class: string }[]): string[] {
+    return entries.map((entry) => entry.class);
+}
+
+describe('buildImportPlan', () => {
+    it('compares with nothing when no workspace is named: all the document brings is new', async () => {
+        const built = await buildImportPlan(root, readOf(CONNECTION), {
+            ...KEEPS,
+            scope: 'workspace',
+            held: new Map(),
+        });
+
+        expect(built.name).toBe('Pasarela');
+        expect(classesOf(built.plan.entries)).toEqual(['add']);
+    });
+
+    it('compares with the workspace it names: what the same source wrote is an update', async () => {
+        const ask: Parameters<typeof buildImportPlan>[2] = {
+            ...KEEPS,
+            scope: 'workspace',
+            workspaceId: 'pasarela',
+            held: new Map(),
+        };
+        const first = await buildImportPlan(root, readOf(CONNECTION), ask);
+
+        await applyImportPlan(root, 'pasarela', first.plan);
+
+        const again = await buildImportPlan(root, readOf(CONNECTION), ask);
+
+        expect(classesOf(again.plan.entries)).toEqual(['update']);
+    });
+
+    it('holds the values of the secrets apart, and the plan carries them blank', async () => {
+        const held: HeldSecrets = new Map();
+        const environment = secretEnvironment('s3cr3t');
+        const built = await buildImportPlan(root, readOf(environment), {
+            ...KEEPS,
+            scope: 'workspace',
+            held,
+        });
+
+        expect(heldOf(held, environment)).toEqual([{ name: 'token', value: 's3cr3t' }]);
+        expect(JSON.stringify(built.plan)).not.toContain('s3cr3t');
+    });
+
+    it('leaves out what the scope does not cover, on both sides of the difference', async () => {
+        const built = await buildImportPlan(root, readOf(CONNECTION, secretEnvironment('s3cr3t')), {
+            ...KEEPS,
+            scope: 'collection',
+            held: new Map(),
+        });
+
+        expect(built.plan.entries).toEqual([]);
+    });
+
+    it('keeps out a leaf the app has no place for, and says why', async () => {
+        const built = await buildImportPlan(root, readOf(CONNECTION), {
+            stores: ['request'],
+            folderSettings: [],
+            scope: 'workspace',
+            held: new Map(),
+        });
+
+        expect(built.plan.entries[0]).toMatchObject({
+            selected: false,
+            leftOut: { code: 'leftOutConnections' },
+        });
+    });
+
+    it('tells of a global the origin already has with another value', async () => {
+        await writeGlobals(root, {
+            variables: [{ name: 'host', value: 'mine', enabled: true, secret: false }],
+        });
+
+        const globals = resource('globals', {
+            variables: [{ name: 'host', value: 'theirs', enabled: true, secret: false }],
+        });
+        const built = await buildImportPlan(root, readOf(globals), {
+            ...KEEPS,
+            scope: 'workspace',
+            held: new Map(),
+        });
+
+        expect(built.plan.entries[0]?.resource?.degradations).toEqual([
+            expect.objectContaining({ code: 'globalsKept' }),
+        ]);
+    });
+});

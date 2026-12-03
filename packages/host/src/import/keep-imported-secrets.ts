@@ -1,10 +1,10 @@
 import type { ImportPlanEntry, ResourcePlace } from '@mandor/interop-core';
 import { environmentSecretKey } from '@mandor/runner';
 import type { Variable } from '@mandor/schema';
-import { readEnvironment, readGlobals } from '@mandor/store-fs';
+import { heldOf, readEnvironment, readGlobals, type HeldSecrets } from '@mandor/store-fs';
 import { globalsSecretKey } from '@mandor/vars';
+
 import { keepSecretsAt } from '../secret/keep-environment-secrets.js';
-import { heldOf, type HeldSecrets } from './held-secrets.js';
 
 export type ImportedSecretsPlace = {
     userDataDir: string;

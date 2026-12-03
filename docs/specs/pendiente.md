@@ -112,8 +112,9 @@ Cada uno entra solo cuando cumple su criterio.
 | Colaboración en vivo | Nunca mientras el trinquete siga en pie                                              |
 
 **MCP, lo ya decidido**: proceso Node sin Electron, por stdio; prueba de que el núcleo no depende
-del host. Multi repo. Capacidades apagadas por defecto (`--allow-execute`, `--allow-secrets-env`,
-`--commit`); sin el flag, la tool no aparece en el listado. Destino de un envío: solo el de un
+del host. Multi repo. Capacidades apagadas por defecto (`--allow-execute`, `--allow-secrets-env`); sin
+el flag, la tool no aparece en el listado. Lo que escribe en un origen de la máquina lo
+commitea; en `--repo`, nada. Destino de un envío: solo el de un
 item que ya existe en el repo. `expectedHash` para no pisar a la app abierta. Nunca hace push,
 nunca devuelve un secreto, nunca ejecuta scripts. Paquete `mcp` más binario `apps/mcp`; `mcp` no
 importa `host`, `ui`, `shell` ni features.

@@ -136,3 +136,8 @@ export { readWorkspace } from './workspace/read-workspace.js';
 export { workspaceDir, workspaceFile } from './workspace/workspace-path.js';
 export { writeImportedWorkspace } from './workspace/write-imported-workspace.js';
 export { writeDefaultEnvironment } from './workspace/write-default-environment.js';
+
+export { applyImportPlan } from './import/apply-import-plan.js';
+export { buildImportPlan, type ImportKeeps } from './import/build-import-plan.js';
+export { heldOf, holdSecrets, type HeldSecrets } from './import/held-secrets.js';
+export { readPicked } from './import/read-picked.js';

@@ -17,7 +17,7 @@ afterEach(async () => {
 });
 
 function found() {
-    const repo = { origin: 'Local', id: 'local', root: fixture.root };
+    const repo = { origin: 'Local', id: 'local', root: fixture.root, commits: true };
 
     return [
         { repo, workspace: createWorkspace({ id: 'payments', name: 'Payments', kind: 'sync' }) },

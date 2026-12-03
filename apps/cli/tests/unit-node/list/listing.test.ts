@@ -34,7 +34,7 @@ function target(
     const workspace = createWorkspace({ id: `${origin}-${kind}`.toLowerCase(), name: kind, kind });
 
     return {
-        found: { repo: { origin, id: origin, root: origin }, workspace },
+        found: { repo: { origin, id: origin, root: origin, commits: true }, workspace },
         places: nodes === null ? [] : [{ path: null, nodes }],
         warnings: [],
     };

@@ -20,8 +20,13 @@ afterEach(async () => {
 
 describe('the workspaces of the repos', () => {
     it('reads every workspace of every repo, each with its repo', async () => {
-        const request = { origin: 'Local', id: 'local', root: fixture.root };
-        const realtime = { origin: 'Local', id: 'local', root: fixture.realtimeRoot };
+        const request = { origin: 'Local', id: 'local', root: fixture.root, commits: true };
+        const realtime = {
+            origin: 'Local',
+            id: 'local',
+            root: fixture.realtimeRoot,
+            commits: true,
+        };
 
         const found = await repoWorkspaces([request, realtime], captured());
 
@@ -40,7 +45,7 @@ describe('the workspaces of the repos', () => {
         await writeFile(file, 'name: [unclosed\n');
 
         const found = await repoWorkspaces(
-            [{ origin: 'Local', id: 'local', root: fixture.root }],
+            [{ origin: 'Local', id: 'local', root: fixture.root, commits: true }],
             err,
         );
 
