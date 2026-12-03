@@ -217,14 +217,25 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
       aparte; importar un documento (el mismo import de `import`). Lo enviado se valida con el
       esquema con que la app lee sus archivos, y el error nombra el campo.
     - Borrar: items y conexiones en lote; una carpeta, solo vacía.
+    - Ejecutar, solo con `--allow-execute` (sin él las tools no se listan): `send_request`
+      envía un request y responde estado, headers, body (cortado a 32 KB, con tamaño; binario
+      o grande, solo tamaño y tipo) y tests; `run_collection` corre colección, carpeta o
+      request, con tags y bail, y responde cada paso sin body. El destino es el que el item
+      tiene escrito. Realtime no ejecuta. `variables` del agente valen solo para ese envío, por
+      encima del entorno, como `--var`; un nombre marcado secreto sigue secreto.
+      `MANDOR_VAR_*` se lee solo con `--allow-secrets-env`: sin él un secreto no tiene valor y
+      `{{nombre}}` sale tal cual. Scripts solo con `--allow-scripts`; sin él no corren y la
+      respuesta los lista en `skippedScripts`. Las dos flags sin `--allow-execute` son error de
+      uso. El runner devuelve la respuesta con todo secreto de la sesión oculto en cualquier
+      grafía de eco (escapado, base64, url). Cancelar la llamada corta lo que está en vuelo.
     - Ids `<workspace>/<ruta>`. Todo lo leído lleva el hash de su archivo (sha256, 16 hex) y
       toda edición o borrado lo pide (`expectedHash`): si el archivo cambió desde la lectura, no
       se escribe nada y el agente lee otra vez. En un lote de borrado, si uno cambió, no se borra
       ninguno.
     - Cada cambio es un commit en un origen de la máquina, con solo sus rutas y el mensaje de la
       app; las escrituras van en serie por repo. Una tool de una app sobre un workspace de la
-      otra se rechaza diciendo qué guarda ese workspace. Las que quitan algo llevan
-      `destructiveHint`; las que leen, `readOnlyHint`.
+      otra se rechaza diciendo qué guarda ese workspace. Las que quitan algo o envían llevan
+      `destructiveHint`; las que leen, `readOnlyHint`; solo las que envían, `openWorldHint`.
 
 ## Límites vigentes
 

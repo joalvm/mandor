@@ -100,10 +100,10 @@ async function runSteps(
 
         onEvent({ kind: 'started', ...target, index, total: targets.length });
 
-        const step = await runRequest(run, target);
+        const ran = await runRequest(run, target);
 
-        steps.push(step);
-        onEvent({ kind: 'finished', step });
+        steps.push(ran.step);
+        onEvent({ kind: 'finished', ...ran });
     }
 
     return { steps, stopped: run.signal.aborted ? 'cancelled' : null };

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { type McpContext, servedWorkspaces } from '../../../src/mcp/mcp-context.js';
 import { type CliFixture, startCliFixture } from '../support/cli-fixture.js';
+import { NOTHING } from '../support/mcp-session.js';
 import { testIo } from '../support/test-io.js';
 
 let fixture: CliFixture;
@@ -20,6 +21,7 @@ function context(fields: Partial<Omit<McpContext, 'io'>> = {}): McpContext {
         io: testIo(['mcp'], { appData: fixture.appData }).io,
         repos: [],
         origin: null,
+        allow: NOTHING,
         ...fields,
     };
 }

@@ -1,14 +1,16 @@
 import type { CliIo } from '../cli/cli-io.js';
 import { knownRepos } from '../repos/known-repos.js';
 import { type FoundWorkspace, repoWorkspaces } from '../repos/repo-workspaces.js';
+import type { McpAllow } from './mcp-options.js';
 
-/** What the server was started with: where it reads, and the folders or origin it serves. */
+/** What the server was started with: where it reads, what it serves and what it may do. */
 export type McpContext = {
     io: CliIo;
     /** The folders written with `--repo`; with none, the origins of the machine. */
     repos: readonly string[];
     /** The origin written with `--origin`; null serves every one. */
     origin: string | null;
+    allow: McpAllow;
 };
 
 /**

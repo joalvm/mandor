@@ -15,12 +15,15 @@ function started(step: CollectionRunStep, index: number, total: number): Collect
     return { kind: 'started', id, name, trail, method, index, total };
 }
 
+/** What a terminal ignores of the end of a request: it prints the step alone. */
+const UNREAD = { response: null, skippedScripts: [] };
+
 /** Two requests, each told as it starts and as it ends. */
 const EVENTS: CollectionRunEvent[] = [
     started(PASSED, 0, 2),
-    { kind: 'finished', step: PASSED },
+    { kind: 'finished', step: PASSED, ...UNREAD },
     started(FAILED, 1, 2),
-    { kind: 'finished', step: FAILED },
+    { kind: 'finished', step: FAILED, ...UNREAD },
 ];
 
 function told(step: CollectionRunStep): string {

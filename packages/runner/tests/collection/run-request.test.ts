@@ -2,7 +2,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { writeItem } from '@mandor/store-fs';
 
+import type { CollectionRunEvent } from '../../src/collection/collection-run.js';
+import { approvedScripts } from '../request/support/approved-scripts.js';
 import { startRunFixture, WORKSPACE, type RunFixture } from './support/run-fixture.js';
+
+/** Approvals that let no script run, as a run the person did not open to scripts. */
+const NOBODY = { isApproved: () => Promise.resolve(false) };
 
 let fixture: RunFixture;
 
@@ -129,5 +134,49 @@ describe('a request of a run that does not pass', () => {
             value: { steps: [{ error: { code: 'auth-interactive' }, passed: false }] },
         });
         expect(urls()).toEqual([]);
+    });
+});
+
+/** The last event of a run, which tells the one request it sent. */
+function finished(): Extract<CollectionRunEvent, { kind: 'finished' }> | undefined {
+    const last = fixture.events.at(-1);
+
+    return last?.kind === 'finished' ? last : undefined;
+}
+
+describe('what comes back beside the step of a request', () => {
+    /** The step says how it went; whoever reads an answer, as an agent does, gets it whole. */
+    it('hands the answer as the transport gave it', async () => {
+        await fixture.run({ path: 'orders/list' });
+
+        expect(finished()?.response).toMatchObject({
+            status: 200,
+            body: { kind: 'inline', encoding: 'utf8' },
+        });
+        expect(finished()?.skippedScripts).toEqual([]);
+    });
+
+    it('hands no answer when nothing answered', async () => {
+        await fixture.request('orders/list', { name: 'List', url: NOWHERE });
+        await fixture.run({ path: 'orders/list' });
+
+        expect(finished()?.response).toBeNull();
+    });
+
+    /** Not approved, a script does not run and is told: its tests were never checked. */
+    it('tells the scripts it did not let run, and runs none of them', async () => {
+        await fixture.request('orders/list', {
+            name: 'List',
+            url: '{{baseUrl}}/echo',
+            ...onResponse("mandor.test('ok', () => {});"),
+        });
+
+        const deps = { scripts: { ...approvedScripts().scripts, approvals: NOBODY } };
+        const run = await fixture.run({ path: 'orders/list' }, { deps });
+
+        expect(run.ok && run.value.steps[0]?.tests).toEqual([]);
+        expect(finished()?.skippedScripts).toEqual([
+            expect.objectContaining({ name: 'List', level: 'request', event: 'onResponse' }),
+        ]);
     });
 });

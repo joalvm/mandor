@@ -48,6 +48,21 @@ export function answerRedactor(): (text: string) => string {
     return (text) => redactSpellings(text, spellings);
 }
 
+/**
+ * The hiding of `redactMessage` for a whole answer of a server handed on —its headers, its body,
+ * where it was redirected—: a server may write a secret back escaped, in base64 or in a url, so
+ * every one of those spellings goes. An answer that holds none leaves as it came, uncopied.
+ */
+export function redactAnswer(answer: unknown): unknown {
+    const spellings = answerSpellings(sessionSecrets());
+
+    if (spellings.length === 0 || !spellsAny(answer, spellings)) {
+        return answer;
+    }
+
+    return redactAgainst(answer, spellings);
+}
+
 /** Whether some text inside the message holds one of the spellings, read without a copy. */
 function spellsAny(message: unknown, spellings: readonly string[]): boolean {
     if (typeof message === 'string') {

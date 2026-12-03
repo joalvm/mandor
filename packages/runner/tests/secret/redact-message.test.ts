@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
     answerRedactor,
+    redactAnswer,
     redactMessage,
     redactedDocument,
     redactedText,
@@ -25,6 +26,27 @@ describe('the hiding of what a server answered', () => {
 
         expect(hide('pin 123')).toBe(`pin ${REDACTED}`);
         expect(hide('c2VjcmV0MTI=')).toBe(REDACTED);
+    });
+
+    /** An answer handed on whole: its headers and its body go through the same spellings. */
+    it('hides every spelling of a value across a whole answer', () => {
+        const answer = {
+            headers: [['x-echo', btoa('tok_abcdefgh')]],
+            body: { text: '{"token":"tok_abcdefgh"}' },
+        };
+
+        expect(redactAnswer(answer)).toEqual({
+            headers: [['x-echo', REDACTED]],
+            body: { text: `{"token":"${REDACTED}"}` },
+        });
+    });
+
+    it('hands back the very answer that spells no secret', () => {
+        const answer = { headers: [['x-echo', 'plain']] };
+
+        expect(redactAnswer(answer)).toBe(answer);
+        forgetSessionSecrets();
+        expect(redactAnswer(answer)).toBe(answer);
     });
 });
 

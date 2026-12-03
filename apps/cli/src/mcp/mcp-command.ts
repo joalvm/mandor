@@ -47,7 +47,7 @@ function served(context: McpContext): Promise<void> {
  */
 export async function mcpCommand(io: CliIo, args: readonly string[]): Promise<number> {
     const options = mcpOptions(args);
-    const context = { io, repos: options.repos, origin: options.origin };
+    const context = { io, repos: options.repos, origin: options.origin, allow: options.allow };
 
     if (options.help) {
         io.out.write(MCP_USAGE);

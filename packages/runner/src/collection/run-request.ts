@@ -9,8 +9,13 @@ import { SEND_END_CODES } from '../request/request-scripts.js';
 import { scriptPlaceOf } from '../request/send-chain.js';
 import { sendItem, type SendItemDeps } from '../request/send-item.js';
 import { chainFailure } from '../script/chain-failure.js';
-import { redactMessage } from '../secret/redact-message.js';
-import { collectionRunStepSchema, type CollectionRunStep } from './collection-run.js';
+import { redactAnswer, redactMessage } from '../secret/redact-message.js';
+import {
+    collectionRunStepSchema,
+    type CollectionRunStep,
+    type RequestAnswer,
+    requestAnswerSchema,
+} from './collection-run.js';
 import type { RunTarget } from './run-targets.js';
 import { withoutRoot } from './without-root.js';
 
@@ -93,11 +98,15 @@ function errorOf(answer: Result<HttpResponse>, outputs: readonly RequestScriptOu
     return chainFailure(ended, SEND_END_CODES).error;
 }
 
+/** One request of a run as it ended: its step, told, and what came back beside it. */
+export type RequestRan = { step: CollectionRunStep } & RequestAnswer;
+
 /**
  * One request of a run, sent and told: its status, its tests and why it did not pass. Every
- * secret of the session is hidden and no folder of the machine is named in what it tells.
+ * secret of the session is hidden in the step and in the answer beside it, however the server
+ * wrote it back, and no folder of the machine is named in the step.
  */
-export async function runRequest(run: RequestRun, target: RunTarget): Promise<CollectionRunStep> {
+export async function runRequest(run: RequestRun, target: RunTarget): Promise<RequestRan> {
     const sendId = crypto.randomUUID();
     const started = performance.now();
     const answer = await answerOf(run, target, sendId);
@@ -121,5 +130,13 @@ export async function runRequest(run: RequestRun, target: RunTarget): Promise<Co
         passed: error === null && tests.every((test) => test.passed),
     };
 
-    return collectionRunStepSchema.parse(redactMessage(step));
+    const answered = {
+        response: answer.ok ? answer.value : null,
+        skippedScripts: outputs.flatMap((output) => output.skipped),
+    };
+
+    return {
+        step: collectionRunStepSchema.parse(redactMessage(step)),
+        ...requestAnswerSchema.parse(redactAnswer(answered)),
+    };
 }

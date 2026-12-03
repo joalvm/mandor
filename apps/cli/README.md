@@ -63,6 +63,22 @@ hash back: if the file changed since, because you saved it in the app, nothing i
 the agent reads it again. The value of a secret variable never reaches it. `--origin <name>`
 or `--repo <dir>` limit what it sees.
 
+Nothing reaches the network unless you allow it, one flag at a time:
+
+```sh
+claude mcp add mandor -e MANDOR_VAR_TOKEN=... -- npx -y @mandor/cli mcp --allow-execute --allow-secrets-env --allow-scripts
+```
+
+| Flag                  | What the agent can do                                                     |
+| --------------------- | ------------------------------------------------------------------------- |
+| `--allow-execute`     | Send a request and run a collection, to the url written in each item      |
+| `--allow-secrets-env` | Use `MANDOR_VAR_<NAME>` of the server's environment, secrets included     |
+| `--allow-scripts`     | Run the scripts of what it sends; without it, their tests are not checked |
+
+An agent allowed secrets can send them to any url it writes in a request: allow them where you
+trust the agent with them. Whatever comes back to it reads `[redacted]` in place of a secret,
+however the server echoed it.
+
 ## Saved to the history
 
 What `mandor import` and `mandor mcp` write into an origin of Mandor is saved, one change at a

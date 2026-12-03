@@ -1,5 +1,10 @@
 import { errorCodeSchema } from '@mandor/ipc';
-import { chainLogSchema, scriptTestSchema } from '@mandor/schema';
+import {
+    chainLogSchema,
+    httpResponseSchema,
+    scriptTestSchema,
+    skippedScriptSchema,
+} from '@mandor/schema';
 import { z } from 'zod';
 
 /** Why a request of a run did not answer, or what ended the scripts of its answer. */
@@ -64,7 +69,21 @@ export const collectionRunSchema = z
 
 export type CollectionRun = z.infer<typeof collectionRunSchema>;
 
-/** What a run tells as it goes, so a terminal can draw it live. */
+/**
+ * What came back for one request beside its step, for whoever reads the answer itself, as an
+ * agent does: the answer as the transport gave it, and the scripts that were not let run.
+ */
+export const requestAnswerSchema = z
+    .object({
+        /** Null when no answer came. A body over the size kept in memory is a reference, never text. */
+        response: httpResponseSchema.nullable(),
+        skippedScripts: z.array(skippedScriptSchema),
+    })
+    .strict();
+
+export type RequestAnswer = z.infer<typeof requestAnswerSchema>;
+
+/** What a run tells as it goes, so a terminal can draw it live and an agent can read the answer. */
 export type CollectionRunEvent =
     | {
           kind: 'started';
@@ -76,4 +95,4 @@ export type CollectionRunEvent =
           index: number;
           total: number;
       }
-    | { kind: 'finished'; step: CollectionRunStep };
+    | ({ kind: 'finished'; step: CollectionRunStep } & RequestAnswer);

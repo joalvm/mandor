@@ -112,6 +112,7 @@ export {
     collectionRunSchema,
     type CollectionRunStep,
     collectionRunStepSchema,
+    type RequestAnswer,
 } from './collection/collection-run.js';
 export {
     runCollection,

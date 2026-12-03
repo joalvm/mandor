@@ -34,6 +34,8 @@ export type CliFixture = {
     /** Where the local server listens: what `{{baseUrl}}` of the environment "Local" is. */
     origin: string;
     received: Received[];
+    /** The url of each request whose caller hung up before it was answered. */
+    dropped: string[];
     /** A request item at `path`, its fields over a blank request, wearing `tags`. */
     request: (
         path: string,
@@ -61,9 +63,17 @@ function answer(request: IncomingMessage, response: ServerResponse): void {
     response.end(JSON.stringify({ url: request.url, headers: request.headers }));
 }
 
-async function serve(received: Received[]): Promise<{ server: Server; origin: string }> {
+async function serve(
+    received: Received[],
+    dropped: string[],
+): Promise<{ server: Server; origin: string }> {
     const server = createServer((request, response) => {
         received.push({ url: request.url ?? '', headers: request.headers });
+        response.on('close', () => {
+            if (!response.writableEnded) {
+                dropped.push(request.url ?? '');
+            }
+        });
         request.resume();
         request.on('end', () => {
             answer(request, response);
@@ -105,7 +115,8 @@ export async function startCliFixture(): Promise<CliFixture> {
     const dir = await mkdtemp(join(tmpdir(), 'mandor-cli-'));
     const appData = join(dir, 'app-data');
     const received: Received[] = [];
-    const { server, origin } = await serve(received);
+    const dropped: string[] = [];
+    const { server, origin } = await serve(received, dropped);
     const root = await repoAt(join(dir, 'request'));
     const realtimeRoot = await repoAt(join(dir, 'realtime'));
     const local = { id: 'local', name: 'Local', kind: 'local' } as const;
@@ -121,6 +132,7 @@ export async function startCliFixture(): Promise<CliFixture> {
         realtimeRoot,
         origin,
         received,
+        dropped,
         request: async (path, fields = {}, tags = []) => {
             const { name, ...body } = { ...createRequestItem({ name: path }), ...fields };
 

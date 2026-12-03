@@ -4,6 +4,7 @@ import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { expect } from 'vitest';
 import type { z } from 'zod';
 
+import type { McpAllow } from '../../../src/mcp/mcp-options.js';
 import { mandorMcpServer } from '../../../src/mcp/mcp-server.js';
 import { testIo, type TestIo } from './test-io.js';
 
@@ -26,13 +27,29 @@ function textOf(content: readonly { type: string }[]): string {
     return content.map((block) => ('text' in block ? String(block.text) : '')).join('');
 }
 
+/** A server started with no `--allow-*`: it reads and writes files, and sends nothing. */
+export const NOTHING: McpAllow = { execute: false, secretsEnv: false, scripts: false };
+
+type SessionAsk = {
+    repos?: string[];
+    origin?: string | null;
+    allow?: Partial<McpAllow>;
+    /** The environment of the process the server runs in. */
+    env?: Record<string, string>;
+};
+
 /** Serves the origins remembered under `appData`, or the folders in `repos`, to one client. */
 export async function startMcpSession(
     appData: string,
-    { repos = [], origin = null }: { repos?: string[]; origin?: string | null } = {},
+    { repos = [], origin = null, allow = {}, env = {} }: SessionAsk = {},
 ): Promise<McpSession> {
-    const test = testIo(['mcp'], { appData });
-    const server = mandorMcpServer({ io: test.io, repos, origin });
+    const test = testIo(['mcp'], { appData, env });
+    const server = mandorMcpServer({
+        io: test.io,
+        repos,
+        origin,
+        allow: { ...NOTHING, ...allow },
+    });
     const client = new Client({ name: 'test-agent', version: '1.0.0' });
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
 

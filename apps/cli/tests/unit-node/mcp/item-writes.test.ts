@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { assertKind, createItem, updateItem } from '../../../src/mcp/item-writes.js';
 import type { McpContext } from '../../../src/mcp/mcp-context.js';
 import { type CliFixture, seedOrders, startCliFixture, WORKSPACE } from '../support/cli-fixture.js';
+import { NOTHING } from '../support/mcp-session.js';
 import { testIo } from '../support/test-io.js';
 
 let fixture: CliFixture;
@@ -13,7 +14,12 @@ let context: McpContext;
 
 beforeEach(async () => {
     fixture = await startCliFixture();
-    context = { io: testIo(['mcp'], { appData: fixture.appData }).io, repos: [], origin: null };
+    context = {
+        io: testIo(['mcp'], { appData: fixture.appData }).io,
+        repos: [],
+        origin: null,
+        allow: NOTHING,
+    };
     await seedOrders(fixture);
 });
 

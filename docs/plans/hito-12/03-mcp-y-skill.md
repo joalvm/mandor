@@ -59,7 +59,11 @@ ni nube; una skill le enseña a hacerlo bien a la primera.
 - **Secretos**: sin `--allow-secrets-env`, ejecutar no resuelve secretos (`{{nombre}}` literal). Con
   él, toma `MANDOR_VAR_*` del entorno del proceso, que el usuario pone en la config de su cliente.
   Nunca de `safeStorage`. Nunca en una respuesta: todo lo que vuelve al agente, body incluido, sale
-  redactado.
+  redactado. El agente puede pasar `variables` para un envío, como `--var`: por encima del entorno,
+  y un nombre marcado secreto sigue secreto (decidido por el dueño el 2026-12-03).
+- **Respuesta de enviar**: estado, headers y body; el body se corta a 32 KB con aviso y tamaño
+  total, y el runner entrega la respuesta en el evento `finished`, ya redactada. El JSON de
+  `mandor run` no cambia (decidido por el dueño el 2026-12-03).
 - **OAuth**: como `run` (plan 02): client credentials y refresh en memoria; código con PKCE falla
   con `auth-interactive`.
 - **Scripts**: apagados; `--allow-scripts` los enciende al ejecutar (mismo QuickJS, mismos límites).
@@ -205,7 +209,7 @@ contains .dependency-cruiser.cjs "mcp-sdk-lives-in-the-cli"
 `npm run ci:check -- apps/cli packages/store-fs .dependency-cruiser.cjs`. Con Claude Code: añadir el
 servidor, pedirle que registre un request y verlo aparecer en Request abierta.
 
-### [ ] Fase 3: MCP que ejecuta, con permisos
+### [x] Fase 3: MCP que ejecuta, con permisos
 
 **Objetivo.** Con `--allow-execute`, el agente envía un item o corre una colección y lee tests;
 cada flag abre solo lo suyo.
@@ -220,12 +224,17 @@ matches apps/cli/src /allow-scripts/
 
 **Cambios.**
 
-- Tools de ejecutar sobre `runner`: enviar item, correr colección. Solo items que existen.
+- `runner`: el evento `finished` lleva la respuesta y los scripts saltados (`RequestAnswer`),
+  redactados con todas las grafías de eco (`redactAnswer`).
+- `apps/cli/src/mcp/execute-tools.ts`: `send_request` (estado, headers, body cortado por
+  `answer-view.ts`, tests) y `run_collection` (pasos sin body, tags, bail), sobre las piezas de
+  `mandor run`. Solo items que existen; Realtime y una carpeta en `send_request` se rechazan. La
+  cancelación de la llamada corta el envío.
 - Flags: sin `--allow-execute` no aparecen; `--allow-secrets-env` resuelve `MANDOR_VAR_*`;
-  `--allow-scripts` corre scripts, y sin él el resultado lista los saltados.
-- Redacción de todo valor secreto conocido en todo lo que vuelve, body de la respuesta incluido.
+  `--allow-scripts` corre scripts, y sin él el resultado lista los saltados. Las dos últimas sin
+  la primera, error de uso. Las instrucciones del servidor explican enviar solo si está permitido.
 - Tests: listado con y sin cada flag; centinela de secreto en header, URL y body devuelto por el
-  servidor; script que no corre sin su flag.
+  servidor, por `MANDOR_VAR_*` y por `variables`; script que no corre sin su flag.
 
 **No hacer.** Skill.
 

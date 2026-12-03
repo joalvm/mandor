@@ -153,9 +153,17 @@ overwritten. In an origin of Mandor each change is saved in its history, and Man
 when it syncs; the server never sends anything. The value of a secret variable never reaches
 the agent.
 
+Nothing is sent to the network unless you allow it. With --allow-execute the agent can send a
+request and run a collection, to the url written in each item. A secret has a value only with
+--allow-secrets-env, from MANDOR_VAR_<NAME> in the environment of the server, and the agent can
+then send it to any url it writes in a request. Scripts run only with --allow-scripts.
+
 Options:
-  --origin <name>   Serve only the origin with this name
-  --repo <dir>      Serve the repo in this folder instead of the origins of this machine;
-                    repeatable. Nothing is committed there
-  -h, --help        Show this help
+  --origin <name>       Serve only the origin with this name
+  --repo <dir>          Serve the repo in this folder instead of the origins of this machine;
+                        repeatable. Nothing is committed there
+  --allow-execute       Let the agent send requests and run collections
+  --allow-secrets-env   Read MANDOR_VAR_* when sending, secrets included; needs --allow-execute
+  --allow-scripts       Run the scripts of what is sent; needs --allow-execute
+  -h, --help            Show this help
 `;
