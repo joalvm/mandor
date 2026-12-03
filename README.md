@@ -122,6 +122,33 @@ from variables named `MANDOR_VAR_<NAME>`, and no report prints them. In GitHub A
 In a terminal the report is drawn live and in color; `--json` prints one JSON document for a
 program instead. `mandor run --help` lists every option.
 
+## Use with agents
+
+`mandor mcp` serves the workspaces of this machine to an AI agent over MCP: it reads them,
+creates and updates collections, requests, messages and connections, imports API documents and
+deletes what it made. Every edit checks that nothing changed since the agent read it, and lands
+in the history Mandor syncs. Add it to your agent once:
+
+```sh
+claude mcp add mandor -- npx -y @mandor/cli mcp
+```
+
+Nothing goes to the network unless you allow it:
+
+| Flag                  | Lets the agent                                                    |
+| --------------------- | ----------------------------------------------------------------- |
+| `--allow-execute`     | send requests and run collections, to the url written in each one |
+| `--allow-secrets-env` | send secrets, read from `MANDOR_VAR_<NAME>` of the server         |
+| `--allow-scripts`     | run the scripts and tests of what it sends                        |
+
+The value of a secret never reaches the agent. The `mandor` skill teaches the agent to work with
+Mandor through the server and the command line. Install it from [skills.sh](https://skills.sh)
+like any skill; add `-g` to use it in every project:
+
+```sh
+npx skills add joalvm/mandor
+```
+
 ## Principles
 
 - **Local first.** Everything works offline, forever. Nothing that works locally today will

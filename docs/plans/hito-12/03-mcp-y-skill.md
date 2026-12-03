@@ -88,13 +88,20 @@ ni nube; una skill le enseña a hacerlo bien a la primera.
   colección al día desde un spec. Lee en su hilo (`read-import`): un archivo y el proceso termina.
   El workspace dice la app; la app dice qué formatos valen. La CLI lista sus formatos como cada main
   lista los suyos: `host` no nombra ninguno.
-- **Skill `mandor`**: `apps/cli/skill/mandor/SKILL.md`, en inglés (lo que leen los agentes), viaja
-  en el paquete npm. Enseña: leer antes de escribir, `expectedHash`, direcciones por nombre, el
-  ciclo de probar (registrar → ejecutar → leer tests), qué nunca pedir (secretos) y qué abre cada
-  flag. `mandor skill install [--project|--global|--dir <carpeta>]` la copia a
-  `.claude/skills/mandor/` del proyecto o del usuario, o a la carpeta de otro agente;
-  `npx skills add joalvm/mandor --skill mandor` la toma del repo. Apartada de `skills/`: esas son
-  para desarrollar Mandor, no producto.
+- **Skill `mandor`**: para el agente de quien usa Mandor, no para desarrollarlo: le enseña a hacer
+  su trabajo con la CLI y el MCP (decidido por el dueño el 2026-12-03).
+  `apps/cli/skill/mandor/SKILL.md`, en inglés (lo que leen los agentes). Enseña: buscar (`ls`,
+  `list_*`), leer antes de escribir, `expectedHash`, direcciones por nombre e ids, importar, el
+  ciclo de probar (registrar → ejecutar → leer tests), `mandor run` en CI, qué abre cada flag y que
+  no se rodea con la CLI, y qué nunca pedir (secretos).
+- **Se publica en skills.sh y se instala como toda skill**: `npx skills add joalvm/mandor`, que
+  corre la persona. La CLI no escribe nada en sus carpetas sin que lo pida, así que no hay
+  `mandor skill install`; `mandor --help` y `mandor mcp --help` terminan con ese comando
+  (decidido por el dueño el 2026-12-03). skills.sh lista una skill cuando alguien la instala de un
+  repo público; no hay registro aparte. `skills.sh.json` en la raíz suma `./apps/cli/skill` a la
+  búsqueda de la CLI de skills, y las de `skills/` (desarrollar Mandor) llevan
+  `metadata.internal: true`: así `mandor` es la única que ofrece. Leído en el código de
+  `vercel-labs/skills` (`src/skills/discovery.ts`, `src/sources/skills-sh.ts`).
 - **Versión**: la que trae MCP, import y skill sale por `release` con `app=cli` (plan 02, fase 6).
 
 ## No entra aquí
@@ -107,13 +114,13 @@ ni nube; una skill le enseña a hacerlo bien a la primera.
 
 ## Librerías antes que código
 
-| Pieza        | Candidata                                                     | Decisión                                                                                                                                                                                                             |
-| ------------ | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| MCP          | `@modelcontextprotocol/server` 2.4.0 (Apache-2.0, 2026-10-23) | Entra, solo en `apps/cli`. Deps `zod` ^4.2 y `@modelcontextprotocol/core`; subruta `./stdio`. El v1 (`@modelcontextprotocol/sdk` 1.32.2) arrastra `express` y `hono` para un servidor que solo habla stdio: no entra |
-| Cliente test | `@modelcontextprotocol/client` 2.4.0 (Apache-2.0, 2026-10-23) | Solo `devDependencies`: los tests hablan con el servidor como un agente                                                                                                                                              |
-| Hash         | `node:crypto`                                                 | Nativo                                                                                                                                                                                                               |
-| Copiar skill | `node:fs` `cp`                                                | Nativo                                                                                                                                                                                                               |
-| Commit       | `@mandor/git` (`simple-git`)                                  | Se reusa, con su guarda de push                                                                                                                                                                                      |
+| Pieza          | Candidata                                                     | Decisión                                                                                                                                                                                                             |
+| -------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MCP            | `@modelcontextprotocol/server` 2.4.0 (Apache-2.0, 2026-10-23) | Entra, solo en `apps/cli`. Deps `zod` ^4.2 y `@modelcontextprotocol/core`; subruta `./stdio`. El v1 (`@modelcontextprotocol/sdk` 1.32.2) arrastra `express` y `hono` para un servidor que solo habla stdio: no entra |
+| Cliente test   | `@modelcontextprotocol/client` 2.4.0 (Apache-2.0, 2026-10-23) | Solo `devDependencies`: los tests hablan con el servidor como un agente                                                                                                                                              |
+| Hash           | `node:crypto`                                                 | Nativo                                                                                                                                                                                                               |
+| Publicar skill | skills.sh (`npx skills add`)                                  | Canal estándar, sin dependencia: el agente de la persona la instala desde el repo. Copiarla con `node:fs` desde la CLI no entra: escribiría en carpetas del usuario sin que lo pida                                  |
+| Commit         | `@mandor/git` (`simple-git`)                                  | Se reusa, con su guarda de push                                                                                                                                                                                      |
 
 ## Las dos apps
 
@@ -241,33 +248,42 @@ matches apps/cli/src /allow-scripts/
 **Cierre.** `npm run ci:test -- apps/cli/tests/mcp`, luego `npm run ci:check -- apps/cli`. Con
 Claude Code: registrar, ejecutar y leer el resultado de un test.
 
-### [ ] Fase 4: Skill y versión con MCP
+### [x] Fase 4: Skill y versión con MCP
 
-**Objetivo.** Un agente instala la skill de una vez y la nueva versión de `@mandor/cli` trae MCP,
-import y skill.
+**Objetivo.** Quien usa Mandor instala la skill desde skills.sh con `npx skills add
+joalvm/mandor`, que solo le ofrece `mandor`, y la nueva versión de `@mandor/cli` trae MCP, import y
+el aviso de la skill en su ayuda.
 
 ```check
 file apps/cli/skill/mandor/SKILL.md
-file apps/cli/src/skill/skill-command.ts
-tested apps/cli/src/skill/skill-command.ts
+file skills.sh.json
+contains skills.sh.json "./apps/cli/skill"
+contains skills/testing/SKILL.md "internal: true"
+contains apps/cli/src/cli/usage.ts "npx skills add joalvm/mandor"
 contains README.md "claude mcp add mandor"
 ```
 
 **Cambios.**
 
-- `SKILL.md` en inglés, corto: cuándo usar cada tool, el ciclo registrar → ejecutar → leer tests,
-  `expectedHash`, qué abre cada flag, qué nunca pedir. Formato estándar de skill: frontmatter
-  `name` y `description`, cuerpo que cabe en una lectura.
-- `mandor skill install` con `--project`, `--global` y `--dir`; dice dónde la dejó.
-- `files` del paquete npm incluye la skill.
-- README (es y en): «Usar con agentes»: `claude mcp add`, flags, `npx skills add`.
+- `SKILL.md` en inglés, corto: la CLI y cada tool del MCP (un test exige que nombre todas las que
+  el servidor ofrece), el ciclo registrar → ejecutar → leer tests, `expectedHash`, CI, qué abre
+  cada flag, qué nunca pedir. Formato estándar de skill: frontmatter `name` y `description`,
+  cuerpo que cabe en una lectura.
+- `skills.sh.json` (`paths: ["./apps/cli/skill"]`) y `metadata.internal: true` en cada skill de
+  `skills/`. Un test de `tools/tests` recorre el repo como la CLI de skills y exige que `mandor`
+  sea la única visible, servida desde esa carpeta.
+- `mandor --help` y `mandor mcp --help` terminan con `npx skills add joalvm/mandor`. La CLI no
+  instala nada.
+- README (es y en) y el de la CLI: «Usar con agentes»: `claude mcp add`, flags y
+  `npx skills add`.
 
 **No hacer.** MCP remoto.
 
-**Cierre.** `npm run ci:test -- apps/cli/tests/skill`, luego `npm run ci:check -- apps/cli` y el gate
-de integración (`npm run ci:local`). Tras el merge, `release` con `app=cli`: en una máquina limpia,
-`npx @mandor/cli@next skill install --project` y una sesión de agente que la use para registrar y
-probar un request.
+**Cierre.** `npm run ci:test -- apps/cli/tests/unit-node/skill tools/tests/published-skills.test.mjs`,
+luego `npm run ci:check -- apps/cli skills tools/tests` y el gate de integración (`npm run ci:local`).
+Tras el merge: en una carpeta limpia, `npx skills add joalvm/mandor --list` ofrece solo `mandor`;
+la primera instalación la lista en skills.sh. `release` con `app=cli` y una sesión de agente que la
+use para registrar y probar un request.
 
 ## Deudas
 

@@ -1,6 +1,8 @@
 ---
 name: git-workflow
 description: Convención de ramas, commits y pull requests — título Conventional Commits en español, cuerpo con qué y por qué, gate de QA contra la base real, squash y limpieza tras fusionar. Usar antes de crear una rama, redactar un commit o abrir, fusionar o cerrar un PR.
+metadata:
+    internal: true
 ---
 
 # Git workflow

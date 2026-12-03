@@ -1,6 +1,8 @@
 ---
 name: plan-execution
 description: Ejecuta una fase de un plan versionado — baseline reutilizable, primera fase sin marcar, check antes que código, TDD, escalera de gates sin repeticiones, verificación visual y un commit por fase. Usar antes de tocar código para cualquier tarea que venga de un plan.
+metadata:
+    internal: true
 ---
 
 # Plan execution

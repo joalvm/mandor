@@ -1,3 +1,11 @@
+/**
+ * Where the skill that teaches an agent this CLI and the MCP server is found. It is installed
+ * the way every skill is, by whoever wants it: the CLI writes no skill into a folder of theirs.
+ */
+const SKILL_HINT = `Working with an AI agent? The mandor skill teaches it this CLI and "mandor mcp":
+  npx skills add joalvm/mandor
+`;
+
 /** What `mandor` and `mandor --help` print. */
 export const MAIN_USAGE = `Usage: mandor <command> [options]
 
@@ -15,7 +23,8 @@ It runs from any folder and reads the origins Mandor shows on this machine. On a
 without Mandor, like a CI job, point it at a repo with --repo <dir>.
 
 Run "mandor <command> --help" for the options of a command.
-`;
+
+${SKILL_HINT}`;
 
 /** What `mandor run --help` prints. */
 export const RUN_USAGE = `Usage: mandor run <address> [options]
@@ -166,4 +175,5 @@ Options:
   --allow-secrets-env   Read MANDOR_VAR_* when sending, secrets included; needs --allow-execute
   --allow-scripts       Run the scripts of what is sent; needs --allow-execute
   -h, --help            Show this help
-`;
+
+${SKILL_HINT}`;

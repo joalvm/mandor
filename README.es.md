@@ -127,6 +127,33 @@ imprime. En GitHub Actions:
 En una terminal el reporte se dibuja en vivo y con color; `--json` imprime en su lugar un
 documento JSON para un programa. `mandor run --help` lista cada opción.
 
+## Usar con agentes
+
+`mandor mcp` sirve los workspaces de esta máquina a un agente de IA por MCP: los lee, crea y
+actualiza colecciones, requests, mensajes y conexiones, importa documentos de API y borra lo que
+hizo. Cada edición comprueba que nada cambió desde que el agente lo leyó, y queda en la historia
+que Mandor sincroniza. Agrégalo a tu agente una vez:
+
+```sh
+claude mcp add mandor -- npx -y @mandor/cli mcp
+```
+
+Nada sale a la red si no lo permites:
+
+| Flag                  | Deja al agente                                                     |
+| --------------------- | ------------------------------------------------------------------ |
+| `--allow-execute`     | enviar requests y correr colecciones, a la url escrita en cada una |
+| `--allow-secrets-env` | enviar secretos, leídos de `MANDOR_VAR_<NOMBRE>` del servidor      |
+| `--allow-scripts`     | correr los scripts y tests de lo que envía                         |
+
+El valor de un secreto nunca llega al agente. La skill `mandor` le enseña al agente a trabajar con
+Mandor por el servidor y por la línea de comandos. Instálala desde [skills.sh](https://skills.sh)
+como cualquier skill; agrega `-g` para usarla en todo proyecto:
+
+```sh
+npx skills add joalvm/mandor
+```
+
 ## Principios
 
 - **Local primero.** Todo funciona sin conexión, para siempre. Nada que hoy funcione en local

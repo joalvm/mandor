@@ -79,6 +79,14 @@ An agent allowed secrets can send them to any url it writes in a request: allow 
 trust the agent with them. Whatever comes back to it reads `[redacted]` in place of a secret,
 however the server echoed it.
 
+The `mandor` skill teaches the agent this CLI and the server: how to find, register, import,
+run and test, and what never to ask for. Install it from [skills.sh](https://skills.sh) like any
+skill, in the project or with `-g` for all of them:
+
+```sh
+npx skills add joalvm/mandor
+```
+
 ## Saved to the history
 
 What `mandor import` and `mandor mcp` write into an origin of Mandor is saved, one change at a

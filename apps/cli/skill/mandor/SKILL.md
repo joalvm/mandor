@@ -1,0 +1,94 @@
+---
+name: mandor
+description: Work with API collections kept in Mandor through its CLI (`mandor`) and its MCP server (`mandor mcp`) - list, register, import, run and test HTTP and GraphQL requests, and Realtime messages and connections. Use when the person asks to add or fix requests, import an OpenAPI, Postman or AsyncAPI document, run a collection and its tests, or run Mandor in CI.
+---
+
+# Mandor
+
+Mandor keeps API collections as files in repos on the person's machine, and its two apps show
+them: Request (HTTP and GraphQL requests) and Realtime (WebSocket and Socket.IO messages and
+connections). You reach them two ways:
+
+- **The `mandor` MCP tools**, when the person connected the server: read, register, delete,
+  import and, if allowed, send. Prefer them for every change.
+- **The `mandor` CLI** (`npx @mandor/cli`), in a terminal or a CI job: list, run, import.
+
+No `mandor` tools? The server is not connected. Give the person the command, and let them run it:
+`claude mcp add mandor -- npx -y @mandor/cli mcp`, with the flags of the table below they want.
+
+Never edit Mandor's files by hand: both ways check what changed and save each change in the
+history the app syncs. Never push or run git on them.
+
+## Find
+
+- MCP: `list_workspaces`, then `list_items` (`under` narrows it), then `get_item`. Also
+  `list_environments`, `list_connections`, `list_docs` and `get_doc`. Ids are
+  `<workspace id>/<path>`, exactly as listed: never build one.
+- CLI: `mandor ls [address] --json`. An address joins the names the app shows with `/`, as in
+  `"Payments/Orders/Create order"`; `ls` also prints each id for `--id`.
+
+## Register
+
+1. Read first. Every read and write answers a `hash`; each update and delete takes it back as
+   `expectedHash`. Refused because the file changed? The person edited it: read again and decide
+   with what is there now. Never retry with the old hash.
+2. `create_collection` and `create_folder`, then `create_request` in Request, or
+   `create_message` and `create_connection` in Realtime. `update_request`, `update_message` and
+   `update_connection` change only the fields they name; a list you send replaces the whole list.
+3. Urls use the environment's variables: `{{baseUrl}}/orders/{id}`. A secret shows its name,
+   never its value.
+4. Made too many, or wrong ones? Delete your own: `delete_items` takes several ids, each with its
+   hash; `delete_folder` takes an empty folder.
+
+## Import
+
+A whole API from one document, instead of request by request:
+
+- MCP: `import_document`.
+- CLI: `mandor import openapi.yaml --workspace Payments`; `--dry-run --json` first tells what it
+  would do. Importing again updates what it wrote and keeps what the person edited.
+
+## Run and test
+
+Tests are scripts on the request: `scripts.onResponse.source` holds
+`mandor.test('is 201', () => { mandor.expect(mandor.response.status).to.equal(201); })`.
+`mandor.expect` is a subset of chai's `expect`; `mandor.response.json()` and `mandor.response.text()` read
+the body.
+
+- MCP: `send_request` sends one request and answers `status`, `tests` and `response` (the body
+  cut at 32 KB). `run_collection` runs a collection or folder in order and answers each
+  request's tests. The loop: register, send, read the tests, fix, send again.
+- CLI: `mandor run "Payments/Orders" --env Staging --json`, with `--tags`, `--bail` and
+  `--var name=value`. Exit 0: all passed; 1: a request or a test failed; 2: the command is wrong
+  or the address matches nothing.
+- `skippedScripts` not empty: those scripts did not run, and their tests were not checked. Say
+  so; never report them as passing.
+
+## CI
+
+```yaml
+- run: npx @mandor/cli run "Payments/Orders" --repo collections --env Staging --out reports
+  env:
+      MANDOR_VAR_API_TOKEN: ${{ secrets.API_TOKEN }}
+```
+
+`--repo` points at a checkout of the repo the work syncs to; `--out` writes
+`mandor-results.json` and `mandor-junit.xml`. A secret comes only from `MANDOR_VAR_<NAME>` (the
+name in capitals, `api-key` is `MANDOR_VAR_API_KEY`) or `--var`, out of the CI's secrets.
+
+## What the person allowed the MCP server
+
+| Flag                  | Without it                                           |
+| --------------------- | ---------------------------------------------------- |
+| `--allow-execute`     | `send_request` and `run_collection` do not exist     |
+| `--allow-secrets-env` | a secret has no value: `{{name}}` is sent as written |
+| `--allow-scripts`     | scripts do not run; `skippedScripts` lists them      |
+
+If what you need is off, tell the person which flag opens it. Do not get around it with
+`mandor run` in a shell unless they ask you to.
+
+## Never
+
+- Ask for a secret's value, or write one into an item, header, script or CI file. You read
+  `[redacted]`; secrets live in the app, in `MANDOR_VAR_*` or in the CI's secrets.
+- Send to a url the person did not ask for: a send goes to the url written in the item.

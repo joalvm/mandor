@@ -236,6 +236,12 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
       app; las escrituras van en serie por repo. Una tool de una app sobre un workspace de la
       otra se rechaza diciendo qué guarda ese workspace. Las que quitan algo o envían llevan
       `destructiveHint`; las que leen, `readOnlyHint`; solo las que envían, `openWorldHint`.
+- **Skill `mandor`**: para el agente de quien usa Mandor, no para desarrollarlo. Enseña la CLI y
+  cada tool del MCP, las flags y qué nunca pedir. Vive en `apps/cli/skill/mandor/SKILL.md` y se
+  publica en skills.sh: `npx skills add joalvm/mandor` la encuentra por `skills.sh.json`, y las
+  skills de desarrollo de `skills/` llevan `metadata.internal`, así que no las ofrece. La CLI no
+  instala nada en carpetas del usuario: `mandor --help` y `mandor mcp --help` terminan con ese
+  comando. Un test exige que la skill nombre cada tool; otro, que sea la única visible del repo.
 
 ## Límites vigentes
 
