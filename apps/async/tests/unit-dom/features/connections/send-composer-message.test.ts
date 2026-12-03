@@ -80,43 +80,6 @@ describe('sending what the composer holds', () => {
         expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({ origin: null }));
     });
 
-    it('wraps the frame with the template of the websocket that declared one', () => {
-        sendComposerMessage({
-            connection: {
-                ...CONNECTION,
-                websocket: { frame: '{"event": {{event}}, "data": {{payload}}}' },
-            },
-            connectionId: 'alpha',
-            data: 'hola',
-            eventName: 'Saludo',
-            itemPath: null,
-            event: '',
-            payloadType: 'text',
-            scope: SCOPE,
-        });
-
-        expect(sendMessage).toHaveBeenCalledWith(
-            expect.objectContaining({ frame: '{"event": {{event}}, "data": {{payload}}}' }),
-        );
-    });
-
-    it('wraps nothing when the connection declared no template, even over Socket.IO', () => {
-        sendComposerMessage({
-            connection: { ...CONNECTION, transport: 'socketio' },
-            connectionId: 'alpha',
-            data: 'hola',
-            eventName: 'Saludo',
-            itemPath: null,
-            event: 'chat:message',
-            payloadType: 'text',
-            scope: SCOPE,
-        });
-
-        const request = sendMessage.mock.calls[0]?.[0] as { frame?: string };
-
-        expect('frame' in request).toBe(false);
-    });
-
     it('refuses an empty frame', () => {
         expect(
             sendComposerMessage({

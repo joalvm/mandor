@@ -56,8 +56,6 @@
     "formatHtml": "HTML",
     "formatJson": "JSON",
     "formatXml": "XML",
-    "frameTemplate": "Plantilla del frame",
-    "frameTemplateHelp": "JSON con el que se envuelve el mensaje al salir. Los huecos que admite son el nombre del evento y el mensaje, {{event}} y {{payload}}, y las variables del entorno también resuelven. Vacío manda el mensaje tal cual.",
     "headers": "Headers",
     "headersHelp": "Los valores aceptan {{variables}}.",
     "heading": "Conexiones",

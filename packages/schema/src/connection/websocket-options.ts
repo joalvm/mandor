@@ -12,12 +12,6 @@ export type WebsocketOptions = {
     subprotocols?: string[] | undefined;
     /** Whether wss validates the server certificate. Off is a decision, never a default. */
     verifyCertificate?: boolean | undefined;
-    /**
-     * JSON the outgoing message is wrapped in, with `{{event}}` and `{{payload}}` as the
-     * holes. Absent, the message leaves as it is: the envelope of the backend is a decision
-     * of this connection, never a default.
-     */
-    frame?: string | undefined;
 };
 
 // A subprotocol is an RFC 7230 token: no spaces, no separators a handshake could choke on.
@@ -33,7 +27,6 @@ export const websocketOptionsSchema = z.object({
     maximumMessageSizeKiB: maximumMessageSizeKiBSchema.optional(),
     subprotocols: z.array(z.string().regex(SUBPROTOCOL_PATTERN)).max(8).optional(),
     verifyCertificate: z.boolean().optional(),
-    frame: z.string().max(65_536).optional(),
 });
 
 /** What a connection without options of its own dials with. */

@@ -1,6 +1,6 @@
 import { type EnvironmentPlace, environmentScope, variableScopeOf } from '@mandor/runner';
 import type { WsSendRequest } from '@mandor/ipc';
-import { applyFrameTemplate, itemParentOf, parseFrameTemplate } from '@mandor/schema';
+import { itemParentOf } from '@mandor/schema';
 import { compileSchema, loadSchemaChecker, validateValue } from '@mandor/validate';
 import { resolveText, type VariableScope } from '@mandor/vars';
 
@@ -22,7 +22,7 @@ type Resolve = (text: string) => string;
  * asking for this, and sending something incomplete on purpose is a legitimate test.
  *
  * A socket a script pointed elsewhere, or a Socket.IO a script shaped that may poll, lives with
- * its secrets off: every frame of it, the envelope too, leaves `{{name}}` literal.
+ * its secrets off: every frame of it leaves `{{name}}` literal.
  */
 export async function resolveWsSend(
     place: EnvironmentPlace,
@@ -43,7 +43,7 @@ export async function resolveWsSend(
 
     return {
         connectionId: input.connectionId,
-        data: frameOf(input, message, resolve),
+        data: message,
         origin: input.origin ?? undefined,
         event: input.event,
         expectAck: input.expectAck,
@@ -55,52 +55,6 @@ function resolverOf(scope: VariableScope, secretsOff: SecretsOff): Resolve {
     const options = secretsOff === null ? {} : ({ secrets: 'off' } as const);
 
     return (text) => resolveText(text, scope, options).text;
-}
-
-/**
- * The frame as it leaves, wrapped when the connection says so. The variables of the template
- * resolve against the same scope the message did — that is how two connections to backends
- * that differ in one value share the shape — and the schema above checked the message, never
- * the envelope: what the user wrote is what the mark of the timeline answers for.
- */
-function frameOf(input: WsSendRequest, message: string, resolve: Resolve): string {
-    if (input.frame === undefined || input.frame.trim() === '') {
-        return message;
-    }
-
-    // The event a frame is named with: the event of the transport, or the collection item.
-    const event = input.event ?? input.origin ?? null;
-    const parsed = parseFrameTemplate(resolve(input.frame));
-
-    if (!parsed.ok) {
-        throw new Error(parsed.reason);
-    }
-
-    if (parsed.parts.some((part) => part.kind === 'event') && event === null) {
-        throw new Error('the frame names an event, and the emission has no name');
-    }
-
-    if (parsed.parts.some((part) => part.kind === 'payload')) {
-        asJson(message, 'the frame wraps the payload, and the payload is not valid JSON');
-    }
-
-    const wrapped = applyFrameTemplate(parsed.parts, {
-        event: event ?? '',
-        payload: message,
-    });
-
-    asJson(wrapped, 'the wrapped frame is not valid JSON');
-
-    return wrapped;
-}
-
-/** Reads the text as JSON or refuses the send, carrying the complaint of the reader. */
-function asJson(text: string, complaint: string): unknown {
-    try {
-        return JSON.parse(text);
-    } catch (error) {
-        throw new Error(`${complaint}: ${String(error)}`, { cause: error });
-    }
 }
 
 /**

@@ -19,12 +19,6 @@ export const wsSendRequestSchema = z
          * checks it, over the frame it resolved: the mark of the timeline is its answer.
          */
         schema: z.string().max(65_536).optional(),
-        /**
-         * The envelope the connection wraps the frame in, with `{{event}}` and `{{payload}}`
-         * as the holes. Absent, the frame leaves as the template says it: an envelope is a
-         * decision of the connection, and main is who fills it.
-         */
-        frame: z.string().max(65_536).optional(),
         origin: entityNameSchema.nullable(),
         /**
          * The collection item the frame was loaded from, whose folders resolve its variables;

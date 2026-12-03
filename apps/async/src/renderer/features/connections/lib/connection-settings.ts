@@ -102,19 +102,6 @@ export function resolvedWebsocket(
 }
 
 /**
- * The envelope this connection wraps its frames in, when it is a websocket that declared one.
- * Socket.IO names its events at the protocol, so it has nothing to wrap: the template is a
- * decision of the transport that speaks bare text.
- */
-export function frameTemplateOf(connection: Connection): string | undefined {
-    if (connection.transport !== 'websocket') {
-        return undefined;
-    }
-
-    return connection.websocket?.frame;
-}
-
-/**
  * Each field of `fallback`, unless `saved` decided it. What was saved comes from disk: a field
  * kept empty, or one the group no longer has, falls away.
  */

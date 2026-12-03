@@ -69,30 +69,6 @@ describe('the connections of this app as somewhere a frame can go', () => {
         });
     });
 
-    it('hands the template of the websocket to the send, and nothing for a Socket.IO', async () => {
-        const send = vi.spyOn(asyncBridge.ws, 'send');
-
-        connectionsStore.getState().setConnections([
-            {
-                ...fakeConnection('alpha', 'Gateway'),
-                websocket: { frame: '{"event": {{event}}, "data": {{payload}}}' },
-            },
-            { ...fakeConnection('beta', 'Talk'), transport: 'socketio' },
-        ]);
-        connectionsStore.getState().setConnectionState('alpha', 'open');
-        connectionsStore.getState().setConnectionState('beta', 'open');
-
-        await connectionOutbound().send('alpha', FRAME);
-
-        expect(send).toHaveBeenCalledWith(
-            expect.objectContaining({ frame: '{"event": {{event}}, "data": {{payload}}}' }),
-        );
-
-        await connectionOutbound().send('beta', FRAME);
-
-        expect('frame' in (send.mock.calls[1]?.[0] as object)).toBe(false);
-    });
-
     /** Choosing a connection that is down is choosing to open it: the send follows the socket. */
     it('opens a connection that is down before sending through it', async () => {
         const open = vi.spyOn(asyncBridge.ws, 'open');

@@ -13,14 +13,12 @@ import {
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { closeRepo, openRepo } from '@mandor/host/testing';
-import type { SocketSendRequest } from '../../../../src/main/ws/socket-manager.js';
 import { resolveWsSend } from '../../../../src/main/ws/resolve-ws-send.js';
 
 let root: string;
 
 const SCHEMA =
     '{"properties":{"id":{"type":"number"}},"required":["id"],"additionalProperties":false}';
-const ENVELOPE = '{"event": {{event}}, "data": {{payload}}}';
 
 /** The socket opened against the environment `local`, with its secrets on. */
 const LOCAL = { environmentId: 'local', secretsOff: null } as const;
@@ -40,10 +38,6 @@ function sendOf(changes: Partial<Send>): Send {
         itemPath: null,
         ...changes,
     };
-}
-
-function envelopeSend(changes: Partial<Send>): Promise<SocketSendRequest> {
-    return resolveWsSend(place(), sendOf({ frame: ENVELOPE, ...changes }), LOCAL);
 }
 
 beforeEach(async () => {
@@ -71,96 +65,33 @@ afterEach(async () => {
     await rm(root, { recursive: true, force: true });
 });
 
-describe('a send through a connection that wraps its frame', () => {
-    it('splices the resolved message and the event name into the template', async () => {
-        const sent = await envelopeSend({});
+describe('a send of a message', () => {
+    it('sends the resolved message exactly as it was written', async () => {
+        const sent = await resolveWsSend(place(), sendOf({}), LOCAL);
 
-        expect(sent.data).toBe('{"event": "Order created", "data": {"id": 7}}');
+        expect(sent.data).toBe('{"id": 7}');
     });
 
-    it('resolves the variables of the template against the environment of the connection', async () => {
-        const sent = await resolveWsSend(
-            place(),
-            sendOf({ frame: '{"server": "{{server}}", "data": {{payload}}}' }),
-            LOCAL,
-        );
+    it('sends text that is not JSON as it is', async () => {
+        const sent = await resolveWsSend(place(), sendOf({ template: 'ping' }), LOCAL);
 
-        expect(sent.data).toBe('{"server": "web", "data": {"id": 7}}');
+        expect(sent.data).toBe('ping');
     });
 
-    it('names the event of the transport first, and the collection item when the transport has none', async () => {
-        const named = await resolveWsSend(
-            place(),
-            sendOf({ frame: '[{{event}}]', event: 'wire.event' }),
-            LOCAL,
-        );
-
-        expect(named.data).toBe('["wire.event"]');
-
-        const fromCollection = await resolveWsSend(
-            place(),
-            sendOf({ frame: '[{{event}}]', event: undefined, origin: 'Order created' }),
-            LOCAL,
-        );
-
-        expect(fromCollection.data).toBe('["Order created"]');
-    });
-
-    it('checks the schema of the message, not the shape of the envelope', async () => {
-        // The message meets its schema; the envelope would not, and it is not the message.
-        const sent = await envelopeSend({ schema: SCHEMA });
+    it('leaves unmarked the message that meets its schema', async () => {
+        const sent = await resolveWsSend(place(), sendOf({ schema: SCHEMA }), LOCAL);
 
         expect(sent.schemaUnmet).toBeUndefined();
     });
 
-    it('marks the message that breaks its schema, whatever the envelope says', async () => {
-        const sent = await envelopeSend({ schema: SCHEMA, template: '{"no": 1}' });
+    it('marks the message that breaks its schema', async () => {
+        const sent = await resolveWsSend(
+            place(),
+            sendOf({ schema: SCHEMA, template: '{"no": 1}' }),
+            LOCAL,
+        );
 
         expect(sent.schemaUnmet).toBe(true);
-    });
-});
-
-describe('a send whose frame cannot be built', () => {
-    it('refuses a template that is not valid JSON, and says why', async () => {
-        const broken = resolveWsSend(place(), sendOf({ frame: '{"event": {{event}}' }), LOCAL);
-
-        await expect(broken).rejects.toThrow('not valid JSON');
-    });
-
-    it('refuses to wrap a payload that is not valid JSON', async () => {
-        const text = resolveWsSend(
-            place(),
-            sendOf({ frame: '{"data": {{payload}}}', template: 'hello' }),
-            LOCAL,
-        );
-
-        await expect(text).rejects.toThrow('payload is not valid JSON');
-    });
-
-    it('refuses a frame that names the event when the emission has no name', async () => {
-        const unnamed = envelopeSend({ event: undefined, origin: null });
-
-        await expect(unnamed).rejects.toThrow('has no name');
-    });
-
-    it('refuses the frame that the template and the payload cannot build together', async () => {
-        const clash = resolveWsSend(
-            place(),
-            sendOf({ frame: '{{{payload}}: 1}', template: '2' }),
-            LOCAL,
-        );
-
-        await expect(clash).rejects.toThrow('wrapped frame is not valid JSON');
-    });
-});
-
-describe('a send through a connection that wraps nothing', () => {
-    it('sends the resolved message as it is, and so when the template is blank', async () => {
-        const bare = await resolveWsSend(place(), sendOf({}), LOCAL);
-        const blank = await resolveWsSend(place(), sendOf({ frame: '   ' }), LOCAL);
-
-        expect(bare.data).toBe('{"id": 7}');
-        expect(blank.data).toBe('{"id": 7}');
     });
 });
 
@@ -249,18 +180,13 @@ describe('a send through a socket that lives with its secrets off', () => {
         expect(sent.data).toBe('tok_abcdefgh');
     });
 
-    it('leaves the secret of the message and of the envelope literal, and resolves the rest', async () => {
+    it('leaves the secret of the message literal, and resolves the rest', async () => {
         const sent = await resolveWsSend(
             keeping(),
-            sendOf({
-                template: '{"t": "{{token}}", "s": "{{server}}"}',
-                frame: '{"auth": "{{token}}", "event": {{event}}, "data": {{payload}}}',
-            }),
+            sendOf({ template: '{"t": "{{token}}", "s": "{{server}}"}' }),
             { environmentId: 'local', secretsOff: 'destination' },
         );
 
-        expect(sent.data).toBe(
-            '{"auth": "{{token}}", "event": "Order created", "data": {"t": "{{token}}", "s": "web"}}',
-        );
+        expect(sent.data).toBe('{"t": "{{token}}", "s": "web"}');
     });
 });

@@ -58,7 +58,7 @@ sola app cita su fila en el PR. Fila nueva = decisión nueva, con motivo.
 | Dueño del estado          | `main`: el socket vive fuera del renderer                           | efímero; solo el historial persiste                                             |
 | Iniciativa                | ambos lados hablan cuando quieren                                   | solo el cliente inicia                                                          |
 | Correlación               | no existe por defecto; hay que fabricarla                           | intrínseca: la respuesta es de su request                                       |
-| Item de colección         | mensaje sin destino; lo pone la conexión activa                     | request con destino propio                                                      |
+| Item de colección         | mensaje sin destino, frame entero; lo pone la conexión activa       | request con destino propio                                                      |
 | `{{var}}` resuelve contra | entorno de la conexión                                              | entorno del workspace                                                           |
 | Cancelar                  | desconectar, y se decide si reconecta                               | abortar; no hay nada que reconectar                                             |
 | Fin de la operación       | no hay: ventana de espera y timeout                                 | la respuesta, o el timeout                                                      |

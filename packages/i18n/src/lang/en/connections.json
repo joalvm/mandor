@@ -55,8 +55,6 @@
     "format": "Format",
     "formatHtml": "HTML",
     "formatJson": "JSON",
-    "frameTemplate": "Frame template",
-    "frameTemplateHelp": "JSON the outgoing message is wrapped in. The holes it takes are the event name and the message itself, {{event}} and {{payload}}, and variables of the environment resolve too. Empty sends the message as it is.",
     "formatXml": "XML",
     "headers": "Headers",
     "headersHelp": "Values accept {{variables}}.",
