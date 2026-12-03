@@ -23,21 +23,17 @@ jobs:
                   node-version: 26
             # The lockfile is enough: the audit asks the registry about it and installs nothing.
             # Advisories with no upgrade path and already dismissed at the Dependabot alert go
-            # in the allowlist so they do not turn this red forever and hide new ones. Today, the
-            # Socket.IO v2 line, which gets no more fixes: parseuri in the v2 client (it parses only
-            # the url the user types), and cookie and debug in the v2 server the tests run. And
-            # minimatch below 11, whose 3, 5 and 9 lines get no fix: electron-builder and the
-            # AsyncAPI rulesets match patterns they wrote themselves, never one the user typed.
+            # in the allowlist so they do not turn this red forever and hide new ones. Today, only
+            # engine.io in the Socket.IO v2 server the tests run: 3.6.3 carries the fix of 6.6.12
+            # (errors of an invalid upgrade are caught), and the advisory still names only 6.6.12.
+            # Drop it once the advisory lists 3.6.3.
             - run: |
                   npm audit --audit-level=low --json > audit.json || true
                   node -e "
                       const audit = require(process.cwd() + '/audit.json');
                       const vulns = audit.vulnerabilities ?? {};
                       const allowlist = new Set([
-                          'GHSA-6fx8-h7jm-663j',
-                          'GHSA-pxg6-pf52-xh8x',
-                          'GHSA-gxpj-cx7g-858c',
-                          'GHSA-g3hv-75wg-m249',
+                          'GHSA-v775-f652-7rv6',
                       ]);
                       // A package is pardoned when every advisory it carries, however deep in
                       // the packages it pulls in, is on the allowlist. A package met again down

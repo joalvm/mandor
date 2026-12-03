@@ -19,7 +19,7 @@ function staysInRepo(path: string): boolean {
 export const conflictRecordSchema = z
     .object({
         path: z.string().refine(staysInRepo, {
-            message: 'A conflict path is relative to the repo and stays inside it',
+            error: 'A conflict path is relative to the repo and stays inside it',
         }),
         source: z.enum(['write', 'merge']),
         base: z.string().nullable(),
