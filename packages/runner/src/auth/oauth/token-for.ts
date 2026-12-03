@@ -1,0 +1,124 @@
+import type { OAuth2ClientCredentials, OAuth2CodePkce } from '@mandor/schema';
+
+import { rememberSessionSecrets } from '../../secret/session-secrets.js';
+import { AuthTokenError } from '../auth-token-error.js';
+import { authorizationServerOf, type TokenFetch } from './authorization-server-of.js';
+import { requestClientCredentials } from './client-credentials.js';
+import { inFlight } from './in-flight.js';
+import { requestRefresh } from './refresh-grant.js';
+import type { StoredToken } from './stored-token.js';
+import { tokenKeyOfAuth } from './token-key.js';
+import type { TokenStore } from './token-store.js';
+
+/** A token that dies within this long is renewed now: it would not outlive the request. */
+const RENEW_MARGIN_MS = 30_000;
+
+/**
+ * Asks a person for an authorization code at a browser and trades it for a token. Only a run
+ * with a window has someone to ask; the level comes resolved.
+ */
+export type SignIn = (
+    auth: OAuth2CodePkce,
+    options: { signal?: AbortSignal | undefined; fetch?: TokenFetch | undefined },
+) => Promise<StoredToken>;
+
+/** How tokens are kept on this machine and, where there is a person, how one signs in. */
+export type OAuthAccess = { store: TokenStore; signIn?: SignIn | undefined };
+
+export type TokenForInput = {
+    root: string;
+    workspaceId: string;
+    /** The environment the send resolved against, which a token never crosses. */
+    environmentId: string | null;
+    /** The level with every template already resolved. */
+    auth: OAuth2ClientCredentials | OAuth2CodePkce;
+    /** Where the token is kept between sends, and the sign-in a flow with a person needs. */
+    oauth: OAuthAccess;
+    signal?: AbortSignal | undefined;
+    /** The network the token endpoint is reached by: the proxy and certificates of the sends. */
+    fetch?: TokenFetch | undefined;
+};
+
+/**
+ * The token a send applies: the cached one while it is valid, else a renewal with the refresh
+ * token, else a new grant. Whatever it hands back is remembered as a secret of the session.
+ */
+export async function tokenFor(input: TokenForInput): Promise<StoredToken> {
+    const { auth } = input;
+
+    // Refuse an endpoint that is not to be trusted before reading anything: a cached token for
+    // it would be served over a channel that must not carry one.
+    authorizationServerOf({ tokenUrl: auth.tokenUrl });
+
+    const key = tokenKeyOfAuth(auth, input.workspaceId, input.environmentId);
+    const cached = await input.oauth.store.read(input.root, key);
+    const token =
+        cached !== null && isValid(cached)
+            ? cached
+            : await inFlight(key, () => renewed(input, key, cached ?? undefined));
+
+    rememberSessionSecrets(
+        token.refreshToken === undefined
+            ? [token.accessToken]
+            : [token.accessToken, token.refreshToken],
+    );
+
+    return token;
+}
+
+function isValid(token: StoredToken): boolean {
+    return token.expiresAt - RENEW_MARGIN_MS > Date.now();
+}
+
+async function renewed(
+    input: TokenForInput,
+    key: string,
+    stale: StoredToken | undefined,
+): Promise<StoredToken> {
+    const token = await refreshedOrGranted(input, stale);
+
+    await input.oauth.store.write(input.root, key, token);
+
+    return token;
+}
+
+/** A refresh token that no longer works is no reason to stop: a new grant may still do. */
+async function refreshedOrGranted(
+    input: TokenForInput,
+    stale: StoredToken | undefined,
+): Promise<StoredToken> {
+    const refreshed =
+        stale?.refreshToken === undefined ? null : await refreshOrNull(input, stale.refreshToken);
+
+    return refreshed ?? grant(input);
+}
+
+/** Nothing when the refresh token is refused; a cancellation is not a refusal and goes on up. */
+async function refreshOrNull(
+    input: TokenForInput,
+    refreshToken: string,
+): Promise<StoredToken | null> {
+    try {
+        return await requestRefresh(input.auth, refreshToken, input.signal, input.fetch);
+    } catch (error) {
+        if (error instanceof AuthTokenError && error.code === 'auth-cancelled') {
+            throw error;
+        }
+
+        return null;
+    }
+}
+
+function grant(input: TokenForInput): Promise<StoredToken> {
+    if (input.auth.type === 'oauth2-client-credentials') {
+        return requestClientCredentials(input.auth, input.signal, input.fetch);
+    }
+
+    if (input.oauth.signIn === undefined) {
+        return Promise.reject(
+            new AuthTokenError('auth-interactive', 'the flow needs a person at a browser'),
+        );
+    }
+
+    return input.oauth.signIn(input.auth, { signal: input.signal, fetch: input.fetch });
+}

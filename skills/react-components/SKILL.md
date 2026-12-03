@@ -1,6 +1,8 @@
 ---
 name: react-components
 description: Estándar de componentes React 19 con zustand y Tailwind — composición en árbol como regla dura (nada de componentes, marcado ni funciones que pintan por props) y sus antipatrones, archivo y props, identidad data-part, quién lee el store, hooks sin efectos derivados, handlers, i18n y clases. Usar al escribir, revisar o descomponer un componente, un hook, un store o un selector.
+metadata:
+    internal: true
 ---
 
 # React components

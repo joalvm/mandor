@@ -1,7 +1,7 @@
-import type { CookieRow } from '@mandor/ipc';
 import type { Cookie } from 'tough-cookie';
 
-import { sameSiteOf } from './same-site-of.js';
+import type { CookieRow } from '@mandor/ipc';
+import { sameSiteOf } from '@mandor/runner';
 
 /** The words of the protocol for each same-site rule, as a `Set-Cookie` line writes them. */
 const SAME_SITE_WORD = { lax: 'Lax', none: 'None', strict: 'Strict' } as const;

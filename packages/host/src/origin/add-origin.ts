@@ -1,13 +1,12 @@
 import { dirname, join } from 'node:path';
 
 import { createOrigin, newId, splitOriginUrl } from '@mandor/schema';
+import { rememberOrigin, type StoredOrigin } from '@mandor/store-fs';
 
 import { defaultRepoRoot } from '../repo/default-repo-root.js';
 
 import { originSecretKey } from './origin-secret-key.js';
-import { rememberOrigin } from './origins.js';
 import { storeSecret } from './secret-store.js';
-import type { StoredOrigin } from './stored-origin.js';
 
 export type AddOriginDeps = {
     repoFolder: string;

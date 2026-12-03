@@ -1,0 +1,101 @@
+import { type CollectionRunStep, redactedText } from '@mandor/runner';
+import type { ChainLog } from '@mandor/schema';
+
+import type { Output, Tone } from '../cli/cli-io.js';
+import { consoleText } from './console-text.js';
+import { statusText } from './status-text.js';
+
+/** How the names from the collection down to a request are joined where a person reads them. */
+export const TRAIL = ' › ';
+
+/** Wide enough for the longest method, OPTIONS: the names after it start in one column. */
+const METHOD_WIDTH = 7;
+
+/** Where the lines under a request start: its tests, its error and its console. */
+const DETAIL = '    ';
+
+const LEVEL_TONES: Record<ChainLog['level'], Tone> = {
+    log: 'dim',
+    info: 'dim',
+    warn: 'yellow',
+    error: 'red',
+};
+
+/** Wide enough for the longest level, error: the lines of the console start in one column. */
+const LEVEL_WIDTH = 5;
+
+/** The method a request wears, padded so the names after it line up; blank when it wears none. */
+export function methodText(method: string | null): string {
+    return (method ?? '').padEnd(METHOD_WIDTH);
+}
+
+export function markOf(passed: boolean, output: Output): string {
+    return passed ? output.paint('green', '✓') : output.paint('red', '✗');
+}
+
+/** A request by its mark, its method and its names: how every line that tells of it starts. */
+function headOf(step: CollectionRunStep, output: Output): string {
+    const method = output.paint('bold', methodText(step.method));
+
+    return `${markOf(step.passed, output)} ${method} ${redactedText(step.trail.join(TRAIL))}`;
+}
+
+function testLines(tests: CollectionRunStep['tests'], output: Output): string[] {
+    return tests.map((test) => {
+        const head = `${DETAIL}${markOf(test.passed, output)} ${redactedText(test.name)}\n`;
+
+        if (test.passed || test.message === undefined) {
+            return head;
+        }
+
+        return `${head}${DETAIL}  ${output.paint('dim', redactedText(test.message))}\n`;
+    });
+}
+
+function errorLines(step: CollectionRunStep, output: Output): string[] {
+    if (step.error === null) {
+        return [];
+    }
+
+    const { code, message } = step.error;
+
+    return [`${DETAIL}${output.paint('red', redactedText(`${code}: ${message}`))}\n`];
+}
+
+/** What the scripts wrote, each line behind its level; a line that breaks keeps its column. */
+function consoleLines(step: CollectionRunStep, output: Output): string[] {
+    const hang = `\n${DETAIL}${' '.repeat(LEVEL_WIDTH + 1)}`;
+
+    return step.logs.map((log) => {
+        const level = output.paint(LEVEL_TONES[log.level], log.level.padEnd(LEVEL_WIDTH));
+
+        return `${DETAIL}${level} ${redactedText(consoleText(log)).replaceAll('\n', hang)}\n`;
+    });
+}
+
+/**
+ * Tells one request as it ends: its mark, method and names, the status it got and its time;
+ * then its tests, its error and what its scripts wrote.
+ */
+export function terminalStep(step: CollectionRunStep, output: Output): void {
+    const time = output.paint('dim', `${String(step.durationMs)} ms`);
+    const details = [
+        ...testLines(step.tests, output),
+        ...errorLines(step, output),
+        ...consoleLines(step, output),
+    ];
+
+    output.write(`${headOf(step, output)}  ${statusText(step.status, output)}  ${time}\n`);
+    output.write(details.join(''));
+}
+
+/** Why a request failed, told again at the end of a run: the tests that failed, and its error. */
+export function failureText(step: CollectionRunStep, output: Output): string {
+    const failed = step.tests.filter((test) => !test.passed);
+
+    return [
+        `${headOf(step, output)}\n`,
+        ...testLines(failed, output),
+        ...errorLines(step, output),
+    ].join('');
+}

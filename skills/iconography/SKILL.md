@@ -1,6 +1,8 @@
 ---
 name: iconography
 description: Estándar para construir y revisar glifos outlined de 16×16, con variantes ópticas de 14 y 18 px y grosor visual constante. Usar al añadir, dibujar o adaptar un icono; cubre metáfora, áreas de trabajo, contornos, familias y exportación del dibujo.
+metadata:
+    internal: true
 ---
 
 # Iconography

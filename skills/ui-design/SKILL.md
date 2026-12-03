@@ -1,6 +1,8 @@
 ---
 name: ui-design
 description: Estándar de diseño de interfaz para una herramienta de escritorio densa (cliente de API, editor, consola) — marco y tarjetas, superficies y estados neutros, radio, tipografía, densidad, bandas, componentes con todos sus estados, foco, superposiciones sólidas, avisos y tokens. Usar al crear, cambiar o revisar cualquier cosa visible, un componente, un token, un tema, una pantalla o una interacción.
+metadata:
+    internal: true
 ---
 
 # UI design

@@ -18,6 +18,7 @@ const config: KnipConfig = {
             ignore: [
                 // Declarations of the `.mjs` beside them, for the files that check types over JS.
                 'tools/workspace/*.d.mts',
+                'tools/notices/*.d.mts',
                 // The source of the website: `tools/site/build-site.mjs` copies it, never imports it.
                 'site/**',
             ],

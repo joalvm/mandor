@@ -9,10 +9,9 @@ import {
     pushBranch,
     type NetworkAccess,
 } from '@mandor/git';
-import { renameWithRetry, writeRepoTree } from '@mandor/store-fs';
+import { renameWithRetry, type StoredOrigin, writeRepoTree } from '@mandor/store-fs';
 
 import { OriginForeignError } from './origin-foreign-error.js';
-import type { StoredOrigin } from './stored-origin.js';
 
 /** Mandor names the first branch of a repo it starts: what git defaults to varies by machine. */
 const FIRST_BRANCH = 'main';

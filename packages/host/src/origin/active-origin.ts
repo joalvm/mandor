@@ -1,4 +1,4 @@
-import type { StoredOrigin } from './stored-origin.js';
+import type { StoredOrigin } from '@mandor/store-fs';
 
 /**
  * The origin the window is working in. Main alone knows it: the renderer only ever sees ids,

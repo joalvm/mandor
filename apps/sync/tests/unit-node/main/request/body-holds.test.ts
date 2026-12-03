@@ -1,17 +1,16 @@
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { bodiesDir } from '@mandor/store-fs';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { bodyHold, removeUnheldBodies, diskBodySpill } from '@mandor/runner';
 
 import { deleteHistory } from '../../../../src/main/history/delete-history.js';
 import { historyEntryOf } from '../../../../src/main/history/history-entry-of.js';
 import { HISTORY_MAX_AGE_DAYS } from '../../../../src/main/history/history-limits.js';
 import { recordHistory } from '../../../../src/main/history/history-writer.js';
 import { pruneHistory } from '../../../../src/main/history/prune-history.js';
-import { bodyHold, removeUnheldBodies } from '../../../../src/main/request/body-holds.js';
-import { diskBodySpill } from '../../../../src/main/request/disk-body-spill.js';
 import { responseOf, sendOf } from '../history/history-fixture.js';
 
 const NOW = new Date(Date.UTC(2026, 8, 1, 12));

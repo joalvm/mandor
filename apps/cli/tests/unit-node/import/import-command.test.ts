@@ -1,0 +1,130 @@
+import { execFileSync } from 'node:child_process';
+import { writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+
+import { initRepo } from '@mandor/git';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { runMandor } from '../../../src/cli/run-mandor.js';
+import { IMPORT_USAGE } from '../../../src/cli/usage.js';
+import { type CliFixture, startCliFixture } from '../support/cli-fixture.js';
+import { SHOP_OPENAPI, SHOP_OPENAPI_NEXT } from '../support/shop-openapi.js';
+import { type TestIo, testIo } from '../support/test-io.js';
+
+let fixture: CliFixture;
+let spec: string;
+
+function mandor(...argv: string[]): TestIo {
+    return testIo(argv, { appData: fixture.appData });
+}
+
+async function run(...argv: string[]): Promise<TestIo & { code: number }> {
+    const ran = mandor(...argv);
+
+    return { ...ran, code: await runMandor(ran.io) };
+}
+
+/** What `mandor ls` shows of the workspace of Request. */
+async function listed(): Promise<string> {
+    const { out } = await run('ls', 'Payments');
+
+    return out.text();
+}
+
+function git(...args: string[]): string {
+    return execFileSync('git', args, { cwd: fixture.root, encoding: 'utf8' }).trim();
+}
+
+beforeEach(async () => {
+    fixture = await startCliFixture();
+    spec = join(dirname(fixture.root), 'shop.yaml');
+
+    await initRepo(fixture.root);
+    await writeFile(spec, SHOP_OPENAPI);
+});
+
+afterEach(async () => {
+    await fixture.stop();
+});
+
+describe('mandor import', () => {
+    it('imports a document into a workspace named as the app shows it, and saves it', async () => {
+        const { code, out } = await run('import', spec, '--workspace', 'Payments');
+
+        expect(code).toBe(0);
+        expect(out.text()).toMatch(
+            /^Imported "Shop" \(OpenAPI\) into Payments \(Request\) · Local\n/,
+        );
+        expect(await listed()).toMatch(/GET +List orders/);
+        expect(git('log', '-1', '--format=%s')).toContain('import document');
+        expect(git('status', '--porcelain')).toBe('');
+    });
+
+    /** Again, the same document updates what it wrote; what it dropped stays until --prune. */
+    it('keeps what the document dropped, until --prune removes it', async () => {
+        await run('import', spec, '--workspace', 'Payments');
+        await writeFile(spec, SHOP_OPENAPI_NEXT);
+
+        const kept = await run('import', spec, '--workspace', 'Payments');
+
+        expect(kept.out.text()).toContain('no longer in the document: --prune removes it');
+        expect(await listed()).toMatch(/GET +List orders/);
+        expect(await listed()).toMatch(/POST +Create order/);
+
+        const pruned = await run('import', spec, '--workspace', 'Payments', '--prune');
+
+        expect(pruned.code).toBe(0);
+        expect(await listed()).not.toContain('List orders');
+    });
+
+    it('tells what it would do with --dry-run, and writes nothing', async () => {
+        const { code, out } = await run('import', spec, '--workspace', 'payments', '--dry-run');
+
+        expect(code).toBe(0);
+        expect(out.text()).toContain('Would import "Shop"');
+        expect(await listed()).not.toContain('List orders');
+        expect(git('status', '--porcelain')).toBe('');
+    });
+
+    it('prints what it did as one JSON document with --json', async () => {
+        const { out } = await run('import', spec, '--workspace', 'Payments', '--json');
+        const report: unknown = JSON.parse(out.text());
+
+        expect(report).toMatchObject({
+            document: 'Shop',
+            format: 'OpenAPI',
+            workspace: { id: 'payments', name: 'Payments', app: 'request', origin: 'Local' },
+            dryRun: false,
+            committed: true,
+        });
+    });
+
+    /** Git in a folder handed with --repo is the job's: the CLI writes and commits nothing. */
+    it('writes into a folder handed with --repo and leaves its git alone', async () => {
+        const { code } = await run(
+            'import',
+            spec,
+            '--workspace',
+            'Payments',
+            '--repo',
+            fixture.root,
+        );
+
+        expect(code).toBe(0);
+        expect(git('status', '--porcelain')).toContain('workspaces/');
+    });
+
+    it('refuses a document the app of the workspace does not import', async () => {
+        const { code, err } = await run('import', spec, '--workspace', 'Chat');
+
+        expect(code).toBe(2);
+        expect(err.text()).toContain('Mandor Realtime imports none of this. It imports AsyncAPI.');
+    });
+
+    it('prints its help with --help', async () => {
+        const { code, out } = await run('import', '--help');
+
+        expect(code).toBe(0);
+        expect(out.text()).toBe(IMPORT_USAGE);
+    });
+});

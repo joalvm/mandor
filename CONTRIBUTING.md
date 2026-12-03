@@ -119,7 +119,8 @@ by something.
 · `interop-imports-only-schema-and-itself` · `formats-do-not-import-formats` ·
 `a-format-library-stays-in-its-format` · `listing-a-format-loads-no-parser` · `transport-stays-a-leaf` ·
 `features-do-not-import-features` · `shell-knows-no-feature-and-no-host` · `host-has-no-renderer`
-· `host-names-no-format` · `no-app-type-choice-outside-apps` · `the-two-apps-ignore-each-other` ·
+· `host-names-no-format` · `no-app-type-choice-outside-apps` · `runner-names-the-transport-it-is-handed`
+· `the-cli-loads-only-pure-packages` · `mcp-sdk-lives-in-the-cli` · `the-two-apps-ignore-each-other` ·
 `js-yaml-drops-comments` · `quickjs-lives-in-script` · `engine-loads-only-in-the-worker` ·
 `node-vm-is-no-sandbox`.
 

@@ -1,0 +1,121 @@
+import type { ImportPlanEntry, ResourcePlace } from '@mandor/interop-core';
+import { collectionPlace, examplesApart } from '@mandor/schema';
+
+import { createCollectionItem } from '../collection/create-collection-item.js';
+import { removeCollectionNode } from '../collection/remove-collection-node.js';
+import { writeItem } from '../collection/write-item.js';
+import { deleteConnection } from '../connection/delete-connection.js';
+import { deleteEnvironment } from '../environment/delete-environment.js';
+import { writeImportedWorkspace } from '../workspace/write-imported-workspace.js';
+import { writeCollectionEntry } from './write-collection-entry.js';
+import { writeConnectionEntry } from './write-connection-entry.js';
+import { removeDocEntry, writeDocEntry } from './write-doc-entry.js';
+import { writeEnvironmentEntry } from './write-environment-entry.js';
+import { writeFolderEntry } from './write-folder-entry.js';
+import { writeWorkspaceEntry } from './write-workspace-entry.js';
+import { keepGlobals, writeGlobalsEntry } from './write-globals-entry.js';
+import { createUnlessTaken } from './create-unless-taken.js';
+import type { WritableEntry } from './writable-entry.js';
+
+/**
+ * Writes one accepted entry into the workspace. A folder lands on the route the mapper chose and
+ * keeps its order if it was there; an item already there is edited inside its own document, so comments and
+ * the keys Mandor does not understand survive the rewrite; a connection is updated in place, and
+ * environments, notes and the workspace file have writers of their own.
+ */
+export async function writeEntry(
+    root: string,
+    workspaceId: string,
+    entry: WritableEntry,
+): Promise<void> {
+    await WRITERS[entry.place](root, workspaceId, entry);
+}
+
+type EntryWriter = (root: string, workspaceId: string, entry: WritableEntry) => Promise<void>;
+
+async function writeItemOf(root: string, workspaceId: string, entry: WritableEntry): Promise<void> {
+    const resource = entry.resource;
+    const { parent, name: id } = collectionPlace(entry.route);
+    const name = resource.name;
+    const kind = itemKindOf(entry);
+
+    // The plan already picked the id of the item: it is the last segment of its route.
+    await createUnlessTaken(() =>
+        createCollectionItem(root, workspaceId, parent, { id, kind, name }),
+    );
+    await writeItem(root, workspaceId, entry.route, {
+        kind,
+        name,
+        tags: [],
+        origin: resource.origin,
+        body: withExamplesApart(resource.fields),
+    });
+}
+
+function isNamed(value: unknown): value is { name: string } {
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        typeof Reflect.get(value, 'name') === 'string'
+    );
+}
+
+/** A format lets two examples of a request share a name; the tree files each under its own. */
+function withExamplesApart(fields: Record<string, unknown>): Record<string, unknown> {
+    const examples = fields['examples'];
+
+    return Array.isArray(examples)
+        ? { ...fields, examples: examplesApart(examples.filter(isNamed)) }
+        : fields;
+}
+
+function itemKindOf(entry: WritableEntry): string {
+    const kind = entry.resource.itemKind;
+
+    if (kind === null) {
+        throw new Error(`the item ${entry.route} names no kind`);
+    }
+
+    return kind;
+}
+
+/** The plan said the document no longer carries it, so it goes. */
+export async function removeEntry(
+    root: string,
+    workspaceId: string,
+    entry: ImportPlanEntry,
+): Promise<void> {
+    await REMOVERS[entry.place](root, workspaceId, entry.route);
+}
+
+/** The workspace file is never deleted: removing what an import wrote there empties it. */
+async function emptyImportedWorkspace(root: string, workspaceId: string): Promise<void> {
+    await writeImportedWorkspace(root, workspaceId, { auth: null }, null);
+}
+
+/** Who writes each place an import lands on. */
+const WRITERS: Record<ResourcePlace, EntryWriter> = {
+    collection: writeCollectionEntry,
+    connection: writeConnectionEntry,
+    doc: writeDocEntry,
+    environment: writeEnvironmentEntry,
+    folder: writeFolderEntry,
+    globals: writeGlobalsEntry,
+    item: writeItemOf,
+    workspace: writeWorkspaceEntry,
+};
+
+/** Who removes each place, by the route the plan names. */
+const REMOVERS: Record<
+    ResourcePlace,
+    (root: string, workspaceId: string, route: string) => Promise<void>
+> = {
+    collection: removeCollectionNode,
+    connection: deleteConnection,
+    doc: removeDocEntry,
+    environment: deleteEnvironment,
+    folder: removeCollectionNode,
+    globals: keepGlobals,
+    item: removeCollectionNode,
+    workspace: emptyImportedWorkspace,
+};

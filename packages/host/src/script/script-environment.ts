@@ -1,11 +1,11 @@
 import type { Environment } from '@mandor/schema';
 import { readEnvironment } from '@mandor/store-fs';
+import type { ScriptVariableSet, ScriptVariablesPlace } from '@mandor/runner';
 
 import { environmentPath, saveEnvironment } from '../environment/save-environment.js';
 import { activeRepo, type ActiveRepo } from '../origin/active-repo.js';
 import { pushChanges } from '../origin/origin-runtime.js';
 import { entitiesOfPaths } from '../repo/entities-of-paths.js';
-import type { ScriptVariableSet, ScriptVariablesPlace } from './script-variables.js';
 
 /** Where the values a script set go when the environment of the run declares their names. */
 export type ScriptEnvironment = {

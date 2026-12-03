@@ -1,32 +1,16 @@
 import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
-
-import { atomicWrite, cookieJarFile, inTurn, readTextOrNull } from '@mandor/store-fs';
-import type { CookiePort } from '@mandor/transport-sync';
 import { CookieJar } from 'tough-cookie';
 
-import { jarCookiePort } from './jar-cookie-port.js';
+import { type CookieJars, jarCookiePort, type JarPlace } from '@mandor/runner';
+import { atomicWrite, cookieJarFile, inTurn, readTextOrNull } from '@mandor/store-fs';
 
-/** Which jar: the one of an environment of a workspace, or of the workspace without one. */
-type JarPlace = {
-    root: string;
-    workspaceId: string;
-    environmentId: string | null;
-};
-
-/** One send's view of its jar: the port the transport calls, and the end that keeps what changed. */
-type CookieSession = {
-    port: CookiePort;
-    finish: () => Promise<void>;
-};
-
-export type CookieJarStore = {
+/** The jars of the app on disk; a send's session saves only if an answer changed its jar. */
+export type CookieJarStore = CookieJars & {
     /** The jar of the place: read from disk the first time, the same one afterwards. */
     jarOf: (place: JarPlace) => Promise<CookieJar>;
     /** Writes the jar as it is now. */
     save: (place: JarPlace) => Promise<void>;
-    /** A port over the jar for one send; `finish` saves only if an answer changed it. */
-    session: (place: JarPlace) => Promise<CookieSession>;
 };
 
 /** A jar read from its file, and whether it stands for the file: one that could not be read does not. */

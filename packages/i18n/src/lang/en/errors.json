@@ -1,5 +1,6 @@
 {
     "auth-cancelled": "The authorization was cancelled or timed out, so no token was obtained.",
+    "auth-interactive": "The authorization code flow needs a person signing in at a browser, and this run has none. Use client credentials or a token in a variable.",
     "auth-token-failed": "The server did not hand over a token. Check the endpoint and the credentials of the client.",
     "bad-request": "The operation received invalid data.",
     "fs-read": "Mandor could not read the requested file.",

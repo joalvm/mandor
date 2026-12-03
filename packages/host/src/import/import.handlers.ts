@@ -12,6 +12,7 @@ import {
     type Result,
 } from '@mandor/ipc';
 import type { WorkspaceKind } from '@mandor/schema';
+import { applyImportPlan, readPicked, type HeldSecrets } from '@mandor/store-fs';
 
 import { failureOf } from '../ipc/failure-of.js';
 import type { HandlerIpc } from '../ipc/handler-ipc.js';
@@ -19,13 +20,10 @@ import { pushToWindow, type PushTarget } from '../ipc/push-to-window.js';
 import { activeRepo, type ActiveRepo } from '../origin/active-repo.js';
 import { reshapeRepo } from '../repo/reshape-repo.js';
 import type { ChooseDocument } from './choose-document.js';
-import { applyPlan } from './apply-plan.js';
-import type { HeldSecrets } from './held-secrets.js';
 import { targetPlaces, workspaceOfTarget } from './import-target.js';
 import { importedSecretsKeeper } from './keep-imported-secrets.js';
 import { planBuilder } from './plan-builder.js';
 import type { ReadImport } from './read-import.js';
-import { readPicked } from './read-picked.js';
 
 /**
  * The channels of importing: one builds the whole difference without touching disk, another
@@ -183,7 +181,7 @@ async function applyAll(
         async () => {
             const workspaceId = await workspaceOfTarget(root, kind, target);
             const keep = importedSecretsKeeper(held, { userDataDir, root, repo, workspaceId });
-            const applied = await applyPlan(root, workspaceId, plan, keep);
+            const applied = await applyImportPlan(root, workspaceId, plan, keep);
 
             return { applied: applied.filter((entry) => entry.ok).length, workspaceId };
         },

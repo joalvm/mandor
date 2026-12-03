@@ -1,7 +1,7 @@
+import { environmentSecretKey, type SecretPlace } from '@mandor/runner';
 import type { SecretKeeper } from '@mandor/store-fs';
 
 import { storeSecret } from '../origin/secret-store.js';
-import { environmentSecretKey, type SecretPlace } from './environment-secret-key.js';
 import { rememberSecret } from './secret-index.js';
 
 export type KeepSecretsDeps = {

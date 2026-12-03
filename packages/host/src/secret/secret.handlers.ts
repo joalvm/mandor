@@ -10,6 +10,7 @@ import {
     type Result,
     type RevealedSecret,
 } from '@mandor/ipc';
+import { environmentSecretKey } from '@mandor/runner';
 import { readEnvironment } from '@mandor/store-fs';
 import type { ZodType } from 'zod';
 
@@ -18,7 +19,6 @@ import type { HandlerIpc } from '../ipc/handler-ipc.js';
 import type { Logger } from '../log/create-logger.js';
 import { activeRepo, type ActiveRepo } from '../origin/active-repo.js';
 import { clearSecret, heldSecretKeys, readSecret, storeSecret } from '../origin/secret-store.js';
-import { environmentSecretKey } from './environment-secret-key.js';
 import { forgetSecret, readSecretIndex, rememberSecret } from './secret-index.js';
 
 export type SecretHandlerDeps = {

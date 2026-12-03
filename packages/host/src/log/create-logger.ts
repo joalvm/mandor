@@ -1,8 +1,8 @@
 import { appendFile, rename, stat } from 'node:fs/promises';
 
 import { redact } from '@mandor/vars';
+import { sessionSecrets } from '@mandor/runner';
 
-import { sessionSecrets } from '../secret/session-secrets.js';
 import { LOG_LEVELS, type LogLevel } from './log-level.js';
 
 const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;

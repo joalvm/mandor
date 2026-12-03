@@ -39,6 +39,7 @@ export const errorCodeSchema = z.enum([
     'script-failed',
     'auth-token-failed',
     'auth-cancelled',
+    'auth-interactive',
     'name-taken',
     'not-found',
     'conflict-open',

@@ -8,7 +8,13 @@ import { parse } from 'yaml';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 
 const workflow = parse(await readFile(join(ROOT, '.github/workflows/release.yml'), 'utf8'));
-const { plan, build, smoke, draft, publish } = workflow.jobs;
+const cli = JSON.parse(await readFile(join(ROOT, 'apps/cli/package.json'), 'utf8'));
+const { plan, build, smoke, draft, publish, pack } = workflow.jobs;
+const {
+    'smoke-package': smokePackage,
+    'draft-package': draftPackage,
+    'publish-package': publishPackage,
+} = workflow.jobs;
 
 function runsOf(job) {
     return job.steps.filter((step) => step.run !== undefined).map((step) => step.run);
@@ -18,13 +24,22 @@ function checkoutOf(job) {
     return job.steps.find((step) => step.uses?.startsWith('actions/checkout@'));
 }
 
+function nodeOf(job) {
+    return job.steps.find((step) => step.uses?.startsWith('actions/setup-node@')).with;
+}
+
+/** Where the first run that holds `text` sits among the runs of a job, or -1 when none does. */
+function indexOf(runs, text) {
+    return runs.findIndex((run) => run.includes(text));
+}
+
 describe('the release workflow', () => {
     it('starts only from its button, for one app and one channel the updater follows', () => {
         expect(Object.keys(workflow.on)).toEqual(['workflow_dispatch']);
 
         const { app, channel, version } = workflow.on.workflow_dispatch.inputs;
 
-        expect(app.options).toEqual(['request', 'realtime']);
+        expect(app.options).toEqual(['request', 'realtime', 'cli']);
         expect(channel).toMatchObject({ options: ['beta', 'stable'], default: 'beta' });
         expect(version.default).toBe('');
     });
@@ -36,6 +51,15 @@ describe('the release workflow', () => {
         expect(checkoutOf(plan).with).toEqual({ 'fetch-depth': 0 });
         expect(runs).toContain('node tools/publish/release-plan.mjs "$APP" "$CHANNEL" "$VERSION"');
         expect(build.needs).toBe('plan');
+    });
+
+    /** The plan says what an app ships: installers go one way, the package of the CLI another. */
+    it('builds installers only for an app that ships them, and packs only the CLI', () => {
+        expect(build.if).toBe("needs.plan.outputs.ships == 'installers'");
+        expect(pack.if).toBe("needs.plan.outputs.ships == 'npm'");
+        expect(pack.needs).toBe('plan');
+        expect(plan.outputs.ships).toBe('${{ steps.plan.outputs.ships }}');
+        expect(plan.outputs.package).toBe('${{ steps.plan.outputs.package }}');
     });
 
     it('builds the commit of the plan, on every system, with the version of the plan', () => {
@@ -68,24 +92,92 @@ describe('the release workflow', () => {
         }
     });
 
-    /** Only the jobs that publish can write, and neither runs code of the build it publishes. */
-    it('writes from the draft and the publish only, which build nothing', () => {
+    /** Only the jobs that publish can write, and none of them runs code of the build it publishes. */
+    it('writes from the drafts and the publishes only, which build nothing', () => {
         expect(workflow.permissions).toEqual({ contents: 'read' });
 
-        for (const job of [plan, build, smoke]) {
+        for (const job of [plan, build, smoke, pack, smokePackage]) {
             expect(job.permissions).toBeUndefined();
         }
 
-        expect(draft.permissions).toEqual({
-            contents: 'write',
-            'id-token': 'write',
-            attestations: 'write',
-        });
-        expect(publish.permissions).toEqual({ contents: 'write' });
+        for (const job of [draft, draftPackage]) {
+            expect(job.permissions).toEqual({
+                contents: 'write',
+                'id-token': 'write',
+                attestations: 'write',
+            });
+        }
 
-        for (const job of [draft, publish]) {
+        expect(publish.permissions).toEqual({ contents: 'write' });
+        expect(publishPackage.permissions).toEqual({ contents: 'write', 'id-token': 'write' });
+
+        for (const job of [draft, publish, draftPackage, publishPackage]) {
             expect(runsOf(job).join('\n')).not.toMatch(/npm (ci|install|run)/u);
         }
+    });
+
+    /** `--version` is read off the manifest at build time: the version goes in before the build. */
+    it('packs the commit of the plan with its version, in a manifest that depends on nothing', () => {
+        const runs = runsOf(pack);
+        const version = indexOf(runs, 'npm pkg set "version=$VERSION" -w apps/cli');
+        const built = indexOf(runs, 'npm run build -w apps/cli');
+        const bare = indexOf(runs, 'npm pkg delete devDependencies scripts -w apps/cli');
+        const packed = indexOf(runs, 'npm pack -w apps/cli');
+
+        expect(checkoutOf(pack).with).toEqual({ ref: '${{ needs.plan.outputs.sha }}' });
+        expect(runs).toContain('npm ci --ignore-scripts');
+        expect(version).toBeGreaterThanOrEqual(0);
+        expect(built).toBeGreaterThan(version);
+        expect(bare).toBeGreaterThan(built);
+        expect(packed).toBeGreaterThan(bare);
+    });
+
+    /** A CI of somebody else may run the oldest node the manifest accepts: the smoke runs that one. */
+    it('installs the package on Linux and Windows with its oldest node, and runs it by name', () => {
+        const runs = runsOf(smokePackage).join('\n');
+
+        expect(smokePackage.needs).toEqual(['plan', 'pack']);
+        expect([...smokePackage.strategy.matrix.os].sort()).toEqual([
+            'ubuntu-latest',
+            'windows-latest',
+        ]);
+        expect(checkoutOf(smokePackage).with).toBeUndefined();
+        expect(`>=${String(nodeOf(smokePackage)['node-version'])}`).toBe(cli.engines.node);
+        expect(runs).toContain('npm install --global --no-audit --no-fund ./release/*.tgz');
+        expect(runs).toContain('mandor --version');
+        expect(runs).toContain('node tools/cli/smoke-cli.mjs');
+        expect(runs).toContain('"$VERSION"');
+    });
+
+    /** A person downloads the apps from the releases; the CLI comes from npm, never from there. */
+    it('drafts the package with its checksum and attestation, never as the latest release', () => {
+        const runs = runsOf(draftPackage).join('\n');
+        const attest = draftPackage.steps.find((step) =>
+            step.uses?.startsWith('actions/attest-build-provenance@'),
+        );
+
+        expect(draftPackage.needs).toEqual(['plan', 'smoke-package']);
+        expect(runs).toContain('sha256sum *.tgz > SHA256SUMS');
+        expect(attest.with).toEqual({ 'subject-checksums': 'release/SHA256SUMS' });
+        expect(runs).toContain('--draft --target "$SHA"');
+        expect(runs).toContain('--latest=false');
+        expect(runs).toContain('release/*.tgz release/SHA256SUMS');
+    });
+
+    /** npm trusts this workflow in this environment: it hands the run a token, and none is kept. */
+    it('publishes the drafted package to npm once a person approves, by OIDC, then tags it', () => {
+        const runs = runsOf(publishPackage);
+        const download = indexOf(runs, `gh release download "$TAG" --pattern '*.tgz'`);
+        const npm = indexOf(runs, 'node tools/publish/npm-publish.mjs release');
+        const tag = indexOf(runs, 'gh release edit "$TAG" --draft=false --latest=false');
+
+        expect(publishPackage.environment).toBe('release');
+        expect(publishPackage.needs).toEqual(['plan', 'draft-package']);
+        expect(nodeOf(publishPackage)['registry-url']).toBe('https://registry.npmjs.org');
+        expect(JSON.stringify(publishPackage)).not.toMatch(/secrets\.|NPM_TOKEN|NODE_AUTH_TOKEN/u);
+        expect(download).toBeGreaterThanOrEqual(0);
+        expect(npm).toBeGreaterThan(download);
+        expect(tag).toBeGreaterThan(npm);
     });
 
     it('drafts the release only once the installers opened, with their checksums and attestation', () => {

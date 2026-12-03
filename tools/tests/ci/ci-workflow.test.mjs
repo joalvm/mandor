@@ -13,6 +13,7 @@ function read(path) {
 }
 
 const workflow = parse(await read('.github/workflows/ci.yml'));
+const cliManifest = JSON.parse(await read('apps/cli/package.json'));
 const jobs = Object.entries(workflow.jobs).map(([id, job]) => ({ id, ...job }));
 
 /** The checks `main` requires, by the name each one reports under. */
@@ -168,7 +169,9 @@ describe('the workflow that gates a pull request (ci.yml)', () => {
         ];
 
         expect(linux.outputs).toEqual(
-            Object.fromEntries(names.map((name) => [name, `\${{ steps.scope.outputs.${name} }}`])),
+            Object.fromEntries(
+                [...names, 'cli'].map((name) => [name, `\${{ steps.scope.outputs.${name} }}`]),
+            ),
         );
         expect(job('verify (ubuntu-latest)').outputs).toEqual(
             Object.fromEntries(
@@ -259,6 +262,29 @@ describe('the workflow that gates a pull request (ci.yml)', () => {
         expect(upload.if).toBe("steps.scope.outputs.e2e == 'true'");
         expect(upload.with.name).toBe('build');
         expect(upload.with.path).toBe('apps/*/out');
+    });
+
+    /**
+     * The command line runs on the node of whoever installs it. Its install and build take the
+     * node of the repo; its tests and the built program then run on the floor its manifest
+     * accepts, and only once the change reaches what it ships.
+     */
+    it('runs the command line on the oldest node it accepts, where the change reaches it', () => {
+        const cli = job('cli on node 22 (ubuntu-latest)');
+        const nodes = cli.steps
+            .filter((step) => step.uses?.startsWith('actions/setup-node'))
+            .map((step) => String(step.with['node-version']));
+        const floor = cliManifest.engines.node.replace('>=', '');
+
+        expect(cli.needs).toBe('tests-linux');
+        expect(cli.if).toBe("needs.tests-linux.outputs.cli == 'true'");
+        expect(nodes).toEqual(['26', floor]);
+        expect(cli.steps.map((step) => step.uses ?? step.run).slice(3)).toEqual([
+            'npm run build -w apps/cli',
+            'actions/setup-node@v7',
+            "npx vitest run '--project=node*' apps/cli packages/runner",
+            'node tools/cli/smoke-cli.mjs apps/cli/dist/mandor.mjs',
+        ]);
     });
 
     /** Linux opens both apps in a row; the other systems give each app a runner of its own. */

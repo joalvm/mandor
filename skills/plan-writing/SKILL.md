@@ -1,6 +1,8 @@
 ---
 name: plan-writing
 description: Convierte una idea ya aceptada en un plan corto y verificable — problema antes que herramienta, librerías antes que código, fases con bloque check que hoy falla. Usar al escribir, partir o revisar un plan de implementación.
+metadata:
+    internal: true
 ---
 
 # Plan writing

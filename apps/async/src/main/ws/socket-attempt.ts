@@ -7,7 +7,8 @@ import {
     type Result,
 } from '@mandor/ipc';
 
-import { AuthTokenError, failureOf, NetworkFileError, UnsupportedProxyError } from '@mandor/host';
+import { failureOf } from '@mandor/host';
+import { AuthTokenError, NetworkFileError, UnsupportedProxyError } from '@mandor/runner';
 import { SocketOpenError } from '@mandor/transport-async';
 
 /** The failures with a code of their own: the interface says why, not just that. */

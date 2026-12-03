@@ -1,12 +1,12 @@
 import { createPlainI18n, type Language } from '@mandor/i18n';
 import { createLocalOrigin, type WorkspaceKind } from '@mandor/schema';
+import { rememberOrigin } from '@mandor/store-fs';
 
 import type { Logger } from '../log/create-logger.js';
 import { defaultRepoRoot } from '../repo/default-repo-root.js';
 import { ensureLocalRepo } from '../repo/ensure-local-repo.js';
 import { setActiveOrigin } from './active-origin.js';
 import { openOriginRuntime } from './origin-runtime.js';
-import { rememberOrigin } from './origins.js';
 
 /**
  * The name of the one origin that exists from the first start. It is a proper name, not a

@@ -3,8 +3,8 @@ import { join } from 'node:path';
 
 import { CHANNELS, type OpenedOrigin, type Result } from '@mandor/ipc';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { rememberOrigin } from '@mandor/store-fs';
 
-import { rememberOrigin } from '../../src/origin/origins.js';
 import { writeInRepo } from '../../src/repo/write-in-repo.js';
 import { dirtyFiles, lastSubject } from '../support/repo-history.js';
 import {

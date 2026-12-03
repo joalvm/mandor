@@ -1,6 +1,6 @@
 import { createWriteStream, type WriteStream } from 'node:fs';
 
-import { redactMessage } from '@mandor/host';
+import { redactMessage } from '@mandor/runner';
 import type { ActivityRecord, RecordStatePush, WsActivityPush } from '@mandor/ipc';
 
 import { RecordingActiveError } from './recording-active-error.js';

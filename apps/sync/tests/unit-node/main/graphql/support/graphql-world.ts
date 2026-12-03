@@ -19,6 +19,7 @@ import { afterEach, beforeEach } from 'vitest';
 
 import { registerGraphqlHandlers } from '../../../../../src/main/graphql/graphql.handlers.js';
 import { MAX_SCHEMA_BYTES } from '../../../../../src/main/graphql/introspection-of.js';
+import { testDialing } from '../../request/support/test-dialing.js';
 
 const SCHEMA = buildSchema('type Query { ping: String }');
 
@@ -116,10 +117,7 @@ export function useGraphqlWorld(): GraphqlWorld {
         );
         openRepo(world.root);
         world.ipc = spyIpc();
-        world.dispose = registerGraphqlHandlers(redactingIpc(world.ipc), {
-            readSecret: () => Promise.resolve(null),
-            networkFor: () => Promise.resolve({ tls: {} }),
-        });
+        world.dispose = registerGraphqlHandlers(redactingIpc(world.ipc), testDialing());
     });
 
     afterEach(async () => {

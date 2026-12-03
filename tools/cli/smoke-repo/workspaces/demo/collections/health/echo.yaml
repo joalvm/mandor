@@ -1,0 +1,25 @@
+kind: request
+name: Echo
+method: POST
+url: "{{baseUrl}}/echo"
+query: []
+headers:
+  - key: x-seen
+    value: "{{seen}}"
+    enabled: true
+pathParams: []
+body:
+  type: json
+  content: '{ "order": 1 }'
+examples: []
+settings: {}
+scripts:
+  onResponse:
+    source: |-
+      mandor.test('carries what Ping saw', () => {
+          const seen = mandor.response.json().headers['x-seen'];
+
+          if (seen !== '/ping') {
+              throw new Error(`got ${seen}`);
+          }
+      });

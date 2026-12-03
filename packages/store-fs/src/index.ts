@@ -42,6 +42,8 @@ export {
 export { removeCollectionNode } from './collection/remove-collection-node.js';
 export { readCollectionTree } from './collection/read-collection-tree.js';
 export { readItem } from './collection/read-item.js';
+export { editItem, type ItemEdit } from './collection/edit-item.js';
+export { isFolder, itemPlace, nodePlaces, orderPlace } from './collection/collection-places.js';
 export { itemTextWith } from './collection/item-text-with.js';
 export { writeItem } from './collection/write-item.js';
 
@@ -57,8 +59,13 @@ export { listConnections } from './connection/list-connections.js';
 export { readConnection } from './connection/read-connection.js';
 export { type ConnectionPatch, connectionTextWith } from './connection/connection-text-with.js';
 export { updateConnection } from './connection/update-connection.js';
+export { type ConnectionEdit, editConnection } from './connection/edit-connection.js';
 
 export { atomicWrite } from './disk/atomic-write.js';
+export { ChangedOnDiskError } from './disk/changed-on-disk-error.js';
+export { contentHashOf } from './disk/content-hash.js';
+export { type Hashed, readHashed } from './disk/read-hashed.js';
+export { unchangedText } from './disk/unchanged-text.js';
 export { inTurn } from './disk/in-turn.js';
 export type { DiskChange } from './disk/disk-change.js';
 export { documentOf } from './disk/document-of.js';
@@ -113,12 +120,15 @@ export { readHistoryEntry } from './history/read-history-entry.js';
 export { removeHistoryEntries, removeHistoryFiles } from './history/remove-history-entries.js';
 
 export { entityOfPath } from './repo/entity-of-path.js';
+export { repoRelative } from './repo/repo-relative.js';
 export { nameInText } from './repo/name-in-text.js';
 export { writeRepoTree } from './repo/write-repo-tree.js';
 export { emptyRepo } from './repo/empty-repo.js';
 export { loadRepo } from './repo/load-repo.js';
 export { mandorDir, globalsFile, repoFile } from './repo/repo-path.js';
 export { migrateRepoFormat, needsFormatMigration } from './repo/migrate-repo-format.js';
+export { forgetOrigin, listOrigins, rememberOrigin } from './origin/origins.js';
+export { toOrigin, type StoredOrigin } from './origin/stored-origin.js';
 
 export { readSession } from './session/read-session.js';
 export { bodiesBytes } from './body/bodies-bytes.js';
@@ -134,3 +144,8 @@ export { readWorkspace } from './workspace/read-workspace.js';
 export { workspaceDir, workspaceFile } from './workspace/workspace-path.js';
 export { writeImportedWorkspace } from './workspace/write-imported-workspace.js';
 export { writeDefaultEnvironment } from './workspace/write-default-environment.js';
+
+export { applyImportPlan } from './import/apply-import-plan.js';
+export { buildImportPlan, type ImportKeeps } from './import/build-import-plan.js';
+export { heldOf, holdSecrets, type HeldSecrets } from './import/held-secrets.js';
+export { readPicked } from './import/read-picked.js';

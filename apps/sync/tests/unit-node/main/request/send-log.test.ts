@@ -1,8 +1,9 @@
-import { SEND_LOG_BODY_MAX, type RequestSendLog } from '@mandor/ipc';
 import { describe, expect, it } from 'vitest';
 
+import { SEND_LOG_BODY_MAX, type RequestSendLog } from '@mandor/ipc';
+import type { SendEvent } from '@mandor/runner';
+
 import { sendLogOf, tellingSendLog } from '../../../../src/main/request/send-log.js';
-import type { SendEvent } from '../../../../src/main/request/send-event.js';
 import { failedSendOf, idOf, responseOf, sendOf } from '../history/history-fixture.js';
 
 const SENT = { method: 'POST', url: 'http://localhost/pedidos', headers: [] };

@@ -10,7 +10,9 @@ código y se corrige la página.
 ## Producto
 
 Dos apps de escritorio, una base de código. Mandor Realtime (`apps/async`) para conexiones que
-quedan abiertas; Mandor Request (`apps/sync`) para peticiones con respuesta.
+quedan abiertas; Mandor Request (`apps/sync`) para peticiones con respuesta. Una CLI, `mandor`
+(`apps/cli`, paquete npm `@mandor/cli`), lista los workspaces de las dos y corre las colecciones
+de Request en una terminal o en CI: [§CLI](#cli).
 
 Lo que no cambia nunca:
 
@@ -73,6 +75,7 @@ sola app cita su fila en el PR. Fila nueva = decisión nueva, con motivo.
 | Scripts                   | a nivel conexión, tres eventos; salen como línea de la actividad    | colección, carpeta y request, dos eventos; salen en Tests y Consola             |
 | Snippets de código        | no hay                                                              | `@mandor/codegen`                                                               |
 | Retención en ajustes      | entradas de actividad por conexión, aplicadas al momento            | envíos y días del historial; main poda en el próximo envío                      |
+| CLI (`mandor`)            | `ls` lista sus workspaces; `run` no: un socket espera escenarios    | `ls` y `run`                                                                    |
 
 Tres trampas que no se unifican: el ack de Socket.IO es un par enlazado en la actividad, no un
 request; la suscripción GraphQL es transporte de Realtime; gRPC, cuando entre, entra en Realtime
@@ -150,8 +153,95 @@ Diseño público en `SCRIPTS.md` y `SECURITY.md`. Lo esencial:
   tal cual.
 - Lo de otra app se subraya con su nombre; la bombilla lo escribe en `mandor.` (la línea o el
   script entero) con las tablas de `script/src/dialects/`. Nunca al importar, guardar ni exportar.
-- Fuera de v1: runner, `setNextRequest`, datasets, visualizador, módulos, variables de script
-  persistidas, scripts de workspace, scripts por mensaje en Realtime.
+- La cadena de scripts, la red, la auth y el envío viven en `@mandor/runner`, puro: las apps y la
+  CLI le pasan lo suyo (aprobaciones, llavero, navegador, jars). En la CLI corren sin aprobación:
+  escribir `mandor run` es el consentimiento, como `bru run`; `--no-scripts` los salta.
+- Fuera de v1: runner de colección en la ventana, `setNextRequest`, datasets, visualizador,
+  módulos, variables de script persistidas, scripts de workspace, scripts por mensaje en Realtime.
+
+## CLI
+
+`mandor`: un proceso Node (≥22.19) sin Electron. Vite en modo SSR lo arma en `dist/mandor.mjs`
+con el worker de scripts al lado; todo `@mandor/*` y las librerías van dentro. Textos en inglés.
+Se instala de npm, `@mandor/cli`, y lleva al lado `LICENSE` y `THIRD-PARTY-NOTICES.txt` con lo que
+empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
+
+- **Dónde lee.** Corre desde cualquier carpeta y lee los orígenes que las dos apps muestran en la
+  máquina: `origins.json` de cada una, en la carpeta de datos del sistema calculada como la arma
+  Electron. `--origin <nombre>` deja uno. En una máquina sin la app, como un CI,
+  `--repo <carpeta>`, repetible.
+- **`ls [dirección]`**: árbol con guías de workspaces, colecciones, carpetas y requests, con
+  método, tags e id, de las dos apps.
+- **`run <dirección>`** (o `--id`): los requests bajo la dirección, en el orden del lateral. La
+  dirección son los nombres de la app unidos por `/`; ambigua, sale 2 con los candidatos. Lo que
+  un script fija pasa al siguiente request y a ninguna otra corrida; cookies en memoria.
+  `--env`, `--var`, `--tags`, `--exclude-tags` (si no queda ningún request, sale 2), `--bail`,
+  `--no-scripts`, `--insecure`, `--cacert`.
+- **Reporte para personas**, por defecto: encabezado, spinner en el request que corre, línea con
+  método, nombres, estado con su texto y tiempo; tests, error y consola de scripts debajo; al
+  cerrar, los fallos repetidos y los totales. Nunca pregunta. Sin TTY, con `CI` o con
+  `TERM=dumb`, no redibuja; sin TTY o con `NO_COLOR`, sin color.
+- **Para programas y CI**: `--json`, un documento en stdout (el resultado zod de `runner`) y nada
+  más. `--out <carpeta>` escribe `mandor-results.json` y `mandor-junit.xml`; `--reporter` deja
+  uno.
+- **Código de salida**: 0 todo pasó; 1 un request o un test falló, o un archivo no se leyó; 2
+  comando mal escrito o dirección que no coincide; 130 Ctrl+C.
+- **Secretos**: un valor llega solo de `--var nombre=valor` o de `MANDOR_VAR_<NOMBRE>`; nunca del
+  disco, `safeStorage` es del escritorio. Ningún reporte lo imprime: cada texto se redacta antes
+  de cortarse o escaparse, y otra vez en la última mano, la salida estándar y el archivo de
+  reporte.
+- **Red**: proxy de `HTTP(S)_PROXY` y `NO_PROXY`; autoridades del runtime más
+  `NODE_EXTRA_CA_CERTS`. `--cacert` suma las suyas a las incluidas y, como en la app, deja fuera
+  `NODE_EXTRA_CA_CERTS` en esa corrida. No lee los ajustes de red de la app.
+- **OAuth**: client credentials y refresh, con caché en memoria. El código con PKCE necesita
+  navegador: el request falla con `auth-interactive`.
+- **`import <archivo> --workspace <nombre o id>`**: el mismo import de la app (`buildImportPlan`
+  y `applyImportPlan` de `store-fs`), por la puerta «colección»: el workspace dice la app y la
+  app, qué formatos valen. Un formato que solo crea workspaces sale 2 con la app que lo importa.
+  Entran las altas y las actualizaciones; lo editado a mano desde el último import, lo que choca
+  con algo ajeno y lo que el documento ya no trae quedan fuera, y el reporte dice por qué.
+  `--prune` quita lo último; `--dry-run` cuenta sin escribir; `--json`, un documento. Un
+  secreto importado queda con nombre y sin valor. Sale 1 si una entrada no se escribió.
+- **Commit**: lo que la CLI escribe en un origen de la máquina queda en un commit, con el
+  armador de mensajes de la app y solo la carpeta del workspace: con la app cerrada nadie más
+  lo commitea, y la sincronización espera un árbol limpio. Si git lo rechaza, queda escrito y
+  el reporte lo avisa; la app lo toma al abrir. En una carpeta de `--repo`, git es del job.
+  Nunca empuja: empuja la app.
+- **`mcp`**: servidor MCP por stdio (`@modelcontextprotocol/server`, solo en `apps/cli`) para
+  un agente: `claude mcp add mandor -- npx -y @mandor/cli mcp`. Sirve los orígenes de las dos
+  apps, `--origin` o `--repo`, releídos en cada llamada. Stdout es del protocolo; lo que se
+  avisa a una persona va a stderr.
+    - Leer: workspaces, árbol de colecciones, item, entornos, conexiones y docs. De una variable
+      secreta, nombre y marca: el valor nunca sale, ni el que un archivo traiga a mano.
+    - Registrar: colección y carpeta; crear y editar request, mensaje y conexión, en tools
+      aparte; importar un documento (el mismo import de `import`). Lo enviado se valida con el
+      esquema con que la app lee sus archivos, y el error nombra el campo.
+    - Borrar: items y conexiones en lote; una carpeta, solo vacía.
+    - Ejecutar, solo con `--allow-execute` (sin él las tools no se listan): `send_request`
+      envía un request y responde estado, headers, body (cortado a 32 KB, con tamaño; binario
+      o grande, solo tamaño y tipo) y tests; `run_collection` corre colección, carpeta o
+      request, con tags y bail, y responde cada paso sin body. El destino es el que el item
+      tiene escrito. Realtime no ejecuta. `variables` del agente valen solo para ese envío, por
+      encima del entorno, como `--var`; un nombre marcado secreto sigue secreto.
+      `MANDOR_VAR_*` se lee solo con `--allow-secrets-env`: sin él un secreto no tiene valor y
+      `{{nombre}}` sale tal cual. Scripts solo con `--allow-scripts`; sin él no corren y la
+      respuesta los lista en `skippedScripts`. Las dos flags sin `--allow-execute` son error de
+      uso. El runner devuelve la respuesta con todo secreto de la sesión oculto en cualquier
+      grafía de eco (escapado, base64, url). Cancelar la llamada corta lo que está en vuelo.
+    - Ids `<workspace>/<ruta>`. Todo lo leído lleva el hash de su archivo (sha256, 16 hex) y
+      toda edición o borrado lo pide (`expectedHash`): si el archivo cambió desde la lectura, no
+      se escribe nada y el agente lee otra vez. En un lote de borrado, si uno cambió, no se borra
+      ninguno.
+    - Cada cambio es un commit en un origen de la máquina, con solo sus rutas y el mensaje de la
+      app; las escrituras van en serie por repo. Una tool de una app sobre un workspace de la
+      otra se rechaza diciendo qué guarda ese workspace. Las que quitan algo o envían llevan
+      `destructiveHint`; las que leen, `readOnlyHint`; solo las que envían, `openWorldHint`.
+- **Skill `mandor`**: para el agente de quien usa Mandor, no para desarrollarlo. Enseña la CLI y
+  cada tool del MCP, las flags y qué nunca pedir. Vive en `apps/cli/skill/mandor/SKILL.md` y se
+  publica en skills.sh: `npx skills add joalvm/mandor` la encuentra por `skills.sh.json`, y las
+  skills de desarrollo de `skills/` llevan `metadata.internal`, así que no las ofrece. La CLI no
+  instala nada en carpetas del usuario: `mandor --help` y `mandor mcp --help` terminan con ese
+  comando. Un test exige que la skill nombre cada tool; otro, que sea la única visible del repo.
 
 ## Límites vigentes
 
@@ -182,26 +272,29 @@ Decididos por el usuario. No se reabren; lo que choque con uno se pregunta.
 `npm run depcruise` avisa de nombres que exporta más de un módulo. Estos se quedan. Un nombre
 nuevo en el aviso pide una fila aquí o un nombre distinto.
 
-| Nombre                                                                              | Dónde                                                                | Motivo                                                                                              |
-| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `createConnection`, `createWorkspace`, `deleteConnection`, `createDoc`, `renameDoc` | `schema`, `store-fs`, features                                       | Mismo verbo en capas distintas: `schema` arma, `store-fs` escribe, la feature lo pide por el bridge |
-| `initRepo`                                                                          | `git`, `store-fs`                                                    | `git` crea o adopta; `store-fs` escribe el esqueleto encima                                         |
-| `addOrigin`, `checkOrigin`, `listOrigins`, `removeOrigin`, `renameOrigin`           | `host`, `repos`                                                      | Los dos lados de la misma llamada al bridge                                                         |
-| `retryConnectionNow`, `openSocket`, `OpenTarget`                                    | `transport-async`, Async                                             | El transporte actúa; la app lo pide por el bridge                                                   |
-| `ActivityRecord`                                                                    | `ipc`, `transport-async`                                             | Espejo: el transporte no importa contratos; lo fija `ws-activity.test-d.ts`                         |
-| `HttpResponse`, `SyncResponse`                                                      | `schema`, `transport-sync`                                           | Espejo: `transport-stays-a-leaf`                                                                    |
-| `SocketIoVersion`, `tlsOptionsOf`                                                   | `schema`, transportes                                                | Los transportes son hojas y cada uno escribe la forma que habla                                     |
-| `isRecord`                                                                          | `graphql`, `interop-core`, `validate`                                | `validate` y `graphql` no dependen de ningún `@mandor/*`                                            |
-| `IconName`                                                                          | `icons`, `ui`                                                        | Reexportación, una definición                                                                       |
-| `ImportPlan`, `ImportPlanEntry`, `InteropReport`                                    | `interop-core`, `ipc`                                                | Reexportación del contrato, una definición                                                          |
-| `conflictId`, `ConflictRead`                                                        | `merge`, `store-fs`, `repos`                                         | Tres alturas del mismo choque: archivo, pregunta, pestaña                                           |
-| lectores `xOf` (`authOf`, `schemaOf`, `rowsOf`, `textOf`…)                          | formatos, `interop-core`, `codegen`, `graphql`, `validate`, features | Internos a su archivo: cada uno lee su propia forma                                                 |
-| `collectionSchema`, `environmentSchema`, `variableSchema`, `FOLDER_FILE`            | `interop-formats` (Bruno), `schema`, `store-fs`                      | El esquema de Bruno es interno a su formato                                                         |
-| `FormRow`, `ClientCredentialsFields`, `ProxySettings`, `ResponseBody`, `BodyWindow` | `ui`, features, `schema`, `ipc`                                      | El componente se llama como el dato que muestra                                                     |
+| Nombre                                                                              | Dónde                                                                     | Motivo                                                                                                                                             |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createConnection`, `createWorkspace`, `deleteConnection`, `createDoc`, `renameDoc` | `schema`, `store-fs`, features                                            | Mismo verbo en capas distintas: `schema` arma, `store-fs` escribe, la feature lo pide por el bridge                                                |
+| `initRepo`                                                                          | `git`, `store-fs`                                                         | `git` crea o adopta; `store-fs` escribe el esqueleto encima                                                                                        |
+| `addOrigin`, `checkOrigin`, `listOrigins`, `removeOrigin`, `renameOrigin`           | `host`, `repos`                                                           | Los dos lados de la misma llamada al bridge                                                                                                        |
+| `retryConnectionNow`, `openSocket`, `OpenTarget`                                    | `transport-async`, Async                                                  | El transporte actúa; la app lo pide por el bridge                                                                                                  |
+| `ActivityRecord`                                                                    | `ipc`, `transport-async`                                                  | Espejo: el transporte no importa contratos; lo fija `ws-activity.test-d.ts`                                                                        |
+| `HttpResponse`, `SyncResponse`                                                      | `schema`, `transport-sync`                                                | Espejo: `transport-stays-a-leaf`                                                                                                                   |
+| `SocketIoVersion`, `tlsOptionsOf`                                                   | `schema`, transportes                                                     | Los transportes son hojas y cada uno escribe la forma que habla                                                                                    |
+| `isRecord`                                                                          | `graphql`, `interop-core`, `validate`                                     | `validate` y `graphql` no dependen de ningún `@mandor/*`                                                                                           |
+| `IconName`                                                                          | `icons`, `ui`                                                             | Reexportación, una definición                                                                                                                      |
+| `ImportPlan`, `ImportPlanEntry`, `InteropReport`                                    | `interop-core`, `ipc`                                                     | Reexportación del contrato, una definición                                                                                                         |
+| `conflictId`, `ConflictRead`                                                        | `merge`, `store-fs`, `repos`                                              | Tres alturas del mismo choque: archivo, pregunta, pestaña                                                                                          |
+| lectores `xOf` (`authOf`, `schemaOf`, `rowsOf`, `textOf`…)                          | formatos, `interop-core`, `codegen`, `graphql`, `validate`, features, CLI | Internos a su archivo: cada uno lee su propia forma                                                                                                |
+| `collectionSchema`, `environmentSchema`, `variableSchema`, `FOLDER_FILE`            | `interop-formats` (Bruno), `schema`, `store-fs`                           | El esquema de Bruno es interno a su formato                                                                                                        |
+| `FormRow`, `ClientCredentialsFields`, `ProxySettings`, `ResponseBody`, `BodyWindow` | `ui`, features, `schema`, `ipc`                                           | El componente se llama como el dato que muestra                                                                                                    |
+| `sendItem`                                                                          | `runner`, Request                                                         | Los dos lados del envío: la ventana lo pide por el bridge y `runner` lo hace en main                                                               |
+| `ListedWorkspace`                                                                   | `ipc`, CLI                                                                | El mismo listado en dos bordes: la ventana lo recibe por el bridge, `mandor ls` lo imprime sin la app                                              |
+| `runCommand`, `RunOptions`, `RunTarget`                                             | CLI, `ui`, `script`, `runner`                                             | El subcomando `run` de la CLI, sus opciones y su destino; en los otros, un comando del editor, una corrida del motor y cada request de una corrida |
 
 ## Publicación
 
-Una release sale del botón del workflow `release` (o `gh workflow run release -f app=<request|realtime> -f channel=<beta|stable>`), siempre desde `main`, y nadie la ve hasta que una persona la aprueba.
+Una release sale del botón del workflow `release` (o `gh workflow run release -f app=<request|realtime|cli> -f channel=<beta|stable>`), siempre desde `main`, y nadie la ve hasta que una persona la aprueba. Las apps entregan instaladores; la CLI, un paquete de npm (abajo).
 
 1. **plan**: la versión y las notas salen de los commits que tocan la app o un paquete que ella
    alcanza (`tools/publish/release-plan.mjs`). `feat` sube la minor; `fix` y `build(deps*)`, el
@@ -219,6 +312,33 @@ Una release sale del botón del workflow `release` (o `gh workflow run release -
 5. **publish**: espera la aprobación en el environment `release` (solo `main`). Publicar crea el
    tag `<realtime|request>-v<x.y.z>[-beta.<n>]` sobre el commit y apunta el feed a esa release.
    Rechazarla deja el borrador; la próxima corrida lo reemplaza.
+
+**La CLI** (`app=cli`) planea igual, con los commits de `apps/cli` y de los paquetes que
+empaqueta, y en vez de instaladores:
+
+1. **pack**: el commit del plan, con la versión escrita en el manifiesto antes del build (de ahí
+   sale `--version`) y sin `devDependencies` ni `scripts` después: el paquete no depende de nada.
+2. **smoke package**: Linux y Windows lo instalan con `npm install --global` en el Node mínimo
+   del manifiesto, comprueban `mandor --version` y corren `tools/cli/smoke-cli.mjs` contra un
+   servidor local, que también exige `LICENSE` y los avisos al lado del programa.
+3. **draft package**: el tarball, `SHA256SUMS` y la atestación, en un borrador que nunca es la
+   última release del repo: ahí se bajan las apps.
+4. **publish package**: tras la aprobación, `tools/publish/npm-publish.mjs` manda a npm el
+   tarball del borrador, por OIDC: npm confía en `release.yml` con el environment `release`, no
+   hay token guardado y la procedencia sale sola. Beta con dist-tag `next`, estable con `latest`.
+   Una versión que npm ya tiene con los mismos bytes no se reenvía; con otros, falla. Luego
+   publica el borrador, que crea el tag `cli-v<x.y.z>[-beta.<n>]`. Sin feed: npm actualiza.
+
+Puerta externa de la CLI, una sola vez y a mano, del dueño en npmjs.com:
+
+1. La organización `mandor`, dueña del scope `@mandor`.
+2. La primera versión: npm solo confía en un publicador para un paquete que ya existe. Se corre
+   `release` con `app=cli` y `channel=beta`; con el borrador esperando la aprobación, se baja su
+   tarball y se publica a mano (`npm publish ./mandor-cli-<versión>.tgz --tag next --access
+public`). Al aprobar, la corrida encuentra esos mismos bytes en npm y solo crea el tag.
+3. `npm trust github @mandor/cli --file release.yml --repo joalvm/mandor --env release
+--allow-publish` (npm ≥11.15). Una configuración que no publica en dos días caduca: se crea
+   justo antes de la siguiente release de la CLI; si caduca, `npm trust revoke` y otra vez.
 
 - Una release de una app espera a la anterior de la misma app; `feed-rollback` también.
 - Los tags de versión y de feed no se mueven ni se borran (ruleset del repo).

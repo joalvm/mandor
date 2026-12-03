@@ -14,12 +14,12 @@ import {
     writeItem,
 } from '@mandor/store-fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { forgetSessionSecrets, rememberSessionSecrets } from '@mandor/runner';
 
 import { registerExportHandlers } from '../../src/export/export.handlers.js';
 import { redactedIpc } from '../../src/ipc/redacted-ipc.js';
 import { createLogger } from '../../src/log/create-logger.js';
 import { setActiveOrigin } from '../../src/origin/active-origin.js';
-import { forgetSessionSecrets, rememberSessionSecrets } from '../../src/secret/session-secrets.js';
 import { spyIpc, type IpcSpy } from '../../src/testing/handler-harness.js';
 import { fixtureFormat } from '../interop/fixture-format.js';
 

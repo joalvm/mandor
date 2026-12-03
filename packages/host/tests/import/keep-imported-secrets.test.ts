@@ -3,9 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { ImportPlanEntry, ImportResource } from '@mandor/interop-core';
+import { holdSecrets, type HeldSecrets } from '@mandor/store-fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { holdSecrets, type HeldSecrets } from '../../src/import/held-secrets.js';
 import { importedSecretsKeeper } from '../../src/import/keep-imported-secrets.js';
 import { clearSecret, heldSecretKeys } from '../../src/origin/secret-store.js';
 

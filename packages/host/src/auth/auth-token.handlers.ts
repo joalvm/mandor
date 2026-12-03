@@ -7,19 +7,16 @@ import {
     type Empty,
     type Result,
 } from '@mandor/ipc';
+import { fetchThrough, tokenFor, tokenKeyOfAuth, type NetworkFor } from '@mandor/runner';
 import type { OAuth2ClientCredentials, OAuth2CodePkce } from '@mandor/schema';
 
 import { failureOf } from '../ipc/failure-of.js';
-import { fetchThrough } from '../network/fetch-through.js';
-import type { NetworkFor } from '../network/network-for.js';
 import type { HandlerIpc } from '../ipc/handler-ipc.js';
 import { activeRepo } from '../origin/active-repo.js';
 import { readSecret } from '../origin/secret-store.js';
 import { oauthLevelOf } from './oauth/oauth-level.js';
-import { openInSystemBrowser } from './oauth/open-in-system-browser.js';
+import { systemOAuthAccess } from './oauth/system-oauth-access.js';
 import { forgetToken } from './oauth/token-cache.js';
-import { tokenFor } from './oauth/token-for.js';
-import { tokenKeyOfAuth } from './oauth/token-key.js';
 import { tokenStatusOf } from './oauth/token-status.js';
 
 export type AuthTokenHandlersDeps = {
@@ -70,7 +67,7 @@ async function fetched(level: Level, networkFor: NetworkFor): Promise<AuthTokenS
     await forgetOf(level);
     await tokenFor({
         ...level,
-        openExternal: openInSystemBrowser,
+        oauth: systemOAuthAccess,
         fetch: fetchThrough(networkFor),
     });
 

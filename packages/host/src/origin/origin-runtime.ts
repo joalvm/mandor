@@ -1,7 +1,7 @@
 import type { NetworkAccess } from '@mandor/git';
 import { CHANNELS } from '@mandor/ipc';
 import type { ChangedEntity, OriginKind, OriginSyncState } from '@mandor/schema';
-import { entityOfPath, watchRepo, type RepoWatcher } from '@mandor/store-fs';
+import { entityOfPath, type RepoWatcher, type StoredOrigin, watchRepo } from '@mandor/store-fs';
 
 import { pushToWindow, type PushTarget } from '../ipc/push-to-window.js';
 import type { Logger } from '../log/create-logger.js';
@@ -13,7 +13,6 @@ import { stepDepsOf } from '../sync/step-deps.js';
 import { startSyncLoop, type SyncLoop } from '../sync/sync-loop.js';
 import { onSyncStateChanged, syncStateOf } from '../sync/sync-state.js';
 import { syncStep } from '../sync/sync-step.js';
-import type { StoredOrigin } from './stored-origin.js';
 
 type Running = {
     root: string;

@@ -1,11 +1,11 @@
 import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { rememberOrigin } from '@mandor/store-fs';
 
 import { setActiveOrigin } from '../../src/origin/active-origin.js';
 import { closeOriginRuntime } from '../../src/origin/origin-runtime.js';
 import { registerOriginHandlers } from '../../src/origin/origin.handlers.js';
-import { rememberOrigin } from '../../src/origin/origins.js';
 import { ensureLocalRepo } from '../../src/repo/ensure-local-repo.js';
 import { silentReporting, spyIpc, type IpcSpy } from '../../src/testing/handler-harness.js';
 import { copiedRepo, type RepoCopy } from '../support/copied-repo.js';

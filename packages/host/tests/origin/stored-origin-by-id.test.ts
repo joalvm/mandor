@@ -3,10 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { rememberOrigin, type StoredOrigin } from '@mandor/store-fs';
 
-import { rememberOrigin } from '../../src/origin/origins.js';
 import { storedOriginById } from '../../src/origin/stored-origin-by-id.js';
-import type { StoredOrigin } from '../../src/origin/stored-origin.js';
 
 let userData: string;
 

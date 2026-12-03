@@ -21,3 +21,10 @@ export const SYNC_FORMATS: StartHostConfig['formats'] = [
     harFormat,
     mandorFormatFor('sync'),
 ];
+
+/** What an import keeps here, whatever the format: the CLI keeps the same, and a test says so. */
+export const SYNC_KEEPS = {
+    // Requests carry their own destination: connections and their messages have no place here.
+    stores: ['request'],
+    folderSettings: ['description', 'variables', 'auth', 'headers'],
+} satisfies Pick<StartHostConfig, 'stores' | 'folderSettings'>;

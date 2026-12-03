@@ -3,11 +3,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { StoredOrigin } from '@mandor/store-fs';
 
 import { originAccess } from '../../src/origin/origin-access.js';
 import { originSecretKey } from '../../src/origin/origin-secret-key.js';
 import { storeSecret } from '../../src/origin/secret-store.js';
-import type { StoredOrigin } from '../../src/origin/stored-origin.js';
 
 const keychain = vi.hoisted(() => ({ available: true }));
 

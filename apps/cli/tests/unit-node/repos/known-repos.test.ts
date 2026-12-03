@@ -1,0 +1,77 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { UsageError } from '../../../src/cli/usage-error.js';
+import { knownRepos, type RepoAsk } from '../../../src/repos/known-repos.js';
+import { rememberIn } from '../support/cli-fixture.js';
+
+let appData: string;
+
+function ask(fields: Partial<RepoAsk>): RepoAsk {
+    return { appData, apps: ['request', 'realtime'], repos: [], origin: null, ...fields };
+}
+
+async function remember(app: string, id: string, name: string): Promise<void> {
+    await rememberIn(join(appData, '@mandor', app), {
+        id,
+        name,
+        kind: 'local',
+        root: join('repos', id),
+    });
+}
+
+beforeEach(async () => {
+    appData = await mkdtemp(join(tmpdir(), 'mandor-cli-repos-'));
+});
+
+afterEach(async () => {
+    await rm(appData, { recursive: true, force: true });
+});
+
+describe('the repos a command reads', () => {
+    it('reads the origins each app of this machine remembers, which commit what is written', async () => {
+        await remember('sync', 'local', 'Local');
+        await remember('async', 'work', 'Work');
+
+        await expect(knownRepos(ask({}))).resolves.toEqual([
+            { origin: 'Local', id: 'local', root: join('repos', 'local'), commits: true },
+            { origin: 'Work', id: 'work', root: join('repos', 'work'), commits: true },
+        ]);
+        await expect(knownRepos(ask({ apps: ['realtime'] }))).resolves.toHaveLength(1);
+    });
+
+    it('keeps only the origin named with --origin, and lists the names when none is', async () => {
+        await remember('sync', 'local', 'Local');
+        await remember('sync', 'work', 'Work');
+
+        await expect(knownRepos(ask({ origin: 'Work' }))).resolves.toEqual([
+            { origin: 'Work', id: 'work', root: join('repos', 'work'), commits: true },
+        ]);
+        await expect(knownRepos(ask({ origin: 'Home' }))).rejects.toThrow(
+            'No origin is named "Home". The origins here: Local, Work.',
+        );
+    });
+
+    it('reads the folders handed with --repo instead, and leaves their git to whoever runs it', async () => {
+        const dir = join('some', 'repo');
+
+        await expect(knownRepos(ask({ repos: [dir] }))).resolves.toEqual([
+            { origin: dir, id: resolve(dir), root: resolve(dir), commits: false },
+        ]);
+    });
+
+    it('refuses --repo with --origin', async () => {
+        await expect(knownRepos(ask({ repos: ['a'], origin: 'Local' }))).rejects.toThrow(
+            UsageError,
+        );
+    });
+
+    it('tells how to start when this machine knows no origin yet', async () => {
+        await expect(knownRepos(ask({}))).rejects.toThrow(
+            'Mandor has no origin on this machine yet. Open Mandor once, or pass --repo <dir>.',
+        );
+    });
+});

@@ -1,3 +1,6 @@
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
 import { closeRepo } from '@mandor/host/testing';
 import { CHANNELS } from '@mandor/ipc';
 import { createRequestItem } from '@mandor/schema';
@@ -89,6 +92,28 @@ describe('writing a request as code', () => {
         );
 
         expect(code).toContain('requests.');
+    });
+
+    it('writes the headers the folders of the request add, resolved, as a send does', async () => {
+        const folder = join(harness.root(), 'workspaces', 'payments', 'collections', 'orders');
+
+        await mkdir(folder, { recursive: true });
+        await writeFile(
+            join(folder, 'collection.yaml'),
+            [
+                'name: Orders',
+                'headers:',
+                '  - key: X-Team',
+                '    value: "{{baseUrl}}"',
+                '    enabled: true',
+                '',
+            ].join('\n'),
+            'utf8',
+        );
+
+        const { code } = await codeOf(harness.ipc(), { url: 'http://api.test/' }, 'curl');
+
+        expect(code).toContain('X-Team: http://api.test');
     });
 
     it('writes a variable nobody defined as the text it was written', async () => {

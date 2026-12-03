@@ -25,17 +25,31 @@ const OURS = '@mandor/';
 const RULE = '='.repeat(80);
 const THIN = '-'.repeat(80);
 
-const PREAMBLE = [
-    'Third-party notices',
-    '',
-    'This app is free software under the GNU Affero General Public License v3.0 only: see LICENSE',
-    'in this folder. It is built on the software below, each part under its own license, whose',
-    'terms and notices are reproduced here.',
-    '',
-    'Chromium, Node.js and the other components inside Electron list their notices in',
-    'LICENSES.chromium.html, which ships beside the app.',
-    '',
-].join('\n');
+/**
+ * How the notices open, per build: an app carries Electron, whose own notices ship beside it; a
+ * node program carries only what it bundles, and runs on the node of whoever installs it.
+ */
+const PREAMBLES = {
+    electron: [
+        'Third-party notices',
+        '',
+        'This app is free software under the GNU Affero General Public License v3.0 only: see LICENSE',
+        'in this folder. It is built on the software below, each part under its own license, whose',
+        'terms and notices are reproduced here.',
+        '',
+        'Chromium, Node.js and the other components inside Electron list their notices in',
+        'LICENSES.chromium.html, which ships beside the app.',
+        '',
+    ].join('\n'),
+    node: [
+        'Third-party notices',
+        '',
+        'This program is free software under the GNU Affero General Public License v3.0 only: see',
+        'LICENSE beside this file. It bundles the software below, each part under its own license,',
+        'whose terms and notices are reproduced here.',
+        '',
+    ].join('\n'),
+};
 
 /**
  * The folder of the package a module of a bundle comes from, with `/`, or nothing for a module
@@ -184,12 +198,23 @@ function section(entry) {
     return [RULE, ...head, THIN, '', ...body].join('\n');
 }
 
-/** The notices file: what the app is under, then each package once, by name and version. */
-export function noticesText(entries) {
+/**
+ * The notices file: what the build is under, then each package once, by name and version.
+ *
+ * @param {readonly ReturnType<typeof readEntry>[]} entries
+ * @param {string} build `electron` for an app, `node` for a program that ships as a package
+ */
+export function noticesText(entries, build) {
+    const preamble = PREAMBLES[build];
+
+    if (preamble === undefined) {
+        throw new Error(`"${build}" is no build with notices: it is electron or node.`);
+    }
+
     const unique = new Map(entries.map((entry) => [`${entry.name}@${entry.version}`, entry]));
     const sorted = [...unique.values()].sort(
         (a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version),
     );
 
-    return `${[PREAMBLE, ...sorted.map(section)].join('\n')}\n`;
+    return `${[preamble, ...sorted.map(section)].join('\n')}\n`;
 }

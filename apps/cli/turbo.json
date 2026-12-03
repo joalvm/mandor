@@ -1,0 +1,10 @@
+{
+    "$schema": "https://turborepo.com/schema.json",
+    "extends": ["//"],
+    "tasks": {
+        // The CLI is a node program, built by Vite into `dist/`, the folder its package ships.
+        "build": {
+            "outputs": ["dist/**"]
+        }
+    }
+}

@@ -1,8 +1,8 @@
 /**
- * Every module of the host and of the apps that writes something out of this process, listed
- * by hand. The guard beside this file reads it: a module that reaches a sink and is not here
- * fails the build, so the next border —the output of MCP— cannot arrive without someone
- * deciding, in writing, whether a secret can travel through it.
+ * Every module of the host, of the apps and of the CLI that writes something out of the
+ * process, listed by hand. The guard beside this file reads it: a module that reaches a sink and
+ * is not here fails the build, so the next border —the output of MCP— cannot arrive without
+ * someone deciding, in writing, whether a secret can travel through it.
  *
  * The list lives in `tools/` and not in `packages/vars`: a pure package that carried paths of
  * `host` and of `apps` would be the dependency the other way round, and a file nobody imports
@@ -26,6 +26,10 @@ export const REDACTED_EDGES = {
         'the recording of a connection, one line per frame',
     'apps/async/src/main/export/jsonl.handlers.ts':
         'the exported activity of a connection, where the user chose',
+    'apps/cli/src/mandor.ts':
+        'everything the CLI prints, to a terminal or to the log of a CI job that others read',
+    'apps/cli/src/report/write-reports.ts':
+        'the JSON and JUnit reports of a run, files a CI job keeps for others to download',
 };
 
 /**
@@ -35,15 +39,12 @@ export const REDACTED_EDGES = {
 export const NOT_A_TEXT_BORDER = {
     'packages/host/src/doc/doc.handlers.ts':
         'the docs the user writes by hand, which they put in the workspace to be committed',
-    'packages/host/src/import/write-doc-entry.ts':
-        'the notes of a folder the user chose to import, as they wrote them, which go to the workspace to be committed',
     'packages/host/src/repo/guarded-write.ts':
         'the merge of texts the repo already holds, items and docs of the user, which go to git as they are',
     'packages/host/src/sync/merge-divergence.ts':
         'the provisional merge of texts the repo already holds, items and docs of the user, which go to git as they are',
     'packages/host/src/conflict/resolve-conflict.ts':
         'the answers of a person over texts the repo already holds, items and docs of the user, which go to git as they are',
-    'packages/host/src/origin/origins.ts': 'the origins of the user: names, urls and paths',
     'packages/host/src/origin/secret-store.ts': 'the ciphertext of a secret, which is the point',
     'packages/host/src/auth/oauth/token-cache.ts': 'the ciphertext of a token, never the token',
     'packages/host/src/secret/secret-index.ts': 'the names that have a value, never a value',
@@ -56,7 +57,7 @@ export const NOT_A_TEXT_BORDER = {
     'packages/host/src/runtime/start-host.ts': 'hands ipcMain to the registration that wraps it',
     'packages/host/src/dialogs/last-directory.ts':
         'the folder the last dialog of the system was left in, a path of this machine',
-    'apps/sync/src/main/request/disk-body-spill.ts':
+    'packages/runner/src/request/disk-body-spill.ts':
         'the bytes of a response as they arrived, in `.mandor/bodies`, which is never committed: a text read from there is redacted on its way out, and a binary body cannot carry a marker',
     'apps/sync/src/main/history/history-writer.ts':
         'the history of sends, one file per send, in `.mandor/history`, which is never committed',

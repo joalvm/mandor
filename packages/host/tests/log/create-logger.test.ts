@@ -4,9 +4,9 @@ import { join } from 'node:path';
 
 import { REDACTED } from '@mandor/vars';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { forgetSessionSecrets, rememberSessionSecrets } from '@mandor/runner';
 
 import { createLogger } from '../../src/log/create-logger.js';
-import { forgetSessionSecrets, rememberSessionSecrets } from '../../src/secret/session-secrets.js';
 
 let dir = '';
 let file = '';

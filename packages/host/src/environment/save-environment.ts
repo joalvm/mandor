@@ -5,12 +5,12 @@ import {
     environmentFile,
     environmentTextWith,
     keepSecrets,
+    repoRelative,
 } from '@mandor/store-fs';
 
 import type { ActiveRepo } from '../origin/active-repo.js';
 import { guardedWrite } from '../repo/guarded-write.js';
 import { nameOnDisk } from '../repo/name-on-disk.js';
-import { repoRelative } from '../repo/repo-relative.js';
 import { keepEnvironmentSecrets } from '../secret/keep-environment-secrets.js';
 
 /** One edit of an environment of the open origin, whoever asks for it: the window or a script. */

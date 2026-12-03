@@ -1,0 +1,108 @@
+import { readFile } from 'node:fs/promises';
+
+import { contentHashOf, itemFile } from '@mandor/store-fs';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { type CliFixture, seedOrders, startCliFixture, WORKSPACE } from '../support/cli-fixture.js';
+import { type McpSession, startMcpSession } from '../support/mcp-session.js';
+
+let fixture: CliFixture;
+let session: McpSession;
+
+beforeEach(async () => {
+    fixture = await startCliFixture();
+    session = await startMcpSession(fixture.appData);
+    await seedOrders(fixture);
+});
+
+afterEach(async () => {
+    await session.close();
+    await fixture.stop();
+});
+
+describe('reading the collections of a workspace', () => {
+    it('lists the tree of one workspace with the ids the other tools take', async () => {
+        const answer = await session.call('list_items', { workspace: 'Payments' });
+
+        expect(JSON.parse(answer.text)).toEqual({
+            origins: [
+                {
+                    origin: 'Local',
+                    workspaces: [
+                        expect.objectContaining({
+                            id: WORKSPACE,
+                            collections: [
+                                expect.objectContaining({
+                                    id: 'payments/orders',
+                                    children: [
+                                        expect.objectContaining({
+                                            id: 'payments/orders/create',
+                                            mark: 'POST',
+                                        }),
+                                        expect.objectContaining({
+                                            id: 'payments/orders/list',
+                                            mark: 'GET',
+                                        }),
+                                    ],
+                                }),
+                            ],
+                        }),
+                    ],
+                },
+            ],
+        });
+    });
+
+    it('lists every workspace when it is handed none', async () => {
+        const answer = await session.call('list_items');
+
+        expect(answer.text).toContain('"id":"payments"');
+        expect(answer.text).toContain('"id":"chat"');
+    });
+
+    it('lists only what is under the id it is handed', async () => {
+        const answer = await session.call('list_items', { under: 'payments/orders/list' });
+
+        expect(answer.text).toContain('payments/orders/list');
+        expect(answer.text).not.toContain('payments/orders/create');
+    });
+
+    it('refuses an id under which nothing is', async () => {
+        const answer = await session.call('list_items', { under: 'payments/nothing' });
+
+        expect(answer.isError).toBe(true);
+        expect(answer.text).toContain('Nothing has the id');
+    });
+
+    /** The hash is of the text the item was read from: the same read, not a second one. */
+    it('reads one item whole with the hash of its file', async () => {
+        const text = await readFile(itemFile(fixture.root, WORKSPACE, 'orders/create'), 'utf8');
+        const answer = await session.call('get_item', { id: 'payments/orders/create' });
+
+        expect(JSON.parse(answer.text)).toEqual({
+            id: 'payments/orders/create',
+            hash: contentHashOf(text),
+            item: expect.objectContaining({
+                kind: 'request',
+                name: 'Create',
+                method: 'POST',
+                url: '{{baseUrl}}/echo?step=create',
+            }) as unknown,
+        });
+    });
+
+    it('points a folder to list_items, and tells an item that is not there', async () => {
+        expect(await session.refusal('get_item', { id: 'payments/orders' })).toContain(
+            'is a folder',
+        );
+        expect(await session.refusal('get_item', { id: 'payments/orders/gone' })).toContain(
+            'No item has the id',
+        );
+    });
+
+    it('refuses an id that climbs out of its workspace', async () => {
+        const answer = await session.call('get_item', { id: 'payments/../../etc' });
+
+        expect(answer.isError).toBe(true);
+    });
+});

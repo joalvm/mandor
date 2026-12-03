@@ -1,12 +1,13 @@
 import {
-    environmentScope,
-    globalValuesOf,
     type EnvironmentPlace,
     type EnvironmentScope,
+    environmentScope,
+    globalValuesOf,
     type NetworkFor,
     resolveAuth,
     variableScopeOf,
-} from '@mandor/host';
+} from '@mandor/runner';
+import { systemOAuthAccess } from '@mandor/host';
 import type { WsOpenRequest } from '@mandor/ipc';
 import type { ConnectionTransport } from '@mandor/schema';
 import {
@@ -148,7 +149,7 @@ function authOf(run: AuthOf, guarded: boolean) {
         scope: handshake.composed,
         environmentId: input.environmentId,
         ...(guarded ? { oauthScope: variableScopeOf(scope), secretsOff: off } : {}),
-        ...(off ? { tokens: 'none' } : { networkFor }),
+        ...(off ? { tokens: 'none' } : { networkFor, oauth: systemOAuthAccess }),
     });
 }
 

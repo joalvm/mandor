@@ -2,9 +2,7 @@ import type { SnippetBody, SnippetRequest } from '@mandor/codegen';
 import { graphqlPayload } from '@mandor/graphql';
 import { bodyContentType } from '@mandor/schema';
 import { compactJson } from '@mandor/validate';
-
-import type { ResolvedBody, ResolvedBodyOf } from '../request/request-templates.js';
-import type { ResolvedRequest } from '../request/resolved-request.js';
+import type { ResolvedBody, ResolvedBodyOf, ResolvedRequest } from '@mandor/runner';
 
 /** The content type a snippet declares: the one the user wrote, or the one the body implies. */
 function contentTypeOf(resolved: ResolvedRequest): string {

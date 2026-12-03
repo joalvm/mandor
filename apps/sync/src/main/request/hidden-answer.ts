@@ -1,4 +1,4 @@
-import { answerRedactor } from '@mandor/host';
+import { answerRedactor } from '@mandor/runner';
 import { failure, success, type Result } from '@mandor/ipc';
 import { httpResponseSchema, type HttpResponse } from '@mandor/schema';
 

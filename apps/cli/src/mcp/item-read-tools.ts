@@ -1,0 +1,101 @@
+import { collectionItemFields, parseCollectionItem } from '@mandor/schema';
+import { fileExists, isFolder, itemFile, readHashed } from '@mandor/store-fs';
+import type { CallToolResult, McpServer } from '@modelcontextprotocol/server';
+import { z } from 'zod';
+
+import { type Address, EVERY_WORKSPACE, idAddress } from '../address/address.js';
+import { addressTargets } from '../address/address-targets.js';
+import { listingOf } from '../list/listing.js';
+import type { FoundWorkspace } from '../repos/repo-workspaces.js';
+import { type McpContext, servedWorkspaces } from './mcp-context.js';
+import { findNode } from './node-place.js';
+import { servedWorkspace } from './served-workspace.js';
+import { jsonResult } from './tool-result.js';
+
+const READ = { readOnlyHint: true, openWorldHint: false } as const;
+
+const LIST_INPUT = z.object({
+    workspace: z
+        .string()
+        .optional()
+        .describe('The workspace, by its name or its id. Absent lists every workspace.'),
+    under: z
+        .string()
+        .optional()
+        .describe('The id of a collection or folder: only what is under it is listed.'),
+});
+
+type ListInput = z.infer<typeof LIST_INPUT>;
+
+/** Where a listing looks: under a node, in one workspace, or everywhere. */
+function scopeOf(
+    found: readonly FoundWorkspace[],
+    { workspace, under }: ListInput,
+): { found: FoundWorkspace[]; address: Address } {
+    if (under !== undefined) {
+        return { found: [...found], address: idAddress(under) };
+    }
+
+    if (workspace !== undefined) {
+        return { found: [servedWorkspace(found, workspace)], address: EVERY_WORKSPACE };
+    }
+
+    return { found: [...found], address: EVERY_WORKSPACE };
+}
+
+async function items(context: McpContext, input: ListInput): Promise<CallToolResult> {
+    const scope = scopeOf(await servedWorkspaces(context), input);
+    const targets = await addressTargets(scope.found, scope.address);
+    const reached = targets.some(({ places }) => places.some(({ nodes }) => nodes.length > 0));
+
+    if (input.under !== undefined && !reached) {
+        throw new Error(
+            `Nothing has the id "${input.under}". list_items without "under" lists it all.`,
+        );
+    }
+
+    return jsonResult({ origins: listingOf(targets) });
+}
+
+async function item(context: McpContext, id: string): Promise<CallToolResult> {
+    const { found, path } = await findNode(context, id);
+    const file = itemFile(found.repo.root, found.workspace.id, path);
+
+    if (await isFolder(found.repo.root, found.workspace.id, path)) {
+        throw new Error(`"${id}" is a folder: list_items with under "${id}" lists what it holds.`);
+    }
+
+    if (!(await fileExists(file))) {
+        throw new Error(`No item has the id "${id}". list_items gives the ids there are.`);
+    }
+
+    const { value, hash } = await readHashed(file, parseCollectionItem);
+
+    return jsonResult({ id, hash, item: collectionItemFields(value) });
+}
+
+/** The tools that read the collections of a workspace: its tree, and one item whole. */
+export function registerItemReadTools(server: McpServer, context: McpContext): void {
+    server.registerTool(
+        'list_items',
+        {
+            title: 'List collections and items',
+            description:
+                'The tree of collections, folders and items (requests in Request, messages in Realtime) by origin and workspace. Each node has the id the other tools take; an item has its kind and method mark.',
+            inputSchema: LIST_INPUT,
+            annotations: READ,
+        },
+        (input) => items(context, input),
+    );
+    server.registerTool(
+        'get_item',
+        {
+            title: 'Read an item',
+            description:
+                'One request or message whole, as its file holds it, with its hash: update_request, update_message and delete_items ask for that hash, so read right before you change.',
+            inputSchema: z.object({ id: z.string().describe('The id list_items gives.') }),
+            annotations: READ,
+        },
+        ({ id }) => item(context, id),
+    );
+}

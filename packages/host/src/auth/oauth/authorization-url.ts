@@ -1,4 +1,4 @@
-import { endpointUrl } from './authorization-server-of.js';
+import { endpointUrl } from '@mandor/runner';
 
 export type AuthorizationUrlInput = {
     authorizationUrl: string;

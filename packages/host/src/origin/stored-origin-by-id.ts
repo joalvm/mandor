@@ -1,7 +1,5 @@
 import { failure, success, type Result } from '@mandor/ipc';
-
-import { listOrigins } from './origins.js';
-import type { StoredOrigin } from './stored-origin.js';
+import { listOrigins, type StoredOrigin } from '@mandor/store-fs';
 
 /** The origin the list keeps under an id, or the refusal of a request that names one it lacks. */
 export async function storedOriginById(

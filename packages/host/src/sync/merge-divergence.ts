@@ -4,9 +4,14 @@ import { dirname, join } from 'node:path';
 import { abortMerge, commitMessage, concludeMerge, mergeRemote, stageTexts } from '@mandor/git';
 import { mergeFile } from '@mandor/merge';
 import type { ChangedEntity, ConflictRecord } from '@mandor/schema';
-import { atomicWrite, conflictId, removeConflict, writeConflict } from '@mandor/store-fs';
+import {
+    atomicWrite,
+    conflictId,
+    removeConflict,
+    type StoredOrigin,
+    writeConflict,
+} from '@mandor/store-fs';
 
-import type { StoredOrigin } from '../origin/stored-origin.js';
 import { announceConflictRecorded } from '../repo/conflict-events.js';
 import { entitiesOfPaths } from '../repo/entities-of-paths.js';
 import { rememberDisk } from '../repo/remember-disk.js';

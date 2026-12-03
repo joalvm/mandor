@@ -8,10 +8,8 @@
         "./preload": "./src/preload/expose-bridge.ts",
         "./bridge-kit": "./src/preload/bridge-kit.ts",
         "./import-worker": "./src/import/serve-import-reads.ts",
-        "./script-worker": "./src/script/serve-scripts.ts",
         "./testing": "./src/testing/handler-harness.ts",
-        "./testing/bridge": "./src/testing/spy-bridge-ipc.ts",
-        "./testing/script-worker": "./src/testing/in-process-script-worker.ts"
+        "./testing/bridge": "./src/testing/spy-bridge-ipc.ts"
     },
     "scripts": {
         "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -22,13 +20,13 @@
         "@mandor/interop-core": "0.0.0",
         "@mandor/ipc": "0.0.0",
         "@mandor/merge": "0.0.0",
+        "@mandor/runner": "0.0.0",
         "@mandor/schema": "0.0.0",
         "@mandor/script": "0.0.0",
         "@mandor/store-fs": "0.0.0",
         "@mandor/vars": "0.0.0",
         "electron-updater": "6.8.11",
         "oauth4webapi": "3.8.8",
-        "undici": "8.13.0",
         "zod": "4.6.7"
     },
     "devDependencies": {

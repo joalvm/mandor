@@ -130,7 +130,7 @@ module.exports = {
             'in-process-worker-only-in-tests',
             'The worker of scripts with no thread runs the engine in the thread that loads it: only a test may.',
             '^(packages|apps)/[^/]+/src/(?!testing/in-process-script-worker[.]ts$)',
-            '^packages/host/src/testing/in-process-script-worker[.]ts$',
+            '^packages/runner/src/testing/in-process-script-worker[.]ts$',
         ),
         never(
             'features-do-not-import-features',
@@ -158,9 +158,27 @@ module.exports = {
         ),
         never(
             'no-app-type-choice-outside-apps',
-            'apps/* is the only place that picks async or sync.',
-            '^packages/(?!transport-)',
+            'apps/* is the only place that picks async or sync; runner sends with what it is handed.',
+            '^packages/(?!transport-|runner/)',
             '^packages/(transport-[^/]+)/',
+        ),
+        never(
+            'runner-names-the-transport-it-is-handed',
+            'runner sends with the transport an app hands it: it names the types of one and loads none.',
+            '^packages/runner/src/',
+            { path: '^packages/transport-[^/]+/', dependencyTypesNot: ['type-only'] },
+        ),
+        never(
+            'the-cli-loads-only-pure-packages',
+            'The CLI is node on a machine with no Electron and no window: it loads only the pure core.',
+            '^apps/cli/',
+            `^packages/(?!(${CLASSES.pure.join('|')})/)`,
+        ),
+        never(
+            'mcp-sdk-lives-in-the-cli',
+            'The MCP server is a command of the CLI: no package and no window speaks the protocol, and the SDK stays out of the apps.',
+            '^(?!apps/cli/)',
+            'node_modules/@modelcontextprotocol/',
         ),
         never(
             'the-two-apps-ignore-each-other',

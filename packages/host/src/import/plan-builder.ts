@@ -1,12 +1,4 @@
-import {
-    FormatInputError,
-    importPlan,
-    type InteropFormat,
-    leaveOutUnstored,
-    resourcesInScope,
-    type FolderSetting,
-    type StorableKind,
-} from '@mandor/interop-core';
+import { FormatInputError, type InteropFormat } from '@mandor/interop-core';
 import {
     failure,
     importPlanBuildRequestSchema,
@@ -15,24 +7,14 @@ import {
     type ImportPlanBuilt,
     type Result,
 } from '@mandor/ipc';
-import { newId } from '@mandor/schema';
-import { readGlobals } from '@mandor/store-fs';
+import { buildImportPlan, type HeldSecrets, type ImportKeeps } from '@mandor/store-fs';
 import { z } from 'zod';
 
 import { checkedRequest } from '../ipc/checked-request.js';
 import { failureOf } from '../ipc/failure-of.js';
 import { rootedHandler } from '../ipc/rooted-handler.js';
 import { formatOfFiles } from './format-of-files.js';
-import { withGlobalClashes } from './global-clashes.js';
-import { holdSecrets, type HeldSecrets } from './held-secrets.js';
-import { existingResourcesOf } from './import-existing.js';
 import type { ReadImport } from './read-import.js';
-
-/** What this app has a place for: an import leaves the rest out, and says so. */
-type AppKeeps = {
-    stores: readonly StorableKind[];
-    folderSettings: readonly FolderSetting[];
-};
 
 type PlanSources = { read: ReadImport; held: HeldSecrets };
 
@@ -46,7 +28,7 @@ type PlanSources = { read: ReadImport; held: HeldSecrets };
  */
 export function planBuilder(
     formats: readonly InteropFormat[],
-    keeps: AppKeeps,
+    keeps: ImportKeeps,
     read: ReadImport,
     held: HeldSecrets = new Map(),
 ): (raw: unknown) => Promise<Result<ImportPlanBuilt>> {
@@ -75,28 +57,11 @@ async function planOf(
     root: string,
     format: InteropFormat,
     { files, scope, workspaceId }: ImportPlanBuildRequest,
-    { stores, folderSettings, read: readFiles, held }: AppKeeps & PlanSources,
+    { stores, folderSettings, read: readFiles, held }: ImportKeeps & PlanSources,
 ): Promise<ImportPlanBuilt> {
     const read = await readFiles(format, files, scope);
-    const existing = workspaceId === undefined ? [] : await existingResourcesOf(root, workspaceId);
 
-    // The scope cuts both sides of the diff: what the document brings beyond it is not written,
-    // and what the workspace holds beyond it is not a removal.
-    return {
-        name: read.name,
-        plan: withGlobalClashes(
-            leaveOutUnstored(
-                importPlan(
-                    resourcesInScope(holdSecrets(read.resources, held), scope),
-                    resourcesInScope(existing, scope),
-                    newId,
-                ),
-                stores,
-                folderSettings,
-            ),
-            (await readGlobals(root)).variables,
-        ),
-    };
+    return buildImportPlan(root, read, { scope, workspaceId, stores, folderSettings, held });
 }
 
 /**

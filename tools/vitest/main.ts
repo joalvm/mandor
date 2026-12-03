@@ -5,11 +5,12 @@
 // saw, and a test that a session starts with nothing to hide failed in one order and passed in
 // another. Each file starts with no origin open and nothing learned.
 //
-// The two modules are reached by their path and not through `@mandor/host/testing`: that export
-// loads the IPC contract and the variables, and what a setup loads runs for every file, so every
-// pure file it touches would count as covered without a test of its own.
+// The two modules are reached by their path and not through a barrel: `@mandor/host/testing` loads
+// the IPC contract and the variables, `@mandor/runner` the worker of scripts, and what a setup
+// loads runs for every file, so every pure file it touches would count as covered without a test
+// of its own.
 import { setActiveOrigin } from '../../packages/host/src/origin/active-origin.js';
-import { forgetSessionSecrets } from '../../packages/host/src/secret/session-secrets.js';
+import { forgetSessionSecrets } from '../../packages/runner/src/secret/session-secrets.js';
 
 setActiveOrigin(null);
 forgetSessionSecrets();

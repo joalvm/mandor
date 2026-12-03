@@ -1,14 +1,13 @@
 import type { Channel } from '@mandor/ipc';
+import { createScriptVariables, forgetSessionSecrets, sessionSecrets } from '@mandor/runner';
 
 import type { HandlerIpc, IpcListener } from '../ipc/handler-ipc.js';
 import type { PushTarget } from '../ipc/push-to-window.js';
 import type { NoticeOutbox } from '../notice/raise-notice.js';
 import type { UnreadableDeps } from '../notice/unreadable-files.js';
 import type { AppHandlerContext } from '../runtime/register-handlers.js';
-import { createScriptVariables } from '../script/script-variables.js';
 import { redactedIpc } from '../ipc/redacted-ipc.js';
 import { setActiveOrigin } from '../origin/active-origin.js';
-import { forgetSessionSecrets, sessionSecrets } from '../secret/session-secrets.js';
 
 /**
  * What a test of a handler needs from the host, wherever the handler lives. A handler of one app

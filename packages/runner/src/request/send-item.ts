@@ -1,0 +1,215 @@
+import { type RequestSendRequest, type Result, success } from '@mandor/ipc';
+import type { HttpResponse } from '@mandor/schema';
+
+import type { OAuthAccess } from '../auth/oauth/token-for.js';
+import type { CookieJars } from '../cookies/cookie-jars.js';
+import type { EnvironmentPlace } from '../environment/environment-scope.js';
+import { bodyHold, type BodyHold } from './body-holds.js';
+import { dispatchItem } from './dispatch-item.js';
+import { failureOfSend } from './failure-of-send.js';
+import type { SendGuard } from './guarded-resolution.js';
+import { scriptsBeforeSend, type SendScripts } from './request-scripts.js';
+import { httpResponseOf } from './response-of.js';
+import { responseText, scriptsOnResponse } from './response-scripts.js';
+import { scriptOutputPush, type SendMarks } from './script-output-push.js';
+import { scriptPlaceOf, type ScriptsOutput } from './send-chain.js';
+import type { SendObserver, SentRequest } from './send-event.js';
+import type { SyncTransport } from './sync-transport.js';
+
+/**
+ * What a send asks of whoever sends: the scripts, the transport of Request, where tokens are kept,
+ * the jars and who is told. The app hands its own; the CLI, those of one run.
+ */
+export type SendItemDeps = SendScripts & {
+    transport: SyncTransport;
+    oauth: OAuthAccess;
+    /** The jars of the environments. Absent, no send carries or keeps a cookie. */
+    cookieJars?: CookieJars | undefined;
+    /** Told how every send ended, once. Absent, nobody is told: a send needs no watcher. */
+    afterSend?: SendObserver | undefined;
+    /** Where a failure that must not cost the send its answer is written down: the log. */
+    warn?: ((message: string) => void) | undefined;
+    /**
+     * The root whose store keeps the bodies a send spills; that of the origin when absent, where
+     * its history names them. A run that keeps no history hands its own, and drops it at the end.
+     */
+    bodiesRoot?: string | undefined;
+};
+
+/**
+ * The send as it goes: its signal, what left and the marks of its guard, filled so a watcher and
+ * the window see them even if it fails.
+ */
+type Trace = {
+    signal: AbortSignal;
+    sent: SentRequest | undefined;
+    /** The root whose store the bodies of the send go to, and are read from. */
+    bodies: string;
+    hold: BodyHold;
+} & SendMarks;
+
+/** A send once its scripts ran: what the window asked, and the guard it resolves with. */
+type Guarded = { input: RequestSendRequest; guard: SendGuard };
+
+async function dispatch(
+    deps: SendItemDeps,
+    place: EnvironmentPlace,
+    { input, guard }: Guarded,
+    // The trace itself, never a copy: what left is written on it for the watcher.
+    trace: Trace,
+): Promise<Result<HttpResponse>> {
+    const session = await deps.cookieJars?.session({
+        root: place.root,
+        workspaceId: input.workspaceId,
+        environmentId: input.environmentId,
+    });
+    const context = {
+        place,
+        networkFor: deps.networkFor,
+        transport: deps.transport,
+        oauth: deps.oauth,
+        cookies: session?.port,
+        hold: trace.hold,
+        bodiesRoot: trace.bodies,
+        guard,
+        onSent: (sent: SentRequest) => {
+            trace.sent = sent;
+        },
+        onGuarded: (guarded: SendMarks['guarded']) => {
+            trace.guarded = guarded;
+        },
+    };
+
+    try {
+        const { request } = guard.applied;
+        const dispatched = await dispatchItem(context, { ...input, request }, {}, trace.signal);
+
+        if (!dispatched.ok) {
+            return dispatched;
+        }
+
+        trace.heldAt = dispatched.value.response.heldAt;
+
+        const { bodyType, response, url } = dispatched.value;
+
+        return success(httpResponseOf(response, new Date(), bodyType, url));
+    } finally {
+        // What a 3xx or a failed send set before it died is the jar's all the same. A jar that
+        // cannot be kept costs the next send its cookies, never this one the answer that came.
+        await session?.finish().catch((error: unknown) => {
+            deps.warn?.(`cookies: ${error instanceof Error ? error.message : 'not kept'}`);
+        });
+    }
+}
+
+function tell(
+    deps: SendScripts,
+    at: { sendId: string; phase: 'before' | 'response' },
+    output: ScriptsOutput | undefined,
+    trace: Trace,
+): void {
+    deps.tell?.(scriptOutputPush(at, output, trace));
+}
+
+/**
+ * Launches the scripts of `onResponse` and lets the answer go without them. The body they read
+ * is taken now, while the send holds it. The chain is counted in flight until it ends, so the next
+ * send of the same place waits for what it sets.
+ */
+async function launchOnResponse(
+    deps: SendScripts,
+    place: EnvironmentPlace,
+    { input, guard }: Guarded,
+    trace: Trace & { response: HttpResponse },
+): Promise<void> {
+    const at = scriptPlaceOf(place, input);
+    const answered = {
+        guard,
+        sent: trace.sent,
+        response: trace.response,
+        text: await responseText(trace.bodies, trace.response.body),
+    };
+    const run = scriptsOnResponse(deps, at, answered, trace.signal).then(
+        (output) => {
+            tell(deps, { sendId: input.sendId, phase: 'response' }, output, trace);
+        },
+        (error: unknown) => {
+            deps.logger.log('error', `the scripts of an answer ended: ${String(error)}`);
+        },
+    );
+
+    deps.inFlight.track(at, run);
+}
+
+/**
+ * The scripts of `onBeforeRequest`, then the send, unless a script kept it from leaving; then
+ * those of `onResponse`, once there is an answer. The window hears what each phase said.
+ */
+async function sendWithScripts(
+    deps: SendItemDeps,
+    place: EnvironmentPlace,
+    input: RequestSendRequest,
+    trace: Trace,
+): Promise<Result<HttpResponse>> {
+    const before = await scriptsBeforeSend(deps, place, input, trace.signal);
+    const phase = { sendId: input.sendId, phase: 'before' } as const;
+
+    if (!before.result.ok) {
+        tell(deps, phase, before.output, trace);
+
+        return before.result;
+    }
+
+    const guarded = { input, guard: before.result.value };
+    let answer: Result<HttpResponse>;
+
+    try {
+        answer = await dispatch(deps, place, guarded, trace);
+    } finally {
+        tell(deps, phase, before.output, trace);
+    }
+
+    if (answer.ok && input.skipScripts !== true) {
+        await launchOnResponse(deps, place, guarded, { ...trace, response: answer.value });
+    }
+
+    return answer;
+}
+
+/**
+ * Sends one request of the work, as written, against its environment: the scripts before it, the
+ * send, then those of its answer. Whatever goes wrong comes back as a refusal with a code of its
+ * own; whoever watches sends is told how it ended before the bodies it spilled are let go.
+ */
+export async function sendItem(
+    deps: SendItemDeps,
+    place: EnvironmentPlace,
+    input: RequestSendRequest,
+    signal: AbortSignal,
+): Promise<Result<HttpResponse>> {
+    const startedAt = new Date();
+    const bodies = deps.bodiesRoot ?? place.root;
+    const trace: Trace = { signal, sent: undefined, bodies, hold: bodyHold(bodies) };
+    let outcome: Result<HttpResponse>;
+
+    try {
+        outcome = await sendWithScripts(deps, place, input, trace);
+    } catch (error) {
+        outcome = failureOfSend(error, deps.transport.sendReasonOf);
+    }
+
+    try {
+        await deps.afterSend?.({
+            root: place.root,
+            input,
+            startedAt,
+            sent: trace.sent,
+            outcome,
+            hold: trace.hold,
+        });
+    } finally {
+        trace.hold.release();
+    }
+
+    return outcome;
+}

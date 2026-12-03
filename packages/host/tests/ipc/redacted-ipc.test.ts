@@ -1,9 +1,9 @@
 import { CHANNELS, success } from '@mandor/ipc';
 import { REDACTED } from '@mandor/vars';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { forgetSessionSecrets, rememberSessionSecrets } from '@mandor/runner';
 
 import { redactedIpc } from '../../src/ipc/redacted-ipc.js';
-import { forgetSessionSecrets, rememberSessionSecrets } from '../../src/secret/session-secrets.js';
 import { spyIpc } from '../../src/testing/handler-harness.js';
 
 beforeEach(() => {
