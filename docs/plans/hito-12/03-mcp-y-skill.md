@@ -41,7 +41,7 @@ ni nube; una skill le enseña a hacerlo bien a la primera.
 ## Decisiones base
 
 - **`mandor mcp`**: servidor MCP por stdio con `@modelcontextprotocol/server` (SDK v2, spec
-  2026-07-28). Sin HTTP remoto. Se añade con `claude mcp add mandor -- npx -y @mandor/cli mcp`.
+  2026-07-28). Sin HTTP remoto. Se añade con `claude mcp add mandor -- npx -y @usemandor/cli mcp`.
 - **Tres familias de tools**:
     - Leer, siempre: workspaces, colecciones, árbol, item, entornos (secreta = nombre y marca, nunca
       valor), docs.
@@ -251,7 +251,7 @@ Claude Code: registrar, ejecutar y leer el resultado de un test.
 ### [x] Fase 4: Skill y versión con MCP
 
 **Objetivo.** Quien usa Mandor instala la skill desde skills.sh con `npx skills add
-joalvm/mandor`, que solo le ofrece `mandor`, y la nueva versión de `@mandor/cli` trae MCP, import y
+joalvm/mandor`, que solo le ofrece `mandor`, y la nueva versión de `@usemandor/cli` trae MCP, import y
 el aviso de la skill en su ayuda.
 
 ```check

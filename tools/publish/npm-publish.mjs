@@ -16,7 +16,7 @@ import { pathToFileURL } from 'node:url';
 
 const REGISTRY = 'https://registry.npmjs.org';
 
-/** Where each channel goes on npm: `npx @mandor/cli` takes the stable, `@next` the beta. */
+/** Where each channel goes on npm: `npx @usemandor/cli` takes the stable, `@next` the beta. */
 const DIST_TAGS = { true: 'next', false: 'latest' };
 
 /** The integrity npm records for a tarball: the sha512 of its bytes, in base64. */
@@ -76,7 +76,7 @@ export function publishArgs(tarball, prerelease) {
     return ['publish', resolve(tarball), '--tag', tag, '--access', 'public', '--ignore-scripts'];
 }
 
-/** The tarball `npm pack` writes for a package and a version: `@mandor/cli` 1.0.0 is `mandor-cli-1.0.0.tgz`. */
+/** The tarball `npm pack` writes for a package and a version: `@usemandor/cli` 1.0.0 is `usemandor-cli-1.0.0.tgz`. */
 export function tarballOf(dir, name, version) {
     const path = join(dir, `${name.replace(/^@/u, '').replace('/', '-')}-${version}.tgz`);
 

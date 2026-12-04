@@ -1,4 +1,4 @@
-# @mandor/cli
+# @usemandor/cli
 
 `mandor` runs the collections of [Mandor Request](https://joalvm.github.io/mandor/) from a
 terminal or a CI job: it sends the requests in the order the app shows them, runs their scripts
@@ -7,12 +7,12 @@ and tests, and exits with a code that says how it went.
 It needs Node 22.19 or later, and nothing else: no account, no server, no app installed.
 
 ```sh
-npm install -g @mandor/cli
+npm install -g @usemandor/cli
 mandor ls                                   # every workspace on this machine, with names and ids
 mandor run "Payments/Orders" --env Staging
 ```
 
-Or without installing it: `npx @mandor/cli run "Payments/Orders"`.
+Or without installing it: `npx @usemandor/cli run "Payments/Orders"`.
 
 ## Where it reads from
 
@@ -53,7 +53,7 @@ The main options of `run`:
 `mandor mcp` serves your workspaces to an AI agent over MCP. Add it to the agent once:
 
 ```sh
-claude mcp add mandor -- npx -y @mandor/cli mcp
+claude mcp add mandor -- npx -y @usemandor/cli mcp
 ```
 
 The agent can then list and read collections, environments, connections and docs; create and
@@ -66,7 +66,7 @@ or `--repo <dir>` limit what it sees.
 Nothing reaches the network unless you allow it, one flag at a time:
 
 ```sh
-claude mcp add mandor -e MANDOR_VAR_TOKEN=... -- npx -y @mandor/cli mcp --allow-execute --allow-secrets-env --allow-scripts
+claude mcp add mandor -e MANDOR_VAR_TOKEN=... -- npx -y @usemandor/cli mcp --allow-execute --allow-secrets-env --allow-scripts
 ```
 
 | Flag                  | What the agent can do                                                     |
@@ -110,7 +110,7 @@ report prints it. Without one, `{{name}}` is sent as written.
 - uses: actions/setup-node@v7
   with:
       node-version: 22
-- run: npx @mandor/cli run "Payments/Orders" --repo collections --env Staging --out reports
+- run: npx @usemandor/cli run "Payments/Orders" --repo collections --env Staging --out reports
   env:
       MANDOR_VAR_API_TOKEN: ${{ secrets.API_TOKEN }}
 - uses: actions/upload-artifact@v7

@@ -1,5 +1,5 @@
 {
-    "name": "@mandor/cli",
+    "name": "@usemandor/cli",
     "version": "0.0.0",
     "description": "Run Mandor Request collections from a terminal or a CI job.",
     "keywords": [

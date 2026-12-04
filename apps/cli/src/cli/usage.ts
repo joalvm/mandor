@@ -155,7 +155,7 @@ reads collections, environments and docs; it creates, updates and deletes collec
 requests, messages and connections; and it imports API documents. An agent starts it, a person
 does not: add it to the agent once, for example
 
-  claude mcp add mandor -- npx -y @mandor/cli mcp
+  claude mcp add mandor -- npx -y @usemandor/cli mcp
 
 Every edit carries the hash of what the agent read, and nothing that changed since is
 overwritten. In an origin of Mandor each change is saved in its history, and Mandor sends it

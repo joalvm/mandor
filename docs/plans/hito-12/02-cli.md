@@ -37,14 +37,15 @@
 Dolor: CI no corre una colección de Mandor, y nadie corre una colección en orden, ni en la app.
 Postman tiene su CLI (con cuenta), Bruno `bru run`, Insomnia `inso`.
 
-Ganancia: `npx @mandor/cli run <dirección>` en terminal y CI, contra el repo que el usuario ya
+Ganancia: `npx @usemandor/cli run <dirección>` en terminal y CI, contra el repo que el usuario ya
 sincroniza, con el mismo motor que la app, reporte JUnit y código de salida.
 
 ## Decisiones base
 
-- **Un binario `mandor`, paquete npm `@mandor/cli`, app `apps/cli`.** Este plan: `run` y `ls`.
-  `mcp`, `import` y `skill`, plan 03. `mandor` y `mandor-cli` son de otro en npm; `@mandor/cli`
-  libre (404 el 2026-12-01).
+- **Un binario `mandor`, paquete npm `@usemandor/cli`, app `apps/cli`.** Este plan: `run` y `ls`.
+  `mcp`, `import` y `skill`, plan 03. `mandor` y `mandor-cli` son de otro en npm, y el scope
+  `@mandor` también: `mandor` es un usuario de npm (2026-12-03). El paquete va en la organización
+  `usemandor`, `@usemandor/cli`.
 - **npm público, no GitHub Packages.** GitHub Packages pide token para instalar incluso lo
   público y obliga al scope del dueño (`@joalvm`): `npx` fallaría en todo CI ajeno. Elegido por el
   dueño el 2026-12-01.
@@ -334,7 +335,7 @@ y reporte.
 
 ```check
 file apps/cli/package.json
-contains apps/cli/package.json "@mandor/cli"
+contains apps/cli/package.json "@usemandor/cli"
 file apps/cli/src/run/run-command.ts
 tested apps/cli/src/run/run-command.ts
 file apps/cli/src/list/list-command.ts
@@ -386,7 +387,7 @@ JUnit.
 
 ### [x] Fase 6: Publicación en npm por `release`
 
-**Objetivo.** El botón `release` con `app=cli` publica `@mandor/cli` en npm tras la aprobación,
+**Objetivo.** El botón `release` con `app=cli` publica `@usemandor/cli` en npm tras la aprobación,
 con procedencia y sin token guardado.
 
 ```check
@@ -424,9 +425,9 @@ contains docs/specs/mandor.md "npm trust github"
   anota lo que empaqueta (`bundledPackages`) y `write-notices.mjs node` escribe
   `dist/THIRD-PARTY-NOTICES.txt` y copia `LICENSE` a su lado. El humo comprueba que el paquete
   instalado los trae.
-- `mandor.md` §Publicación: la CLI, y la puerta externa una sola vez, a mano: org `mandor` en
+- `mandor.md` §Publicación: la CLI, y la puerta externa una sola vez, a mano: org `usemandor` en
   npmjs.com, primera versión publicada por el dueño desde el tarball del primer borrador (npm exige
-  que el paquete exista antes de atarlo) y `npm trust github @mandor/cli --file release.yml --repo
+  que el paquete exista antes de atarlo) y `npm trust github @usemandor/cli --file release.yml --repo
 joalvm/mandor --env release --allow-publish` (npm ≥11.15), que caduca si no publica en dos días.
 
 **No hacer.** MCP. Skill.
@@ -434,7 +435,7 @@ joalvm/mandor --env release --allow-publish` (npm ≥11.15), que caduca si no pu
 **Cierre.** `npm run ci:test -- tools/tests` y `npm run ci:check -- apps/cli tools` (ESLint no
 recibe `.github` ni `docs`: los ignora y falla), luego el gate de integración
 (`npm run ci:local`) sobre el último commit. Tras el merge: `release` con `app=cli` y `channel=beta`
-llega a la espera de aprobación; tras ella, `npx @mandor/cli@next --version` responde en una
+llega a la espera de aprobación; tras ella, `npx @usemandor/cli@next --version` responde en una
 máquina limpia.
 
 ## Deudas

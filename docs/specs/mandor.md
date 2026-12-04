@@ -11,7 +11,7 @@ código y se corrige la página.
 
 Dos apps de escritorio, una base de código. Mandor Realtime (`apps/async`) para conexiones que
 quedan abiertas; Mandor Request (`apps/sync`) para peticiones con respuesta. Una CLI, `mandor`
-(`apps/cli`, paquete npm `@mandor/cli`), lista los workspaces de las dos y corre las colecciones
+(`apps/cli`, paquete npm `@usemandor/cli`), lista los workspaces de las dos y corre las colecciones
 de Request en una terminal o en CI: [§CLI](#cli).
 
 Lo que no cambia nunca:
@@ -163,7 +163,7 @@ Diseño público en `SCRIPTS.md` y `SECURITY.md`. Lo esencial:
 
 `mandor`: un proceso Node (≥22.19) sin Electron. Vite en modo SSR lo arma en `dist/mandor.mjs`
 con el worker de scripts al lado; todo `@mandor/*` y las librerías van dentro. Textos en inglés.
-Se instala de npm, `@mandor/cli`, y lleva al lado `LICENSE` y `THIRD-PARTY-NOTICES.txt` con lo que
+Se instala de npm, `@usemandor/cli`, y lleva al lado `LICENSE` y `THIRD-PARTY-NOTICES.txt` con lo que
 empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
 
 - **Dónde lee.** Corre desde cualquier carpeta y lee los orígenes que las dos apps muestran en la
@@ -208,7 +208,7 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
   el reporte lo avisa; la app lo toma al abrir. En una carpeta de `--repo`, git es del job.
   Nunca empuja: empuja la app.
 - **`mcp`**: servidor MCP por stdio (`@modelcontextprotocol/server`, solo en `apps/cli`) para
-  un agente: `claude mcp add mandor -- npx -y @mandor/cli mcp`. Sirve los orígenes de las dos
+  un agente: `claude mcp add mandor -- npx -y @usemandor/cli mcp`. Sirve los orígenes de las dos
   apps, `--origin` o `--repo`, releídos en cada llamada. Stdout es del protocolo; lo que se
   avisa a una persona va a stderr.
     - Leer: workspaces, árbol de colecciones, item, entornos, conexiones y docs. De una variable
@@ -331,12 +331,13 @@ empaqueta, y en vez de instaladores:
 
 Puerta externa de la CLI, una sola vez y a mano, del dueño en npmjs.com:
 
-1. La organización `mandor`, dueña del scope `@mandor`.
+1. La organización `usemandor`, dueña del scope `@usemandor`: el scope `@mandor` es de un usuario
+   ajeno de npm.
 2. La primera versión: npm solo confía en un publicador para un paquete que ya existe. Se corre
    `release` con `app=cli` y `channel=beta`; con el borrador esperando la aprobación, se baja su
-   tarball y se publica a mano (`npm publish ./mandor-cli-<versión>.tgz --tag next --access
+   tarball y se publica a mano (`npm publish ./usemandor-cli-<versión>.tgz --tag next --access
 public`). Al aprobar, la corrida encuentra esos mismos bytes en npm y solo crea el tag.
-3. `npm trust github @mandor/cli --file release.yml --repo joalvm/mandor --env release
+3. `npm trust github @usemandor/cli --file release.yml --repo joalvm/mandor --env release
 --allow-publish` (npm ≥11.15). Una configuración que no publica en dos días caduca: se crea
    justo antes de la siguiente release de la CLI; si caduca, `npm trust revoke` y otra vez.
 

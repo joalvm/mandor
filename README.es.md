@@ -95,7 +95,7 @@ seguiría abriendo en cualquier editor de texto.
 sale con un código que dice cómo fue. Necesita Node 22.19 o posterior.
 
 ```sh
-npm install -g @mandor/cli
+npm install -g @usemandor/cli
 mandor ls                                  # cada workspace de esta máquina, con nombres e ids
 mandor run "Pagos/Pedidos" --env Staging
 ```
@@ -114,7 +114,7 @@ imprime. En GitHub Actions:
 - uses: actions/setup-node@v7
   with:
       node-version: 22
-- run: npx @mandor/cli run "Pagos/Pedidos" --repo collections --env Staging --out reports
+- run: npx @usemandor/cli run "Pagos/Pedidos" --repo collections --env Staging --out reports
   env:
       MANDOR_VAR_API_TOKEN: ${{ secrets.API_TOKEN }}
 - uses: actions/upload-artifact@v7
@@ -135,7 +135,7 @@ hizo. Cada edición comprueba que nada cambió desde que el agente lo leyó, y q
 que Mandor sincroniza. Agrégalo a tu agente una vez:
 
 ```sh
-claude mcp add mandor -- npx -y @mandor/cli mcp
+claude mcp add mandor -- npx -y @usemandor/cli mcp
 ```
 
 Nada sale a la red si no lo permites:

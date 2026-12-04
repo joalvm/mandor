@@ -11,10 +11,10 @@ connections). You reach them two ways:
 
 - **The `mandor` MCP tools**, when the person connected the server: read, register, delete,
   import and, if allowed, send. Prefer them for every change.
-- **The `mandor` CLI** (`npx @mandor/cli`), in a terminal or a CI job: list, run, import.
+- **The `mandor` CLI** (`npx @usemandor/cli`), in a terminal or a CI job: list, run, import.
 
 No `mandor` tools? The server is not connected. Give the person the command, and let them run it:
-`claude mcp add mandor -- npx -y @mandor/cli mcp`, with the flags of the table below they want.
+`claude mcp add mandor -- npx -y @usemandor/cli mcp`, with the flags of the table below they want.
 
 Never edit Mandor's files by hand: both ways check what changed and save each change in the
 history the app syncs. Never push or run git on them.
@@ -67,7 +67,7 @@ the body.
 ## CI
 
 ```yaml
-- run: npx @mandor/cli run "Payments/Orders" --repo collections --env Staging --out reports
+- run: npx @usemandor/cli run "Payments/Orders" --repo collections --env Staging --out reports
   env:
       MANDOR_VAR_API_TOKEN: ${{ secrets.API_TOKEN }}
 ```
