@@ -19,6 +19,7 @@ beforeEach(async () => {
         repos: [],
         origin: null,
         allow: NOTHING,
+        ended: new AbortController().signal,
     };
     await seedOrders(fixture);
 });

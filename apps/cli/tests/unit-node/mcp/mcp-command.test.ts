@@ -1,3 +1,7 @@
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import { inTurn } from '@mandor/store-fs';
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -74,6 +78,29 @@ describe('mandor mcp', () => {
 
         await expect(code).resolves.toBe(EXIT_CODE.passed);
         await closed;
+    });
+
+    /** A write in its turn when the agent leaves is finished: one cut half way stays torn. */
+    it('leaves only once the writes in flight are over', async () => {
+        const { agent, code } = started([]);
+        const client = await connected(agent);
+        const events: string[] = [];
+        let release: () => void = () => undefined;
+        const opened = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        const write = inTurn(fixture.root, async () => {
+            await opened;
+            await writeFile(join(fixture.root, 'late.txt'), 'late\n');
+            events.push('written');
+        });
+        const exited = code.then(() => events.push('exited'));
+
+        await client.close();
+        release();
+        await Promise.all([write, exited]);
+
+        expect(events).toEqual(['written', 'exited']);
     });
 
     /** A server started wrong says why at once, not at the first call of an agent. */

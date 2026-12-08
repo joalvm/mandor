@@ -36,6 +36,7 @@ export async function createItem(context: McpContext, created: NewItem): Promise
 
     return writtenInRepo({
         repo,
+        ended: context.ended,
         paths: nodePlaces(repo.root, workspace.id, path),
         change: () => ({ kind: 'create-item', name: item.name }),
         work: async () => {
@@ -77,6 +78,7 @@ export async function updateItem(context: McpContext, update: ItemUpdate): Promi
 
     return writtenInRepo({
         repo,
+        ended: context.ended,
         paths: nodePlaces(repo.root, workspace.id, place.path),
         change: ({ name }) => ({ kind: 'update-item', name }),
         work: async () => {

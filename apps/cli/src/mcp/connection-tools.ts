@@ -124,6 +124,7 @@ async function create(
     return jsonResult(
         await writtenInRepo({
             repo,
+            ended: context.ended,
             paths: [repoRelative(repo.root, file)],
             change: () => ({ kind: 'create-connection', name: connection.name }),
             work: async () => {
@@ -160,6 +161,7 @@ async function update(
     return jsonResult(
         await writtenInRepo({
             repo,
+            ended: context.ended,
             paths: [repoRelative(repo.root, connectionFile(repo.root, workspace.id, place.path))],
             change: ({ name }) => ({ kind: 'update-connection', name }),
             work: async () => {

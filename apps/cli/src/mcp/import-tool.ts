@@ -38,16 +38,19 @@ export function registerImportTool(server: McpServer, context: McpContext): void
         },
         async ({ paths, workspace, prune, dryRun }) =>
             jsonResult(
-                await importReportOf(context.io, {
-                    paths,
-                    workspace,
-                    prune: prune === true,
-                    dryRun: dryRun === true,
-                    json: true,
-                    repos: [...context.repos],
-                    origin: context.origin,
-                    help: false,
-                }),
+                await importReportOf(
+                    { ...context.io, signal: context.ended },
+                    {
+                        paths,
+                        workspace,
+                        prune: prune === true,
+                        dryRun: dryRun === true,
+                        json: true,
+                        repos: [...context.repos],
+                        origin: context.origin,
+                        help: false,
+                    },
+                ),
             ),
     );
 }

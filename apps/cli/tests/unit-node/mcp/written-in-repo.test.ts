@@ -7,7 +7,11 @@ import { initRepo } from '@mandor/git';
 import { inTurn, writeRepoTree } from '@mandor/store-fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { committedWrite, type RepoWrite, writtenInRepo } from '../../../src/mcp/written-in-repo.js';
+import {
+    committedWrite,
+    type ServedWrite,
+    writtenInRepo,
+} from '../../../src/mcp/written-in-repo.js';
 import type { KnownRepo } from '../../../src/repos/known-repos.js';
 
 let root: string;
@@ -29,10 +33,11 @@ afterEach(async () => {
     await rm(root, { recursive: true, force: true, maxRetries: 5 });
 });
 
-/** A write of one file whose commit names it. */
-function fileWrite(repo: KnownRepo, name: string): RepoWrite<{ name: string }> {
+/** A write of one file whose commit names it, made while the server serves. */
+function fileWrite(repo: KnownRepo, name: string): ServedWrite<{ name: string }> {
     return {
         repo,
+        ended: new AbortController().signal,
         paths: [`${name}.txt`],
         change: (result) => ({ kind: 'create-item', name: result.name }),
         work: async () => {
@@ -68,6 +73,16 @@ describe('a write of a tool, saved in the history of its origin', () => {
 
         expect(written).toEqual({ name: 'one', committed: true });
         expect(git('log', '-1', '--format=%s')).toBe('create item one');
+    });
+
+    /** The agent left while this one waited for its turn: a write that has not started never does. */
+    it('starts no write once the server stopped serving', async () => {
+        const commits = git('rev-list', '--count', 'HEAD');
+        const written = writtenInRepo({ ...fileWrite(origin, 'one'), ended: AbortSignal.abort() });
+
+        await expect(written).rejects.toThrow('aborted');
+        await expect(readFile(join(root, 'one.txt'))).rejects.toThrow('ENOENT');
+        expect(git('rev-list', '--count', 'HEAD')).toBe(commits);
     });
 
     it('writes and commits nothing in a folder handed with --repo', async () => {

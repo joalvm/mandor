@@ -11,6 +11,11 @@ export type McpContext = {
     /** The origin written with `--origin`; null serves every one. */
     origin: string | null;
     allow: McpAllow;
+    /**
+     * Aborted once the server stops serving, when the agent closes its end or at the first
+     * Ctrl+C: a write that has not taken its turn by then never starts.
+     */
+    ended: AbortSignal;
 };
 
 /**

@@ -37,6 +37,7 @@ async function collection(
     return jsonResult(
         await writtenInRepo({
             repo,
+            ended: context.ended,
             paths: nodePlaces(repo.root, workspace.id, id),
             change: () => ({ kind: 'create-folder', name }),
             work: async () => ({
@@ -57,6 +58,7 @@ async function folder(context: McpContext, parent: string, name: string): Promis
     return jsonResult(
         await writtenInRepo({
             repo,
+            ended: context.ended,
             paths: nodePlaces(repo.root, workspace.id, childPath(place.path, id)),
             change: () => ({ kind: 'create-folder', name }),
             work: async () => {
@@ -102,6 +104,7 @@ async function emptyFolder(context: McpContext, id: string): Promise<CallToolRes
     return jsonResult(
         await writtenInRepo({
             repo,
+            ended: context.ended,
             paths: nodePlaces(repo.root, workspace.id, place.path),
             change: ({ name }) => ({ kind: 'delete-folder', name }),
             work: async () => {

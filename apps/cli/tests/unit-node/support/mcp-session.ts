@@ -49,6 +49,7 @@ export async function startMcpSession(
         repos,
         origin,
         allow: { ...NOTHING, ...allow },
+        ended: new AbortController().signal,
     });
     const client = new Client({ name: 'test-agent', version: '1.0.0' });
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();

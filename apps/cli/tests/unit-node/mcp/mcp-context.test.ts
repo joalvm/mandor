@@ -22,6 +22,7 @@ function context(fields: Partial<Omit<McpContext, 'io'>> = {}): McpContext {
         repos: [],
         origin: null,
         allow: NOTHING,
+        ended: new AbortController().signal,
         ...fields,
     };
 }

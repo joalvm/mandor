@@ -42,6 +42,8 @@ function chosen(plan: ImportPlan, prune: boolean): ImportPlan {
 
 /** What an import is asked to do, once the document is read and its workspace found. */
 type ImportAsk = {
+    /** Cut by Ctrl+C, or when the server that imports stops serving: nothing is written then. */
+    signal: AbortSignal;
     found: FoundWorkspace;
     read: InteropRead;
     keeps: AppImport;
@@ -56,11 +58,13 @@ type Imported = Pick<ReportSource, 'plan' | 'applied' | 'held' | 'commit'> & { n
  * meanwhile would otherwise land between the plan and the files it was planned from, or be swept
  * into the commit of the import, which takes the whole workspace.
  */
-function imported({ found, read, keeps, options }: ImportAsk): Promise<Imported> {
+function imported({ signal, found, read, keeps, options }: ImportAsk): Promise<Imported> {
     const { repo, workspace } = found;
     const held: HeldSecrets = new Map();
 
     return inTurn(repo.root, async () => {
+        signal.throwIfAborted();
+
         const built = await buildImportPlan(repo.root, read, {
             ...keeps,
             scope: IMPORT_SCOPE,
@@ -103,7 +107,7 @@ export async function importReportOf(io: CliIo, options: ImportOptions): Promise
         keeps.formats,
         `Mandor ${APP_LABELS[app]}`,
     );
-    const done = await imported({ found, read, keeps, options });
+    const done = await imported({ signal: io.signal, found, read, keeps, options });
 
     return importReport({ ...done, found, document: done.name, format: format.label });
 }

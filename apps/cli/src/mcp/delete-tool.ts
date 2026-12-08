@@ -3,7 +3,6 @@ import {
     ChangedOnDiskError,
     connectionFile,
     deleteConnection,
-    inTurn,
     isFolder,
     itemFile,
     nameInText,
@@ -19,7 +18,7 @@ import type { FoundWorkspace } from '../repos/repo-workspaces.js';
 import { type McpContext, servedWorkspaces } from './mcp-context.js';
 import { connectionIdPlace, nodePlaceOf } from './node-place.js';
 import { jsonResult } from './tool-result.js';
-import { type Committed, committedWrite } from './written-in-repo.js';
+import { type Committed, committedWrite, inRepoTurns } from './written-in-repo.js';
 
 const READ_ENTRIES = z
     .array(
@@ -110,20 +109,6 @@ function assertOnce(entries: readonly Entry[]): void {
     }
 }
 
-/**
- * Runs `work` in the turn of every repo the call writes in, taken in one order: two calls that
- * share two repos never hold one each while they wait for the other.
- */
-async function inTurns<T>(roots: readonly string[], work: () => Promise<T>): Promise<T> {
-    const [first, ...rest] = roots;
-
-    if (first === undefined) {
-        return work();
-    }
-
-    return inTurn(first, () => inTurns(rest, work));
-}
-
 /** Deletes one already checked, in a commit of its own as the app does. */
 async function deleted({ doomed, text }: Checked): Promise<Deleted> {
     const { repo } = doomed.found;
@@ -195,9 +180,9 @@ async function deleteAll(
         ...(await Promise.all(items.map((entry) => itemDoomed(found, entry)))),
         ...connections.map((entry) => connectionDoomed(found, entry)),
     ];
-    const roots = [...new Set(doomed.map((each) => each.found.repo.root))].toSorted();
+    const roots = doomed.map((each) => each.found.repo.root);
 
-    return inTurns(roots, () => deletedAll(doomed));
+    return inRepoTurns(context.ended, roots, () => deletedAll(doomed));
 }
 
 /** The tool that takes away items and connections an agent read. */
