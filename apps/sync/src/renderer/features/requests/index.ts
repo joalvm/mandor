@@ -3,7 +3,6 @@
 
 export { CurlImportField } from './components/curl/CurlImportField.js';
 export { ExampleRowActions } from './components/examples/ExampleRowActions.js';
-export { FolderAuthLine } from './components/auth/FolderAuthLine.js';
 export { FolderAuthSection } from './components/folder/FolderAuthSection.js';
 export { FolderHeaders } from './components/folder/FolderHeaders.js';
 export { FolderScripts } from './components/folder/FolderScripts.js';

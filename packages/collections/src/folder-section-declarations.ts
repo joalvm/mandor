@@ -1,13 +1,15 @@
+import type { IconComponent } from '@mandor/icons';
 import { createDeclarations } from '@mandor/shell';
 import { createContext } from 'react';
 
 /**
- * The sections the tab of a folder shows, declared in the tree of each app: an id and the words
- * its strip says, already in the language of whoever declares them. The order is the one they
- * arrive in. `collections` knows no feature: the bodies come from the app.
+ * The sections the tab of a folder shows, declared in the tree of each app: an id, the words
+ * its strip says, already in the language of whoever declares them, and the glyph of the line
+ * that opens it from the menu of the row. The order is the one they arrive in. `collections`
+ * knows no feature: the bodies come from the app.
  */
 export const folderSectionDeclarations = createDeclarations<
-    { id: string; label: string },
+    { icon: IconComponent; id: string; label: string },
     'body'
 >();
 

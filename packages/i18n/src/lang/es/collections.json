@@ -343,7 +343,6 @@
     },
     "searchPlaceholder": "Nombre, ubicación, etiqueta o contenido",
     "searchResults": "Resultados de búsqueda",
-    "settings": "Ajustes",
     "unknownItem": "Nada en esta ventana sabe abrir un item de tipo «{{kind}}».",
     "skippedTitle_one": "{{count, number}} script quedó fuera",
     "skippedTitle_other": "{{count, number}} scripts quedaron fuera",

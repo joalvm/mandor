@@ -272,7 +272,6 @@
     "bodyGroupForm": "Form",
     "bodyGroupOther": "Other",
     "beautify": "Beautify",
-    "folderAuth": "Authorization…",
     "folderAuthInherits": "Inherits {{scheme}} from",
     "folderAuthSection": "Auth",
     "inheritedHeaders": "Inherited ({{count, number}})",

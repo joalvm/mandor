@@ -1,3 +1,4 @@
+import { BracesIcon, DocIcon } from '@mandor/icons';
 import { success } from '@mandor/ipc';
 import type { CollectionNode } from '@mandor/schema';
 import { bridge, selectTabs, shellStore, tabKind, TabProvider } from '@mandor/shell';
@@ -53,12 +54,12 @@ afterEach(() => {
 function Sections() {
     return (
         <>
-            <FolderSection id="docs" label="Docs">
+            <FolderSection icon={DocIcon} id="docs" label="Docs">
                 <FolderSectionBody>
                     <p>the docs</p>
                 </FolderSectionBody>
             </FolderSection>
-            <FolderSection id="variables" label="Variables">
+            <FolderSection icon={BracesIcon} id="variables" label="Variables">
                 <FolderSectionBody>
                     <p>the variables</p>
                 </FolderSectionBody>

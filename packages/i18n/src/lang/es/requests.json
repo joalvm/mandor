@@ -272,7 +272,6 @@
     "bodyGroupForm": "Form",
     "bodyGroupOther": "Otros",
     "beautify": "Formatear",
-    "folderAuth": "Autorización…",
     "folderAuthInherits": "Hereda {{scheme}} de",
     "folderAuthSection": "Auth",
     "inheritedHeaders": "Heredadas ({{count, number}})",

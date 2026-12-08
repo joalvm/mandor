@@ -57,7 +57,7 @@ async function openSettings(name: string): Promise<void> {
     // Only hovered: a click on the row of a group folds or unfolds it.
     await row.hover();
     await row.getByRole('button', { name: 'Row options' }).click();
-    await page.getByRole('menuitem', { exact: true, name: 'Settings' }).click();
+    await page.getByRole('menuitem', { exact: true, name: 'Variables' }).click();
     await expect(page.getByRole('tab', { exact: true, name })).toBeVisible();
 }
 

@@ -343,7 +343,6 @@
     },
     "searchPlaceholder": "Name, location, tag or content",
     "searchResults": "Search results",
-    "settings": "Settings",
     "unknownItem": "Nothing in this window knows how to open an item of kind \"{{kind}}\".",
     "skippedTitle_one": "{{count, number}} script left out",
     "skippedTitle_other": "{{count, number}} scripts left out",
