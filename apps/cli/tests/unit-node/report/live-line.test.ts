@@ -1,9 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LiveLine } from '../../../src/report/live-line.js';
-import { captured } from '../support/test-io.js';
-
-const ERASE = '\r\u001B[2K';
+import { captured, ERASE } from '../support/test-io.js';
 
 beforeEach(() => {
     vi.useFakeTimers();

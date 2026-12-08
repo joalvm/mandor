@@ -10,20 +10,28 @@ import type { Output } from './cli/cli-io.js';
 import { EXIT_CODE } from './cli/exit-code.js';
 import { isLiveStream } from './cli/live-stream.js';
 import { runMandor } from './cli/run-mandor.js';
+import { terminalText } from './cli/terminal-text.js';
 import { appDataDir } from './repos/app-data-dir.js';
 
 /** What a line holds when the stream does not say: a pipe has no width. */
 const COLUMNS = 80;
 
+/** Back to the start of the line, and the line erased. */
+const ERASE = '\r\u001B[2K';
+
 /**
  * Plain where the stream is no terminal or `NO_COLOR` is set: Node decides, per stream. Every
- * text is redacted on its way out, the last hand before a log others read, though the reports
- * already redact before they cut or escape: a line that forgot to would still say nothing.
+ * text loses its control characters but its colors, then is redacted, on its way out: the last
+ * hand before a log others read, though the reports already redact before they cut or escape. A
+ * secret split by a control character is joined again before it is looked for.
  */
 function outputOf(stream: NodeJS.WriteStream): Output {
     return {
         write: (text) => {
-            stream.write(redactedText(text));
+            stream.write(redactedText(terminalText(text)));
+        },
+        erase: () => {
+            stream.write(ERASE);
         },
         paint: (tone, text) => styleText(tone, text, { stream }),
         live: isLiveStream(stream, process.env),

@@ -5,9 +5,6 @@ const FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '
 /** How often the spinner turns: fast enough to read as motion, slow enough to cost nothing. */
 const FRAME_MS = 80;
 
-/** Back to the start of the line, and the line erased. */
-const ERASE = '\r\u001B[2K';
-
 /** The spinner, the space after it and one column spare: what a line leaves its text. */
 const SPINNER_WIDTH = 3;
 
@@ -61,7 +58,7 @@ export class LiveLine {
 
         clearInterval(this.timer);
         this.timer = undefined;
-        this.output.write(ERASE);
+        this.output.erase();
     }
 
     dispose(): void {
@@ -71,6 +68,7 @@ export class LiveLine {
     private draw(): void {
         const frame = this.output.paint('cyan', FRAMES[this.frame] ?? '');
 
-        this.output.write(`${ERASE}${frame} ${fitted(this.text, this.output.columns())}`);
+        this.output.erase();
+        this.output.write(`${frame} ${fitted(this.text, this.output.columns())}`);
     }
 }

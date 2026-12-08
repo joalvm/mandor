@@ -106,6 +106,33 @@ describe('the program', () => {
         }
     });
 
+    /** A name or a log of a collection someone else wrote reaches a terminal: none of its sequences runs. */
+    it('prints no control character that the text of a run carries', async () => {
+        const fixture = await startCliFixture();
+        const written: string[] = [];
+
+        try {
+            await fixture.file('orders/collection.yaml', 'name: Orders\norder: [evil]\n');
+            await fixture.request('orders/evil', {
+                name: 'Evil\u001B]52;c;b3duZWQ=\u0007\r\u001B[2J✓ Fine',
+                url: '{{baseUrl}}/echo',
+            });
+            vi.resetModules();
+            vi.spyOn(process.stdout, 'write').mockImplementation(keptWrite(written));
+            vi.spyOn(process, 'exit').mockImplementation((code) => {
+                throw new Error(`exit ${String(code)}`);
+            });
+            process.argv = [ARGV[0] ?? 'node', 'mandor', 'run', 'Payments/Orders'];
+            process.argv.push('--repo', fixture.root);
+
+            await expect(import('../../src/mandor.js')).rejects.toThrow('exit 0');
+            expect(written.join('')).toContain('Evil]52;c;b3duZWQ=[2J✓ Fine');
+            expect(written.join('')).not.toMatch(/[^\t\n\x20-\x7E\xA0-\u{10FFFF}]/u);
+        } finally {
+            await fixture.stop();
+        }
+    });
+
     /**
      * Its streams are the last hand before a log others read. Loaded anew, so the program and the
      * test share the one list of secrets of the session.
