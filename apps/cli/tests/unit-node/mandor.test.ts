@@ -16,6 +16,15 @@ function keptWrite(written: string[]) {
     };
 }
 
+/** Takes away the listeners the loaded program left on stdout: here it never exits to drop them. */
+function dropErrorListeners(calls: readonly Parameters<typeof process.stdout.on>[]): void {
+    for (const [event, listener] of calls) {
+        if (event === 'error') {
+            process.stdout.off('error', listener);
+        }
+    }
+}
+
 afterEach(() => {
     process.argv = ARGV;
     vi.restoreAllMocks();
@@ -36,6 +45,32 @@ describe('the program', () => {
         await expect(import('../../src/mandor.js')).rejects.toThrow('exit 0');
         expect(written.join('')).toBe(`${manifest.version}\n`);
         expect(process.listenerCount('SIGINT')).toBe(listeners);
+    });
+
+    /** A reader that leaves early, as `mandor ls | head -1` does, closes the pipe: no crash. */
+    it('keeps its exit code when the reader of its output goes away', async () => {
+        const closed = Object.assign(new Error('write EPIPE'), { code: 'EPIPE' });
+        const on = vi.spyOn(process.stdout, 'on');
+
+        vi.resetModules();
+        vi.spyOn(process.stdout, 'write').mockImplementation((_chunk, ...rest: unknown[]) => {
+            const done = rest.find(
+                (each): each is (error: Error) => void => typeof each === 'function',
+            );
+
+            process.stdout.emit('error', closed);
+            done?.(closed);
+
+            return false;
+        });
+        vi.spyOn(process, 'exit').mockImplementation((code) => {
+            throw new Error(`exit ${String(code)}`);
+        });
+        process.argv = [ARGV[0] ?? 'node', 'mandor', '--version'];
+
+        await expect(import('../../src/mandor.js')).rejects.toThrow('exit 0');
+
+        dropErrorListeners(on.mock.calls);
     });
 
     /**

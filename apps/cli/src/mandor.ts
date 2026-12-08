@@ -32,6 +32,17 @@ function outputOf(stream: NodeJS.WriteStream): Output {
     };
 }
 
+/**
+ * A reader that leaves early, as `mandor ls | head -1` does, closes the pipe under the stream:
+ * what is left to say has nobody to read it, and the command goes on to its exit code. Any other
+ * failure of a stream still stops the program.
+ */
+function ignoreClosedPipe(error: NodeJS.ErrnoException): void {
+    if (error.code !== 'EPIPE') {
+        throw error;
+    }
+}
+
 /** Waits for what a stream holds: a pipe on Windows writes later, and an exit would cut it. */
 function drained(stream: NodeJS.WriteStream): Promise<void> {
     return new Promise((resolve) => {
@@ -60,6 +71,8 @@ async function main(): Promise<void> {
     }
 
     process.on('SIGINT', interrupt);
+    process.stdout.on('error', ignoreClosedPipe);
+    process.stderr.on('error', ignoreClosedPipe);
 
     const code = await runMandor({
         argv: process.argv.slice(2),
