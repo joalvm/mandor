@@ -11,7 +11,7 @@ import {
 import type { AppName } from '../repos/app-names.js';
 import { asRead } from './as-read.js';
 import type { McpContext } from './mcp-context.js';
-import { findGroup, findNode, nodeIdOf } from './node-place.js';
+import { assertGroup, findNode, nodeIdOf } from './node-place.js';
 import { assertApp } from './workspace-app.js';
 import { type Committed, writtenInRepo } from './written-in-repo.js';
 
@@ -26,7 +26,7 @@ export type NewItem = { app: AppName; parent: string; item: CollectionItem };
  * app draws it, and the name is what a person reads.
  */
 export async function createItem(context: McpContext, created: NewItem): Promise<WrittenItem> {
-    const place = await findGroup(context, created.parent);
+    const place = await findNode(context, created.parent);
     const { repo, workspace } = place.found;
     const id = newId();
     const path = childPath(place.path, id);
@@ -39,6 +39,7 @@ export async function createItem(context: McpContext, created: NewItem): Promise
         paths: nodePlaces(repo.root, workspace.id, path),
         change: () => ({ kind: 'create-item', name: item.name }),
         work: async () => {
+            await assertGroup(place);
             await createCollectionItem(repo.root, workspace.id, place.path, {
                 id,
                 kind: item.kind,

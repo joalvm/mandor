@@ -76,13 +76,14 @@ export async function findNode(context: McpContext, id: string): Promise<NodePla
     return nodePlaceOf(await servedWorkspaces(context), id);
 }
 
-/** A collection or folder a tool writes under or takes away: nothing else holds items. */
-export async function findGroup(context: McpContext, id: string): Promise<NodePlace> {
-    const place = await findNode(context, id);
-
+/**
+ * Refuses a place that is no collection or folder: nothing else holds items. A write checks it in
+ * the turn of its repo, so a folder taken away by a call before it is not made again by this one.
+ */
+export async function assertGroup(place: NodePlace): Promise<void> {
     if (!(await isFolder(place.found.repo.root, place.found.workspace.id, place.path))) {
-        throw new Error(`"${id}" is no collection or folder. list_items gives the ones there are.`);
+        throw new Error(
+            `"${place.id}" is no collection or folder. list_items gives the ones there are.`,
+        );
     }
-
-    return place;
 }
