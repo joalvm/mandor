@@ -7,7 +7,8 @@ import { initialEnvSlice, type EnvSlice, type ScriptVariablePreview } from './en
 import { droppedScriptVariables, shownScriptVariables } from './lib/script-variables.js';
 
 type EnvActions = {
-    create: (workspaceId: string, name: string) => Promise<void>;
+    /** The id of the environment it made, or null when the bridge refused. */
+    create: (workspaceId: string, name: string) => Promise<string | null>;
     load: (workspaceId: string) => Promise<void>;
     remove: (workspaceId: string, environmentId: string) => Promise<void>;
     reset: () => void;
@@ -94,7 +95,7 @@ function actionsFor(
             if (!result.ok) {
                 set({ error: result.error.code });
 
-                return;
+                return null;
             }
 
             await reload(workspaceId);
@@ -102,6 +103,8 @@ function actionsFor(
             if (get().activeEnvironmentIds[workspaceId] === undefined) {
                 await setActive(workspaceId, result.value.id);
             }
+
+            return result.value.id;
         },
         load: async (workspaceId) => {
             const latest = ask();
@@ -175,9 +178,8 @@ function actionsFor(
             }));
         },
         setActive,
-        setVariables: (workspaceId, environmentId, variables) => {
-            return actions.update(workspaceId, environmentId, { variables: [...variables] });
-        },
+        setVariables: (workspaceId, environmentId, variables) =>
+            actions.update(workspaceId, environmentId, { variables: [...variables] }),
         setGlobals: async (variables) => {
             const before = get().globals;
             const shown = [...variables];
