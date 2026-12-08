@@ -1,8 +1,9 @@
-import type { ImportPlan } from '@mandor/interop-core';
+import type { ImportPlan, InteropRead } from '@mandor/interop-core';
 import {
     applyImportPlan,
     buildImportPlan,
     type HeldSecrets,
+    inTurn,
     repoRelative,
     workspaceDir,
 } from '@mandor/store-fs';
@@ -13,11 +14,11 @@ import { IMPORT_USAGE } from '../cli/usage.js';
 import { APP_LABELS, APP_OF_KIND } from '../repos/app-names.js';
 import { commitChange } from '../repos/commit-change.js';
 import { knownRepos } from '../repos/known-repos.js';
-import { repoWorkspaces } from '../repos/repo-workspaces.js';
-import { APP_IMPORTS } from './app-imports.js';
+import { type FoundWorkspace, repoWorkspaces } from '../repos/repo-workspaces.js';
+import { type AppImport, APP_IMPORTS } from './app-imports.js';
 import { IMPORT_SCOPE, importDocument } from './import-document.js';
 import { importOptions, type ImportOptions } from './import-options.js';
-import { importReport, type ImportReport } from './import-report.js';
+import { importReport, type ImportReport, type ReportSource } from './import-report.js';
 import { importText } from './import-text.js';
 import { importWorkspace } from './import-workspace.js';
 
@@ -39,6 +40,50 @@ function chosen(plan: ImportPlan, prune: boolean): ImportPlan {
     };
 }
 
+/** What an import is asked to do, once the document is read and its workspace found. */
+type ImportAsk = {
+    found: FoundWorkspace;
+    read: InteropRead;
+    keeps: AppImport;
+    options: Pick<ImportOptions, 'prune' | 'dryRun'>;
+};
+
+/** The plan as it was written, what the write answered and the commit; none of it on a dry run. */
+type Imported = Pick<ReportSource, 'plan' | 'applied' | 'held' | 'commit'> & { name: string };
+
+/**
+ * Plans, writes and saves the import in the turn of the repo: a write a tool of the server makes
+ * meanwhile would otherwise land between the plan and the files it was planned from, or be swept
+ * into the commit of the import, which takes the whole workspace.
+ */
+function imported({ found, read, keeps, options }: ImportAsk): Promise<Imported> {
+    const { repo, workspace } = found;
+    const held: HeldSecrets = new Map();
+
+    return inTurn(repo.root, async () => {
+        const built = await buildImportPlan(repo.root, read, {
+            ...keeps,
+            scope: IMPORT_SCOPE,
+            workspaceId: workspace.id,
+            held,
+        });
+        const plan = chosen(built.plan, options.prune);
+
+        if (options.dryRun) {
+            return { name: built.name, plan, applied: null, held, commit: { committed: false } };
+        }
+
+        const applied = await applyImportPlan(repo.root, workspace.id, plan);
+        const commit = await commitChange(
+            repo,
+            [repoRelative(repo.root, workspaceDir(repo.root, workspace.id))],
+            { kind: 'import-document', name: built.name },
+        );
+
+        return { name: built.name, plan, applied, held, commit };
+    });
+}
+
 /**
  * Finds the workspace, reads the document as its app would, writes the plan and saves it: what
  * `mandor import` prints and the tool of the MCP answers.
@@ -51,44 +96,16 @@ export async function importReportOf(io: CliIo, options: ImportOptions): Promise
         origin: options.origin,
     });
     const found = importWorkspace(await repoWorkspaces(repos, io.err), options.workspace);
-    const { repo, workspace } = found;
-    const app = APP_OF_KIND[workspace.kind];
+    const app = APP_OF_KIND[found.workspace.kind];
     const keeps = APP_IMPORTS[app];
     const { format, read } = await importDocument(
         options.paths,
         keeps.formats,
         `Mandor ${APP_LABELS[app]}`,
     );
-    const held: HeldSecrets = new Map();
-    const built = await buildImportPlan(repo.root, read, {
-        ...keeps,
-        scope: IMPORT_SCOPE,
-        workspaceId: workspace.id,
-        held,
-    });
-    const plan = chosen(built.plan, options.prune);
-    const applied = options.dryRun ? null : await applyImportPlan(repo.root, workspace.id, plan);
-    const commit =
-        applied === null
-            ? { committed: false }
-            : await commitChange(
-                  repo,
-                  [repoRelative(repo.root, workspaceDir(repo.root, workspace.id))],
-                  {
-                      kind: 'import-document',
-                      name: built.name,
-                  },
-              );
+    const done = await imported({ found, read, keeps, options });
 
-    return importReport({
-        found,
-        document: built.name,
-        format: format.label,
-        plan,
-        applied,
-        held,
-        commit,
-    });
+    return importReport({ ...done, found, document: done.name, format: format.label });
 }
 
 /**
