@@ -1,7 +1,7 @@
 import { useMessages } from '@mandor/i18n';
 import type { ImportPlan, InteropFile, InteropScope } from '@mandor/interop-core';
 import type { ErrorCode } from '@mandor/ipc';
-import { bridge, useShellStore } from '@mandor/shell';
+import { bridge, useShellStore, writeConsole } from '@mandor/shell';
 import { useToast } from '@mandor/ui';
 import { useMemo, useState } from 'react';
 
@@ -17,6 +17,7 @@ import { IMPORT_DOORS } from '../lib/import-doors.js';
 import { lossValues } from '../lib/loss-values.js';
 import type { DroppedTransfer } from '../lib/read-dropped.js';
 import type { ImportedDocument } from '../lib/imported-document.js';
+import { importFailureWrite } from '../lib/import-failure-write.js';
 import { notifyImported } from '../lib/imported-signal.js';
 import { scriptsToAdjustIn } from '../lib/scripts-to-adjust-in.js';
 import { useImportReading } from './useImportReading.js';
@@ -63,7 +64,11 @@ export function useImportFlow(
     const [name, setName] = useState('');
     const [plan, setPlan] = useState<ImportPlan | null>(null);
     const [busy, setBusy] = useState<'building' | 'applying' | null>(null);
-    const fail = ({ error }: { error: { code: ErrorCode } }): void => {
+    // The toast says it at once; the console keeps it with the files and the reason.
+    const fail = (
+        { error }: { error: { code: ErrorCode; message: string } },
+        files: readonly InteropFile[] = [],
+    ): void => {
         // Stopped on purpose: the person already knows, and the dropzone is back.
         if (error.code === 'import-cancelled') {
             return;
@@ -71,11 +76,20 @@ export function useImportFlow(
 
         const unknown = error.code === 'import-format-unknown';
         const accepted = formats.map(({ label }) => label).join(', ');
+        const title = unknown
+            ? messages('formatUnknown', { formats: accepted })
+            : errors(error.code);
 
-        toast.notify({
-            title: unknown ? messages('formatUnknown', { formats: accepted }) : errors(error.code),
-            tone: 'error',
-        });
+        toast.notify({ title, tone: 'error' });
+        writeConsole([
+            importFailureWrite({
+                files,
+                filesLine: (names) => messages('consoleFiles', { names }),
+                source: messages('consoleSource'),
+                title,
+                why: error.message,
+            }),
+        ]);
     };
 
     const { drop, pick, reading, stop } = useImportReading(fail);
@@ -107,7 +121,7 @@ export function useImportFlow(
         setBusy(null);
 
         if (!result.ok) {
-            fail(result);
+            fail(result, files);
 
             return;
         }

@@ -1,7 +1,6 @@
 import { LOG_MESSAGE_MAX, LOG_STACK_MAX, type LogSource } from '@mandor/ipc';
 
 import { bridge } from '../bridge.js';
-import { tellWindowConsole } from '../console/window-console.js';
 
 type Fault = { message: string; stack?: string | undefined };
 
@@ -45,7 +44,8 @@ function levelOf(source: LogSource): 'error' | 'warn' {
 
 /**
  * Hands main a fault of the window to write in the log, which is the only place the person can
- * later find it, and to the console of the window, where it reads at once. Nothing waits for the answer
+ * later find it. The console stays the person's: it shows what their requests, tests and imports
+ * said, never the inner faults of the window, which name no place they would know. Nothing waits for the answer
  * and nothing is thrown, because the fault already is the problem; a render error also brings
  * the stack of components that led to it, when React gives one.
  */
@@ -55,8 +55,6 @@ export function reportFault(source: LogSource, error: unknown, componentStack?: 
     const level = levelOf(source);
     const message = clip(fault.message, LOG_MESSAGE_MAX);
     const clipped = stack === '' ? undefined : clip(stack, LOG_STACK_MAX);
-
-    tellWindowConsole({ tone: level, text: message, detail: clipped });
 
     bridge.log
         .write({

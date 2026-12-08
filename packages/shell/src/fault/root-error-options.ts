@@ -29,13 +29,25 @@ export function rootErrorOptions(): RootErrorOptions {
 }
 
 /**
+ * How the browser starts its note when a resize observer leaves a size for the next frame. It
+ * carries no error object and nothing failed: the observation arrives one frame later, as the
+ * specification means it to.
+ */
+const DEFERRED_RESIZE = 'ResizeObserver loop ';
+
+/**
  * What no React boundary can see: an error thrown from an event handler or a timer, and a
- * promise nobody caught. Both end in the log, whatever else the window does about them.
+ * promise nobody caught. Both end in the log, whatever else the window does about them; the note
+ * of a deferred resize is no fault and is left out.
  */
 export function watchRendererFaults(
     target: Pick<Window, 'addEventListener' | 'removeEventListener'>,
 ): () => void {
     const onError = (event: ErrorEvent): void => {
+        if (event.message.startsWith(DEFERRED_RESIZE)) {
+            return;
+        }
+
         reportFault('window-error', event.error ?? event.message);
     };
 

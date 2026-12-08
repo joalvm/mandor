@@ -3,6 +3,8 @@
     "cancel": "Cancelar",
     "choose": "Elegir archivo",
     "chooseFolder": "Elegir carpeta",
+    "consoleFiles": "Archivos: {{names}}",
+    "consoleSource": "Importación",
     "dropTitle": "Suelta aquí el documento",
     "formatUnknown": "Mandor no lee este archivo. Acepta: {{formats}}.",
     "scriptsToAdjust_one": "Llegó 1 script de otra app: está en el editor de su momento, sin aprobar.",
