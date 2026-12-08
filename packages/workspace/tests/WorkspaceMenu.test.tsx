@@ -64,4 +64,21 @@ describe('the workspace menu', () => {
 
         expect(onManage).toHaveBeenCalledTimes(1);
     });
+
+    /** A line that parts nothing from nothing reads as options that went missing. */
+    it('draws the separator only when there is a workspace above it', () => {
+        render(<WorkspaceMenu onManage={vi.fn()} />, { wrapper: Wrapper });
+        openMenu();
+
+        expect(screen.queryByRole('separator')).toBeNull();
+    });
+
+    it('parts the workspaces from managing them', () => {
+        workspacesStore.getState().setWorkspaces([EVENTS]);
+
+        render(<WorkspaceMenu onManage={vi.fn()} />, { wrapper: Wrapper });
+        openMenu();
+
+        expect(screen.getByRole('separator')).toBeInTheDocument();
+    });
 });
