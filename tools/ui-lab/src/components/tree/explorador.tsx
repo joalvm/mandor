@@ -3,6 +3,8 @@ import {
     Collapsible,
     CollapsibleBody,
     CollapsibleHeader,
+    IconButton,
+    RowActions,
     RowLabel,
     Switch,
     Tree,
@@ -31,6 +33,7 @@ const COLLECTION: Node[] = [
                 name: 'esquemas',
             },
             { glyph: 'connection', name: 'wss gateway.local' },
+            { glyph: 'message', name: 'device-status-with-a-very-long-event-name' },
         ],
         glyph: 'folder',
         name: 'gateway-local',
@@ -124,6 +127,14 @@ export function ExploradorDemo() {
                             <TreeRow key={name}>
                                 <Icon name={glyph} size="sm" />
                                 <RowLabel>{name}</RowLabel>
+                                <RowActions>
+                                    <IconButton
+                                        icon="more-horizontal"
+                                        label="Opciones de la fila"
+                                        size="sm"
+                                        tabIndex={-1}
+                                    />
+                                </RowActions>
                             </TreeRow>
                         ))}
                     </Tree>

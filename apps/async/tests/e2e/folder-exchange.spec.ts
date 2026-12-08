@@ -72,9 +72,8 @@ async function openFolderDocs(name: string): Promise<void> {
 
     await row.hover();
     await row.getByRole('button', { name: 'Row options' }).click();
-    await page.getByRole('menuitem', { exact: true, name: 'Settings' }).click();
+    await page.getByRole('menuitem', { exact: true, name: 'Docs' }).click();
     await expect(page.getByRole('tab', { exact: true, name })).toBeVisible();
-    await page.getByRole('tab', { exact: true, name: 'Docs' }).click();
 }
 
 test.beforeAll(async () => {

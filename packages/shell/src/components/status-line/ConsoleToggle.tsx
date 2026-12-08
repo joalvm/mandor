@@ -20,7 +20,8 @@ const LABEL = {
 
 /**
  * The switch of the console on the status line, with how many faults it holds marked on its
- * corner, so a script that broke is noticed with the console put away. Warnings leave no mark:
+ * corner in gray, so a script that broke is noticed with the console put away without the mark
+ * reading as the app itself failing. Warnings leave no mark:
  * they wait in the console, and a mark for each would cry wolf. Its tooltip says the keys that
  * do the same, so the hand learns them from the button.
  */
@@ -36,7 +37,7 @@ export function ConsoleToggle() {
     const label = LABEL[open ? 'open' : 'closed'][errors > 0 ? 'faulty' : 'clean'];
 
     return (
-        <CornerCount count={errors} tone="error">
+        <CornerCount count={errors} tone="neutral">
             <IconButton
                 active={open}
                 data-part="console-toggle"

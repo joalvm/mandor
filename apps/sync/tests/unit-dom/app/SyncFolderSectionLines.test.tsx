@@ -45,15 +45,22 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-describe('the auth of a collection', () => {
-    it('is a line of the menu of the collection that opens its tab on the auth', async () => {
+describe('the menu of a collection in Mandor Request', () => {
+    it('opens the tab of the collection on each section by its own line', async () => {
         await renderApp();
 
         fireEvent.pointerDown(await screen.findByRole('button', { name: 'Row options' }), {
             button: 0,
             ctrlKey: false,
         });
-        fireEvent.click(await screen.findByRole('menuitem', { name: 'Authorization…' }));
+
+        const lines = ['Docs', 'Variables', 'Auth', 'Headers', 'Scripts'];
+
+        for (const name of lines) {
+            expect(await screen.findByRole('menuitem', { name })).toBeVisible();
+        }
+
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Auth' }));
 
         const [opened] = selectTabs(shellStore.getState());
 

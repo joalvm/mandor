@@ -55,8 +55,19 @@ export function EnvironmentsDialog({
         scheduleRowWrite(workspaceId, next);
     };
 
+    // The new one opens at once, empty as it is: making it is the start of filling it.
     const create = (): void => {
-        fireAndForget(envStore.getState().create(workspaceId, messages('defaultName')));
+        fireAndForget(
+            envStore
+                .getState()
+                .create(workspaceId, messages('defaultName'))
+                .then((createdId) => {
+                    if (createdId !== null) {
+                        setDraft(null);
+                        setChosenId(createdId);
+                    }
+                }),
+        );
     };
 
     const removing = environments.find((environment) => environment.id === removingId);

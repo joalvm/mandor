@@ -94,6 +94,21 @@ describe('the environments dialog', () => {
         });
     });
 
+    it('opens the environment it just created, empty as it is', async () => {
+        const created = createEnvironment({ id: 'new-environment', name: 'New environment' });
+
+        vi.mocked(bridge.environment.create).mockResolvedValue(success(created));
+        vi.mocked(bridge.environment.list).mockResolvedValue(success([environment, created]));
+        open('local');
+        fireEvent.click(screen.getByRole('button', { name: 'Create environment' }));
+
+        await act(() => vi.advanceTimersByTimeAsync(AFTER_DEBOUNCE));
+
+        expect(screen.getByRole('textbox', { name: 'Environment name' })).toHaveTextContent(
+            'New environment',
+        );
+    });
+
     it('renames the environment on screen after typing stops', async () => {
         open();
         type('Environment name', 'Staging');

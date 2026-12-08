@@ -53,7 +53,17 @@ export function EnvironmentPicker({
             return;
         }
 
-        fireAndForget(envStore.getState().create(workspaceId, messages('defaultName')));
+        // The new one opens at once in the dialog that manages them, empty as it is.
+        fireAndForget(
+            envStore
+                .getState()
+                .create(workspaceId, messages('defaultName'))
+                .then((createdId) => {
+                    if (createdId !== null) {
+                        openManagedEnvironments(workspaceId, createdId);
+                    }
+                }),
+        );
     }
 
     function manage(): void {

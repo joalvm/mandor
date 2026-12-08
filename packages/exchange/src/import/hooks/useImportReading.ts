@@ -11,7 +11,9 @@ import { readDropped, type DroppedTransfer } from '../lib/read-dropped.js';
  * drop is read here. `reading` counts the files while either is under way, and `stop` ends it.
  * Stopped, both answer as nothing picked.
  */
-export function useImportReading(fail: (failure: { error: { code: ErrorCode } }) => void): {
+export function useImportReading(
+    fail: (failure: { error: { code: ErrorCode; message: string } }) => void,
+): {
     drop: (transfer: DroppedTransfer) => Promise<InteropFile[] | null>;
     pick: (input: ImportPick) => Promise<InteropFile[] | null>;
     reading: number | null;

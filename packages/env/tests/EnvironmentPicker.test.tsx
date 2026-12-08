@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EnvironmentPicker, envStore, ManagedEnvironments } from '../src/index.js';
+import { closeManagedEnvironments, managedEnvironmentsStore } from '../src/managed-environments.js';
 
 const local = createEnvironment({ id: 'local', name: 'Local' });
 const staging = createEnvironment({ id: 'staging', name: 'Staging' });
@@ -48,6 +49,7 @@ function openMenu(name: RegExp): void {
 beforeEach(() => {
     vi.restoreAllMocks();
     envStore.getState().reset();
+    closeManagedEnvironments();
     shellStore.getState().reset();
     shellStore.setState({ activeWorkspaceId: 'payments' });
 });
@@ -85,13 +87,24 @@ describe('the environment picker', () => {
     });
 
     it('creates an environment in the active workspace when there is none to offer', () => {
-        const create = vi.spyOn(envStore.getState(), 'create').mockResolvedValue();
+        const create = vi.spyOn(envStore.getState(), 'create').mockResolvedValue(null);
 
         show({ onChange: () => undefined, options: [], value: null });
         openMenu(/No environment/u);
         fireEvent.click(screen.getByRole('menuitem', { name: 'Create environment' }));
 
         expect(create).toHaveBeenCalledWith('payments', 'New environment');
+    });
+
+    it('opens the environment it just created in the dialog that manages them', async () => {
+        vi.spyOn(envStore.getState(), 'create').mockResolvedValue(staging.id);
+
+        show({ onChange: () => undefined, options: [], value: null });
+        openMenu(/No environment/u);
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Create environment' }));
+
+        expect(await screen.findByRole('dialog', { name: 'Environments' })).toBeVisible();
+        expect(managedEnvironmentsStore.getState().environmentId).toBe(staging.id);
     });
 
     it('manages the environments in a dialog instead of opening a tab for them', () => {

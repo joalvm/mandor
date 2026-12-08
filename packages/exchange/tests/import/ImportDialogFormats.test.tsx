@@ -1,5 +1,5 @@
 import { failure, success } from '@mandor/ipc';
-import { bridge, shellStore } from '@mandor/shell';
+import { bridge, consoleStore, shellStore } from '@mandor/shell';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -23,6 +23,7 @@ function open(formats: readonly ImportChoice[] = FORMATS): void {
 
 describe('the import dialog with more than one format', () => {
     beforeEach(() => {
+        consoleStore.getState().clear();
         shellStore.getState().setActiveWorkspace('personal');
         vi.spyOn(bridge.import, 'pick').mockResolvedValue(
             success({ files: [{ path: 'a.json', text: '{}' }] }),
@@ -67,6 +68,27 @@ describe('the import dialog with more than one format', () => {
             await screen.findByText('Mandor does not read this file. It takes: OpenAPI, Postman.'),
         ).toBeVisible();
         expect(screen.queryByRole('tree')).toBeNull();
+    });
+
+    it('writes in the console what failed, on which files and why', async () => {
+        vi.spyOn(bridge.import, 'plan').mockResolvedValue(
+            failure('bad-request', 'paths./users: a path must start with a slash'),
+        );
+        open();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Choose file' }));
+
+        await waitFor(() => {
+            expect(consoleStore.getState().entries).toEqual([
+                expect.objectContaining({
+                    level: 'error',
+                    source: 'Import',
+                    detail: ['Files: a.json', 'paths./users: a path must start with a slash'].join(
+                        '\n',
+                    ),
+                }),
+            ]);
+        });
     });
 
     /** A pick the host refused is said, not swallowed: the person picked and nothing came. */

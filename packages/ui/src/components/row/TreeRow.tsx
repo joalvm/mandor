@@ -48,7 +48,7 @@ export function TreeRow({ children }: TreeRowProps) {
             aria-level={line.level}
             aria-selected={line.selected}
             className={cn(
-                'group flex min-w-0 cursor-pointer items-center gap-gap-icon-text pe-pad-control',
+                'group relative flex min-w-0 cursor-pointer items-center gap-gap-icon-text pe-pad-control',
                 'h-row border border-transparent text-sm text-text-primary',
                 'transition-colors duration-fast hover:veil',
                 line.selected === true ? 'bg-surface-selected' : 'bg-transparent',

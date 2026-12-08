@@ -62,8 +62,7 @@ async function fromRowMenu(name: string, entry: string): Promise<void> {
 
 /** The table of headers of the group whose tab opens from its row. */
 async function folderHeaders(name: string): Promise<Locator> {
-    await fromRowMenu(name, 'Settings');
-    await page.getByRole('tab', { exact: true, name: 'Headers' }).click();
+    await fromRowMenu(name, 'Headers');
 
     return page.locator('[data-part="folder-headers"]');
 }
@@ -121,7 +120,7 @@ test('the closest level wins the header, and the request says who lost', async (
 });
 
 test('the auth chosen from the row of a folder goes out resolved', async () => {
-    await fromRowMenu('Carpeta', 'Authorization…');
+    await fromRowMenu('Carpeta', 'Auth');
 
     const auth = page.locator('[data-part="folder-auth"]');
 

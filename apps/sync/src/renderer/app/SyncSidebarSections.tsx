@@ -7,11 +7,7 @@ import {
 import { DocsSection, workspaceDocEntries } from '@mandor/docs';
 import { openManagedEnvironments, workspaceEnvironmentEntries } from '@mandor/env';
 
-import {
-    ExampleRowActions,
-    FolderAuthLine,
-    RequestExampleRowActions,
-} from '../features/requests/index.js';
+import { ExampleRowActions, RequestExampleRowActions } from '../features/requests/index.js';
 import { SyncExportAction } from './SyncExportAction.js';
 import { SyncExportLine } from './SyncExportLine.js';
 import { SyncImportAction } from './SyncImportAction.js';
@@ -24,8 +20,7 @@ const SEARCH_SOURCES = [workspaceDocEntries, workspaceEnvironmentEntries];
  * it is the header of the bar, and collection declares it.
  *
  * The collections carry the door of the documents: importing from the header, exporting from the
- * menu of each collection. A collection and each of its folders open from their menu the auth
- * their requests inherit.
+ * menu of each collection.
  */
 export function SyncSidebarSections() {
     return (
@@ -39,12 +34,6 @@ export function SyncSidebarSections() {
                 </CollectionsSectionAction>
                 <CollectionRowAction id="export" kind="collection">
                     <SyncExportLine />
-                </CollectionRowAction>
-                <CollectionRowAction id="collection-auth" kind="collection">
-                    <FolderAuthLine />
-                </CollectionRowAction>
-                <CollectionRowAction id="folder-auth" kind="folder">
-                    <FolderAuthLine />
                 </CollectionRowAction>
                 <CollectionRowAction id="request-examples" kind="item">
                     <RequestExampleRowActions />

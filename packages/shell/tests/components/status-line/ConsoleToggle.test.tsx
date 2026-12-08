@@ -68,7 +68,7 @@ describe('the switch of the console on the status line', () => {
         const mark = byPart('corner-count-mark');
 
         expect(mark.textContent).toBe('2');
-        expect(mark).toHaveAttribute('data-tone', 'error');
+        expect(mark).toHaveAttribute('data-tone', 'neutral');
         expect(byPart('corner-count')).toContainElement(mark);
         expect(byPart('corner-count')).toContainElement(
             screen.getByRole('button', { name: 'Mostrar la consola, 2 errores' }),

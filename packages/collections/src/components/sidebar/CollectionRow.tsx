@@ -1,7 +1,7 @@
 import { CollectionIcon, FileIcon, FolderIcon } from '@mandor/icons';
 import { useMessages } from '@mandor/i18n';
 import type { CollectionNode } from '@mandor/schema';
-import { InlineNameInput, RowLabel, TreeRow } from '@mandor/ui';
+import { InlineNameInput, RowActions, RowLabel, TreeRow } from '@mandor/ui';
 import { type ReactNode, useState } from 'react';
 import { useStore } from 'zustand';
 import { fireAndForget, originName, selectConflictFor, useShellStore } from '@mandor/shell';
@@ -92,8 +92,10 @@ export function CollectionRow({ expanded, level, node, workspaceId }: Collection
                 <RowGlyph node={node} workspaceId={workspaceId} />
                 <RowName node={node} renaming={renaming} workspaceId={workspaceId} />
                 <ClashMark clashing={clashing} />
-                <CollectionFoldFolders node={node} workspaceId={workspaceId} />
-                <CollectionRowMenu node={node} workspaceId={workspaceId} />
+                <RowActions>
+                    <CollectionFoldFolders node={node} workspaceId={workspaceId} />
+                    <CollectionRowMenu node={node} workspaceId={workspaceId} />
+                </RowActions>
             </TreeRow>
         </div>
     );

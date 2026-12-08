@@ -89,8 +89,9 @@ export function InlineNameInput({
                 // are the row's. Unlike the other fields it is white on any ground — the name being
                 // written stands out of the row it renames — and its grey line stays put with the
                 // focus: the caret already says where the typing goes. A draft the row rejects
-                // wears the wavy underline of a word the spellchecker doubts.
-                'min-w-0 flex-1 border border-border-strong bg-surface-card px-1 outline-none',
+                // wears the wavy underline of a word the spellchecker doubts. One line, like the
+                // name it replaces: a long draft scrolls under the caret instead of wrapping.
+                'min-w-0 flex-1 overflow-hidden border border-border-strong bg-surface-card px-1 whitespace-nowrap outline-none',
                 invalid && 'underline decoration-border-error decoration-wavy underline-offset-2',
             )}
             contentEditable="plaintext-only"

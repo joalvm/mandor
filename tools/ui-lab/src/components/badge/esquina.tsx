@@ -4,7 +4,7 @@ import { CornerCount, IconButton } from '@mandor/ui';
 export function EsquinaDemo() {
     return (
         <div className="flex items-center gap-gap-control">
-            <CornerCount count={2} tone="error">
+            <CornerCount count={2} tone="neutral">
                 <IconButton
                     icon="console"
                     iconSize="sm"

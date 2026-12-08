@@ -1,6 +1,6 @@
 import { useMessages } from '@mandor/i18n';
 import type { Connection } from '@mandor/schema';
-import { InlineNameInput, ListRow, RowLabel } from '@mandor/ui';
+import { InlineNameInput, ListRow, RowActions, RowLabel } from '@mandor/ui';
 import {
     fireAndForget,
     originName,
@@ -75,13 +75,15 @@ export function ConnectionRow({ connection, scope }: ConnectionRowProps) {
                 onCommit={commitRename}
                 renaming={renaming}
             />
-            <ConnectionRowMenu
-                connection={connection}
-                onRename={() => {
-                    connectionsStore.getState().setRenaming(connection.id);
-                }}
-                scope={scope}
-            />
+            <RowActions>
+                <ConnectionRowMenu
+                    connection={connection}
+                    onRename={() => {
+                        connectionsStore.getState().setRenaming(connection.id);
+                    }}
+                    scope={scope}
+                />
+            </RowActions>
         </ListRow>
     );
 }

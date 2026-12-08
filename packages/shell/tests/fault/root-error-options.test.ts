@@ -58,4 +58,20 @@ describe('the faults no boundary sees', () => {
 
         expect(written[0]).toMatchObject({ source: 'window-error', message: 'Script error.' });
     });
+
+    it('leaves out the note of a resize observer that waits for the next frame: nothing broke', () => {
+        const target = new EventTarget();
+
+        watchRendererFaults(target as Window);
+        target.dispatchEvent(
+            Object.assign(new Event('error'), {
+                message: 'ResizeObserver loop completed with undelivered notifications.',
+            }),
+        );
+        target.dispatchEvent(
+            Object.assign(new Event('error'), { message: 'ResizeObserver loop limit exceeded' }),
+        );
+
+        expect(written).toEqual([]);
+    });
 });

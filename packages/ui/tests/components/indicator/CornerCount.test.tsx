@@ -10,7 +10,7 @@ afterEach(() => {
 
 function draw(count: number) {
     return render(
-        <CornerCount count={count} tone="error">
+        <CornerCount count={count} tone="neutral">
             <i>control</i>
         </CornerCount>,
     );
@@ -32,7 +32,7 @@ describe('the count on the corner of a control (CornerCount)', () => {
 
         expect(mark.textContent).toBe('3');
         expect(mark).toHaveAttribute('aria-hidden', 'true');
-        expect(mark).toHaveAttribute('data-tone', 'error');
+        expect(mark).toHaveAttribute('data-tone', 'neutral');
         expect(byPart('corner-count')).toContainElement(mark);
         expect(
             screen.getByText('control').compareDocumentPosition(mark) &

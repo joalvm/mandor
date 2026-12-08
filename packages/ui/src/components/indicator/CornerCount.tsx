@@ -2,11 +2,14 @@ import type { PropsWithChildren } from 'react';
 
 import { cn } from '../../lib/cn.js';
 
-type CornerCountTone = 'accent' | 'error';
+type CornerCountTone = 'accent' | 'neutral';
 
 type CornerCountProps = PropsWithChildren<{
     count: number;
-    /** Red for what broke, the accent for what is new and only waits to be read. */
+    /**
+     * The accent for what is new and only waits to be read; gray for what waits in a place of
+     * its own, like the faults of the console: red on a corner would read as the app breaking.
+     */
     tone: CornerCountTone;
 }>;
 
@@ -15,15 +18,18 @@ const MOST = 9;
 
 const MARK = cn(
     'pointer-events-none absolute -top-1 -end-1',
-    'flex h-2.5 min-w-2.5 items-center justify-center px-0.5',
+    'flex h-3.5 min-w-3.5 items-center justify-center px-1',
     'rounded-full',
     'text-3xs leading-none tabular',
 );
 
-/** Each fill with the ink the contrast test holds it to. */
+/**
+ * Each fill with an ink that stands out of it. The neutral one is the strongest gray of the text
+ * under the ground of a raised surface, so it holds in light and dark alike.
+ */
 const TONE_CLASSES = {
     accent: 'bg-solid-accent text-text-on-solid-accent',
-    error: 'bg-solid-error text-text-on-solid-status',
+    neutral: 'bg-text-secondary text-surface-raised',
 } as const satisfies Record<CornerCountTone, string>;
 
 /**

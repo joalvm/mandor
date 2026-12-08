@@ -1,11 +1,12 @@
-import { DocIcon } from '@mandor/icons';
+import { BracesIcon, DocIcon } from '@mandor/icons';
 import type { CollectionNode } from '@mandor/schema';
 import { success } from '@mandor/ipc';
-import { bridge, shellStore } from '@mandor/shell';
+import { bridge, selectTabs, shellStore } from '@mandor/shell';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { collectionStore } from '../src/collection-store.js';
+import { FolderSection } from '../src/components/folder/FolderSection.js';
 import { CollectionRowMenu } from '../src/components/sidebar/CollectionRowMenu.js';
 
 import { AppProviders } from './support/app-providers.js';
@@ -70,6 +71,31 @@ describe('CollectionRowMenu', () => {
 
         expect(await screen.findByRole('menuitem', { name: 'New folder' })).toBeVisible();
         expect(screen.getByRole('menuitem', { name: 'New item' })).toBeVisible();
+    });
+
+    /** Each section the app declared is a line of its own (CollectionSectionLines), which opens the tab on it. */
+    it('opens the tab of a folder on the section its line names, with no catch-all line', async () => {
+        render(
+            <>
+                <FolderSection icon={DocIcon} id="docs" label="Docs" />
+                <FolderSection icon={BracesIcon} id="variables" label="Variables" />
+                <CollectionRowMenu node={FOLDER} workspaceId={WORKSPACE} />
+            </>,
+            { wrapper: AppProviders },
+        );
+
+        openRowMenu();
+        fireEvent.click(await screen.findByRole('menuitem', { name: 'Variables' }));
+
+        const [opened] = selectTabs(shellStore.getState());
+
+        expect(opened?.resource).toContain('pedidos');
+        expect(collectionStore.getState().folderSections[opened?.id ?? '']).toBe('variables');
+
+        openRowMenu();
+
+        expect(await screen.findByRole('menuitem', { name: 'Docs' })).toBeVisible();
+        expect(screen.queryByRole('menuitem', { name: 'Settings' })).toBeNull();
     });
 
     /** A leaf holds nothing, so making is a menu of folders only. */
