@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { initRepo } from '@mandor/git';
-import { writeRepoTree } from '@mandor/store-fs';
+import { inTurn, writeRepoTree } from '@mandor/store-fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { type RepoWrite, writtenInRepo } from '../../../src/mcp/written-in-repo.js';
+import { committedWrite, type RepoWrite, writtenInRepo } from '../../../src/mcp/written-in-repo.js';
 import type { KnownRepo } from '../../../src/repos/known-repos.js';
 
 let root: string;
@@ -60,6 +60,14 @@ describe('a write of a tool, saved in the history of its origin', () => {
             'create item two',
         ]);
         expect(git('status', '--porcelain')).toBe('');
+    });
+
+    /** A call that writes in several repos takes their turns first, and saves inside them. */
+    it('saves a write for a caller that already holds the turn of the repo', async () => {
+        const written = await inTurn(root, () => committedWrite(fileWrite(origin, 'one')));
+
+        expect(written).toEqual({ name: 'one', committed: true });
+        expect(git('log', '-1', '--format=%s')).toBe('create item one');
     });
 
     it('writes and commits nothing in a folder handed with --repo', async () => {

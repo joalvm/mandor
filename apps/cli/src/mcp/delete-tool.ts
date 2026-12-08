@@ -3,6 +3,7 @@ import {
     ChangedOnDiskError,
     connectionFile,
     deleteConnection,
+    inTurn,
     isFolder,
     itemFile,
     nameInText,
@@ -15,11 +16,10 @@ import type { CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 
 import type { FoundWorkspace } from '../repos/repo-workspaces.js';
-import { asRead } from './as-read.js';
 import { type McpContext, servedWorkspaces } from './mcp-context.js';
 import { connectionIdPlace, nodePlaceOf } from './node-place.js';
 import { jsonResult } from './tool-result.js';
-import { type Committed, writtenInRepo } from './written-in-repo.js';
+import { type Committed, committedWrite } from './written-in-repo.js';
 
 const READ_ENTRIES = z
     .array(
@@ -83,38 +83,101 @@ function connectionDoomed(found: readonly FoundWorkspace[], entry: Entry): Doome
     };
 }
 
-/** Whether it still says what was read; the ones that do not are what the refusal names. */
-async function isStale(doomed: Doomed): Promise<boolean> {
-    return unchangedText(doomed.file, doomed.expectedHash).then(
-        () => false,
-        (error: unknown) => {
-            if (error instanceof ChangedOnDiskError) {
-                return true;
-            }
+/** One to delete with the text it still has, the very text the agent read. */
+type Checked = { doomed: Doomed; text: string };
 
-            throw error;
-        },
-    );
+/** One deleted: its id, the name it had and whether its commit landed. */
+type Deleted = { id: string; name: string } & Committed;
+
+/** The text it still has when it says what was read; none when it changed since or is gone. */
+async function textAsRead(doomed: Doomed): Promise<string | undefined> {
+    return unchangedText(doomed.file, doomed.expectedHash).catch((error: unknown) => {
+        if (error instanceof ChangedOnDiskError) {
+            return undefined;
+        }
+
+        throw error;
+    });
 }
 
-/** Deletes one, checked again in the turn of its repo, in a commit of its own as the app does. */
-async function deleted(doomed: Doomed): Promise<{ id: string; name: string } & Committed> {
+/** Refuses an id handed twice: deleted once, it would be refused as gone with half the call done. */
+function assertOnce(entries: readonly Entry[]): void {
+    const ids = entries.map(({ id }) => id);
+    const twice = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
+
+    if (twice.length > 0) {
+        throw new Error(`${twice.join(', ')} is handed twice. Hand each one once.`);
+    }
+}
+
+/**
+ * Runs `work` in the turn of every repo the call writes in, taken in one order: two calls that
+ * share two repos never hold one each while they wait for the other.
+ */
+async function inTurns<T>(roots: readonly string[], work: () => Promise<T>): Promise<T> {
+    const [first, ...rest] = roots;
+
+    if (first === undefined) {
+        return work();
+    }
+
+    return inTurn(first, () => inTurns(rest, work));
+}
+
+/** Deletes one already checked, in a commit of its own as the app does. */
+async function deleted({ doomed, text }: Checked): Promise<Deleted> {
     const { repo } = doomed.found;
 
-    return writtenInRepo({
+    return committedWrite({
         repo,
         paths: doomed.paths,
         change: ({ name }) => doomed.change(name),
         work: async () => {
-            const text = await asRead(doomed.id, () =>
-                unchangedText(doomed.file, doomed.expectedHash),
-            );
-
             await doomed.remove();
 
             return { id: doomed.id, name: nameInText(repoRelative(repo.root, doomed.file), text) };
         },
     });
+}
+
+/** A deletion that failed half way: what went is told, because it cannot come back. */
+function cutShort(done: readonly { id: string }[], id: string, error: unknown): Error {
+    const reason = error instanceof Error ? error.message : String(error);
+    const before = done.map((each) => each.id).join(', ');
+
+    return new Error(
+        `Deleting "${id}" failed: ${reason}. Deleted before it: ${before === '' ? 'nothing' : before}. It and the ones after it are kept.`,
+        { cause: error },
+    );
+}
+
+/**
+ * Checks every one against the hash it was read with and then deletes them, all in the turns of
+ * their repos: no write of this server lands between the check and the deletion.
+ */
+async function deletedAll(doomed: readonly Doomed[]): Promise<CallToolResult> {
+    const read = await Promise.all(
+        doomed.map(async (each) => ({ doomed: each, text: await textAsRead(each) })),
+    );
+    const checked = read.filter((each): each is Checked => each.text !== undefined);
+    const stale = read.filter(({ text }) => text === undefined).map((each) => each.doomed.id);
+    const results: Deleted[] = [];
+
+    if (stale.length > 0) {
+        throw new Error(
+            `Nothing was deleted: ${stale.join(', ')} changed since you read it, or is gone. Read again, and decide with what is there now.`,
+        );
+    }
+
+    for (const each of checked) {
+        results.push(
+            await deleted(each).catch((error: unknown) => {
+                throw cutShort(results, each.doomed.id, error);
+            }),
+        );
+    }
+
+    return jsonResult({ deleted: results });
 }
 
 /**
@@ -125,27 +188,16 @@ async function deleteAll(
     context: McpContext,
     { items = [], connections = [] }: z.infer<typeof INPUT>,
 ): Promise<CallToolResult> {
+    assertOnce([...items, ...connections]);
+
     const found = await servedWorkspaces(context);
     const doomed = [
         ...(await Promise.all(items.map((entry) => itemDoomed(found, entry)))),
         ...connections.map((entry) => connectionDoomed(found, entry)),
     ];
-    const changed = await Promise.all(doomed.map(isStale));
-    const stale = doomed.filter((_each, index) => changed[index] === true).map(({ id }) => id);
+    const roots = [...new Set(doomed.map((each) => each.found.repo.root))].toSorted();
 
-    if (stale.length > 0) {
-        throw new Error(
-            `Nothing was deleted: ${stale.join(', ')} changed since you read it, or is gone. Read again, and decide with what is there now.`,
-        );
-    }
-
-    const results = [];
-
-    for (const each of doomed) {
-        results.push(await deleted(each));
-    }
-
-    return jsonResult({ deleted: results });
+    return inTurns(roots, () => deletedAll(doomed));
 }
 
 /** The tool that takes away items and connections an agent read. */

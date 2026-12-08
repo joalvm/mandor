@@ -21,15 +21,24 @@ export type Committed = { committed: boolean; commitError?: string };
  * calls an agent makes at once would otherwise meet on the lock of git. A refused commit leaves
  * the files written and is told beside the result; a failed write commits nothing.
  */
-export async function writtenInRepo<T extends object>(write: RepoWrite<T>): Promise<T & Committed> {
-    return inTurn(write.repo.root, async () => {
-        const result = await write.work();
-        const outcome = await commitChange(write.repo, write.paths, write.change(result));
+export function writtenInRepo<T extends object>(write: RepoWrite<T>): Promise<T & Committed> {
+    return inTurn(write.repo.root, () => committedWrite(write));
+}
 
-        return {
-            ...result,
-            committed: outcome.committed,
-            ...(outcome.error === undefined ? {} : { commitError: outcome.error }),
-        };
-    });
+/**
+ * The write and its commit, for a caller that holds the turn of the repo already: a call that
+ * checks several things before it writes any takes the turn first, and `writtenInRepo` would wait
+ * on that same turn forever.
+ */
+export async function committedWrite<T extends object>(
+    write: RepoWrite<T>,
+): Promise<T & Committed> {
+    const result = await write.work();
+    const outcome = await commitChange(write.repo, write.paths, write.change(result));
+
+    return {
+        ...result,
+        committed: outcome.committed,
+        ...(outcome.error === undefined ? {} : { commitError: outcome.error }),
+    };
 }
