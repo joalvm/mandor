@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import manifest from '../../package.json' with { type: 'json' };
+import { EXIT_CODE } from '../../src/cli/exit-code.js';
+import { startCliFixture } from './support/cli-fixture.js';
 
 const ARGV = process.argv;
 
@@ -71,6 +73,37 @@ describe('the program', () => {
         await expect(import('../../src/mandor.js')).rejects.toThrow('exit 0');
 
         dropErrorListeners(on.mock.calls);
+    });
+
+    /** A CI job cancelled, or a container stopped, sends SIGTERM: it ends as a Ctrl+C does. */
+    it('cuts the run on SIGTERM, tells what it ran and exits as cancelled', async () => {
+        const fixture = await startCliFixture();
+        const written: string[] = [];
+
+        try {
+            await fixture.file('orders/collection.yaml', 'name: Orders\norder: [wait]\n');
+            await fixture.request('orders/wait', { name: 'Wait', url: '{{baseUrl}}/slow' });
+            vi.resetModules();
+            vi.spyOn(process.stdout, 'write').mockImplementation(keptWrite(written));
+            vi.spyOn(process, 'exit').mockImplementation((code) => {
+                throw new Error(`exit ${String(code)}`);
+            });
+            process.argv = [ARGV[0] ?? 'node', 'mandor', 'run', 'Payments/Orders'];
+            process.argv.push('--repo', fixture.root);
+
+            const ran = import('../../src/mandor.js');
+
+            await vi.waitFor(() => {
+                expect(fixture.received.map(({ url }) => url)).toContain('/slow');
+            });
+
+            expect(process.emit('SIGTERM')).toBe(true);
+            await expect(ran).rejects.toThrow(`exit ${String(EXIT_CODE.cancelled)}`);
+            expect(written.join('')).toContain('Wait');
+            expect(process.listenerCount('SIGTERM')).toBe(0);
+        } finally {
+            await fixture.stop();
+        }
     });
 
     /**
