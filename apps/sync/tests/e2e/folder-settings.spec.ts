@@ -60,14 +60,14 @@ function settingsFile(path: string): Promise<string> {
     return readFile(join(collections, path), 'utf8').catch(() => '');
 }
 
-/** Opens the tab of a collection or a folder from the menu of its row. */
-async function openSettings(name: string): Promise<void> {
+/** Opens the tab of a collection or a folder on one of its sections, from the menu of its row. */
+async function openSettings(name: string, section = 'Variables'): Promise<void> {
     const row = page.getByRole('treeitem', { exact: true, name });
 
     // Only hovered: a click on the row of a group folds or unfolds it.
     await row.hover();
     await row.getByRole('button', { name: 'Row options' }).click();
-    await page.getByRole('menuitem', { exact: true, name: 'Settings' }).click();
+    await page.getByRole('menuitem', { exact: true, name: section }).click();
     await expect(page.getByRole('tab', { exact: true, name })).toBeVisible();
 }
 
@@ -120,7 +120,7 @@ test.afterAll(async () => {
 });
 
 test('the words of a folder are kept and come back when its tab opens again', async () => {
-    await openSettings('Carpeta');
+    await openSettings('Carpeta', 'Docs');
 
     const docs = page.locator('[data-part="folder-docs"]');
 
@@ -137,7 +137,7 @@ test('the words of a folder are kept and come back when its tab opens again', as
     await tab.hover();
     await tab.getByRole('button', { name: 'Close tab' }).click();
     await expect(tab).toHaveCount(0);
-    await openSettings('Carpeta');
+    await openSettings('Carpeta', 'Docs');
     await expect(docs.getByText('Pedidos del cliente')).toBeVisible();
 });
 

@@ -25,9 +25,8 @@ export async function createEnvironment(
 
     await picker.click();
     await page.getByRole('menuitem', { name: 'Create environment' }).click();
-    await picker.click();
-    await page.getByRole('menuitem', { name: 'Manage environments' }).click();
 
+    // The environment just made opens on its own, empty, in the dialog of environments.
     const dialog = page.getByRole('dialog', { name: 'Environments' });
 
     const variables = Object.entries({ baseUrl: origin, ...more });

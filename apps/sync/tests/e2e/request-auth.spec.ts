@@ -163,12 +163,12 @@ test('a request that inherits dials the bearer the workspace carries', async () 
 test('a folder above the request decides before the workspace, until the request says none', async () => {
     await openSection(page, 'Auth');
 
-    // The auth of a collection opens in its own tab, from a line of the menu of its row in the tree.
+    // The auth of a collection is a section of its tab, opened by its own line of the row menu.
     await page
         .getByRole('treeitem', { name: 'pedidos' })
         .getByRole('button', { name: 'Row options' })
         .click();
-    await page.getByRole('menuitem', { name: 'Authorization…' }).click();
+    await page.getByRole('menuitem', { exact: true, name: 'Auth' }).click();
 
     const auth = page.locator('[data-part="folder-auth"]');
 
