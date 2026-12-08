@@ -69,9 +69,23 @@ function hintOf(name: string | undefined): string {
     return 'Run "mandor --help" for the commands.';
 }
 
+/**
+ * Whether the command stopped because Ctrl+C or SIGTERM cut it. A command checks the signal only
+ * before it writes, and once it writes it finishes: cut, it has written nothing.
+ */
+function isCut(error: unknown, io: CliIo): boolean {
+    return io.signal.aborted && error instanceof DOMException && error.name === 'AbortError';
+}
+
 /** Tells what stopped the command, with no secret in it, and answers the code it exits with. */
 function failed(error: unknown, io: CliIo): number {
     const message = redactedText(error instanceof Error ? error.message : String(error));
+
+    if (isCut(error, io)) {
+        io.err.write('Cancelled: nothing was written.\n');
+
+        return EXIT_CODE.cancelled;
+    }
 
     io.err.write(`${io.err.paint('red', 'error')}: ${message}\n`);
 

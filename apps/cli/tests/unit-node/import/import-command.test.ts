@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { initRepo } from '@mandor/git';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { EXIT_CODE } from '../../../src/cli/exit-code.js';
 import { runMandor } from '../../../src/cli/run-mandor.js';
 import { IMPORT_USAGE } from '../../../src/cli/usage.js';
 import { type CliFixture, startCliFixture } from '../support/cli-fixture.js';
@@ -48,6 +49,20 @@ afterEach(async () => {
 });
 
 describe('mandor import', () => {
+    /** Ctrl+C before the import wrote anything: nothing is written, and it says it was cancelled. */
+    it('writes nothing and exits as cancelled when it was cut before it wrote', async () => {
+        const commits = git('rev-list', '--count', 'HEAD');
+        const ran = testIo(['import', spec, '--workspace', 'Payments'], {
+            appData: fixture.appData,
+            signal: AbortSignal.abort(),
+        });
+
+        expect(await runMandor(ran.io)).toBe(EXIT_CODE.cancelled);
+        expect(ran.err.text()).toBe('Cancelled: nothing was written.\n');
+        expect(await listed()).not.toMatch(/List orders/);
+        expect(git('rev-list', '--count', 'HEAD')).toBe(commits);
+    });
+
     it('imports a document into a workspace named as the app shows it, and saves it', async () => {
         const { code, out } = await run('import', spec, '--workspace', 'Payments');
 
