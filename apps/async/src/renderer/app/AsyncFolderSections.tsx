@@ -10,6 +10,9 @@ import { ConnectionFolderVariables } from '../features/connections/index.js';
  * menu of its row opens each one by its own line. Each body knows its group by the tab it is
  * drawn in.
  */
+// Each app lists its own sections; the lines both lists open with are shared today and free to
+// part.
+// jscpd:ignore-start
 export function AsyncFolderSections() {
     const messages = useMessages('collections');
 
@@ -28,3 +31,4 @@ export function AsyncFolderSections() {
         </>
     );
 }
+// jscpd:ignore-end
