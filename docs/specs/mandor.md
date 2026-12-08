@@ -410,7 +410,16 @@ design` comprueba marcado y tokens. Estándar de interfaz e iconos: skills `ui-d
   lleva título: la marca y el nombre de la app lo encabezan, debajo versión, runtimes, sistema y
   arquitectura, copiar informe, sitio y licencias.
 - La línea de estado alterna el diseño de paneles vertical u horizontal (también en la paleta).
-  Consola y campana marcan su cuenta de 1 a 9+ en la esquina del icono. Barras de 4 px.
+  Consola (errores, en gris) y campana (sin leer, en acento) marcan su cuenta de 1 a 9+ en la
+  esquina del icono. Barras de 4 px.
+- La consola guarda lo que dijo el trabajo del usuario: requests, tests y mensajes de scripts, y
+  las importaciones fallidas con sus archivos y el motivo. Los fallos internos de la ventana van
+  solo al log, y los avisos solo a la campana.
+- Las acciones de una fila del lateral flotan sobre el final del nombre, como el cierre de una
+  pestaña: salen con el puntero o el teclado y no reservan sitio. El menú de una colección o
+  carpeta va por grupos: crear, una línea por sección de su pestaña, renombrar y lo de la app,
+  borrar.
+- Crear un entorno lo abre al momento, vacío, en el diálogo de entornos.
 - El ui-lab se dibuja como las apps y lee el valor de cada token de la página.
 
 ## Idiomas
