@@ -64,6 +64,7 @@ export { Panel } from './components/panel/Panel.js';
 export { Popover, type PopoverAnchor } from './components/popover/Popover.js';
 export { PopoverPanel } from './components/popover/PopoverPanel.js';
 export { PopoverTrigger } from './components/popover/PopoverTrigger.js';
+export { RowActions } from './components/row/RowActions.js';
 export { RowLabel } from './components/row/RowLabel.js';
 export { Select } from './components/input/Select.js';
 export { SettingDependents } from './components/settings/SettingDependents.js';

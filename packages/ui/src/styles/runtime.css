@@ -541,25 +541,71 @@ textarea,
 
 /* The lateral shows what can be done to a line only on the line the reader is on, the way the
    explorer of VS Code does: a column of three dots on every row is noise that hides the names.
-   The menu of a row comes out under the pointer, with the keyboard on the row, and stays while
-   it is open. The buttons of a section header follow the same rule one level up: they come out
-   while the pointer or the keyboard is anywhere in the section. They keep their room while
-   hidden, so nothing moves when they appear. */
-[data-part='sidebar-content'] [data-part$='-row-menu'],
+   The actions of a row come out under the pointer, with the keyboard on the row, and stay while
+   a menu of theirs is open; they float over the end of the name, so a row at rest keeps no room
+   for them. The buttons of a section header follow the same rule one level up: they come out
+   while the pointer or the keyboard is anywhere in the section, and keep their room while
+   hidden, so the header never moves when they appear. */
+[data-part='row-actions'],
 [data-part='sidebar-content'] [data-part='collapsible-actions'] {
     opacity: 0;
     transition: opacity var(--mandor-duration-fast) ease-out;
 }
 
-[data-part='sidebar-content']
-    :is([data-part='tree-row'], [data-part='list-row']):is(:hover, :focus-within)
-    [data-part$='-row-menu'],
-[data-part='sidebar-content'] [data-part$='-row-menu']:has([aria-expanded='true']),
+:is([data-part='tree-row'], [data-part='list-row']):is(:hover, :focus-within)
+    [data-part='row-actions'],
+[data-part='row-actions']:has([aria-expanded='true']),
 [data-part='sidebar-content']
     [data-part='collapsible']:is(:hover, :focus-within)
     [data-part='collapsible-actions'],
 [data-part='sidebar-content'] [data-part='collapsible-actions']:has([aria-expanded='true']) {
     opacity: 1;
+}
+
+/* What lies under the actions of a row, layer by layer: the ground of the lateral, the gray of
+   a taken row, the veil of the pointer. The actions paint the same layers behind them, faded in
+   from the start, so the end of the name melts into the row instead of running under a glyph. */
+:is([data-part='tree-row'], [data-part='list-row']) {
+    --row-fill: var(--surface-frame);
+    --row-tint: transparent;
+    --row-veil: transparent;
+}
+
+:is([data-part='tree-row'], [data-part='list-row'])[aria-selected='true'] {
+    --row-tint: var(--surface-selected);
+}
+
+:is([data-part='tree-row'], [data-part='list-row']):hover {
+    --row-veil: var(--surface-veil);
+}
+
+/* A row whose name is being typed gives the field its whole width: nothing floats over it. */
+:is([data-part='tree-row'], [data-part='list-row']):has([data-part='inline-name-input'])
+    [data-part='row-actions'] {
+    display: none;
+}
+
+/* Flush with the end of the row, so its corners are the row's own: the fill under the buttons
+   rounds where the box of the row rounds. */
+[data-part='row-actions'] {
+    border-radius: inherit;
+    padding-inline-start: var(--mandor-width-tab-fade);
+    background:
+        linear-gradient(
+            var(--mandor-to-inline-end),
+            transparent,
+            var(--row-veil) var(--mandor-width-tab-fade)
+        ),
+        linear-gradient(
+            var(--mandor-to-inline-end),
+            transparent,
+            var(--row-tint) var(--mandor-width-tab-fade)
+        ),
+        linear-gradient(
+            var(--mandor-to-inline-end),
+            transparent,
+            var(--row-fill) var(--mandor-width-tab-fade)
+        );
 }
 
 /* A menu hung from a trigger that names the current choice is as wide as that trigger at least;

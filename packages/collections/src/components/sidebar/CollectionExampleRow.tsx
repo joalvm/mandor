@@ -1,6 +1,6 @@
 import { useMessages } from '@mandor/i18n';
 import type { CollectionItemExample, CollectionItemNode } from '@mandor/schema';
-import { InlineNameInput, RowLabel, TreeRow } from '@mandor/ui';
+import { InlineNameInput, RowActions, RowLabel, TreeRow } from '@mandor/ui';
 import { useState } from 'react';
 import { useStore } from 'zustand';
 import { fireAndForget, originName } from '@mandor/shell';
@@ -55,7 +55,13 @@ export function CollectionExampleRow({
             <TreeRow>
                 <ExampleMark example={example} node={node} workspaceId={workspaceId} />
                 <ExampleName example={example} node={node} workspaceId={workspaceId} />
-                <CollectionExampleMenu example={example} node={node} workspaceId={workspaceId} />
+                <RowActions>
+                    <CollectionExampleMenu
+                        example={example}
+                        node={node}
+                        workspaceId={workspaceId}
+                    />
+                </RowActions>
             </TreeRow>
         </div>
     );

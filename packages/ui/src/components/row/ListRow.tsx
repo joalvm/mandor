@@ -81,7 +81,7 @@ export function ListRow({
             aria-labelledby={nameId}
             aria-selected={selected}
             className={cn(
-                'group flex min-w-0 cursor-pointer items-center',
+                'group relative flex min-w-0 cursor-pointer items-center',
                 DENSITY[density],
                 'border border-transparent bg-transparent text-sm text-text-primary',
                 'transition-colors duration-fast hover:veil',

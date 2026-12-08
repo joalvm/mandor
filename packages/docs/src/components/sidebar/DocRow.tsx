@@ -1,6 +1,6 @@
 import { DocIcon } from '@mandor/icons';
 import { useMessages } from '@mandor/i18n';
-import { InlineNameInput, ListRow, RowLabel } from '@mandor/ui';
+import { InlineNameInput, ListRow, RowActions, RowLabel } from '@mandor/ui';
 import { useStore } from 'zustand';
 import {
     fireAndForget,
@@ -70,7 +70,9 @@ export function DocRow({ name, title, workspaceId }: DocRowProps) {
                 renaming={renaming}
                 title={title}
             />
-            <DocRowMenu name={name} />
+            <RowActions>
+                <DocRowMenu name={name} />
+            </RowActions>
         </ListRow>
     );
 }
