@@ -588,6 +588,7 @@ textarea,
 /* Flush with the end of the row, so its corners are the row's own: the fill under the buttons
    rounds where the box of the row rounds. */
 [data-part='row-actions'] {
+    display: flex;
     border-radius: inherit;
     padding-inline-start: var(--mandor-width-tab-fade);
     background:

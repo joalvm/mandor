@@ -42,4 +42,23 @@ describe('the actions of a row', () => {
         expect(row).toHaveClass('relative');
         expect(button.closest('[data-part="row-actions"]')).toHaveClass('absolute');
     });
+
+    /** A display utility sits in a later layer than the stylesheet that hides them during a rename. */
+    it('leave their display to the stylesheet, which drops them while the name is typed', () => {
+        render(
+            <ListRow onSelect={vi.fn()} selected={false}>
+                <RowLabel>gateway</RowLabel>
+                <RowActions>
+                    <IconButton icon="more-horizontal" label="Opciones" />
+                </RowActions>
+            </ListRow>,
+            { wrapper: Wrapper },
+        );
+
+        const actions = screen.getByRole('button', { name: 'Opciones' }).parentElement;
+
+        for (const display of ['flex', 'hidden', 'inline-flex', 'block']) {
+            expect(actions).not.toHaveClass(display);
+        }
+    });
 });

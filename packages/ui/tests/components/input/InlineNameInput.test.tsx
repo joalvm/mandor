@@ -26,6 +26,22 @@ describe('the inline name in place of a row name', () => {
         expect(line).not.toHaveClass('bg-transparent');
     });
 
+    it('keeps a long name on one line, like the name it replaces', () => {
+        render(
+            <InlineNameInput
+                label="Nombre"
+                value="Iniciar sesión (token de gestión)"
+                onCancel={vi.fn()}
+                onCommit={vi.fn()}
+            />,
+        );
+
+        expect(screen.getByRole('textbox', { name: 'Nombre' })).toHaveClass(
+            'whitespace-nowrap',
+            'overflow-hidden',
+        );
+    });
+
     it('paints a draft the row rejects until the line changes', () => {
         render(
             <InlineNameInput

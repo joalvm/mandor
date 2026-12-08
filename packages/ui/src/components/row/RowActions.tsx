@@ -9,10 +9,9 @@ import type { PropsWithChildren } from 'react';
  */
 export function RowActions({ children }: PropsWithChildren) {
     return (
-        <span
-            className="absolute inset-y-0 end-0 flex items-center"
-            data-part="row-actions"
-        >
+        // Its display lives in the stylesheet, which drops it while the row's name is typed: a
+        // display utility here would sit in a later layer and keep it shown.
+        <span className="absolute inset-y-0 end-0 items-center" data-part="row-actions">
             {children}
         </span>
     );
