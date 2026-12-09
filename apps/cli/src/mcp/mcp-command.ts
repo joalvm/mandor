@@ -4,7 +4,8 @@ import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import type { CliIo } from '../cli/cli-io.js';
 import { EXIT_CODE } from '../cli/exit-code.js';
 import { MCP_USAGE } from '../cli/usage.js';
-import { knownRepos } from '../repos/known-repos.js';
+import { knownRepos, type RepoAsk } from '../repos/known-repos.js';
+import { NoOriginError } from '../repos/no-origin-error.js';
 import type { McpContext } from './mcp-context.js';
 import { mcpOptions } from './mcp-options.js';
 import { mandorMcpServer } from './mcp-server.js';
@@ -44,6 +45,23 @@ function served(context: McpContext, ending: AbortController): Promise<void> {
 }
 
 /**
+ * Checks what the server was started with before it serves, so a name written wrong says why at
+ * once. A machine with no origin yet is no mistake: the agent is often set up before the app is
+ * first opened, so the server starts and each call says so until then.
+ */
+async function checkedRepos(io: CliIo, ask: RepoAsk): Promise<void> {
+    try {
+        await knownRepos(ask);
+    } catch (error) {
+        if (!(error instanceof NoOriginError)) {
+            throw error;
+        }
+
+        io.err.write('mandor mcp: no origin on this machine yet; open Mandor once to serve it.\n');
+    }
+}
+
+/**
  * `mandor mcp`: the workspaces of this machine, served to an agent over stdio. The repos are
  * checked before serving, so a server started wrong says why at once and not at the first call.
  * Stdout belongs to the protocol: what the server tells a person goes to stderr. It leaves once
@@ -66,7 +84,7 @@ export async function mcpCommand(io: CliIo, args: readonly string[]): Promise<nu
         return EXIT_CODE.passed;
     }
 
-    await knownRepos({
+    await checkedRepos(io, {
         appData: io.appData,
         apps: ['request', 'realtime'],
         repos: options.repos,

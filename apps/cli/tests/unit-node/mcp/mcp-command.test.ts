@@ -25,13 +25,14 @@ afterEach(async () => {
 function started(
     argv: string[],
     signal = new AbortController().signal,
+    appData = fixture.appData,
 ): {
     ran: TestIo;
     agent: InMemoryTransport;
     code: Promise<number>;
 } {
     const [agent, wire] = InMemoryTransport.createLinkedPair();
-    const ran = testIo(['mcp', ...argv], { appData: fixture.appData, signal, mcpWire: () => wire });
+    const ran = testIo(['mcp', ...argv], { appData, signal, mcpWire: () => wire });
 
     return { ran, agent, code: runMandor(ran.io) };
 }
@@ -64,6 +65,22 @@ describe('mandor mcp', () => {
 
         await expect(code).resolves.toBe(EXIT_CODE.passed);
         expect(ran.out.text()).toBe('');
+    });
+
+    /** An agent is often set up before the app is first opened: each tool tells the person why. */
+    it('serves a machine with no origin yet, each tool asking to open Mandor once', async () => {
+        const signal = new AbortController().signal;
+        const { ran, agent, code } = started([], signal, join(fixture.root, 'no-app-yet'));
+        const client = await connected(agent);
+        const answer = await client.callTool({ name: 'list_workspaces', arguments: {} });
+
+        expect(answer.isError).toBe(true);
+        expect(JSON.stringify(answer.content)).toContain('open Mandor once');
+        expect(ran.err.text()).toContain('no origin');
+
+        await client.close();
+
+        await expect(code).resolves.toBe(EXIT_CODE.passed);
     });
 
     it('stops serving on the first Ctrl+C', async () => {

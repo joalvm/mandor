@@ -4,6 +4,7 @@ import { listOrigins, type StoredOrigin } from '@mandor/store-fs';
 
 import { UsageError } from '../cli/usage-error.js';
 import type { AppName } from './app-names.js';
+import { NoOriginError } from './no-origin-error.js';
 
 /**
  * The folder each app keeps its data in, inside the one of the system: Electron names it after
@@ -78,9 +79,7 @@ export async function knownRepos(ask: RepoAsk): Promise<KnownRepo[]> {
     const origins = await stored(ask.appData, ask.apps);
 
     if (origins.length === 0) {
-        throw new UsageError(
-            'Mandor has no origin on this machine yet. Open Mandor once, or pass --repo <dir>.',
-        );
+        throw new NoOriginError();
     }
 
     return named(origins, ask.origin).map(({ name, id, root }) => ({

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { UsageError } from '../../../src/cli/usage-error.js';
 import { knownRepos, type RepoAsk } from '../../../src/repos/known-repos.js';
+import { NoOriginError } from '../../../src/repos/no-origin-error.js';
 import { rememberIn } from '../support/cli-fixture.js';
 
 let appData: string;
@@ -70,7 +71,10 @@ describe('the repos a command reads', () => {
     });
 
     it('tells how to start when this machine knows no origin yet', async () => {
-        await expect(knownRepos(ask({}))).rejects.toThrow(
+        const found = knownRepos(ask({}));
+
+        await expect(found).rejects.toThrow(NoOriginError);
+        await expect(found).rejects.toThrow(
             'Mandor has no origin on this machine yet. Open Mandor once, or pass --repo <dir>.',
         );
     });

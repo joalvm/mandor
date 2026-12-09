@@ -1,5 +1,6 @@
 import type { CliIo } from '../cli/cli-io.js';
-import { knownRepos } from '../repos/known-repos.js';
+import { knownRepos, type KnownRepo } from '../repos/known-repos.js';
+import { NoOriginError } from '../repos/no-origin-error.js';
 import { type FoundWorkspace, repoWorkspaces } from '../repos/repo-workspaces.js';
 import type { McpAllow } from './mcp-options.js';
 
@@ -18,18 +19,32 @@ export type McpContext = {
     ended: AbortSignal;
 };
 
+/** What an agent is told while the machine has no origin: only the person can open the app. */
+const NO_ORIGIN_YET =
+    'Mandor has no origin on this machine yet: ask the person to open Mandor once, then call again.';
+
+async function servedRepos(context: McpContext): Promise<KnownRepo[]> {
+    try {
+        return await knownRepos({
+            appData: context.io.appData,
+            apps: ['request', 'realtime'],
+            repos: context.repos,
+            origin: context.origin,
+        });
+    } catch (error) {
+        if (error instanceof NoOriginError) {
+            throw new Error(NO_ORIGIN_YET, { cause: error });
+        }
+
+        throw error;
+    }
+}
+
 /**
  * The workspaces of every repo the server serves, read again on each call: an origin the app
  * adds while the server runs is there for the next call, and so is whatever the app wrote. What a
  * repo could not read goes to the log of the server, never to the agent's channel.
  */
 export async function servedWorkspaces(context: McpContext): Promise<FoundWorkspace[]> {
-    const repos = await knownRepos({
-        appData: context.io.appData,
-        apps: ['request', 'realtime'],
-        repos: context.repos,
-        origin: context.origin,
-    });
-
-    return repoWorkspaces(repos, context.io.err);
+    return repoWorkspaces(await servedRepos(context), context.io.err);
 }
