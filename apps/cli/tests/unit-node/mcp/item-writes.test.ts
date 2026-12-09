@@ -91,12 +91,10 @@ describe('writing the items of a collection', () => {
             method: 'POST',
             tags: ['money'],
         });
-        const sent = createOfKind(context, REQUEST, {
-            parent: 'payments/orders',
-            name: 'Bad',
-            method: 42,
-        });
 
+        await expect(
+            createOfKind(context, REQUEST, { parent: 'payments/orders', name: 'Bad', method: 42 }),
+        ).rejects.toThrow('The request is not valid');
         expect(
             await readItem(fixture.root, WORKSPACE, made.id.replace('payments/', '')),
         ).toMatchObject({
@@ -105,7 +103,6 @@ describe('writing the items of a collection', () => {
             tags: ['money'],
             body: { method: 'POST' },
         });
-        await expect(sent).rejects.toThrow('The request is not valid');
     });
 
     /** What the agent did not send stays as the item has it: its url, its name, its tags. */
