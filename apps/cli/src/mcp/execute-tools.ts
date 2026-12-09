@@ -44,16 +44,21 @@ const RUN_INPUT = z.object({
 
 type RunInput = z.infer<typeof RUN_INPUT>;
 
-/** What came of a run: its steps, and beside each one, in order, what its request got back. */
-type Ran = { run: CollectionRun; answers: RequestAnswer[] };
+/**
+ * What a tool keeps of each answer as the run goes, in order: the answer of a run of many
+ * requests is let go as soon as it is told, or every body of the run would wait in memory.
+ */
+type Keep = (answer: RequestAnswer) => void;
+
+type Skipped = RequestAnswer['skippedScripts'];
 
 /** The deps of `mandor run`, but scripts run only if the person allowed them; else they are told. */
-function executeDeps(context: McpContext, answers: RequestAnswer[]): CollectionRunDeps {
+function executeDeps(context: McpContext, keep: Keep): CollectionRunDeps {
     const allowed = context.allow.scripts;
     const deps = runDeps(context.io, {
         onEvent: (event) => {
             if (event.kind === 'finished') {
-                answers.push(event);
+                keep(event);
             }
         },
         interrupt: () => undefined,
@@ -79,15 +84,15 @@ function tagsOf({ tags = [], excludeTags = [] }: RunInput): TagFilter | undefine
 async function ran(
     context: McpContext,
     { place, input }: { place: NodePlace; input: RunInput },
+    keep: Keep,
     signal: AbortSignal,
-): Promise<Ran> {
+): Promise<CollectionRun> {
     const { found, path } = place;
     const { chosen, environment } = await runEnvironment(found, input.environment ?? null);
     const env = context.allow.secretsEnv ? context.io.env : {};
     const values = await runValues({ found, environment, vars: [], env, agent: input.variables });
-    const answers: RequestAnswer[] = [];
     const result = await runCollection(
-        executeDeps(context, answers),
+        executeDeps(context, keep),
         {
             root: found.repo.root,
             repo: found.repo.id,
@@ -109,7 +114,7 @@ async function ran(
         throw new Error(result.error.message);
     }
 
-    return { run: result.value, answers };
+    return result.value;
 }
 
 /** A place that sends: Realtime sends over its connections, in the app, and nowhere else. */
@@ -126,9 +131,7 @@ async function sendable(context: McpContext, id: string): Promise<NodePlace> {
 }
 
 /** A step as the agent reads it: by the id the other tools take, with the scripts it skipped. */
-function stepView(place: NodePlace, step: CollectionRunStep, answer: RequestAnswer | undefined) {
-    const skipped = answer?.skippedScripts ?? [];
-
+function stepView(place: NodePlace, step: CollectionRunStep, skipped: Skipped = []) {
     return {
         ...step,
         id: nodeIdOf(place.found.workspace.id, step.id),
@@ -153,7 +156,15 @@ async function sent(context: McpContext, input: RunInput, signal: AbortSignal) {
         throw new Error(`No request has the id "${input.id}". list_items gives the ids there are.`);
     }
 
-    const { run, answers } = await ran(context, { place, input }, signal);
+    const answers: RequestAnswer[] = [];
+    const run = await ran(
+        context,
+        { place, input },
+        (answer) => {
+            answers.push(answer);
+        },
+        signal,
+    );
     const [step] = run.steps;
     const [answer] = answers;
     const response = answer?.response ?? null;
@@ -165,14 +176,22 @@ async function sent(context: McpContext, input: RunInput, signal: AbortSignal) {
     }
 
     return {
-        ...stepView(place, step, answer),
+        ...stepView(place, step, answer?.skippedScripts),
         response: response === null ? null : answerView(response),
     };
 }
 
 async function collection(context: McpContext, input: RunInput, signal: AbortSignal) {
     const place = await sendable(context, input.id);
-    const { run, answers } = await ran(context, { place, input }, signal);
+    const skipped: Skipped[] = [];
+    const run = await ran(
+        context,
+        { place, input },
+        ({ skippedScripts }) => {
+            skipped.push(skippedScripts);
+        },
+        signal,
+    );
     const workspaceId = place.found.workspace.id;
 
     return {
@@ -181,7 +200,7 @@ async function collection(context: McpContext, input: RunInput, signal: AbortSig
         durationMs: run.durationMs,
         stopped: run.stopped,
         unreadable: run.unreadable.map((each) => ({ ...each, id: nodeIdOf(workspaceId, each.id) })),
-        requests: run.steps.map((step, index) => stepView(place, step, answers[index])),
+        requests: run.steps.map((step, index) => stepView(place, step, skipped[index])),
     };
 }
 
