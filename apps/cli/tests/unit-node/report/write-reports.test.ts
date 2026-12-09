@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { jsonReport } from '../../../src/report/json-report.js';
 import { junitReport } from '../../../src/report/junit-report.js';
-import { writeReports } from '../../../src/report/write-reports.js';
+import { makeReportFolders, writeReports } from '../../../src/report/write-reports.js';
 import { RUN } from '../support/runs.js';
 import { captured } from '../support/test-io.js';
 
@@ -39,6 +39,22 @@ describe('writing the documents of a run', () => {
         await expect(readFile(json, 'utf8')).resolves.toBe(jsonReport(RUN));
         await expect(readFile(junit, 'utf8')).resolves.toBe(junitReport(RUN));
         expect(out.text()).toBe('');
+    });
+
+    it('makes the folders of the files ahead, and refuses a file standing where one goes', async () => {
+        const folder = join(dir, 'ci', 'out');
+        const taken = join(dir, 'taken');
+
+        await writeFile(taken, 'a file, not a folder\n');
+        await makeReportFolders([
+            { reporter: 'json', path: join(folder, 'mandor-results.json') },
+            { reporter: 'junit', path: null },
+        ]);
+
+        expect((await stat(folder)).isDirectory()).toBe(true);
+        await expect(
+            makeReportFolders([{ reporter: 'junit', path: join(taken, 'mandor-junit.xml') }]),
+        ).rejects.toThrow(`--out cannot hold the reports: ${taken}`);
     });
 
     it('writes one with no file to stdout', async () => {

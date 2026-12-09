@@ -1,9 +1,11 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { access, mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
 import { type CollectionRun, redactedText } from '@mandor/runner';
 
 import type { Output } from '../cli/cli-io.js';
+import { UsageError } from '../cli/usage-error.js';
 import { jsonReport } from './json-report.js';
 import { junitReport } from './junit-report.js';
 import type { DocumentReporter, ReportDocument } from './report-plan.js';
@@ -22,6 +24,36 @@ async function written(text: string, path: string | null, out: Output): Promise<
 
     await mkdir(dirname(path), { recursive: true });
     await writeFile(path, redactedText(text), 'utf8');
+}
+
+/** What the system answered when a folder could not be made or written: its code, or its words. */
+function reasonOf(error: unknown): string {
+    if (error instanceof Error && 'code' in error && typeof error.code === 'string') {
+        return error.code;
+    }
+
+    return String(error);
+}
+
+async function writableFolder(folder: string): Promise<void> {
+    try {
+        await mkdir(folder, { recursive: true });
+        await access(folder, constants.W_OK);
+    } catch (error) {
+        throw new UsageError(`--out cannot hold the reports: ${folder} (${reasonOf(error)}).`);
+    }
+}
+
+/**
+ * Makes the folders the documents of a run go to, and refuses one that cannot take a file. It
+ * comes before the first request: a run cannot be taken back, and its reports lost after it.
+ */
+export async function makeReportFolders(documents: readonly ReportDocument[]): Promise<void> {
+    const folders = new Set(
+        documents.flatMap(({ path }) => (path === null ? [] : [dirname(path)])),
+    );
+
+    await Promise.all([...folders].map(writableFolder));
 }
 
 /**
