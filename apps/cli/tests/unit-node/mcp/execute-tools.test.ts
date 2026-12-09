@@ -280,3 +280,27 @@ describe('running a collection', () => {
         expect(urls()).toEqual([]);
     });
 });
+
+describe('the token of a level of OAuth2', () => {
+    /** The server lives as long as the session of the agent: one token serves all its calls. */
+    it('is asked for once across the calls of one server', async () => {
+        await fixture.request('orders/me', {
+            name: 'Me',
+            url: '{{baseUrl}}/me',
+            auth: {
+                type: 'oauth2-client-credentials',
+                tokenUrl: '{{baseUrl}}/token',
+                clientId: 'client',
+                clientSecret: 'shh',
+                clientAuth: 'basic',
+            },
+        });
+
+        const agent = await served();
+
+        await agent.call('send_request', { id: 'payments/orders/me' });
+        await agent.call('run_collection', { id: 'payments/orders/me' });
+
+        expect(urls()).toEqual(['/token', '/me', '/me']);
+    });
+});

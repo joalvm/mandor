@@ -2,9 +2,11 @@ import {
     type CollectionRun,
     type CollectionRunDeps,
     type CollectionRunStep,
+    memoryTokenStore,
     type RequestAnswer,
     runCollection,
     type TagFilter,
+    type TokenStore,
 } from '@mandor/runner';
 import { fileExists, isFolder, itemFile } from '@mandor/store-fs';
 import type { McpServer } from '@modelcontextprotocol/server';
@@ -52,8 +54,14 @@ type Keep = (answer: RequestAnswer) => void;
 
 type Skipped = RequestAnswer['skippedScripts'];
 
+/**
+ * The server as its sends see it: beside what it was started with, the tokens of OAuth2 it holds
+ * for as long as it serves, so the calls of one agent ask the endpoint once and not each time.
+ */
+type ExecuteContext = McpContext & { tokens: TokenStore };
+
 /** The deps of `mandor run`, but scripts run only if the person allowed them; else they are told. */
-function executeDeps(context: McpContext, keep: Keep): CollectionRunDeps {
+function executeDeps(context: ExecuteContext, keep: Keep): CollectionRunDeps {
     const allowed = context.allow.scripts;
     const deps = runDeps(context.io, {
         onEvent: (event) => {
@@ -67,6 +75,7 @@ function executeDeps(context: McpContext, keep: Keep): CollectionRunDeps {
 
     return {
         ...deps,
+        oauth: { store: context.tokens },
         scripts: { ...deps.scripts, approvals: { isApproved: () => Promise.resolve(allowed) } },
     };
 }
@@ -82,7 +91,7 @@ function tagsOf({ tags = [], excludeTags = [] }: RunInput): TagFilter | undefine
  * person allowed it: without it a secret has no value, and `{{name}}` goes as written.
  */
 async function ran(
-    context: McpContext,
+    context: ExecuteContext,
     { place, input }: { place: NodePlace; input: RunInput },
     keep: Keep,
     signal: AbortSignal,
@@ -144,7 +153,7 @@ function stepView(place: NodePlace, step: CollectionRunStep, skipped: Skipped = 
     };
 }
 
-async function sent(context: McpContext, input: RunInput, signal: AbortSignal) {
+async function sent(context: ExecuteContext, input: RunInput, signal: AbortSignal) {
     const place = await sendable(context, input.id);
     const { root } = place.found.repo;
 
@@ -181,7 +190,7 @@ async function sent(context: McpContext, input: RunInput, signal: AbortSignal) {
     };
 }
 
-async function collection(context: McpContext, input: RunInput, signal: AbortSignal) {
+async function collection(context: ExecuteContext, input: RunInput, signal: AbortSignal) {
     const place = await sendable(context, input.id);
     const skipped: Skipped[] = [];
     const run = await ran(
@@ -210,7 +219,9 @@ async function collection(context: McpContext, input: RunInput, signal: AbortSig
  * the destination written in an item of the repo, where the person sees it. What they answer the
  * run already told with every secret hidden, the echoes of a server included.
  */
-export function registerExecuteTools(server: McpServer, context: McpContext): void {
+export function registerExecuteTools(server: McpServer, served: McpContext): void {
+    const context = { ...served, tokens: memoryTokenStore() };
+
     server.registerTool(
         'send_request',
         {
