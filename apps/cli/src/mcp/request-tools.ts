@@ -1,9 +1,9 @@
 import {
     authConfigSchema,
-    type CollectionItem,
     parseRequestItem,
     REQUEST_BODY_TYPES,
     REQUEST_ITEM_KIND,
+    type RequestItem,
     requestItemBody,
     requestItemSchema,
     requestScriptsSchema,
@@ -11,11 +11,10 @@ import {
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 
-import { assertKind, createItem, updateItem } from './item-writes.js';
+import { createOfKind, updateOfKind, type WrittenKind } from './item-writes.js';
 import { LINES } from './line-schema.js';
 import type { McpContext } from './mcp-context.js';
 import { jsonResult } from './tool-result.js';
-import { validated } from './validated.js';
 import { TOOL_HINTS } from './tool-hints.js';
 
 /**
@@ -65,22 +64,14 @@ const UPDATE_INPUT = z.object({
     ...REQUEST_FIELDS,
 });
 
-type RequestFields = Omit<z.infer<typeof UPDATE_INPUT>, 'id' | 'expectedHash'>;
-
-/** The item a request makes, checked whole as the app checks its files. */
-function requestItem({ tags, ...fields }: RequestFields, base: CollectionItem): CollectionItem {
-    const request = validated(requestItemSchema, fields, 'request');
-
-    return {
-        ...base,
-        kind: REQUEST_ITEM_KIND,
-        name: request.name,
-        tags: tags ?? base.tags,
-        body: requestItemBody(request),
-    };
-}
-
-const BLANK: CollectionItem = { kind: REQUEST_ITEM_KIND, name: '', tags: [], body: {} };
+/** A request as the tools write it: checked and stored as the app keeps its files. */
+const REQUEST: WrittenKind<RequestItem> = {
+    app: 'request',
+    kind: REQUEST_ITEM_KIND,
+    schema: requestItemSchema,
+    parse: parseRequestItem,
+    bodyOf: requestItemBody,
+};
 
 /** The tools that write the requests of Mandor Request. */
 export function registerRequestTools(server: McpServer, context: McpContext): void {
@@ -93,14 +84,7 @@ export function registerRequestTools(server: McpServer, context: McpContext): vo
             inputSchema: CREATE_INPUT,
             annotations: TOOL_HINTS.write,
         },
-        async ({ parent, ...fields }) =>
-            jsonResult(
-                await createItem(context, {
-                    app: 'request',
-                    parent,
-                    item: requestItem(fields, BLANK),
-                }),
-            ),
+        async (input) => jsonResult(await createOfKind(context, REQUEST, input)),
     );
     server.registerTool(
         'update_request',
@@ -111,18 +95,6 @@ export function registerRequestTools(server: McpServer, context: McpContext): vo
             inputSchema: UPDATE_INPUT,
             annotations: TOOL_HINTS.write,
         },
-        async ({ id, expectedHash, ...patch }) =>
-            jsonResult(
-                await updateItem(context, {
-                    app: 'request',
-                    id,
-                    expectedHash,
-                    change: (item) => {
-                        assertKind(item, REQUEST_ITEM_KIND, id);
-
-                        return requestItem({ ...parseRequestItem(item), ...patch }, item);
-                    },
-                }),
-            ),
+        async (input) => jsonResult(await updateOfKind(context, REQUEST, input)),
     );
 }

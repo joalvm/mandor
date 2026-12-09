@@ -1,7 +1,7 @@
 import {
-    type CollectionItem,
     MESSAGE_ITEM_KIND,
     MESSAGE_PAYLOAD_TYPES,
+    type MessageItem,
     messageItemBody,
     messageItemSchema,
     parseMessageItem,
@@ -9,10 +9,9 @@ import {
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 
-import { assertKind, createItem, updateItem } from './item-writes.js';
+import { createOfKind, updateOfKind, type WrittenKind } from './item-writes.js';
 import type { McpContext } from './mcp-context.js';
 import { jsonResult } from './tool-result.js';
-import { validated } from './validated.js';
 import { TOOL_HINTS } from './tool-hints.js';
 
 /**
@@ -47,22 +46,14 @@ const UPDATE_INPUT = z.object({
     ...MESSAGE_FIELDS,
 });
 
-type MessageFields = Omit<z.infer<typeof UPDATE_INPUT>, 'id' | 'expectedHash'>;
-
-/** The item a message makes, checked whole as the app checks its files. */
-function messageItem({ tags, ...fields }: MessageFields, base: CollectionItem): CollectionItem {
-    const message = validated(messageItemSchema, fields, 'message');
-
-    return {
-        ...base,
-        kind: MESSAGE_ITEM_KIND,
-        name: message.name,
-        tags: tags ?? base.tags,
-        body: messageItemBody(message),
-    };
-}
-
-const BLANK: CollectionItem = { kind: MESSAGE_ITEM_KIND, name: '', tags: [], body: {} };
+/** A message as the tools write it: checked and stored as the app keeps its files. */
+const MESSAGE: WrittenKind<MessageItem> = {
+    app: 'realtime',
+    kind: MESSAGE_ITEM_KIND,
+    schema: messageItemSchema,
+    parse: parseMessageItem,
+    bodyOf: messageItemBody,
+};
 
 /** The tools that write the messages of Mandor Realtime. */
 export function registerMessageTools(server: McpServer, context: McpContext): void {
@@ -75,14 +66,7 @@ export function registerMessageTools(server: McpServer, context: McpContext): vo
             inputSchema: CREATE_INPUT,
             annotations: TOOL_HINTS.write,
         },
-        async ({ parent, ...fields }) =>
-            jsonResult(
-                await createItem(context, {
-                    app: 'realtime',
-                    parent,
-                    item: messageItem(fields, BLANK),
-                }),
-            ),
+        async (input) => jsonResult(await createOfKind(context, MESSAGE, input)),
     );
     server.registerTool(
         'update_message',
@@ -93,18 +77,6 @@ export function registerMessageTools(server: McpServer, context: McpContext): vo
             inputSchema: UPDATE_INPUT,
             annotations: TOOL_HINTS.write,
         },
-        async ({ id, expectedHash, ...patch }) =>
-            jsonResult(
-                await updateItem(context, {
-                    app: 'realtime',
-                    id,
-                    expectedHash,
-                    change: (item) => {
-                        assertKind(item, MESSAGE_ITEM_KIND, id);
-
-                        return messageItem({ ...parseMessageItem(item), ...patch }, item);
-                    },
-                }),
-            ),
+        async (input) => jsonResult(await updateOfKind(context, MESSAGE, input)),
     );
 }
