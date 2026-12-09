@@ -40,7 +40,7 @@ export async function runTarget(
 
     if (target.found.workspace.kind !== 'sync') {
         throw new UsageError(
-            `"${address.text}" is of Mandor Realtime, whose collections can't run yet.`,
+            `"${address.text}" is of Mandor Realtime: its messages go over a connection in the app, and mandor run sends none.`,
         );
     }
 
