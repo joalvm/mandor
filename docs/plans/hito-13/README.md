@@ -6,7 +6,7 @@ esquema, el árbol de campos, la documentación y el editor— se escribe una ve
 
 | Plan                         | Entrega                                                                                                       | Prerequisitos | Estado    |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------- | --------- |
-| [01](01-nucleo-graphql.md)   | El esquema, el árbol de campos, la documentación y el editor GraphQL viven en paquetes y Request ya los monta | ninguno       | pendiente |
+| [01](01-nucleo-graphql.md)   | El esquema, el árbol de campos, la documentación y el editor GraphQL viven en paquetes y Request ya los monta | ninguno       | en curso  |
 | [02](02-request-graphql.md)  | Request crea, edita, guarda y envía requests GraphQL como tipo propio                                         | 01            | pendiente |
 | [03](03-realtime-graphql.md) | Realtime abre conexiones GraphQL y envía operaciones y suscripciones por ellas                                | 02            | pendiente |
 

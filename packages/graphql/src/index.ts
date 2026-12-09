@@ -6,3 +6,9 @@ export { INTROSPECTION_QUERY } from './introspection/introspection-query.js';
 export { schemaOf } from './introspection/schema-of.js';
 export { graphqlDiagnostics } from './editor/graphql-diagnostics.js';
 export { graphqlSuggestions } from './editor/graphql-suggestions.js';
+export {
+    MAX_SCHEMA_BYTES,
+    schemaFromText,
+    type SchemaFromText,
+    type SchemaRefusal,
+} from './sdl/schema-from-text.js';

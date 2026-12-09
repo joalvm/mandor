@@ -2,10 +2,13 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { graphqlSchemaFile } from '@mandor/store-fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { readSchemaCache, writeSchemaCache } from '../../../../src/main/graphql/schema-cache.js';
+import {
+    readGraphqlSchemaCache,
+    writeGraphqlSchemaCache,
+} from '../../src/graphql/graphql-schema-cache.js';
+import { graphqlSchemaFile } from '../../src/graphql/graphql-schema-path.js';
 
 const KEY = 'c'.repeat(64);
 const CACHE = {
@@ -25,12 +28,12 @@ afterEach(async () => {
 
 describe('keeping the schema of a server', () => {
     it('reads back what it wrote, from the file named by the key', async () => {
-        await writeSchemaCache(root, 'payments', KEY, CACHE);
+        await writeGraphqlSchemaCache(root, 'payments', KEY, CACHE);
 
         const file = graphqlSchemaFile(root, 'payments', KEY);
 
         expect(JSON.parse(await readFile(file, 'utf8'))).toEqual(CACHE);
-        expect(await readSchemaCache(root, 'payments', KEY)).toEqual(CACHE);
+        expect(await readGraphqlSchemaCache(root, 'payments', KEY)).toEqual(CACHE);
     });
 
     it('keeps it under .mandor, which never goes to git', () => {
@@ -38,19 +41,19 @@ describe('keeping the schema of a server', () => {
     });
 
     it('replaces what was kept for the key', async () => {
-        await writeSchemaCache(root, 'payments', KEY, CACHE);
-        await writeSchemaCache(root, 'payments', KEY, {
+        await writeGraphqlSchemaCache(root, 'payments', KEY, CACHE);
+        await writeGraphqlSchemaCache(root, 'payments', KEY, {
             ...CACHE,
             fetchedAt: '2026-10-02T09:00:00.000Z',
         });
 
-        expect((await readSchemaCache(root, 'payments', KEY))?.fetchedAt).toBe(
+        expect((await readGraphqlSchemaCache(root, 'payments', KEY))?.fetchedAt).toBe(
             '2026-10-02T09:00:00.000Z',
         );
     });
 
     it('answers nothing when nothing was ever kept', async () => {
-        expect(await readSchemaCache(root, 'payments', KEY)).toBeNull();
+        expect(await readGraphqlSchemaCache(root, 'payments', KEY)).toBeNull();
     });
 
     it.each([
@@ -64,12 +67,12 @@ describe('keeping the schema of a server', () => {
             await mkdir(dirname(file), { recursive: true });
             await writeFile(file, text);
 
-            expect(await readSchemaCache(root, 'payments', KEY)).toBeNull();
+            expect(await readGraphqlSchemaCache(root, 'payments', KEY)).toBeNull();
         },
     );
 
     it('refuses a key that is not a hash, before touching the disk', async () => {
-        await expect(writeSchemaCache(root, 'payments', '../x', CACHE)).rejects.toThrow();
-        expect(await readSchemaCache(root, 'payments', '../x')).toBeNull();
+        await expect(writeGraphqlSchemaCache(root, 'payments', '../x', CACHE)).rejects.toThrow();
+        expect(await readGraphqlSchemaCache(root, 'payments', '../x')).toBeNull();
     });
 });

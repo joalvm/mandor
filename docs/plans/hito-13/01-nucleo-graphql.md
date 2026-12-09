@@ -90,14 +90,14 @@ que montan las dos apps: entran en las dos en la fase 4.
   otra.
 - Nada más es paquete nuevo: los esquemas guardados entran en paquetes que ya existen.
 
-### [ ] Fase 1: Un esquema se lee de un texto SDL o de introspección, con su motivo cuando no sirve, y su caché sale de Request
+### [x] Fase 1: Un esquema se lee de un texto SDL o de introspección, con su motivo cuando no sirve, y su caché sale de Request
 
 **Objetivo.** Cualquier texto de esquema se convierte en `GraphQLSchema` o en un rechazo con
 motivo, y la caché de introspección la pueden usar las dos apps.
 
 ```check
-file packages/graphql/src/schema/schema-from-text.ts
-tested packages/graphql/src/schema/schema-from-text.ts
+file packages/graphql/src/sdl/schema-from-text.ts
+tested packages/graphql/src/sdl/schema-from-text.ts
 exports @mandor/graphql schemaFromText
 exports @mandor/graphql MAX_SCHEMA_BYTES
 file packages/store-fs/src/graphql/graphql-schema-cache.ts
@@ -113,7 +113,7 @@ absent apps/sync/src/main/graphql/introspection-of.ts "MAX_SCHEMA_BYTES = "
 
 **Cambios.**
 
-- `packages/graphql/src/schema/schema-from-text.ts`, contrato:
+- `packages/graphql/src/sdl/schema-from-text.ts`, contrato:
 
     ```ts
     /** Lo más que puede pesar un esquema, en bytes UTF-8. Lo aplica quien lee bytes (main). */

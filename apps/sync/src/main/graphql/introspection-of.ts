@@ -1,4 +1,4 @@
-import { schemaOf } from '@mandor/graphql';
+import { MAX_SCHEMA_BYTES, schemaOf } from '@mandor/graphql';
 import { graphqlSchemaCacheSchema, type GraphqlSchemaCache } from '@mandor/schema';
 import type { SyncResponse } from '@mandor/transport-sync';
 
@@ -6,8 +6,7 @@ export type IntrospectionResult =
     | { ok: true; introspection: GraphqlSchemaCache['introspection'] }
     | { ok: false; message: string };
 
-/** The most of a schema main reads into memory: past it, the server is asking for too much. */
-export const MAX_SCHEMA_BYTES = 16 * 1_048_576;
+const BYTES_PER_MIB = 1_048_576;
 
 type Answer = { data?: unknown; errors?: unknown };
 
@@ -52,7 +51,10 @@ function reasonOf(answer: Answer, status: number, built: string): string {
  */
 export function introspectionOf(response: SyncResponse): IntrospectionResult {
     if (response.body.kind !== 'inline') {
-        return { ok: false, message: 'The schema is bigger than 16 MiB' };
+        return {
+            ok: false,
+            message: `The schema is bigger than ${String(MAX_SCHEMA_BYTES / BYTES_PER_MIB)} MiB`,
+        };
     }
 
     const answer = parse(response.body.bytes);

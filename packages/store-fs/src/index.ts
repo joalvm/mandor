@@ -105,6 +105,8 @@ export { keepSecrets, type KeptSecret, type SecretKeeper } from './environment/s
 export { updateEnvironment } from './environment/update-environment.js';
 export { writeEnvironment } from './environment/write-environment.js';
 
+export { readGraphqlSchemaCache, writeGraphqlSchemaCache } from './graphql/graphql-schema-cache.js';
+export { graphqlSchemaKey } from './graphql/graphql-schema-key.js';
 export { graphqlSchemaDir, graphqlSchemaFile } from './graphql/graphql-schema-path.js';
 export { historyDir, historyEntryFile, historyFileName } from './history/history-path.js';
 export { historyOverBudget, historyToPrune, orphanBodies } from './history/history-to-prune.js';

@@ -63,8 +63,6 @@ export const NOT_A_TEXT_BORDER = {
         'the history of sends, one file per send, in `.mandor/history`, which is never committed',
     'apps/sync/src/main/cookies/cookie-jar-store.ts':
         'the cookies a server set, in `.mandor/cookies`, which is never committed: a marker inside a value would break the session it keeps',
-    'apps/sync/src/main/graphql/schema-cache.ts':
-        'the schema a server published, never text the user wrote',
     'apps/sync/src/main/request/save-body.ts':
         'the body of a response the user chose to save, as it arrived: it may be a file, and a marker inside would corrupt it',
 };

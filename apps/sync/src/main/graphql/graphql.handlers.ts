@@ -1,4 +1,4 @@
-import { INTROSPECTION_QUERY } from '@mandor/graphql';
+import { INTROSPECTION_QUERY, MAX_SCHEMA_BYTES } from '@mandor/graphql';
 import type { HandlerIpc } from '@mandor/host';
 import {
     CHANNELS,
@@ -11,12 +11,15 @@ import {
 } from '@mandor/ipc';
 import type { GraphqlSchemaCache } from '@mandor/schema';
 import { dispatchItem, type DispatchContext, failureOfSend, resolveRequest } from '@mandor/runner';
+import {
+    graphqlSchemaKey,
+    readGraphqlSchemaCache,
+    writeGraphqlSchemaCache,
+} from '@mandor/store-fs';
 
 import { inOpenOrigin } from '../request/in-open-origin.js';
 import type { SendDeps } from '../request/run-send.js';
-import { introspectionOf, MAX_SCHEMA_BYTES } from './introspection-of.js';
-import { readSchemaCache, writeSchemaCache } from './schema-cache.js';
-import { schemaKey } from './schema-key.js';
+import { introspectionOf } from './introspection-of.js';
 
 const CHANNEL_LIST: Channel[] = [CHANNELS.graphqlSchemaRead, CHANNELS.graphqlIntrospect];
 
@@ -41,7 +44,9 @@ async function keyOf(
         oauth: context.oauth,
     });
 
-    return resolved.ok ? success(schemaKey(resolved.value.url, input.environmentId)) : resolved;
+    return resolved.ok
+        ? success(graphqlSchemaKey(resolved.value.url, input.environmentId))
+        : resolved;
 }
 
 const readSchema: Work<GraphqlSchemaCache | null> = async (context, input) => {
@@ -49,7 +54,7 @@ const readSchema: Work<GraphqlSchemaCache | null> = async (context, input) => {
 
     // A request that cannot be resolved has no server yet, so nothing is kept for it.
     return key.ok
-        ? success(await readSchemaCache(context.place.root, input.workspaceId, key.value))
+        ? success(await readGraphqlSchemaCache(context.place.root, input.workspaceId, key.value))
         : success(null);
 };
 
@@ -86,7 +91,7 @@ const introspect: Work<GraphqlSchemaCache> = async (context, input, signal) => {
 
     const cache = { fetchedAt: new Date().toISOString(), introspection: found.introspection };
 
-    await writeSchemaCache(context.place.root, input.workspaceId, key.value, cache);
+    await writeGraphqlSchemaCache(context.place.root, input.workspaceId, key.value, cache);
 
     return success(cache);
 };

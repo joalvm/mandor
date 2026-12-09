@@ -1,13 +1,15 @@
 import { mkdir, readFile } from 'node:fs/promises';
 
 import { graphqlSchemaCacheSchema, type GraphqlSchemaCache } from '@mandor/schema';
-import { atomicWrite, graphqlSchemaDir, graphqlSchemaFile } from '@mandor/store-fs';
+
+import { atomicWrite } from '../disk/atomic-write.js';
+import { graphqlSchemaDir, graphqlSchemaFile } from './graphql-schema-path.js';
 
 /**
  * The schema kept for a key, or `null`. A file that is gone, cut short or from a later version is
  * the same thing here: nothing is kept, and asking the server again rebuilds it.
  */
-export async function readSchemaCache(
+export async function readGraphqlSchemaCache(
     root: string,
     workspaceId: string,
     key: string,
@@ -23,10 +25,10 @@ export async function readSchemaCache(
 }
 
 /**
- * Keeps what a server answered. It is a border of the process that writes no text of the
- * user: the schema is the server's, in `.mandor/graphql`, which is never committed.
+ * Keeps what a server answered. It writes no text of the user: the schema is the server's, in
+ * `.mandor/graphql`, which is never committed.
  */
-export async function writeSchemaCache(
+export async function writeGraphqlSchemaCache(
     root: string,
     workspaceId: string,
     key: string,

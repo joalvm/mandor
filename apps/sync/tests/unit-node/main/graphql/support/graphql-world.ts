@@ -4,6 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { MAX_SCHEMA_BYTES } from '@mandor/graphql';
 import {
     closeRepo,
     forgetSecrets,
@@ -18,7 +19,6 @@ import { buildSchema, graphqlSync } from 'graphql';
 import { afterEach, beforeEach } from 'vitest';
 
 import { registerGraphqlHandlers } from '../../../../../src/main/graphql/graphql.handlers.js';
-import { MAX_SCHEMA_BYTES } from '../../../../../src/main/graphql/introspection-of.js';
 import { testDialing } from '../../request/support/test-dialing.js';
 
 const SCHEMA = buildSchema('type Query { ping: String }');
