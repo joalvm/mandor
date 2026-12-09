@@ -191,6 +191,16 @@ describe('mandor run', () => {
         expect(err.text()).toContain('Nothing matches "Payments/Refunds".');
     });
 
+    /** A folder with nothing to send must not leave a CI green having run nothing. */
+    it('exits 2 when the address holds no request to send', async () => {
+        await fixture.file('drafts/collection.yaml', 'name: Drafts\norder: []\n');
+
+        const { io, err } = run(['Payments/Drafts']);
+
+        await expect(runMandor(io)).resolves.toBe(2);
+        expect(err.text()).toContain('holds no request');
+    });
+
     it('exits 1 when a file the run needs cannot be read', async () => {
         await writeFile(globalsFile(fixture.root), 'variables: [unclosed\n');
 

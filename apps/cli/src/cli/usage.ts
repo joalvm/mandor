@@ -89,7 +89,8 @@ Variables from the process:
 Exit codes:
   0    every request answered and every test passed
   1    a request or a test failed, or a file under the address could not be read
-  2    the command is written wrong, or the address matches nothing or more than one thing
+  2    the command is written wrong, or the address matches nothing, more than one thing, or
+       nothing a run sends
   130  the run was cut with Ctrl+C
 `;
 

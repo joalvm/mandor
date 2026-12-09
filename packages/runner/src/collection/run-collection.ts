@@ -183,23 +183,30 @@ function requestRun(
 }
 
 /**
- * Why a run sends nothing at all: the tree does not hold its target, or the tags it was handed
- * leave the target no request. A tag written wrong must not pass as a run of nothing.
+ * Why a run sends nothing at all: the tree does not hold its target, the tags it was handed leave
+ * the target no request, or the target holds none. A run of nothing must not pass as green; one
+ * whose files did not load runs, and fails for them.
  */
 function refusalOf(
     { found, targets }: { found: boolean; targets: readonly RunTarget[] },
     unreadable: CollectionRun['unreadable'],
     input: CollectionRunInput,
 ): Err | null {
-    if (!found && unreadable.length === 0) {
-        return failure('not-found', `The collections hold nothing at ${input.path}.`);
+    if (!found) {
+        return unreadable.length === 0
+            ? failure('not-found', `The collections hold nothing at ${input.path}.`)
+            : null;
     }
 
-    if (found && targets.length === 0 && input.tags !== undefined) {
+    if (targets.length > 0 || (unreadable.length > 0 && input.tags === undefined)) {
+        return null;
+    }
+
+    if (input.tags !== undefined) {
         return failure('not-found', `No request at ${input.path} matches the tags.`);
     }
 
-    return null;
+    return failure('not-found', `${input.path} holds no request to send.`);
 }
 
 /**

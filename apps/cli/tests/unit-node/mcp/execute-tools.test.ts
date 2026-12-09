@@ -265,6 +265,14 @@ describe('running a collection', () => {
         expect(urls()).toEqual(['/echo']);
     });
 
+    it('refuses a collection that holds no request', async () => {
+        await fixture.file('drafts/collection.yaml', 'name: Drafts\norder: []\n');
+
+        const refused = await (await served()).refusal('run_collection', { id: 'payments/drafts' });
+
+        expect(refused).toContain('holds no request');
+    });
+
     it('refuses a workspace of Realtime, and sends nothing', async () => {
         const refused = await (await served()).refusal('run_collection', { id: 'chat/greetings' });
 
