@@ -19,7 +19,7 @@ import {
     type CollectionRunStep,
 } from './collection-run.js';
 import { type RequestRun, runRequest } from './run-request.js';
-import { openRunScratch } from './run-scratch.js';
+import { openRunScratch, type RunScratch } from './run-scratch.js';
 import { type RunTarget, runTargets, type TagFilter } from './run-targets.js';
 import { unreadableUnder } from './unreadable-under.js';
 
@@ -83,11 +83,17 @@ function stopOf(signal: AbortSignal, bail: boolean, last: CollectionRunStep | un
     return null;
 }
 
-/** The requests of the target one after the other, each told as it starts and as it ends. */
+/** How the steps of a run go: whether to stop at a failure, who is told, where the bodies are. */
+type StepsOptions = { bail: boolean; onEvent: CollectionRunDeps['onEvent']; scratch: RunScratch };
+
+/**
+ * The requests of the target one after the other, each told as it starts and as it ends. Once a
+ * request is told, nothing reads its big body any more: it goes, and a run holds one at a time.
+ */
 async function runSteps(
     run: RequestRun,
     targets: readonly RunTarget[],
-    { bail, onEvent }: { bail: boolean; onEvent: CollectionRunDeps['onEvent'] },
+    { bail, onEvent, scratch }: StepsOptions,
 ): Promise<Steps> {
     const steps: CollectionRunStep[] = [];
 
@@ -104,6 +110,7 @@ async function runSteps(
 
         steps.push(ran.step);
         onEvent({ kind: 'finished', ...ran });
+        await scratch.clear();
     }
 
     return { steps, stopped: run.signal.aborted ? 'cancelled' : null };
@@ -222,7 +229,7 @@ export async function runCollection(
         const steps =
             bail && unreadable.length > 0
                 ? { steps: [], stopped: 'bail' as const }
-                : await runSteps(run, targets, { bail, onEvent: deps.onEvent });
+                : await runSteps(run, targets, { bail, onEvent: deps.onEvent, scratch });
 
         return success(collectionRunSchema.parse(redactMessage(runOf(steps, unreadable, started))));
     } finally {

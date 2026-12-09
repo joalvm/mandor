@@ -1,5 +1,9 @@
-import { stat } from 'node:fs/promises';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { existsSync, readdirSync } from 'node:fs';
+import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { bodiesDir } from '@mandor/store-fs';
 
@@ -21,6 +25,13 @@ afterEach(async () => {
 
 function onResponse(source: string) {
     return { scripts: { onResponse: { source } } };
+}
+
+/** The big bodies the folders of the runs under `temp` hold right now. */
+function spilledUnder(temp: string): string[] {
+    return readdirSync(temp)
+        .map((name) => bodiesDir(join(temp, name)))
+        .flatMap((bodies) => (existsSync(bodies) ? readdirSync(bodies) : []));
 }
 
 describe('what a run keeps to itself', () => {
@@ -57,6 +68,38 @@ describe('what a run keeps to itself', () => {
             value: { steps: [{ tests: [{ name: 'reads it', passed: true }] }] },
         });
         await expect(stat(bodiesDir(fixture.server.root))).rejects.toThrow();
+    });
+
+    /** A run of many big answers would fill the disk of a CI job: it holds one at a time. */
+    it('lets the big body of a request go once the request is over', async () => {
+        const temp = await mkdtemp(join(tmpdir(), 'mandor-run-temp-'));
+        const held: string[][] = [];
+
+        await fixture.request('orders/login', { name: 'Login', url: '{{baseUrl}}/big' });
+        await fixture.request('orders/list', { name: 'List', url: '{{baseUrl}}/big' });
+        vi.stubEnv('TMPDIR', temp);
+        vi.stubEnv('TMP', temp);
+        vi.stubEnv('TEMP', temp);
+
+        try {
+            const run = await fixture.run(
+                { path: 'orders' },
+                {
+                    deps: {
+                        onEvent: () => {
+                            held.push(spilledUnder(temp));
+                        },
+                    },
+                },
+            );
+
+            expect(run).toMatchObject({ ok: true, value: { passed: true } });
+            expect(held.map((names) => names.length)).toEqual([0, 1, 0, 1]);
+            expect(readdirSync(temp)).toEqual([]);
+        } finally {
+            vi.unstubAllEnvs();
+            await rm(temp, { recursive: true, force: true });
+        }
     });
 });
 

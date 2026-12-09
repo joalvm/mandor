@@ -58,6 +58,11 @@ function openHalfFile(path: string): HalfFile {
     return { stream, closed, failure: () => failed };
 }
 
+/** Forgets the bodies of a root that is gone, as the folder of a run once the run ends. */
+export function forgetSpills(root: string): void {
+    SWEPT.delete(bodiesDir(root));
+}
+
 async function exists(path: string): Promise<boolean> {
     return stat(path).then(
         () => true,
