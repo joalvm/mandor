@@ -173,27 +173,41 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
 - **`ls [dirección]`**: árbol con guías de workspaces, colecciones, carpetas y requests, con
   método, tags e id, de las dos apps.
 - **`run <dirección>`** (o `--id`): los requests bajo la dirección, en el orden del lateral. La
-  dirección son los nombres de la app unidos por `/`; ambigua, sale 2 con los candidatos. Lo que
-  un script fija pasa al siguiente request y a ninguna otra corrida; cookies en memoria.
-  `--env`, `--var`, `--tags`, `--exclude-tags` (si no queda ningún request, sale 2), `--bail`,
-  `--no-scripts`, `--insecure`, `--cacert`.
+  dirección son los nombres de la app unidos por `/`, y un nombre guarda su propio `/`
+  (`Payments/Orders/GET /orders/{id}`); ambigua, sale 2 con los candidatos. También sale 2 si no
+  llega a ningún request, o si es de Realtime: sus mensajes van por una conexión de la app. Lo
+  que un script fija pasa al siguiente request y a ninguna otra corrida; cookies en memoria.
+  `--env` (si no existe, sale 2 con los que hay y por qué no se leyó cada archivo roto),
+  `--var`, `--tags`, `--exclude-tags`, `--bail`, `--no-scripts`, `--insecure`, `--cacert`.
+  `--out` se comprueba antes del primer envío. Un cuerpo grande va a una carpeta temporal de la
+  corrida y se suelta al acabar su request; la carpeta se va al acabar la corrida o al salir el
+  proceso a mitad, y un disco que falla a mitad de un cuerpo no tumba el proceso.
 - **Reporte para personas**, por defecto: encabezado, spinner en el request que corre, línea con
   método, nombres, estado con su texto y tiempo; tests, error y consola de scripts debajo; al
   cerrar, los fallos repetidos y los totales. Nunca pregunta. Sin TTY, con `CI` o con
-  `TERM=dumb`, no redibuja; sin TTY o con `NO_COLOR`, sin color.
+  `TERM=dumb`, no redibuja; sin TTY o con `NO_COLOR`, sin color. La línea viva mide columnas
+  (CJK y emoji valen dos) y nunca se parte; cada aviso sale una vez por corrida. A la terminal
+  solo llegan colores y saltos, ninguna secuencia que traiga el texto de una corrida.
 - **Para programas y CI**: `--json`, un documento en stdout (el resultado zod de `runner`) y nada
   más. `--out <carpeta>` escribe `mandor-results.json` y `mandor-junit.xml`; `--reporter` deja
   uno.
 - **Código de salida**: 0 todo pasó; 1 un request o un test falló, o un archivo no se leyó; 2
-  comando mal escrito o dirección que no coincide; 130 Ctrl+C.
+  comando mal escrito, o dirección que no coincide o no llega a ningún request; 130 Ctrl+C o
+  SIGTERM: la corrida dice lo que corrió, y otro comando cortado antes de escribir no escribió
+  nada. Un segundo Ctrl+C sale en el acto. Si quien lee la salida cierra la tubería, el código
+  no cambia.
 - **Secretos**: un valor llega solo de `--var nombre=valor` o de `MANDOR_VAR_<NOMBRE>`; nunca del
   disco, `safeStorage` es del escritorio. Ningún reporte lo imprime: cada texto se redacta antes
   de cortarse o escaparse, y otra vez en la última mano, la salida estándar y el archivo de
-  reporte.
+  reporte. `--var` y `MANDOR_VAR_*` son de la persona (nivel `handed` de `vars`): sobre todo lo
+  que dan los archivos y bajo lo que fija un script. Un secreto suyo no lo lee ningún script ni
+  viaja a un destino que un script movió; el destino que mueve `--var` conserva su auth.
 - **Red**: proxy de `HTTP(S)_PROXY` y `NO_PROXY`; autoridades del runtime más
   `NODE_EXTRA_CA_CERTS`. `--cacert` suma las suyas a las incluidas y, como en la app, deja fuera
-  `NODE_EXTRA_CA_CERTS` en esa corrida. No lee los ajustes de red de la app.
-- **OAuth**: client credentials y refresh, con caché en memoria. El código con PKCE necesita
+  `NODE_EXTRA_CA_CERTS` en esa corrida. `--cacert` e `--insecure` valen para todo envío: los
+  requests, sus tokens de OAuth y lo que envían sus scripts. No lee los ajustes de red de la app.
+- **OAuth**: client credentials y refresh, con caché en memoria; quien espera un token que otro
+  ya pidió no hereda su cancelación, y cada origen pide el suyo. El código con PKCE necesita
   navegador: el request falla con `auth-interactive`.
 - **`import <archivo> --workspace <nombre o id>`**: el mismo import de la app (`buildImportPlan`
   y `applyImportPlan` de `store-fs`), por la puerta «colección»: el workspace dice la app y la
@@ -209,8 +223,10 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
   Nunca empuja: empuja la app.
 - **`mcp`**: servidor MCP por stdio (`@modelcontextprotocol/server`, solo en `apps/cli`) para
   un agente: `claude mcp add mandor -- npx -y @usemandor/cli mcp`. Sirve los orígenes de las dos
-  apps, `--origin` o `--repo`, releídos en cada llamada. Stdout es del protocolo; lo que se
-  avisa a una persona va a stderr.
+  apps, `--origin` o `--repo`, releídos en cada llamada. Sin ningún origen en la máquina arranca
+  igual y cada tool pide abrir Mandor una vez; un `--origin` o `--repo` mal escrito falla al
+  arrancar. Stdout es del protocolo; lo que se avisa a una persona va a stderr. Los mensajes de
+  las tools hablan al agente: nunca le piden una flag ni un comando.
     - Leer: workspaces, árbol de colecciones, item, entornos, conexiones y docs. De una variable
       secreta, nombre y marca: el valor nunca sale, ni el que un archivo traiga a mano.
     - Registrar: colección y carpeta; crear y editar request, mensaje y conexión, en tools
@@ -218,11 +234,15 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
       esquema con que la app lee sus archivos, y el error nombra el campo.
     - Borrar: items y conexiones en lote; una carpeta, solo vacía.
     - Ejecutar, solo con `--allow-execute` (sin él las tools no se listan): `send_request`
-      envía un request y responde estado, headers, body (cortado a 32 KB, con tamaño; binario
-      o grande, solo tamaño y tipo) y tests; `run_collection` corre colección, carpeta o
-      request, con tags y bail, y responde cada paso sin body. El destino es el que el item
-      tiene escrito. Realtime no ejecuta. `variables` del agente valen solo para ese envío, por
-      encima del entorno, como `--var`; un nombre marcado secreto sigue secreto.
+      envía un request y responde estado, headers, body (cortado a 32 KB de UTF-8 sin partir
+      un carácter, con tamaño; binario o grande, solo tamaño y tipo) y tests; `run_collection`
+      corre colección, carpeta o request, con tags y bail, y responde cada paso sin body:
+      suelta cada respuesta al contarla, y de un script saltado guarda nombre, nivel, evento y
+      tamaño, no su código. El destino es el que el item tiene escrito. Realtime no ejecuta. Un
+      token de OAuth se pide una vez por servidor, no en cada llamada. `variables` del agente
+      valen solo para ese envío, por encima del entorno, pero resuelven como lo que fija un
+      script: un nombre marcado secreto sigue secreto, y un destino que muevan no recibe ningún
+      secreto ni token.
       `MANDOR_VAR_*` se lee solo con `--allow-secrets-env`: sin él un secreto no tiene valor y
       `{{nombre}}` sale tal cual. Scripts solo con `--allow-scripts`; sin él no corren y la
       respuesta los lista en `skippedScripts`. Las dos flags sin `--allow-execute` son error de
@@ -230,12 +250,17 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
       grafía de eco (escapado, base64, url). Cancelar la llamada corta lo que está en vuelo.
     - Ids `<workspace>/<ruta>`. Todo lo leído lleva el hash de su archivo (sha256, 16 hex) y
       toda edición o borrado lo pide (`expectedHash`): si el archivo cambió desde la lectura, no
-      se escribe nada y el agente lee otra vez. En un lote de borrado, si uno cambió, no se borra
-      ninguno.
+      se escribe nada y el agente lee otra vez. En un lote de borrado, si uno cambió no se borra
+      ninguno y un id repetido se rechaza: todo se comprueba y se borra dentro de los turnos de
+      sus repos. `delete_folder` cuenta en disco lo que guarda la carpeta y responde con su
+      nombre.
     - Cada cambio es un commit en un origen de la máquina, con solo sus rutas y el mensaje de la
-      app; las escrituras van en serie por repo. Una tool de una app sobre un workspace de la
-      otra se rechaza diciendo qué guarda ese workspace. Las que quitan algo o envían llevan
-      `destructiveHint`; las que leen, `readOnlyHint`; solo las que envían, `openWorldHint`.
+      app; las escrituras van en serie por repo, y un import planea, escribe y guarda en el
+      mismo turno. Si el agente cierra su extremo, las que ya tienen su turno terminan antes de
+      salir y las que esperaban no empiezan. Una tool de una app sobre un workspace de la otra
+      se rechaza diciendo qué guarda ese workspace. Los hints salen de una tabla por tipo de tool
+      (`TOOL_HINTS`): las que quitan algo o envían llevan `destructiveHint`; las que leen,
+      `readOnlyHint`; solo las que envían, `openWorldHint`.
 - **Skill `mandor`**: para el agente de quien usa Mandor, no para desarrollarlo. Enseña la CLI y
   cada tool del MCP, las flags y qué nunca pedir. Vive en `apps/cli/skill/mandor/SKILL.md` y se
   publica en skills.sh: `npx skills add joalvm/mandor` la encuentra por `skills.sh.json`, y las
@@ -320,7 +345,10 @@ empaqueta, y en vez de instaladores:
    sale `--version`) y sin `devDependencies` ni `scripts` después: el paquete no depende de nada.
 2. **smoke package**: Linux y Windows lo instalan con `npm install --global` en el Node mínimo
    del manifiesto, comprueban `mandor --version` y corren `tools/cli/smoke-cli.mjs` contra un
-   servidor local, que también exige `LICENSE` y los avisos al lado del programa.
+   servidor local, que también exige `LICENSE` y los avisos al lado del programa y prueba el
+   programa como proceso: un lector que cierra la tubería, SIGTERM a mitad de un request (donde
+   hay señales), ninguna carpeta temporal que quede y `mandor mcp` por stdio con un agente que
+   se va con escrituras en cola.
 3. **draft package**: el tarball, `SHA256SUMS` y la atestación, en un borrador que nunca es la
    última release del repo: ahí se bajan las apps.
 4. **publish package**: tras la aprobación, `tools/publish/npm-publish.mjs` manda a npm el
