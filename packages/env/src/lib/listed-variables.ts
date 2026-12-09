@@ -15,7 +15,8 @@ export type ListedVariable = {
 
 /**
  * Where each level of a scope is listed: the folders count as their collection, the globals as
- * the environment they stand beside. The computed ones are no variable anybody declared.
+ * the environment they stand beside. The computed ones are no variable anybody declared, and the
+ * values handed to a run from a command line never reach the window.
  */
 const ORIGIN_OF: Readonly<Record<ScopeLevelName, ListedVariableOrigin | undefined>> = {
     collection: 'collection',
@@ -23,6 +24,7 @@ const ORIGIN_OF: Readonly<Record<ScopeLevelName, ListedVariableOrigin | undefine
     environment: 'environment',
     folder: 'collection',
     globals: 'environment',
+    handed: undefined,
     script: 'script',
 };
 

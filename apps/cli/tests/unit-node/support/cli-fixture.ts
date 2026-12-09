@@ -53,14 +53,22 @@ export async function rememberIn(userData: string, origin: StoredOrigin): Promis
     await rememberOrigin(userData, origin);
 }
 
-/** Every request is answered with what it carried, but `/slow`, which the test ends. */
+/** What `/token` grants whoever asks: the token of a level of OAuth2 with client credentials. */
+const ISSUED = { access_token: 'issued', token_type: 'Bearer', expires_in: 60 };
+
+/**
+ * Every request is answered with what it carried, but `/slow`, which the test ends, and
+ * `/token`, which grants a token.
+ */
 function answer(request: IncomingMessage, response: ServerResponse): void {
+    const echoed = { url: request.url, headers: request.headers };
+
     if (request.url === '/slow') {
         return;
     }
 
     response.writeHead(200, { 'content-type': 'application/json' });
-    response.end(JSON.stringify({ url: request.url, headers: request.headers }));
+    response.end(JSON.stringify(request.url === '/token' ? ISSUED : echoed));
 }
 
 async function serve(

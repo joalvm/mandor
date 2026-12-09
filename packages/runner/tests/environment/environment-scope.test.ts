@@ -182,6 +182,18 @@ describe('the environment that rules with none chosen', () => {
     });
 });
 
+describe('what the person handed the work', () => {
+    it('resolves above the folders and the environment, under what scripts set', async () => {
+        const handed = { ...place, handed: { host: 'handed.test', region: 'eu' } };
+        const scope = await environmentScope(handed, 'payments', 'staging', null);
+        const composed = variableScopeOf(scope, { region: 'from-script' });
+        const resolved = resolveTemplates({ url: '{{host}}/{{region}}' }, composed);
+
+        expect(resolved.values).toEqual({ url: 'handed.test/from-script' });
+        expect(resolved.used).toContainEqual({ name: 'host', level: 'handed', secret: false });
+    });
+});
+
 describe('variableScopeOf', () => {
     it('resolves the environment over the globals, a kept value as a secret', async () => {
         await writeGlobals(root, {

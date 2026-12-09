@@ -88,10 +88,10 @@ describe('mandor run against a server whose certificate no bundled authority sig
     it('asks the token of an OAuth level without verifying it either with --insecure', async () => {
         await fixture.request('secure/ping', {
             name: 'Ping',
-            url: `${secure}/ping`,
+            url: '{{baseUrl}}/ping',
             auth: {
                 type: 'oauth2-client-credentials',
-                tokenUrl: `${secure}/token`,
+                tokenUrl: '{{baseUrl}}/token',
                 clientId: 'client',
                 clientSecret: 'shh',
                 clientAuth: 'basic',
@@ -108,7 +108,7 @@ describe('mandor run against a server whose certificate no bundled authority sig
     it('lets the scripts of the run send without verifying with --insecure', async () => {
         await fixture.request('secure/ping', {
             name: 'Ping',
-            url: `${secure}/ping`,
+            url: '{{baseUrl}}/ping',
             scripts: {
                 onResponse: {
                     source: `const side = await mandor.sendRequest({ url: '${secure}/side' });

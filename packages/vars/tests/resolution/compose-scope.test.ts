@@ -40,6 +40,26 @@ describe('composeScope', () => {
         expect(scope.map((level) => level.secret)).toEqual([[], ['TOKEN'], [], []]);
     });
 
+    /** `--var` beats every file, folders included; a script, which runs later, beats it. */
+    it('puts what the person handed under the script level and above every level on disk', () => {
+        const scope = composeScope({
+            script: { region: 'from-script' },
+            handed: { host: 'from-person', region: 'from-person' },
+            chain: [{ level: 'folder', name: 'Orders', values: { host: 'from-folder' } }],
+            environment: { host: 'from-environment' },
+        });
+
+        expect(scope.map((level) => level.name)).toEqual([
+            'script',
+            'handed',
+            'folder',
+            'environment',
+            'globals',
+            'dynamic',
+        ]);
+        expect(resolveText('{{host}} {{region}}', scope).text).toBe('from-person from-script');
+    });
+
     /** The script level exists and stays empty until scripts land, and still wins. */
     it('lets the script level win over every other level when it has a value', () => {
         const scope = composeScope({

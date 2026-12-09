@@ -43,7 +43,10 @@ export type CollectionRunInput = {
     skipScripts?: boolean | undefined;
     /** Stops at the first request that does not pass. */
     bail?: boolean | undefined;
-    /** Values the run starts with, above those of the environment, as if a script had set them. */
+    /**
+     * Values an agent hands the run: they resolve as if a script had set them, so a destination
+     * they move takes no secret and asks no token. The person's go in the place, as `handed`.
+     */
     variables?: Readonly<Record<string, string>> | undefined;
     /** Keeps only the requests these tags keep: none left is a refusal, not a run of nothing. */
     tags?: TagFilter | undefined;

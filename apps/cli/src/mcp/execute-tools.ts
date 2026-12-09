@@ -27,7 +27,7 @@ const TARGET = {
         .optional()
         .describe('The environment, by its name or its id. Absent takes the default one.'),
     variables: z
-        .record(z.string().regex(/^[^=]+$/u), z.string())
+        .record(z.string(), z.string())
         .optional()
         .describe(
             'Values for this send only, above the environment. A name the environment marks secret stays secret.',
@@ -83,13 +83,17 @@ async function ran(
 ): Promise<Ran> {
     const { found, path } = place;
     const { chosen, environment } = await runEnvironment(found, input.environment ?? null);
-    const vars = Object.entries(input.variables ?? {}).map(([name, value]) => `${name}=${value}`);
     const env = context.allow.secretsEnv ? context.io.env : {};
-    const values = await runValues({ found, environment, vars, env });
+    const values = await runValues({ found, environment, vars: [], env, agent: input.variables });
     const answers: RequestAnswer[] = [];
     const result = await runCollection(
         executeDeps(context, answers),
-        { root: found.repo.root, repo: found.repo.id, readSecret: values.readSecret },
+        {
+            root: found.repo.root,
+            repo: found.repo.id,
+            readSecret: values.readSecret,
+            handed: values.handed,
+        },
         {
             workspaceId: found.workspace.id,
             path,

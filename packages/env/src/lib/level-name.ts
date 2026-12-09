@@ -4,6 +4,7 @@ import type { TracedLevel } from '@mandor/vars';
 /** The word for a level without a name of its own, as a key of the environment texts. */
 const LEVEL_WORDS = {
     script: 'levelScript',
+    handed: 'levelHanded',
     folder: 'levelFolder',
     environment: 'levelEnvironment',
     collection: 'levelCollection',

@@ -76,14 +76,13 @@ async function collectionRun(
     });
     const result = await runCollection(
         deps,
-        { root: repo.root, repo: repo.id, readSecret: values.readSecret },
+        { root: repo.root, repo: repo.id, readSecret: values.readSecret, handed: values.handed },
         {
             workspaceId: workspace.id,
             path: target.path,
             environmentId: chosen,
             skipScripts: !options.scripts,
             bail: options.bail,
-            variables: values.variables,
             tags: tagsOf(options),
             insecure: options.insecure,
         },
