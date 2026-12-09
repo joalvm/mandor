@@ -7,9 +7,7 @@ import { answerView } from './answer-view.js';
 import type { McpContext } from './mcp-context.js';
 import { findNode, nodeIdOf, type NodePlace } from './node-place.js';
 import { jsonResult } from './tool-result.js';
-
-/** What sends may change the world it reaches: a request can delete as well as read. */
-const SENDS = { readOnlyHint: false, destructiveHint: true, openWorldHint: true } as const;
+import { TOOL_HINTS } from './tool-hints.js';
 
 /** A skipped script as the agent reads it: what it is, without its source. */
 type SkippedView = Omit<RequestAnswer['skippedScripts'][number], 'source'>;
@@ -113,7 +111,7 @@ export function registerExecuteTools(server: McpServer, served: McpContext): voi
             description:
                 'Sends one request of Request to the url written in it and answers its status, headers, body (cut at 32 KB) and the tests of its scripts.',
             inputSchema: RUN_INPUT.pick({ id: true, environment: true, variables: true }),
-            annotations: SENDS,
+            annotations: TOOL_HINTS.send,
         },
         async (input, ctx) => jsonResult(await sent(context, input, ctx.mcpReq.signal)),
     );
@@ -124,7 +122,7 @@ export function registerExecuteTools(server: McpServer, served: McpContext): voi
             description:
                 'Runs a collection, folder or request of Request in order and answers each request: status, tests, logs and why it failed. No bodies: send_request one to read its answer.',
             inputSchema: RUN_INPUT,
-            annotations: SENDS,
+            annotations: TOOL_HINTS.send,
         },
         async (input, ctx) => jsonResult(await collection(context, input, ctx.mcpReq.signal)),
     );

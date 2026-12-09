@@ -13,6 +13,7 @@ import { assertKind, createItem, updateItem } from './item-writes.js';
 import type { McpContext } from './mcp-context.js';
 import { jsonResult } from './tool-result.js';
 import { validated } from './validated.js';
+import { TOOL_HINTS } from './tool-hints.js';
 
 /**
  * What a message may say, every field optional: a create starts from a blank message, an update
@@ -72,7 +73,7 @@ export function registerMessageTools(server: McpServer, context: McpContext): vo
             description:
                 'A reusable message in a collection or folder of a Realtime workspace. Answers its id and hash.',
             inputSchema: CREATE_INPUT,
-            annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+            annotations: TOOL_HINTS.write,
         },
         async ({ parent, ...fields }) =>
             jsonResult(
@@ -90,7 +91,7 @@ export function registerMessageTools(server: McpServer, context: McpContext): vo
             description:
                 'Changes only the fields sent and keeps the rest. Refused if the message changed since you read it: get_item again, and retry with the new hash.',
             inputSchema: UPDATE_INPUT,
-            annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+            annotations: TOOL_HINTS.write,
         },
         async ({ id, expectedHash, ...patch }) =>
             jsonResult(

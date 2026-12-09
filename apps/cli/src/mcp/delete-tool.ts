@@ -19,6 +19,7 @@ import { type McpContext, servedWorkspaces } from './mcp-context.js';
 import { connectionIdPlace, nodePlaceOf } from './node-place.js';
 import { jsonResult } from './tool-result.js';
 import { type Committed, committedWrite, inRepoTurns } from './written-in-repo.js';
+import { TOOL_HINTS } from './tool-hints.js';
 
 const READ_ENTRIES = z
     .array(
@@ -194,12 +195,7 @@ export function registerDeleteTool(server: McpServer, context: McpContext): void
             description:
                 'Deletes requests, messages and connections, each with the hash it had when you read it. If any changed since, nothing is deleted. Each deletion is one change in the history of the origin, which keeps it.',
             inputSchema: INPUT,
-            annotations: {
-                readOnlyHint: false,
-                destructiveHint: true,
-                idempotentHint: false,
-                openWorldHint: false,
-            },
+            annotations: TOOL_HINTS.remove,
         },
         (input) => deleteAll(context, input),
     );

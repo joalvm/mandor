@@ -16,6 +16,7 @@ import { LINES } from './line-schema.js';
 import type { McpContext } from './mcp-context.js';
 import { jsonResult } from './tool-result.js';
 import { validated } from './validated.js';
+import { TOOL_HINTS } from './tool-hints.js';
 
 /**
  * What a request may say, every field optional: a create starts from a blank request, an update
@@ -90,7 +91,7 @@ export function registerRequestTools(server: McpServer, context: McpContext): vo
             description:
                 'An HTTP or GraphQL request in a collection or folder of a Request workspace. Answers its id and hash.',
             inputSchema: CREATE_INPUT,
-            annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+            annotations: TOOL_HINTS.write,
         },
         async ({ parent, ...fields }) =>
             jsonResult(
@@ -108,7 +109,7 @@ export function registerRequestTools(server: McpServer, context: McpContext): vo
             description:
                 'Changes only the fields sent and keeps the rest. Refused if the request changed since you read it: get_item again, and retry with the new hash.',
             inputSchema: UPDATE_INPUT,
-            annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+            annotations: TOOL_HINTS.write,
         },
         async ({ id, expectedHash, ...patch }) =>
             jsonResult(

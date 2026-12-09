@@ -19,8 +19,7 @@ import { assertGroup, findNode, type NodePlace, nodeIdOf } from './node-place.js
 import { findWorkspace } from './served-workspace.js';
 import { jsonResult } from './tool-result.js';
 import { writtenInRepo } from './written-in-repo.js';
-
-const CREATE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
+import { TOOL_HINTS } from './tool-hints.js';
 
 const NAME = z.string().describe('The name a person reads in the app.');
 
@@ -139,7 +138,7 @@ export function registerFolderTools(server: McpServer, context: McpContext): voi
                 workspace: z.string().describe('The workspace, by its name or its id.'),
                 name: NAME,
             }),
-            annotations: CREATE,
+            annotations: TOOL_HINTS.write,
         },
         ({ workspace, name }) => collection(context, workspace, name),
     );
@@ -149,7 +148,7 @@ export function registerFolderTools(server: McpServer, context: McpContext): voi
             title: 'Create a folder',
             description: 'A folder inside a collection or another folder. Answers its id.',
             inputSchema: z.object({ parent: ID, name: NAME }),
-            annotations: CREATE,
+            annotations: TOOL_HINTS.write,
         },
         ({ parent, name }) => folder(context, parent, name),
     );
@@ -160,12 +159,7 @@ export function registerFolderTools(server: McpServer, context: McpContext): voi
             description:
                 'Deletes a collection or folder that holds nothing. One that still holds items is refused: delete them with delete_items first.',
             inputSchema: z.object({ id: ID }),
-            annotations: {
-                readOnlyHint: false,
-                destructiveHint: true,
-                idempotentHint: false,
-                openWorldHint: false,
-            },
+            annotations: TOOL_HINTS.remove,
         },
         ({ id }) => emptyFolder(context, id),
     );

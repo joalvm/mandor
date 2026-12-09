@@ -26,6 +26,7 @@ import { jsonResult } from './tool-result.js';
 import { validated } from './validated.js';
 import { assertApp } from './workspace-app.js';
 import { writtenInRepo } from './written-in-repo.js';
+import { TOOL_HINTS } from './tool-hints.js';
 
 /**
  * What a connection may say beside its name, every field optional: an update names what changes,
@@ -71,8 +72,6 @@ const UPDATE_INPUT = z.object({
 type CreateInput = z.infer<typeof CREATE_INPUT>;
 
 type UpdateInput = z.infer<typeof UPDATE_INPUT>;
-
-const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
 
 /** The rule a url breaks most: the scheme is the transport's, and a field alone does not say so. */
 const SCHEME_RULE = 'A websocket dials ws:// or wss://; socketio dials http:// or https://.';
@@ -161,7 +160,7 @@ export function registerConnectionTools(server: McpServer, context: McpContext):
             description:
                 'A WebSocket or Socket.IO connection of a Realtime workspace. Answers its id and hash.',
             inputSchema: CREATE_INPUT,
-            annotations: WRITE,
+            annotations: TOOL_HINTS.write,
         },
         (input) => create(context, input),
     );
@@ -172,7 +171,7 @@ export function registerConnectionTools(server: McpServer, context: McpContext):
             description:
                 'Changes only the fields sent and keeps the rest. Refused if the connection changed since you read it: list_connections again, and retry with the new hash.',
             inputSchema: UPDATE_INPUT,
-            annotations: WRITE,
+            annotations: TOOL_HINTS.write,
         },
         (input) => update(context, input),
     );

@@ -16,10 +16,9 @@ import { nodeIdOf } from './node-place.js';
 import { findWorkspace } from './served-workspace.js';
 import { jsonResult } from './tool-result.js';
 import { assertApp } from './workspace-app.js';
+import { TOOL_HINTS } from './tool-hints.js';
 
 /** Every read: nothing changes, and nothing leaves the machine. */
-const READ = { readOnlyHint: true, openWorldHint: false } as const;
-
 const WORKSPACE = z.string().describe('The workspace, by its name or its id.');
 
 const IN_WORKSPACE = z.object({ workspace: WORKSPACE });
@@ -101,7 +100,7 @@ export function registerWorkspaceReadTools(server: McpServer, context: McpContex
             description:
                 'The workspaces of Mandor on this machine: id, name, app (request: HTTP and GraphQL requests; realtime: WebSocket and Socket.IO messages and connections) and origin.',
             inputSchema: z.object({}),
-            annotations: READ,
+            annotations: TOOL_HINTS.read,
         },
         () => workspaces(context),
     );
@@ -112,7 +111,7 @@ export function registerWorkspaceReadTools(server: McpServer, context: McpContex
             description:
                 'The environments of a workspace and their variables, which {{name}} in a url, header or body resolves against. A secret variable shows its name and secret: true, never a value.',
             inputSchema: IN_WORKSPACE,
-            annotations: READ,
+            annotations: TOOL_HINTS.read,
         },
         ({ workspace }) => environments(context, workspace),
     );
@@ -123,7 +122,7 @@ export function registerWorkspaceReadTools(server: McpServer, context: McpContex
             description:
                 'The connections of a Realtime workspace, each with its id and the hash update_connection and delete_items ask for.',
             inputSchema: IN_WORKSPACE,
-            annotations: READ,
+            annotations: TOOL_HINTS.read,
         },
         ({ workspace }) => connections(context, workspace),
     );
@@ -133,7 +132,7 @@ export function registerWorkspaceReadTools(server: McpServer, context: McpContex
             title: 'List docs',
             description: 'The markdown docs of a workspace: the name get_doc takes, and the title.',
             inputSchema: IN_WORKSPACE,
-            annotations: READ,
+            annotations: TOOL_HINTS.read,
         },
         ({ workspace }) => docs(context, workspace),
     );
@@ -144,7 +143,7 @@ export function registerWorkspaceReadTools(server: McpServer, context: McpContex
             description:
                 'The markdown text of one doc of a workspace, by the name list_docs gives.',
             inputSchema: z.object({ workspace: WORKSPACE, name: z.string() }),
-            annotations: READ,
+            annotations: TOOL_HINTS.read,
         },
         ({ workspace, name }) => doc(context, workspace, name),
     );
