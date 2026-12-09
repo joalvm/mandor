@@ -90,6 +90,18 @@ describe('tokenFor', () => {
         expect(await store.read(ROOT, keyOf())).toEqual(token);
     });
 
+    /** Each origin files its own token: one that waited on another's would keep an empty store. */
+    it('asks once per origin when two ask for the same token at the same moment', async () => {
+        const [mine, theirs] = await Promise.all([
+            tokenFor(input()),
+            tokenFor({ ...input(), root: '/another' }),
+        ]);
+
+        expect(server.requests).toHaveLength(2);
+        expect(await store.read(ROOT, keyOf())).toEqual(mine);
+        expect(await store.read('/another', keyOf())).toEqual(theirs);
+    });
+
     it('serves the store without asking again while the token is valid', async () => {
         await tokenFor(input());
 
