@@ -1,13 +1,22 @@
 import { once } from 'node:events';
+import { readFileSync } from 'node:fs';
 import { createServer, request as forward, type Server } from 'node:http';
+import { createServer as createSecureServer, type Server as SecureServer } from 'node:https';
 import { connect, createServer as createNetServer, type AddressInfo } from 'node:net';
+import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { fetchThrough } from '../../src/network/fetch-through.js';
 import type { DialNetwork } from '../../src/network/network-for.js';
 
-const servers: Server[] = [];
+const servers: (Server | SecureServer)[] = [];
+
+/** The self-signed pair of the tests: no authority the machine trusts signed it. */
+const PAIR = {
+    cert: readFileSync(fileURLToPath(new URL('support/tls/cert.pem', import.meta.url))),
+    key: readFileSync(fileURLToPath(new URL('support/tls/key.pem', import.meta.url))),
+};
 
 afterEach(async () => {
     await Promise.all(
@@ -19,7 +28,7 @@ afterEach(async () => {
     );
 });
 
-async function listening(server: Server): Promise<string> {
+async function listening(server: Server | SecureServer): Promise<string> {
     servers.push(server);
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
@@ -195,6 +204,18 @@ describe('a fetch that goes out by the network of this machine', () => {
         expect(await causeCodeOf({ tls: { pfx: new Uint8Array([1, 2, 3]) } }, url)).not.toBe(
             'ECONNREFUSED',
         );
+    });
+
+    /** `--insecure` covers what a run sends beside its requests: tokens and the sends of scripts. */
+    it('reaches a server no authority vouches for only on a network that dials insecure', async () => {
+        const server = createSecureServer(PAIR, (_request, response) => {
+            response.writeHead(200, { 'content-type': 'application/json' });
+            response.end('{}');
+        });
+        const url = `https://${await listening(server)}/token`;
+
+        await expect(through({ tls: {} })(url, POST)).rejects.toThrow('fetch failed');
+        expect((await through({ tls: {}, insecure: true })(url, POST)).status).toBe(200);
     });
 
     it('hands back an answer that carries no body', async () => {

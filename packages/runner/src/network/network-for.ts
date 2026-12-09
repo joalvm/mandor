@@ -24,6 +24,8 @@ export type DialTls = {
 export type DialNetwork = {
     proxy?: { url: string };
     tls: DialTls;
+    /** Trusts any certificate: what a run told `--insecure` dials with, whatever it sends. */
+    insecure?: boolean | undefined;
 };
 
 /** How a url reaches the network on this machine: the proxy and the certificates it dials with. */

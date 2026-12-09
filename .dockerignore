@@ -31,3 +31,4 @@ CLAUDE.md
 !packages/transport-sync/tests/support/tls/*.pem
 !packages/transport-async/tests/support/tls/*.pem
 !apps/cli/tests/unit-node/support/tls/*.pem
+!packages/runner/tests/network/support/tls/*.pem

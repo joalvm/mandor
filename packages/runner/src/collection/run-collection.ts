@@ -2,6 +2,7 @@ import { type Err, failure, type RequestScriptOutput, type Result, success } fro
 import { readCollectionTree } from '@mandor/store-fs';
 
 import { memoryCookieJars } from '../cookies/memory-cookie-jars.js';
+import type { NetworkFor } from '../network/network-for.js';
 import type { EnvironmentPlace } from '../environment/environment-scope.js';
 import { responsesInFlight } from '../request/responses-in-flight.js';
 import { scriptPlaceOf } from '../request/send-chain.js';
@@ -140,6 +141,14 @@ function runOf(
     };
 }
 
+/**
+ * The network of the machine trusting any certificate: a run told `insecure` dials so whatever it
+ * sends, its requests, the tokens they ask for and the sends of its scripts.
+ */
+function insecureOf(networkFor: NetworkFor): NetworkFor {
+    return async (url) => ({ ...(await networkFor(url)), insecure: true });
+}
+
 /** The sends of one run: its values, its jars, its scripts in flight and its own store of bodies. */
 function requestRun(
     deps: CollectionRunDeps,
@@ -152,6 +161,7 @@ function requestRun(
     return {
         deps: {
             ...deps,
+            networkFor: input.insecure === true ? insecureOf(deps.networkFor) : deps.networkFor,
             scriptVariables: variables,
             inFlight: responsesInFlight(),
             cookieJars: memoryCookieJars(),
@@ -164,7 +174,6 @@ function requestRun(
         workspaceId: input.workspaceId,
         environmentId: input.environmentId,
         skipScripts: input.skipScripts === true,
-        insecure: input.insecure === true,
         told,
         signal,
     };
