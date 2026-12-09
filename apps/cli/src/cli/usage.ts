@@ -35,7 +35,8 @@ runs their scripts and tests, and exits with a code that says how it went. Only 
 collections of Mandor Request run.
 
 The address names a workspace, a collection, its folders and a request by the names the app
-shows, joined with "/": "Payments/Orders/Create order". "mandor ls" prints every name and id.
+shows, joined with "/": "Payments/Orders/Create order". A name keeps its own "/", as in
+"Payments/Orders/GET /orders/{id}". "mandor ls" prints every name and id.
 
 What to run:
   --id <id>                Name the target by its id instead, as "mandor ls" prints it

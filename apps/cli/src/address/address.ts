@@ -9,7 +9,8 @@ export type Placed = { path: string | null; nodes: CollectionNode[] };
 export type Address = {
     text: string;
     holds: (workspace: Workspace) => boolean;
-    place: (nodes: readonly CollectionNode[]) => Placed[];
+    /** The places it reaches in the tree of a workspace it holds. */
+    place: (nodes: readonly CollectionNode[], workspace: Workspace) => Placed[];
 };
 
 function whole(nodes: readonly CollectionNode[]): Placed[] {
@@ -20,14 +21,44 @@ function childrenOf(node: CollectionNode): CollectionNode[] {
     return 'children' in node ? node.children : [];
 }
 
-/** The nodes reached by walking the names down from the top: two siblings may share a name. */
-function nodesNamed(top: readonly CollectionNode[], names: readonly string[]): CollectionNode[] {
-    const [first, ...rest] = names;
+/**
+ * What is left of an address once it goes through a name: '' when the name is all of it, null
+ * when it does not go through it. Only a slash after the whole name ends one, so a name may hold
+ * slashes of its own, as an imported `GET /orders/{id}` does.
+ */
+function afterName(text: string, name: string): string | null {
+    const rest = text.slice(name.length + 1);
 
-    return rest.reduce(
-        (matched, name) => matched.flatMap(childrenOf).filter((node) => node.name === name),
-        top.filter((node) => node.name === first),
-    );
+    if (text === name) {
+        return '';
+    }
+
+    return text.startsWith(`${name}/`) && rest !== '' ? rest : null;
+}
+
+/** The nodes the rest of an address reaches, a name each level: two siblings may share a name. */
+function nodesNamed(nodes: readonly CollectionNode[], text: string): CollectionNode[] {
+    return nodes.flatMap((node) => {
+        const rest = afterName(text, node.name);
+
+        if (rest === null) {
+            return [];
+        }
+
+        return rest === '' ? [node] : nodesNamed(childrenOf(node), rest);
+    });
+}
+
+function placesNamed(nodes: readonly CollectionNode[], rest: string | null): Placed[] {
+    if (rest === null) {
+        return [];
+    }
+
+    if (rest === '') {
+        return whole(nodes);
+    }
+
+    return nodesNamed(nodes, rest).map((node) => ({ path: node.path, nodes: [node] }));
 }
 
 function nodesWithPath(nodes: readonly CollectionNode[], path: string): CollectionNode[] {
@@ -39,23 +70,21 @@ function nodesWithPath(nodes: readonly CollectionNode[], path: string): Collecti
 /** No address: every workspace, whole. */
 export const EVERY_WORKSPACE: Address = { text: '', holds: () => true, place: whole };
 
-/** An address by the names the app shows: `<workspace>/<collection>[/<folder>…][/<request>]`. */
+/**
+ * An address by the names the app shows: `<workspace>/<collection>[/<folder>…][/<request>]`. Two
+ * workspaces may both answer, as "Payments" and "Payments/EU" do: each is walked from its name.
+ */
 export function nameAddress(text: string): Address {
-    const [workspace, ...names] = text.split('/');
-
-    if (workspace === undefined || workspace === '' || names.some((name) => name === '')) {
+    if (text === '') {
         throw new UsageError(
-            `"${text}" is no address. Write it as <workspace>/<collection>[/<folder>…][/<request>].`,
+            'Name what to reach: <workspace>/<collection>[/<folder>…][/<request>].',
         );
     }
 
     return {
         text,
-        holds: (candidate) => candidate.name === workspace,
-        place: (nodes) =>
-            names.length === 0
-                ? whole(nodes)
-                : nodesNamed(nodes, names).map((node) => ({ path: node.path, nodes: [node] })),
+        holds: (candidate) => afterName(text, candidate.name) !== null,
+        place: (nodes, workspace) => placesNamed(nodes, afterName(text, workspace.name)),
     };
 }
 
