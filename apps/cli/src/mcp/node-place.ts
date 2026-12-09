@@ -29,7 +29,7 @@ function workspaceWithId(found: readonly FoundWorkspace[], workspaceId: string):
         const origins = matched.map(({ repo }) => repo.origin).join(', ');
 
         throw new Error(
-            `Workspace "${workspaceId}" is in ${String(matched.length)} origins (${origins}). Start the server with --origin <name>.`,
+            `Workspace "${workspaceId}" is in ${String(matched.length)} origins (${origins}): ask the person to start the server on one, with --origin <name>.`,
         );
     }
 

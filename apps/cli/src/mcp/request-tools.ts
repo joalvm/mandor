@@ -45,7 +45,10 @@ const REQUEST_FIELDS = {
             'JavaScript run before the request and on its response. Mandor runs a script only once the person approves it.',
         ),
     description: z.string().optional().describe('What the request is for, in markdown.'),
-    tags: z.array(z.string()).optional().describe('What mandor run --tags picks the request by.'),
+    tags: z
+        .array(z.string())
+        .optional()
+        .describe('Labels a run that filters by tags picks the request by.'),
 };
 
 const CREATE_INPUT = z.object({

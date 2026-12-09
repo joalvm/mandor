@@ -68,7 +68,7 @@ export function idAddress(text: string): Address {
     const path = rest.join('/');
 
     if (workspaceId === undefined || workspaceId === '') {
-        throw new UsageError(`"${text}" is no id. Write it as "mandor ls" prints it.`);
+        throw new UsageError(`"${text}" is no id: write it as <workspace id>/<path>.`);
     }
 
     return {

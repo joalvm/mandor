@@ -104,6 +104,16 @@ describe('the tools the server of mandor mcp offers an agent', () => {
         expect(instructions).toContain(scripts);
     });
 
+    /** The agent cannot pass a flag: a tool that names one sends it after something it cannot do. */
+    it('speaks to the agent in its tools, never in the flags of the command line', async () => {
+        const { tools } = await (await served({ execute: true })).client.listTools();
+        const flag = /--[a-z]|mandor [a-z]/u;
+
+        for (const { name, description, inputSchema } of tools) {
+            expect(`${String(description)} ${JSON.stringify(inputSchema)}`, name).not.toMatch(flag);
+        }
+    });
+
     it('describes every tool and the input it takes', async () => {
         const { tools } = await (await served({ execute: true })).client.listTools();
 

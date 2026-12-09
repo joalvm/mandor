@@ -49,7 +49,7 @@ describe('the ids the tools hand out for collections, folders and items', () => 
     /** Two origins with one workspace id means one was copied: the server is told which to serve. */
     it('refuses to guess between two origins that hold the same workspace id', () => {
         expect(() => nodePlaceOf([LOCAL, found('Team', 'payments')], 'payments/x')).toThrow(
-            'Workspace "payments" is in 2 origins (Local, Team). Start the server with --origin <name>.',
+            'Workspace "payments" is in 2 origins (Local, Team): ask the person to start the server on one, with --origin <name>.',
         );
     });
 });
