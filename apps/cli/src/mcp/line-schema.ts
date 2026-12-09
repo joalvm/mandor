@@ -12,4 +12,4 @@ export const LINES = z
             enabled: z.boolean().default(true).describe('false keeps the line without sending it.'),
         }),
     )
-    .optional();
+    .exactOptional();
