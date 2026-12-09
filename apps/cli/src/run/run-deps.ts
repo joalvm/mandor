@@ -55,8 +55,17 @@ export function runDeps(
     { onEvent, interrupt, caPaths }: RunHooks,
 ): CollectionRunDeps {
     const settings = settingsOf(caPaths);
+    // A script of a folder that fails runs before each of its requests: told once, it says all.
+    const seen = new Set<string>();
 
     function note(level: Level, message: string): void {
+        const key = `${level} ${message}`;
+
+        if (seen.has(key)) {
+            return;
+        }
+
+        seen.add(key);
         interrupt();
         told(io.err, level, message);
     }
