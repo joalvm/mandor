@@ -47,7 +47,22 @@ describe('the values a run starts with', () => {
         const env = { MANDOR_VAR_BASEURL: 'http://other.test', MANDOR_VAR_SHELL: 'bash' };
         const values = await runValues(await ask({ vars: ['region=eu'], env }));
 
-        expect(values.variables).toEqual({ baseUrl: 'http://other.test', region: 'eu' });
+        expect(values.handed).toEqual({ baseUrl: 'http://other.test', region: 'eu' });
+        expect(values.variables).toEqual({});
+    });
+
+    /** An agent is no person: what it sets resolves as a script's, but a secret stays marked. */
+    it('keep what an agent asks for apart, above what the person handed', async () => {
+        const values = await runValues(
+            await ask({
+                vars: ['region=eu', 'tier=gold'],
+                agent: { region: 'us', token: SECRET },
+            }),
+        );
+
+        expect(values.handed).toEqual({ region: 'eu', tier: 'gold' });
+        expect(values.variables).toEqual({ region: 'us' });
+        await expect(values.readSecret(TOKEN_KEY)).resolves.toBe(SECRET);
     });
 
     /** A secret has no value on disk: the one handed answers for the key the app keeps it under. */
@@ -55,6 +70,7 @@ describe('the values a run starts with', () => {
         const values = await runValues(await ask({ vars: [`token=${SECRET}`] }));
 
         await expect(values.readSecret(TOKEN_KEY)).resolves.toBe(SECRET);
+        expect(values.handed).toEqual({});
         expect(redactedText(`Bearer ${SECRET}`)).toBe('Bearer [redacted]');
     });
 
@@ -73,7 +89,7 @@ describe('the values a run starts with', () => {
         const values = await runValues(await ask({ env: { MANDOR_VAR_APIKEY: SECRET } }));
 
         await expect(values.readSecret(globalsSecretKey('local', 'apiKey'))).resolves.toBe(SECRET);
-        expect(values.variables).toEqual({ apiKey: SECRET });
+        expect(values.handed).toEqual({});
         expect(redactedText(SECRET)).toBe('[redacted]');
     });
 
@@ -81,7 +97,7 @@ describe('the values a run starts with', () => {
         const values = await runValues(await ask({ environment: null, vars: [`token=${SECRET}`] }));
 
         await expect(values.readSecret(TOKEN_KEY)).resolves.toBeNull();
-        expect(values.variables).toEqual({ token: SECRET });
+        expect(values.handed).toEqual({ token: SECRET });
     });
 
     it('fail when the globals are there and cannot be read', async () => {

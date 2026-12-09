@@ -47,6 +47,22 @@ describe('what a run of the CLI is handed', () => {
         expect(out.text()).toBe('');
     });
 
+    /** A script of a folder that fails on each of its five hundred requests is told once. */
+    it('tells each warning once a run, however many requests repeat it', () => {
+        const { io, err } = testIo([]);
+        const told: string[] = [];
+        const deps = runDeps(io, hooks({ interrupt: () => told.push('interrupt') }));
+
+        deps.logger.log('error', 'trapped');
+        deps.logger.log('error', 'trapped');
+        deps.warn?.('cookies: not kept');
+        deps.warn?.('cookies: not kept');
+        deps.logger.log('warn', 'trapped');
+
+        expect(err.text()).toBe('error: trapped\nwarning: cookies: not kept\nwarning: trapped\n');
+        expect(told).toHaveLength(3);
+    });
+
     /** A line drawn in place would run into the warning: it is erased before the warning starts. */
     it('steps the line in flight aside before each warning it writes', () => {
         const { io, err } = testIo([]);

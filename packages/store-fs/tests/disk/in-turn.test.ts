@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { inTurn } from '../../src/index.js';
+import { everyTurnOver, inTurn } from '../../src/index.js';
 
 /** A piece of work that reads, gives way to whatever else is pending, then writes. */
 function readThenWrite(store: string[], value: string): () => Promise<void> {
@@ -47,5 +47,34 @@ describe('work in turn by key', () => {
 
         release();
         await held;
+    });
+
+    it('tells at once when no work holds a turn', async () => {
+        await expect(everyTurnOver()).resolves.toBeUndefined();
+    });
+
+    /** A process that leaves waits for this: a write cut half way leaves a file or a commit torn. */
+    it('waits for every turn of every key, the ones a turn starts included', async () => {
+        const done: string[] = [];
+        let release: () => void = () => undefined;
+        const opened = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        const started = inTurn('one', async () => {
+            await opened;
+            void inTurn('two', async () => {
+                await opened;
+                done.push('two');
+            });
+            done.push('one');
+        });
+        const failed = inTurn('one', () => Promise.reject(new Error('disk full')));
+        const over = everyTurnOver().then(() => [...done]);
+
+        release();
+
+        await expect(failed).rejects.toThrow('disk full');
+        await started;
+        await expect(over).resolves.toEqual(['one', 'two']);
     });
 });

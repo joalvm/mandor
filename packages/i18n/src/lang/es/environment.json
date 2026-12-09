@@ -64,6 +64,7 @@
     "levelEnvironment": "el entorno",
     "levelFolder": "la carpeta",
     "levelGlobals": "las globales",
+    "levelHanded": "los valores que recibió la corrida",
     "levelScript": "el script",
     "list": "Entornos de este workspace",
     "manage": "Administrar entornos",

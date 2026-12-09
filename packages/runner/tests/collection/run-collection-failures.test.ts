@@ -99,6 +99,24 @@ describe('a run with files it cannot read', () => {
         await fixture.file('orders/broken.yaml', 'kind: request\nname: Broken\nbody: [\n');
     });
 
+    /** A target whose every request is broken is no run of nothing: it fails for those files. */
+    it('runs a collection that holds only broken requests, unless tags leave it none', async () => {
+        await fixture.file('drafts/collection.yaml', 'name: Drafts\norder: [broken]\n');
+        await fixture.file('drafts/broken.yaml', 'kind: request\nname: Broken\nbody: [\n');
+
+        const run = await fixture.run({ path: 'drafts' });
+        const tagged = await fixture.run({
+            path: 'drafts',
+            tags: { include: ['smoke'], exclude: [] },
+        });
+
+        expect(run).toMatchObject({
+            ok: true,
+            value: { steps: [], unreadable: [{ id: 'drafts/broken' }], passed: false },
+        });
+        expect(tagged).toMatchObject({ ok: false, error: { code: 'not-found' } });
+    });
+
     it('names them by their place in the collection, never by the disk', async () => {
         const run = await fixture.run({ path: 'orders' });
 

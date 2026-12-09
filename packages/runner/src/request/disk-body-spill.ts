@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { createWriteStream } from 'node:fs';
+import { createWriteStream, type WriteStream } from 'node:fs';
 import { mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { once } from 'node:events';
 
 import { bodiesDir, bodyFile, inTurn, renameWithRetry } from '@mandor/store-fs';
 import type { BodySpill } from '@mandor/transport-sync';
@@ -38,6 +37,32 @@ async function sweepLeftovers(directory: string): Promise<void> {
     await Promise.all(left.map((path) => rm(path, { force: true }).catch(() => undefined)));
 }
 
+/** A half file being written: its stream, and the first thing the disk refused, if any. */
+type HalfFile = { stream: WriteStream; closed: Promise<void>; failure: () => Error | undefined };
+
+/**
+ * Opens the half file. A failure of the disk is kept, never thrown at the stream: a write that
+ * fails says so to its caller, and the file still closes, so it can always be removed.
+ */
+function openHalfFile(path: string): HalfFile {
+    const stream = createWriteStream(path);
+    const closed = new Promise<void>((resolve) => {
+        stream.once('close', resolve);
+    });
+    let failed: Error | undefined;
+
+    stream.on('error', (error) => {
+        failed ??= error;
+    });
+
+    return { stream, closed, failure: () => failed };
+}
+
+/** Forgets the bodies of a root that is gone, as the folder of a run once the run ends. */
+export function forgetSpills(root: string): void {
+    SWEPT.delete(bodiesDir(root));
+}
+
 async function exists(path: string): Promise<boolean> {
     return stat(path).then(
         () => true,
@@ -56,27 +81,45 @@ export async function diskBodySpill(root: string, hold?: BodyHold): Promise<Body
     const directory = bodiesDir(root);
     const temporary = join(directory, `${TEMPORARY}${randomUUID()}`);
 
-    LIVE.add(temporary);
     // Before the folder exists too: a first spill finds nothing to clear, and that is not a failure.
     await sweepLeftovers(directory);
     await mkdir(directory, { recursive: true });
+    // Live before it exists, so a sweep of another spill never takes it.
+    LIVE.add(temporary);
 
-    const stream = createWriteStream(temporary);
-    const closed = once(stream, 'close');
-
-    async function close(): Promise<void> {
-        stream.end();
-        await closed;
-    }
+    const { stream, closed, failure } = openHalfFile(temporary);
 
     /** The half file stays live until it is renamed or removed, so no sweep takes it first. */
     async function settle(work: () => Promise<void>): Promise<void> {
         try {
-            await close();
+            stream.end();
+            await closed;
             await work();
         } finally {
             LIVE.delete(temporary);
         }
+    }
+
+    /** Files the body under its hash, or drops it when the disk did not take all of it. */
+    async function filed(sha256: string): Promise<void> {
+        const failed = failure();
+
+        if (failed !== undefined) {
+            await rm(temporary, { force: true });
+            throw failed;
+        }
+
+        await inTurn(root, async () => {
+            const target = bodyFile(root, sha256);
+
+            hold?.keep(sha256);
+
+            if (await exists(target)) {
+                await rm(temporary, { force: true });
+            } else {
+                await renameWithRetry(temporary, target);
+            }
+        });
     }
 
     return {
@@ -91,19 +134,7 @@ export async function diskBodySpill(root: string, hold?: BodyHold): Promise<Body
                 });
             }),
         finish: async (sha256) => {
-            await settle(() =>
-                inTurn(root, async () => {
-                    const target = bodyFile(root, sha256);
-
-                    hold?.keep(sha256);
-
-                    if (await exists(target)) {
-                        await rm(temporary, { force: true });
-                    } else {
-                        await renameWithRetry(temporary, target);
-                    }
-                }),
-            );
+            await settle(() => filed(sha256));
 
             return sha256;
         },

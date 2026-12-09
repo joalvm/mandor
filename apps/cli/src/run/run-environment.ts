@@ -1,5 +1,7 @@
+import { basename } from 'node:path';
+
 import { effectiveEnvironment, type Environment } from '@mandor/schema';
-import { listEnvironments } from '@mandor/store-fs';
+import { listEnvironments, type LoadWarning } from '@mandor/store-fs';
 
 import { UsageError } from '../cli/usage-error.js';
 import type { FoundWorkspace } from '../repos/repo-workspaces.js';
@@ -7,12 +9,31 @@ import type { FoundWorkspace } from '../repos/repo-workspaces.js';
 /** The environment a run resolves against: the one written with `--env`, or none chosen (null). */
 export type RunEnvironment = { chosen: string | null; environment: Environment | null };
 
+type Listed = { environments: Environment[]; warnings: LoadWarning[] };
+
 function listed(environments: readonly Environment[]): string {
     return environments.length === 0 ? 'none' : environments.map((each) => each.name).join(', ');
 }
 
+/** The first line of why a file cannot be read: a parser follows it with a frame of the text. */
+function reasonOf(message: string): string {
+    const [first = message] = message.split('\n');
+
+    return first.replace(/:$/u, '');
+}
+
+/**
+ * The environment files that cannot be read, each by its file and why: a file broken by hand or
+ * by a bad merge is not "no such environment", and the person is told which one to mend.
+ */
+function unreadable(warnings: readonly LoadWarning[]): string {
+    return warnings
+        .map(({ path, message }) => ` ${basename(path)} cannot be read: ${reasonOf(message)}.`)
+        .join('');
+}
+
 /** An environment by its name, or else by its id; two with the name are never guessed between. */
-function writtenEnvironment(environments: readonly Environment[], written: string): Environment {
+function writtenEnvironment({ environments, warnings }: Listed, written: string): Environment {
     const byName = environments.filter((each) => each.name === written);
     const byId = environments.find((each) => each.id === written);
     const [only] = byName;
@@ -31,7 +52,7 @@ function writtenEnvironment(environments: readonly Environment[], written: strin
 
     if (byId === undefined) {
         throw new UsageError(
-            `No environment is named "${written}". The workspace has: ${listed(environments)}.`,
+            `No environment is named "${written}". The workspace has: ${listed(environments)}.${unreadable(warnings)}`,
         );
     }
 
@@ -46,14 +67,17 @@ export async function runEnvironment(
     found: FoundWorkspace,
     written: string | null,
 ): Promise<RunEnvironment> {
-    const { environments } = await listEnvironments(found.repo.root, found.workspace.id);
+    const read = await listEnvironments(found.repo.root, found.workspace.id);
     const fallback = effectiveEnvironment(null, found.workspace);
 
     if (written !== null) {
-        const environment = writtenEnvironment(environments, written);
+        const environment = writtenEnvironment(read, written);
 
         return { chosen: environment.id, environment };
     }
 
-    return { chosen: null, environment: environments.find((each) => each.id === fallback) ?? null };
+    return {
+        chosen: null,
+        environment: read.environments.find((each) => each.id === fallback) ?? null,
+    };
 }

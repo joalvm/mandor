@@ -10,7 +10,7 @@ import {
 import type { DialNetwork, DialTls, NetworkFor } from './network-for.js';
 
 /** The TLS one dial carries, as the agents of undici take it: a bundle as a buffer. */
-type AgentTls = Omit<DialTls, 'pfx'> & { pfx?: Buffer };
+type AgentTls = Omit<DialTls, 'pfx'> & { pfx?: Buffer; rejectUnauthorized?: false };
 
 /** The agent each proxy scheme dials with, keyed by the scheme of its url. */
 const AGENT_OF_SCHEME: Record<string, (proxy: URL, tls: AgentTls) => Dispatcher> = {
@@ -43,8 +43,10 @@ function socksOf(proxy: URL, tls: AgentTls): Dispatcher {
     return new Socks5ProxyAgent(url, { requestTls: tls });
 }
 
-function agentTlsOf({ pfx, ...pem }: DialTls): AgentTls {
-    return pfx === undefined ? pem : { ...pem, pfx: Buffer.from(pfx) };
+function agentTlsOf({ tls: { pfx, ...pem }, insecure }: DialNetwork): AgentTls {
+    const trust = insecure === true ? { rejectUnauthorized: false as const } : {};
+
+    return pfx === undefined ? { ...pem, ...trust } : { ...pem, ...trust, pfx: Buffer.from(pfx) };
 }
 
 /**
@@ -53,7 +55,7 @@ function agentTlsOf({ pfx, ...pem }: DialTls): AgentTls {
  * network that demands a proxy would be skipped in silence.
  */
 function dispatcherOf(network: DialNetwork): Dispatcher {
-    const tls = agentTlsOf(network.tls);
+    const tls = agentTlsOf(network);
 
     if (network.proxy === undefined) {
         return new Agent({ connect: tls });

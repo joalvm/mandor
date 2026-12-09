@@ -26,8 +26,6 @@ export type RequestRun = {
     workspaceId: string;
     environmentId: string | null;
     skipScripts: boolean;
-    /** Sends every request without checking the certificate of its server. */
-    insecure: boolean;
     /** What the scripts of each send said, by the id of the send, until its step takes it. */
     told: Map<string, RequestScriptOutput[]>;
     signal: AbortSignal;
@@ -42,11 +40,6 @@ async function requestOf(run: RequestRun, id: string): Promise<Result<RequestIte
     } catch (error) {
         return failureOfRun(error);
     }
-}
-
-/** The request as it is read, but trusting any certificate: what a run told so asks of each one. */
-function unverified(request: RequestItem): RequestItem {
-    return { ...request, settings: { ...request.settings, validateTls: false } };
 }
 
 /**
@@ -69,7 +62,7 @@ async function answerOf(
         workspaceId: run.workspaceId,
         itemPath: target.id,
         environmentId: run.environmentId,
-        request: run.insecure ? unverified(read.value) : read.value,
+        request: read.value,
         ...(run.skipScripts ? { skipScripts: true } : {}),
     };
     const answer = await sendItem(run.deps, run.place, input, run.signal);

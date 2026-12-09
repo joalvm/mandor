@@ -1,111 +1,20 @@
-import {
-    type CollectionRun,
-    type CollectionRunDeps,
-    type CollectionRunStep,
-    type RequestAnswer,
-    runCollection,
-    type TagFilter,
-} from '@mandor/runner';
+import { type CollectionRunStep, memoryTokenStore, type RequestAnswer } from '@mandor/runner';
 import { fileExists, isFolder, itemFile } from '@mandor/store-fs';
 import type { McpServer } from '@modelcontextprotocol/server';
-import { z } from 'zod';
 
-import { runDeps } from '../run/run-deps.js';
-import { runEnvironment } from '../run/run-environment.js';
-import { runValues } from '../run/run-values.js';
+import { agentRun, type ExecuteContext, RUN_INPUT, type RunInput } from './agent-run.js';
 import { answerView } from './answer-view.js';
 import type { McpContext } from './mcp-context.js';
 import { findNode, nodeIdOf, type NodePlace } from './node-place.js';
 import { jsonResult } from './tool-result.js';
+import { TOOL_HINTS } from './tool-hints.js';
 
-/** What sends may change the world it reaches: a request can delete as well as read. */
-const SENDS = { readOnlyHint: false, destructiveHint: true, openWorldHint: true } as const;
+/** A skipped script as the agent reads it: what it is, without its source. */
+type SkippedView = Omit<RequestAnswer['skippedScripts'][number], 'source'>;
 
-const TARGET = {
-    environment: z
-        .string()
-        .optional()
-        .describe('The environment, by its name or its id. Absent takes the default one.'),
-    variables: z
-        .record(z.string().regex(/^[^=]+$/u), z.string())
-        .optional()
-        .describe(
-            'Values for this send only, above the environment. A name the environment marks secret stays secret.',
-        ),
-};
-
-const RUN_INPUT = z.object({
-    id: z.string().describe('The id of a collection, folder or request, as list_items gives it.'),
-    ...TARGET,
-    tags: z.array(z.string()).optional().describe('Runs only the requests with one of these tags.'),
-    excludeTags: z.array(z.string()).optional().describe('Leaves out requests with these tags.'),
-    bail: z.boolean().optional().describe('Stops at the first request that does not pass.'),
-});
-
-type RunInput = z.infer<typeof RUN_INPUT>;
-
-/** What came of a run: its steps, and beside each one, in order, what its request got back. */
-type Ran = { run: CollectionRun; answers: RequestAnswer[] };
-
-/** The deps of `mandor run`, but scripts run only if the person allowed them; else they are told. */
-function executeDeps(context: McpContext, answers: RequestAnswer[]): CollectionRunDeps {
-    const allowed = context.allow.scripts;
-    const deps = runDeps(context.io, {
-        onEvent: (event) => {
-            if (event.kind === 'finished') {
-                answers.push(event);
-            }
-        },
-        interrupt: () => undefined,
-        caPaths: [],
-    });
-
-    return {
-        ...deps,
-        scripts: { ...deps.scripts, approvals: { isApproved: () => Promise.resolve(allowed) } },
-    };
-}
-
-function tagsOf({ tags = [], excludeTags = [] }: RunInput): TagFilter | undefined {
-    return tags.length === 0 && excludeTags.length === 0
-        ? undefined
-        : { include: tags, exclude: excludeTags };
-}
-
-/**
- * Sends what a place names, as `mandor run` does. The process environment is read only when the
- * person allowed it: without it a secret has no value, and `{{name}}` goes as written.
- */
-async function ran(
-    context: McpContext,
-    { place, input }: { place: NodePlace; input: RunInput },
-    signal: AbortSignal,
-): Promise<Ran> {
-    const { found, path } = place;
-    const { chosen, environment } = await runEnvironment(found, input.environment ?? null);
-    const vars = Object.entries(input.variables ?? {}).map(([name, value]) => `${name}=${value}`);
-    const env = context.allow.secretsEnv ? context.io.env : {};
-    const values = await runValues({ found, environment, vars, env });
-    const answers: RequestAnswer[] = [];
-    const result = await runCollection(
-        executeDeps(context, answers),
-        { root: found.repo.root, repo: found.repo.id, readSecret: values.readSecret },
-        {
-            workspaceId: found.workspace.id,
-            path,
-            environmentId: chosen,
-            variables: values.variables,
-            tags: tagsOf(input),
-            bail: input.bail,
-        },
-        AbortSignal.any([context.io.signal, signal]),
-    );
-
-    if (!result.ok) {
-        throw new Error(result.error.message);
-    }
-
-    return { run: result.value, answers };
+/** Taken as each answer comes, so the source of a skipped script is not kept to the end of a run. */
+function skippedView({ skippedScripts }: RequestAnswer): SkippedView[] {
+    return skippedScripts.map(({ name, level, event, bytes }) => ({ name, level, event, bytes }));
 }
 
 /** A place that sends: Realtime sends over its connections, in the app, and nowhere else. */
@@ -122,22 +31,11 @@ async function sendable(context: McpContext, id: string): Promise<NodePlace> {
 }
 
 /** A step as the agent reads it: by the id the other tools take, with the scripts it skipped. */
-function stepView(place: NodePlace, step: CollectionRunStep, answer: RequestAnswer | undefined) {
-    const skipped = answer?.skippedScripts ?? [];
-
-    return {
-        ...step,
-        id: nodeIdOf(place.found.workspace.id, step.id),
-        skippedScripts: skipped.map(({ name, level, event, bytes }) => ({
-            name,
-            level,
-            event,
-            bytes,
-        })),
-    };
+function stepView(place: NodePlace, step: CollectionRunStep, skipped: SkippedView[] = []) {
+    return { ...step, id: nodeIdOf(place.found.workspace.id, step.id), skippedScripts: skipped };
 }
 
-async function sent(context: McpContext, input: RunInput, signal: AbortSignal) {
+async function sent(context: ExecuteContext, input: RunInput, signal: AbortSignal) {
     const place = await sendable(context, input.id);
     const { root } = place.found.repo;
 
@@ -149,7 +47,15 @@ async function sent(context: McpContext, input: RunInput, signal: AbortSignal) {
         throw new Error(`No request has the id "${input.id}". list_items gives the ids there are.`);
     }
 
-    const { run, answers } = await ran(context, { place, input }, signal);
+    const answers: RequestAnswer[] = [];
+    const run = await agentRun(
+        context,
+        { place, input },
+        (answer) => {
+            answers.push(answer);
+        },
+        signal,
+    );
     const [step] = run.steps;
     const [answer] = answers;
     const response = answer?.response ?? null;
@@ -161,14 +67,22 @@ async function sent(context: McpContext, input: RunInput, signal: AbortSignal) {
     }
 
     return {
-        ...stepView(place, step, answer),
+        ...stepView(place, step, answer === undefined ? [] : skippedView(answer)),
         response: response === null ? null : answerView(response),
     };
 }
 
-async function collection(context: McpContext, input: RunInput, signal: AbortSignal) {
+async function collection(context: ExecuteContext, input: RunInput, signal: AbortSignal) {
     const place = await sendable(context, input.id);
-    const { run, answers } = await ran(context, { place, input }, signal);
+    const skipped: SkippedView[][] = [];
+    const run = await agentRun(
+        context,
+        { place, input },
+        (answer) => {
+            skipped.push(skippedView(answer));
+        },
+        signal,
+    );
     const workspaceId = place.found.workspace.id;
 
     return {
@@ -177,7 +91,7 @@ async function collection(context: McpContext, input: RunInput, signal: AbortSig
         durationMs: run.durationMs,
         stopped: run.stopped,
         unreadable: run.unreadable.map((each) => ({ ...each, id: nodeIdOf(workspaceId, each.id) })),
-        requests: run.steps.map((step, index) => stepView(place, step, answers[index])),
+        requests: run.steps.map((step, index) => stepView(place, step, skipped[index])),
     };
 }
 
@@ -187,15 +101,17 @@ async function collection(context: McpContext, input: RunInput, signal: AbortSig
  * the destination written in an item of the repo, where the person sees it. What they answer the
  * run already told with every secret hidden, the echoes of a server included.
  */
-export function registerExecuteTools(server: McpServer, context: McpContext): void {
+export function registerExecuteTools(server: McpServer, served: McpContext): void {
+    const context: ExecuteContext = { ...served, tokens: memoryTokenStore() };
+
     server.registerTool(
         'send_request',
         {
             title: 'Send a request',
             description:
                 'Sends one request of Request to the url written in it and answers its status, headers, body (cut at 32 KB) and the tests of its scripts.',
-            inputSchema: z.object({ id: RUN_INPUT.shape.id, ...TARGET }),
-            annotations: SENDS,
+            inputSchema: RUN_INPUT.pick({ id: true, environment: true, variables: true }),
+            annotations: TOOL_HINTS.send,
         },
         async (input, ctx) => jsonResult(await sent(context, input, ctx.mcpReq.signal)),
     );
@@ -206,7 +122,7 @@ export function registerExecuteTools(server: McpServer, context: McpContext): vo
             description:
                 'Runs a collection, folder or request of Request in order and answers each request: status, tests, logs and why it failed. No bodies: send_request one to read its answer.',
             inputSchema: RUN_INPUT,
-            annotations: SENDS,
+            annotations: TOOL_HINTS.send,
         },
         async (input, ctx) => jsonResult(await collection(context, input, ctx.mcpReq.signal)),
     );

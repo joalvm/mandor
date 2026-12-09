@@ -1,9 +1,9 @@
 import {
     authConfigSchema,
-    type CollectionItem,
     parseRequestItem,
     REQUEST_BODY_TYPES,
     REQUEST_ITEM_KIND,
+    type RequestItem,
     requestItemBody,
     requestItemSchema,
     requestScriptsSchema,
@@ -11,11 +11,11 @@ import {
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 
-import { assertKind, createItem, updateItem } from './item-writes.js';
+import { createOfKind, updateOfKind, type WrittenKind } from './item-writes.js';
 import { LINES } from './line-schema.js';
 import type { McpContext } from './mcp-context.js';
 import { jsonResult } from './tool-result.js';
-import { validated } from './validated.js';
+import { TOOL_HINTS } from './tool-hints.js';
 
 /**
  * What a request may say, every field optional: a create starts from a blank request, an update
@@ -45,7 +45,10 @@ const REQUEST_FIELDS = {
             'JavaScript run before the request and on its response. Mandor runs a script only once the person approves it.',
         ),
     description: z.string().optional().describe('What the request is for, in markdown.'),
-    tags: z.array(z.string()).optional().describe('What mandor run --tags picks the request by.'),
+    tags: z
+        .array(z.string())
+        .optional()
+        .describe('Labels a run that filters by tags picks the request by.'),
 };
 
 const CREATE_INPUT = z.object({
@@ -61,22 +64,14 @@ const UPDATE_INPUT = z.object({
     ...REQUEST_FIELDS,
 });
 
-type RequestFields = Omit<z.infer<typeof UPDATE_INPUT>, 'id' | 'expectedHash'>;
-
-/** The item a request makes, checked whole as the app checks its files. */
-function requestItem({ tags, ...fields }: RequestFields, base: CollectionItem): CollectionItem {
-    const request = validated(requestItemSchema, fields, 'request');
-
-    return {
-        ...base,
-        kind: REQUEST_ITEM_KIND,
-        name: request.name,
-        tags: tags ?? base.tags,
-        body: requestItemBody(request),
-    };
-}
-
-const BLANK: CollectionItem = { kind: REQUEST_ITEM_KIND, name: '', tags: [], body: {} };
+/** A request as the tools write it: checked and stored as the app keeps its files. */
+const REQUEST: WrittenKind<RequestItem> = {
+    app: 'request',
+    kind: REQUEST_ITEM_KIND,
+    schema: requestItemSchema,
+    parse: parseRequestItem,
+    bodyOf: requestItemBody,
+};
 
 /** The tools that write the requests of Mandor Request. */
 export function registerRequestTools(server: McpServer, context: McpContext): void {
@@ -87,16 +82,9 @@ export function registerRequestTools(server: McpServer, context: McpContext): vo
             description:
                 'An HTTP or GraphQL request in a collection or folder of a Request workspace. Answers its id and hash.',
             inputSchema: CREATE_INPUT,
-            annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+            annotations: TOOL_HINTS.write,
         },
-        async ({ parent, ...fields }) =>
-            jsonResult(
-                await createItem(context, {
-                    app: 'request',
-                    parent,
-                    item: requestItem(fields, BLANK),
-                }),
-            ),
+        async (input) => jsonResult(await createOfKind(context, REQUEST, input)),
     );
     server.registerTool(
         'update_request',
@@ -105,20 +93,8 @@ export function registerRequestTools(server: McpServer, context: McpContext): vo
             description:
                 'Changes only the fields sent and keeps the rest. Refused if the request changed since you read it: get_item again, and retry with the new hash.',
             inputSchema: UPDATE_INPUT,
-            annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+            annotations: TOOL_HINTS.write,
         },
-        async ({ id, expectedHash, ...patch }) =>
-            jsonResult(
-                await updateItem(context, {
-                    app: 'request',
-                    id,
-                    expectedHash,
-                    change: (item) => {
-                        assertKind(item, REQUEST_ITEM_KIND, id);
-
-                        return requestItem({ ...parseRequestItem(item), ...patch }, item);
-                    },
-                }),
-            ),
+        async (input) => jsonResult(await updateOfKind(context, REQUEST, input)),
     );
 }

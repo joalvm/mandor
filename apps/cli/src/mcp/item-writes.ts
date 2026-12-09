@@ -7,11 +7,13 @@ import {
     readHashed,
     writeItem,
 } from '@mandor/store-fs';
+import type { z } from 'zod';
 
 import type { AppName } from '../repos/app-names.js';
 import { asRead } from './as-read.js';
 import type { McpContext } from './mcp-context.js';
-import { findGroup, findNode, nodeIdOf } from './node-place.js';
+import { assertGroup, findNode, nodeIdOf } from './node-place.js';
+import { validated } from './validated.js';
 import { assertApp } from './workspace-app.js';
 import { type Committed, writtenInRepo } from './written-in-repo.js';
 
@@ -26,7 +28,7 @@ export type NewItem = { app: AppName; parent: string; item: CollectionItem };
  * app draws it, and the name is what a person reads.
  */
 export async function createItem(context: McpContext, created: NewItem): Promise<WrittenItem> {
-    const place = await findGroup(context, created.parent);
+    const place = await findNode(context, created.parent);
     const { repo, workspace } = place.found;
     const id = newId();
     const path = childPath(place.path, id);
@@ -36,9 +38,11 @@ export async function createItem(context: McpContext, created: NewItem): Promise
 
     return writtenInRepo({
         repo,
+        ended: context.ended,
         paths: nodePlaces(repo.root, workspace.id, path),
         change: () => ({ kind: 'create-item', name: item.name }),
         work: async () => {
+            await assertGroup(place);
             await createCollectionItem(repo.root, workspace.id, place.path, {
                 id,
                 kind: item.kind,
@@ -76,6 +80,7 @@ export async function updateItem(context: McpContext, update: ItemUpdate): Promi
 
     return writtenInRepo({
         repo,
+        ended: context.ended,
         paths: nodePlaces(repo.root, workspace.id, place.path),
         change: ({ name }) => ({ kind: 'update-item', name }),
         work: async () => {
@@ -92,8 +97,69 @@ export async function updateItem(context: McpContext, update: ItemUpdate): Promi
 }
 
 /** Refuses an item of another kind than the tool writes: a message never becomes a request. */
-export function assertKind(item: CollectionItem, kind: string, id: string): void {
+function assertKind(item: CollectionItem, kind: string, id: string): void {
     if (item.kind !== kind) {
         throw new Error(`"${id}" is a ${item.kind}, not a ${kind}.`);
     }
+}
+
+/**
+ * A kind of item as the tools that write it see it: the app it belongs to, the schema the app
+ * checks its files with, and how its fields are read out of an item and written into one.
+ */
+export type WrittenKind<T extends { name: string }> = {
+    app: AppName;
+    kind: string;
+    schema: z.ZodType<T>;
+    parse: (item: CollectionItem) => T;
+    bodyOf: (value: T) => CollectionItem['body'];
+};
+
+/** What an agent sends for an item: fields its schema checks, and the tags the item wears. */
+type Sent = Record<string, unknown> & { tags?: string[] | undefined };
+
+/** The item what was sent makes over `base`, checked whole as the app checks its files. */
+function itemOf<T extends { name: string }>(
+    written: WrittenKind<T>,
+    { tags, ...fields }: Sent,
+    base: CollectionItem,
+): CollectionItem {
+    const value = validated(written.schema, fields, written.kind);
+
+    return {
+        ...base,
+        kind: written.kind,
+        name: value.name,
+        tags: tags ?? base.tags,
+        body: written.bodyOf(value),
+    };
+}
+
+/** Makes an item of a kind from what the agent sent, over a blank one. */
+export async function createOfKind<T extends { name: string }>(
+    context: McpContext,
+    written: WrittenKind<T>,
+    { parent, ...fields }: Sent & { parent: string },
+): Promise<WrittenItem> {
+    const blank = { kind: written.kind, name: '', tags: [], body: {} };
+
+    return createItem(context, { app: written.app, parent, item: itemOf(written, fields, blank) });
+}
+
+/** Changes only the fields the agent sent, over what the item holds now, and of its kind only. */
+export async function updateOfKind<T extends { name: string }>(
+    context: McpContext,
+    written: WrittenKind<T>,
+    { id, expectedHash, ...patch }: Sent & { id: string; expectedHash: string },
+): Promise<WrittenItem> {
+    return updateItem(context, {
+        app: written.app,
+        id,
+        expectedHash,
+        change: (item) => {
+            assertKind(item, written.kind, id);
+
+            return itemOf(written, { ...written.parse(item), ...patch }, item);
+        },
+    });
 }

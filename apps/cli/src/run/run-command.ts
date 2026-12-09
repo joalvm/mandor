@@ -7,7 +7,7 @@ import { UsageError } from '../cli/usage-error.js';
 import { reportPlan } from '../report/report-plan.js';
 import { type TerminalRun, terminalRun } from '../report/terminal-run.js';
 import { terminalSummary } from '../report/terminal-summary.js';
-import { writeReports } from '../report/write-reports.js';
+import { makeReportFolders, writeReports } from '../report/write-reports.js';
 import { knownRepos } from '../repos/known-repos.js';
 import { repoWorkspaces } from '../repos/repo-workspaces.js';
 import { caFiles } from './ca-files.js';
@@ -76,14 +76,13 @@ async function collectionRun(
     });
     const result = await runCollection(
         deps,
-        { root: repo.root, repo: repo.id, readSecret: values.readSecret },
+        { root: repo.root, repo: repo.id, readSecret: values.readSecret, handed: values.handed },
         {
             workspaceId: workspace.id,
             path: target.path,
             environmentId: chosen,
             skipScripts: !options.scripts,
             bail: options.bail,
-            variables: values.variables,
             tags: tagsOf(options),
             insecure: options.insecure,
         },
@@ -122,6 +121,9 @@ export async function runCommand(io: CliIo, args: readonly string[]): Promise<nu
 
     const plan = reportPlan(options, io);
     const ready = await prepared(io, options);
+
+    await makeReportFolders(plan.documents);
+
     const terminal =
         plan.terminal === null
             ? null

@@ -59,9 +59,9 @@ describe('what a run points at', () => {
         );
     });
 
-    it('is never a place of Realtime, whose collections do not run yet', async () => {
+    it('is never a place of Realtime, whose messages go over a connection in the app', async () => {
         await expect(runTarget(found, { address: null, id: 'chat/events' })).rejects.toThrow(
-            `"chat/events" is of Mandor Realtime, whose collections can't run yet.`,
+            `"chat/events" is of Mandor Realtime: its messages go over a connection in the app, and mandor run sends none.`,
         );
     });
 });

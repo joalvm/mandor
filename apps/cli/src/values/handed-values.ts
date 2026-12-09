@@ -36,7 +36,7 @@ function onlyName(key: string, names: readonly string[]): string {
     if (name === undefined || names.length > 1) {
         const listed = names.map((each) => `"${each}"`).join(' and ');
 
-        throw new UsageError(`${key} would set ${listed}: set one of them with --var instead.`);
+        throw new UsageError(`${key} would set ${listed} at once: rename all but one.`);
     }
 
     return name;

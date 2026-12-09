@@ -17,7 +17,9 @@ export async function addressTargets(
         holding.map(async (each) => {
             const tree = await readCollectionTree(each.repo.root, each.workspace.id);
 
-            return { found: each, places: address.place(tree.nodes), warnings: tree.warnings };
+            const places = address.place(tree.nodes, each.workspace);
+
+            return { found: each, places, warnings: tree.warnings };
         }),
     );
 }

@@ -2,6 +2,7 @@ import { type Err, failure, type RequestScriptOutput, type Result, success } fro
 import { readCollectionTree } from '@mandor/store-fs';
 
 import { memoryCookieJars } from '../cookies/memory-cookie-jars.js';
+import type { NetworkFor } from '../network/network-for.js';
 import type { EnvironmentPlace } from '../environment/environment-scope.js';
 import { responsesInFlight } from '../request/responses-in-flight.js';
 import { scriptPlaceOf } from '../request/send-chain.js';
@@ -19,7 +20,7 @@ import {
     type CollectionRunStep,
 } from './collection-run.js';
 import { type RequestRun, runRequest } from './run-request.js';
-import { openRunScratch } from './run-scratch.js';
+import { openRunScratch, type RunScratch } from './run-scratch.js';
 import { type RunTarget, runTargets, type TagFilter } from './run-targets.js';
 import { unreadableUnder } from './unreadable-under.js';
 
@@ -42,7 +43,10 @@ export type CollectionRunInput = {
     skipScripts?: boolean | undefined;
     /** Stops at the first request that does not pass. */
     bail?: boolean | undefined;
-    /** Values the run starts with, above those of the environment, as if a script had set them. */
+    /**
+     * Values an agent hands the run: they resolve as if a script had set them, so a destination
+     * they move takes no secret and asks no token. The person's go in the place, as `handed`.
+     */
     variables?: Readonly<Record<string, string>> | undefined;
     /** Keeps only the requests these tags keep: none left is a refusal, not a run of nothing. */
     tags?: TagFilter | undefined;
@@ -83,11 +87,17 @@ function stopOf(signal: AbortSignal, bail: boolean, last: CollectionRunStep | un
     return null;
 }
 
-/** The requests of the target one after the other, each told as it starts and as it ends. */
+/** How the steps of a run go: whether to stop at a failure, who is told, where the bodies are. */
+type StepsOptions = { bail: boolean; onEvent: CollectionRunDeps['onEvent']; scratch: RunScratch };
+
+/**
+ * The requests of the target one after the other, each told as it starts and as it ends. Once a
+ * request is told, nothing reads its big body any more: it goes, and a run holds one at a time.
+ */
 async function runSteps(
     run: RequestRun,
     targets: readonly RunTarget[],
-    { bail, onEvent }: { bail: boolean; onEvent: CollectionRunDeps['onEvent'] },
+    { bail, onEvent, scratch }: StepsOptions,
 ): Promise<Steps> {
     const steps: CollectionRunStep[] = [];
 
@@ -104,6 +114,7 @@ async function runSteps(
 
         steps.push(ran.step);
         onEvent({ kind: 'finished', ...ran });
+        await scratch.clear();
     }
 
     return { steps, stopped: run.signal.aborted ? 'cancelled' : null };
@@ -133,6 +144,14 @@ function runOf(
     };
 }
 
+/**
+ * The network of the machine trusting any certificate: a run told `insecure` dials so whatever it
+ * sends, its requests, the tokens they ask for and the sends of its scripts.
+ */
+function insecureOf(networkFor: NetworkFor): NetworkFor {
+    return async (url) => ({ ...(await networkFor(url)), insecure: true });
+}
+
 /** The sends of one run: its values, its jars, its scripts in flight and its own store of bodies. */
 function requestRun(
     deps: CollectionRunDeps,
@@ -145,6 +164,7 @@ function requestRun(
     return {
         deps: {
             ...deps,
+            networkFor: input.insecure === true ? insecureOf(deps.networkFor) : deps.networkFor,
             scriptVariables: variables,
             inFlight: responsesInFlight(),
             cookieJars: memoryCookieJars(),
@@ -157,30 +177,36 @@ function requestRun(
         workspaceId: input.workspaceId,
         environmentId: input.environmentId,
         skipScripts: input.skipScripts === true,
-        insecure: input.insecure === true,
         told,
         signal,
     };
 }
 
 /**
- * Why a run sends nothing at all: the tree does not hold its target, or the tags it was handed
- * leave the target no request. A tag written wrong must not pass as a run of nothing.
+ * Why a run sends nothing at all: the tree does not hold its target, the tags it was handed leave
+ * the target no request, or the target holds none. A run of nothing must not pass as green; one
+ * whose files did not load runs, and fails for them.
  */
 function refusalOf(
     { found, targets }: { found: boolean; targets: readonly RunTarget[] },
     unreadable: CollectionRun['unreadable'],
     input: CollectionRunInput,
 ): Err | null {
-    if (!found && unreadable.length === 0) {
-        return failure('not-found', `The collections hold nothing at ${input.path}.`);
+    if (!found) {
+        return unreadable.length === 0
+            ? failure('not-found', `The collections hold nothing at ${input.path}.`)
+            : null;
     }
 
-    if (found && targets.length === 0 && input.tags !== undefined) {
+    if (targets.length > 0 || (unreadable.length > 0 && input.tags === undefined)) {
+        return null;
+    }
+
+    if (input.tags !== undefined) {
         return failure('not-found', `No request at ${input.path} matches the tags.`);
     }
 
-    return null;
+    return failure('not-found', `${input.path} holds no request to send.`);
 }
 
 /**
@@ -222,7 +248,7 @@ export async function runCollection(
         const steps =
             bail && unreadable.length > 0
                 ? { steps: [], stopped: 'bail' as const }
-                : await runSteps(run, targets, { bail, onEvent: deps.onEvent });
+                : await runSteps(run, targets, { bail, onEvent: deps.onEvent, scratch });
 
         return success(collectionRunSchema.parse(redactMessage(runOf(steps, unreadable, started))));
     } finally {

@@ -64,6 +64,7 @@
     "levelEnvironment": "the environment",
     "levelFolder": "the folder",
     "levelGlobals": "the globals",
+    "levelHanded": "the values handed to the run",
     "levelScript": "the script",
     "list": "Environments in this workspace",
     "manage": "Manage environments",

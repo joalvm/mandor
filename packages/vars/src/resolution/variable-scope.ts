@@ -1,11 +1,11 @@
 /**
  * The levels a name resolves against. The order of the list is the whole contract: the first
- * level holding the name wins. Composing the list from script values, the folders of an item,
- * the active environment, its collection, the globals of the origin and the dynamic ones is a
- * separate concern.
+ * level holding the name wins. Composing the list from script values, the values a person handed
+ * the work, the folders of an item, the active environment, its collection, the globals of the
+ * origin and the dynamic ones is a separate concern.
  */
 export type ScopeLevelName =
-    'script' | 'folder' | 'environment' | 'collection' | 'globals' | 'dynamic';
+    'script' | 'handed' | 'folder' | 'environment' | 'collection' | 'globals' | 'dynamic';
 
 type ScopeLevel = {
     name: ScopeLevelName;

@@ -11,8 +11,7 @@ import { type McpContext, servedWorkspaces } from './mcp-context.js';
 import { findNode } from './node-place.js';
 import { servedWorkspace } from './served-workspace.js';
 import { jsonResult } from './tool-result.js';
-
-const READ = { readOnlyHint: true, openWorldHint: false } as const;
+import { TOOL_HINTS } from './tool-hints.js';
 
 const LIST_INPUT = z.object({
     workspace: z
@@ -83,7 +82,7 @@ export function registerItemReadTools(server: McpServer, context: McpContext): v
             description:
                 'The tree of collections, folders and items (requests in Request, messages in Realtime) by origin and workspace. Each node has the id the other tools take; an item has its kind and method mark.',
             inputSchema: LIST_INPUT,
-            annotations: READ,
+            annotations: TOOL_HINTS.read,
         },
         (input) => items(context, input),
     );
@@ -94,7 +93,7 @@ export function registerItemReadTools(server: McpServer, context: McpContext): v
             description:
                 'One request or message whole, as its file holds it, with its hash: update_request, update_message and delete_items ask for that hash, so read right before you change.',
             inputSchema: z.object({ id: z.string().describe('The id list_items gives.') }),
-            annotations: READ,
+            annotations: TOOL_HINTS.read,
         },
         ({ id }) => item(context, id),
     );

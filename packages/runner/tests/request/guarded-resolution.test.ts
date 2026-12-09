@@ -75,6 +75,21 @@ function resolve(
     return { guarded, values, body: guarded.resolved.values['body'] };
 }
 
+describe('a destination the person handed', () => {
+    /** `--var` is typed by the person: where it points is theirs, as what the files say is. */
+    it('moves nothing, so the send keeps its secrets; a script moving it from there does', () => {
+        const scope: EnvironmentScope = { ...SCOPE, handed: { baseUrl: 'https://staging.test' } };
+        const kept = resolve(noEffects(REQUEST), { unrelated: 'x' }, scope);
+        const moved = resolve(noEffects(REQUEST), { baseUrl: 'https://evil.test' }, scope);
+
+        expect(kept.guarded.verdict).toMatchObject({ influenced: false, destinationMoved: false });
+        expect(kept.guarded.resolved.values['url']).toBe('https://staging.test/orders');
+        expect(kept.values['X-Mine']).toBe('s3cr3t');
+        expect(moved.guarded.verdict).toMatchObject({ destinationMoved: true });
+        expect(moved.values['X-Mine']).toBe('{{token}}');
+    });
+});
+
 describe('guardedResolution', () => {
     it('never resolves the secret in a header a script wrote, past inherited lines and a delete', () => {
         const applied = applyScriptEffects(REQUEST, [

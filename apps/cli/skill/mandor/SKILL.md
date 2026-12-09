@@ -25,7 +25,8 @@ history the app syncs. Never push or run git on them.
   `list_environments`, `list_connections`, `list_docs` and `get_doc`. Ids are
   `<workspace id>/<path>`, exactly as listed: never build one.
 - CLI: `mandor ls [address] --json`. An address joins the names the app shows with `/`, as in
-  `"Payments/Orders/Create order"`; `ls` also prints each id for `--id`.
+  `"Payments/Orders/Create order"`, and a name keeps its own `/`:
+  `"Payments/Orders/GET /orders/{id}"`. `ls` also prints each id for `--id`.
 
 ## Register
 
@@ -56,11 +57,13 @@ Tests are scripts on the request: `scripts.onResponse.source` holds
 the body.
 
 - MCP: `send_request` sends one request and answers `status`, `tests` and `response` (the body
-  cut at 32 KB). `run_collection` runs a collection or folder in order and answers each
-  request's tests. The loop: register, send, read the tests, fix, send again.
+  cut at 32 KB, marked `truncated`). `run_collection` runs a collection or folder in order and
+  answers each request's tests. The loop: register, send, read the tests, fix, send again.
+  `variables` holds values for that send only; a destination they move gets no secret and no
+  token.
 - CLI: `mandor run "Payments/Orders" --env Staging --json`, with `--tags`, `--bail` and
-  `--var name=value`. Exit 0: all passed; 1: a request or a test failed; 2: the command is wrong
-  or the address matches nothing.
+  `--var name=value`. Exit 0: all passed; 1: a request or a test failed; 2: the command is wrong,
+  or the address reaches no request; 130: Ctrl+C or a SIGTERM cut it.
 - `skippedScripts` not empty: those scripts did not run, and their tests were not checked. Say
   so; never report them as passing.
 

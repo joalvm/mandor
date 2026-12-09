@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { importReportOf } from '../import/import-command.js';
 import type { McpContext } from './mcp-context.js';
 import { jsonResult } from './tool-result.js';
+import { TOOL_HINTS } from './tool-hints.js';
 
 const INPUT = z.object({
     paths: z
@@ -29,25 +30,23 @@ export function registerImportTool(server: McpServer, context: McpContext): void
             description:
                 'Brings the collection of an API document into a workspace: new requests are added, ones an earlier import wrote are updated, and what a person edited since stays as it is. Answers what went in, what stayed out and why.',
             inputSchema: INPUT,
-            annotations: {
-                readOnlyHint: false,
-                destructiveHint: true,
-                idempotentHint: true,
-                openWorldHint: false,
-            },
+            annotations: TOOL_HINTS.import,
         },
         async ({ paths, workspace, prune, dryRun }) =>
             jsonResult(
-                await importReportOf(context.io, {
-                    paths,
-                    workspace,
-                    prune: prune === true,
-                    dryRun: dryRun === true,
-                    json: true,
-                    repos: [...context.repos],
-                    origin: context.origin,
-                    help: false,
-                }),
+                await importReportOf(
+                    { ...context.io, signal: context.ended },
+                    {
+                        paths,
+                        workspace,
+                        prune: prune === true,
+                        dryRun: dryRun === true,
+                        json: true,
+                        repos: [...context.repos],
+                        origin: context.origin,
+                        help: false,
+                    },
+                ),
             ),
     );
 }

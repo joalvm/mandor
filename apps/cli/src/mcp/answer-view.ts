@@ -1,10 +1,10 @@
 import type { HttpResponse } from '@mandor/schema';
 
 /**
- * How much of a body an agent is handed: enough to judge an answer by, while a page of HTML or
- * a dump of records would cost it more than it tells. Characters, not bytes: the cut is of text.
+ * How much of a body an agent is handed, in bytes of UTF-8: enough to judge an answer by, while a
+ * page of HTML or a dump of records would cost it more than it tells.
  */
-export const SHOWN_CHARACTERS = 32 * 1024;
+export const SHOWN_BYTES = 32 * 1024;
 
 /** A body as the agent reads it: its text, cut, or why it has none and how big it was. */
 type BodyView =
@@ -18,6 +18,13 @@ export type AnswerView = {
     headers: [string, string][];
     body: BodyView | null;
 };
+
+/** The start of a text that fits in `SHOWN_BYTES`: whole characters only, never half of one. */
+function shownText(text: string): { text: string; truncated: boolean } {
+    const { read } = new TextEncoder().encodeInto(text, new Uint8Array(SHOWN_BYTES));
+
+    return { text: text.slice(0, read), truncated: read < text.length };
+}
 
 function contentTypeOf(headers: readonly [string, string][]): string | null {
     return headers.find(([name]) => name.toLowerCase() === 'content-type')?.[1] ?? null;
@@ -38,11 +45,9 @@ function bodyView({ body, headers, sizes }: HttpResponse): BodyView | null {
         return { omitted: 'binary', bytes, contentType: contentTypeOf(headers) };
     }
 
-    return {
-        text: body.text.slice(0, SHOWN_CHARACTERS),
-        bytes,
-        truncated: body.text.length > SHOWN_CHARACTERS,
-    };
+    const shown = shownText(body.text);
+
+    return { text: shown.text, bytes, truncated: shown.truncated };
 }
 
 /**

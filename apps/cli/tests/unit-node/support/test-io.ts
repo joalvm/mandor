@@ -5,6 +5,9 @@ import { startInProcessScriptWorker } from '@mandor/runner/testing/script-worker
 
 import type { CliIo, Output, Tone } from '../../../src/cli/cli-io.js';
 
+/** What a terminal is sent to erase a line, kept among the text where it was sent. */
+export const ERASE = '\r\u001B[2K';
+
 /** A stream that keeps what it was told; `tones` keeps which tone painted which text. */
 export type Captured = Output & { text: () => string; tones: [Tone, string][] };
 
@@ -24,6 +27,9 @@ export function captured(fields: Partial<Pick<Output, 'live' | 'columns'>> = {})
         },
         live: false,
         columns: () => 80,
+        erase: () => {
+            chunks.push(ERASE);
+        },
         text: () => chunks.join(''),
         tones,
         ...fields,

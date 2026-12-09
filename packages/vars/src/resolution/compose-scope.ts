@@ -5,6 +5,12 @@ import type { VariableScope } from './variable-scope.js';
 export type ScopeValues = {
     /** Values a script set at runtime. The level exists and stays empty until scripts land. */
     script?: Readonly<Record<string, string>>;
+    /**
+     * Values the person handed the work from outside its files, as `--var` on a command line.
+     * They are no script's: a destination they name is the person's, as one written on disk is.
+     * The level exists only when there are such values; the window never hands any.
+     */
+    handed?: Readonly<Record<string, string>>;
     /** The collection and folders above the item, the closest first, as `chainValues` gives them. */
     chain?: readonly ChainLevelValues[];
     /** Values of the active environment. */
@@ -33,9 +39,9 @@ const CHAIN_SLOT: Record<ChainLevelValues['level'], 'above' | 'below'> = {
 };
 
 /**
- * Builds the scope in the only order the spec allows, strongest first: script, the deepest
- * folder up to the first-level one, the active environment, the collection, the globals of the origin,
- * the dynamic values. It is the order of Bruno and Insomnia, and of Postman where it has the
+ * Builds the scope in the only order the spec allows, strongest first: script, what the person
+ * handed, the deepest folder up to the first-level one, the active environment, the collection,
+ * the globals of the origin, the dynamic values. It is the order of Bruno and Insomnia, and of Postman where it has the
  * levels, so a format's variables come in and out without translation. This function is the
  * only place that knows the order. The fixed levels always exist; one without values stays
  * empty, and a chain level exists only when the item has it.
@@ -45,12 +51,17 @@ export function composeScope(values: ScopeValues = {}): VariableScope {
 
     return [
         { name: 'script', values: values.script ?? {}, secret: [] },
+        ...handedLevel(values.handed),
         ...chainLevels(chain, 'above'),
         { name: 'environment', values: values.environment ?? {}, secret: values.secret ?? [] },
         ...chainLevels(chain, 'below'),
         { name: 'globals', values: values.globals ?? {}, secret: values.globalsSecret ?? [] },
         { name: 'dynamic', values: values.dynamic ?? {}, secret: [] },
     ];
+}
+
+function handedLevel(handed: ScopeValues['handed']): VariableScope {
+    return handed === undefined ? [] : [{ name: 'handed', values: handed, secret: [] }];
 }
 
 function chainLevels(chain: readonly ChainLevelValues[], slot: 'above' | 'below'): VariableScope {

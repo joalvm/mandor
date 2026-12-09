@@ -79,6 +79,16 @@ describe('deleting what an agent read', () => {
         expect(git(fixture.root, 'rev-list', '--count', 'HEAD')).toBe(commits);
     });
 
+    /** Deleted once and then refused as gone, it would leave half a call done: neither goes. */
+    it('refuses an item handed twice, and deletes nothing', async () => {
+        const create = await read('payments/orders/create');
+
+        expect(await session.refusal('delete_items', { items: [create, create] })).toContain(
+            'payments/orders/create is handed twice',
+        );
+        expect(await listed()).toContain('payments/orders/create');
+    });
+
     it('tells an item already gone as one it cannot take', async () => {
         const create = await read('payments/orders/create');
 

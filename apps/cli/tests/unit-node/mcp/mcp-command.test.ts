@@ -1,3 +1,7 @@
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import { inTurn } from '@mandor/store-fs';
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -21,13 +25,14 @@ afterEach(async () => {
 function started(
     argv: string[],
     signal = new AbortController().signal,
+    appData = fixture.appData,
 ): {
     ran: TestIo;
     agent: InMemoryTransport;
     code: Promise<number>;
 } {
     const [agent, wire] = InMemoryTransport.createLinkedPair();
-    const ran = testIo(['mcp', ...argv], { appData: fixture.appData, signal, mcpWire: () => wire });
+    const ran = testIo(['mcp', ...argv], { appData, signal, mcpWire: () => wire });
 
     return { ran, agent, code: runMandor(ran.io) };
 }
@@ -62,6 +67,22 @@ describe('mandor mcp', () => {
         expect(ran.out.text()).toBe('');
     });
 
+    /** An agent is often set up before the app is first opened: each tool tells the person why. */
+    it('serves a machine with no origin yet, each tool asking to open Mandor once', async () => {
+        const signal = new AbortController().signal;
+        const { ran, agent, code } = started([], signal, join(fixture.root, 'no-app-yet'));
+        const client = await connected(agent);
+        const answer = await client.callTool({ name: 'list_workspaces', arguments: {} });
+
+        expect(answer.isError).toBe(true);
+        expect(JSON.stringify(answer.content)).toContain('open Mandor once');
+        expect(ran.err.text()).toContain('no origin');
+
+        await client.close();
+
+        await expect(code).resolves.toBe(EXIT_CODE.passed);
+    });
+
     it('stops serving on the first Ctrl+C', async () => {
         const abort = new AbortController();
         const { agent, code } = started([], abort.signal);
@@ -74,6 +95,29 @@ describe('mandor mcp', () => {
 
         await expect(code).resolves.toBe(EXIT_CODE.passed);
         await closed;
+    });
+
+    /** A write in its turn when the agent leaves is finished: one cut half way stays torn. */
+    it('leaves only once the writes in flight are over', async () => {
+        const { agent, code } = started([]);
+        const client = await connected(agent);
+        const events: string[] = [];
+        let release: () => void = () => undefined;
+        const opened = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        const write = inTurn(fixture.root, async () => {
+            await opened;
+            await writeFile(join(fixture.root, 'late.txt'), 'late\n');
+            events.push('written');
+        });
+        const exited = code.then(() => events.push('exited'));
+
+        await client.close();
+        release();
+        await Promise.all([write, exited]);
+
+        expect(events).toEqual(['written', 'exited']);
     });
 
     /** A server started wrong says why at once, not at the first call of an agent. */

@@ -8,7 +8,7 @@ import type {
 } from '@mandor/transport-sync';
 
 import type { OAuthAccess } from '../auth/oauth/token-for.js';
-import type { DialTls, NetworkFor } from '../network/network-for.js';
+import type { DialNetwork, NetworkFor } from '../network/network-for.js';
 import type { EnvironmentPlace } from '../environment/environment-scope.js';
 import { SPILL_BYTES } from './body-limits.js';
 import type { BodyHold } from './body-holds.js';
@@ -59,13 +59,17 @@ export type Dispatched = { bodyType: RequestBodyType; response: SyncResponse; ur
 /** The request of a window: what a send carries, without the id of the send. */
 export type DispatchInput = Omit<RequestSendRequest, 'sendId'>;
 
-/** The certificates of the machine beside the trust the request decides: whether to verify. */
-function tlsWith(trust: SyncRequest['tls'], machine: DialTls): SyncRequest['tls'] {
-    const { ca, ...client } = machine;
+/**
+ * The certificates of the machine beside the trust the request decides: whether to verify. A
+ * network that dials insecure, as a run told so does, verifies no server whatever it says.
+ */
+function tlsWith(trust: SyncRequest['tls'], network: DialNetwork): SyncRequest['tls'] {
+    const { ca, ...client } = network.tls;
     const authority = ca === undefined ? {} : { ca };
     const shown = Object.keys(client).length === 0 ? {} : { clientCert: client };
+    const verify = trust.verify && network.insecure !== true;
 
-    return { ...trust, ...authority, ...shown };
+    return { ...trust, verify, ...authority, ...shown };
 }
 
 /**
@@ -101,7 +105,7 @@ function dialerOf(
     return async (url) => {
         const network = await networkFor(url);
 
-        return { proxy: network.proxy, tls: tlsWith(trust, network.tls) };
+        return { proxy: network.proxy, tls: tlsWith(trust, network) };
     };
 }
 

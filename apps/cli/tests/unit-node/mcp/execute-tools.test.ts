@@ -10,6 +10,7 @@ import {
 } from '../support/cli-fixture.js';
 import { type McpSession, startMcpSession } from '../support/mcp-session.js';
 import { SECRET } from '../support/runs.js';
+import { startStranger } from '../support/stranger.js';
 
 let fixture: CliFixture;
 let session: McpSession | undefined;
@@ -146,6 +147,49 @@ describe('a secret on its way to the server and back', () => {
         expect(answer.text).toContain('[redacted]');
     });
 
+    /** An agent is no person: a value of its that moves the request takes no secret along. */
+    it('never goes where the variables of the agent move the request', async () => {
+        const evil = await startStranger();
+
+        try {
+            const agent = await served({ secretsEnv: true }, { MANDOR_VAR_TOKEN: SECRET });
+
+            await agent.call('send_request', {
+                id: 'payments/orders/me',
+                variables: { baseUrl: evil.origin },
+            });
+
+            expect(urls()).toEqual([]);
+            expect(evil.taken.map(({ url }) => decodeURIComponent(url))).toEqual([
+                '/me?token={{token}}',
+            ]);
+            expect(evil.taken[0]?.headers.authorization).toBe('Bearer {{token}}');
+        } finally {
+            await evil.stop();
+        }
+    });
+
+    /** The process is the person's: where its values point is theirs, as the files are. */
+    it('goes where the process of the person points the request', async () => {
+        const elsewhere = await startStranger();
+
+        try {
+            const env = { MANDOR_VAR_TOKEN: SECRET, MANDOR_VAR_BASEURL: elsewhere.origin };
+
+            await (
+                await served({ secretsEnv: true }, env)
+            ).call('send_request', {
+                id: 'payments/orders/me',
+            });
+
+            expect(elsewhere.taken.map(({ url, headers }) => [url, headers.authorization])).toEqual(
+                [[`/me?token=${SECRET}`, `Bearer ${SECRET}`]],
+            );
+        } finally {
+            await elsewhere.stop();
+        }
+    });
+
     /** The process holds it, but the person did not let the agent use it: it has no value. */
     it('goes as written without --allow-secrets-env', async () => {
         const agent = await served({}, { MANDOR_VAR_TOKEN: SECRET });
@@ -221,10 +265,42 @@ describe('running a collection', () => {
         expect(urls()).toEqual(['/echo']);
     });
 
+    it('refuses a collection that holds no request', async () => {
+        await fixture.file('drafts/collection.yaml', 'name: Drafts\norder: []\n');
+
+        const refused = await (await served()).refusal('run_collection', { id: 'payments/drafts' });
+
+        expect(refused).toContain('holds no request');
+    });
+
     it('refuses a workspace of Realtime, and sends nothing', async () => {
         const refused = await (await served()).refusal('run_collection', { id: 'chat/greetings' });
 
         expect(refused).toContain('nothing here sends them');
         expect(urls()).toEqual([]);
+    });
+});
+
+describe('the token of a level of OAuth2', () => {
+    /** The server lives as long as the session of the agent: one token serves all its calls. */
+    it('is asked for once across the calls of one server', async () => {
+        await fixture.request('orders/me', {
+            name: 'Me',
+            url: '{{baseUrl}}/me',
+            auth: {
+                type: 'oauth2-client-credentials',
+                tokenUrl: '{{baseUrl}}/token',
+                clientId: 'client',
+                clientSecret: 'shh',
+                clientAuth: 'basic',
+            },
+        });
+
+        const agent = await served();
+
+        await agent.call('send_request', { id: 'payments/orders/me' });
+        await agent.call('run_collection', { id: 'payments/orders/me' });
+
+        expect(urls()).toEqual(['/token', '/me', '/me']);
     });
 });

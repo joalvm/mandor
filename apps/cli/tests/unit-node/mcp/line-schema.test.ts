@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import { LINES } from '../../../src/mcp/line-schema.js';
 
@@ -16,8 +17,10 @@ describe('the lines a tool takes', () => {
     });
 
     /** Absent keeps what the item has; an empty list says the item has none. */
-    it('tells absent from empty', () => {
-        expect(LINES.parse(undefined)).toBeUndefined();
-        expect(LINES.parse([])).toEqual([]);
+    it('tells absent from empty, and absent stays absent', () => {
+        const input = z.object({ headers: LINES });
+
+        expect(input.parse({})).toStrictEqual({});
+        expect(input.parse({ headers: [] })).toStrictEqual({ headers: [] });
     });
 });

@@ -1,22 +1,25 @@
+import { readdir } from 'node:fs/promises';
+import { basename } from 'node:path';
+
 import { childPath, newId } from '@mandor/schema';
 import {
     createCollection,
     createCollectionFolder,
+    folderDir,
     nodePlaces,
-    readCollectionTree,
+    orderFile,
+    readFolderSettings,
     removeCollectionNode,
 } from '@mandor/store-fs';
 import type { CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 
-import { idAddress } from '../address/address.js';
 import type { McpContext } from './mcp-context.js';
-import { findGroup, nodeIdOf } from './node-place.js';
+import { assertGroup, findNode, type NodePlace, nodeIdOf } from './node-place.js';
 import { findWorkspace } from './served-workspace.js';
 import { jsonResult } from './tool-result.js';
 import { writtenInRepo } from './written-in-repo.js';
-
-const CREATE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
+import { TOOL_HINTS } from './tool-hints.js';
 
 const NAME = z.string().describe('The name a person reads in the app.');
 
@@ -33,6 +36,7 @@ async function collection(
     return jsonResult(
         await writtenInRepo({
             repo,
+            ended: context.ended,
             paths: nodePlaces(repo.root, workspace.id, id),
             change: () => ({ kind: 'create-folder', name }),
             work: async () => ({
@@ -46,53 +50,77 @@ async function collection(
 }
 
 async function folder(context: McpContext, parent: string, name: string): Promise<CallToolResult> {
-    const place = await findGroup(context, parent);
+    const place = await findNode(context, parent);
     const { repo, workspace } = place.found;
     const id = newId();
 
     return jsonResult(
         await writtenInRepo({
             repo,
+            ended: context.ended,
             paths: nodePlaces(repo.root, workspace.id, childPath(place.path, id)),
             change: () => ({ kind: 'create-folder', name }),
-            work: async () => ({
-                id: nodeIdOf(
-                    workspace.id,
-                    await createCollectionFolder(repo.root, workspace.id, place.path, { id, name }),
-                ),
-            }),
+            work: async () => {
+                await assertGroup(place);
+
+                const path = await createCollectionFolder(repo.root, workspace.id, place.path, {
+                    id,
+                    name,
+                });
+
+                return { id: nodeIdOf(workspace.id, path) };
+            },
         }),
     );
 }
 
 /**
- * Deletes a collection or folder that holds nothing. One that still holds items is refused: what
- * goes is told item by item, each with the hash that shows it was read.
+ * How many entries the directory of a group holds besides its own file, which keeps its name and
+ * the order of what hangs from it. Disk is asked, not the tree: the tree leaves out a file it
+ * cannot read, and taking the directory away would take that file with it.
+ */
+async function heldBy(place: NodePlace): Promise<number> {
+    const { repo, workspace } = place.found;
+    const own = basename(orderFile(repo.root, workspace.id, place.path));
+    const names = await readdir(folderDir(repo.root, workspace.id, place.path));
+
+    return names.filter((name) => name !== own).length;
+}
+
+function things(count: number): string {
+    return count === 1 ? '1 thing' : `${String(count)} things`;
+}
+
+/**
+ * Deletes a collection or folder that holds nothing. One that still holds anything is refused:
+ * what goes is told item by item, each with the hash that shows it was read. Both checks run in
+ * the turn of the repo, after every write that came before.
  */
 async function emptyFolder(context: McpContext, id: string): Promise<CallToolResult> {
-    const place = await findGroup(context, id);
+    const place = await findNode(context, id);
     const { repo, workspace } = place.found;
-    const tree = await readCollectionTree(repo.root, workspace.id);
-    const [node] = idAddress(id)
-        .place(tree.nodes)
-        .flatMap(({ nodes }) => nodes);
-    const held = node !== undefined && 'children' in node ? node.children.length : 0;
-
-    if (held > 0) {
-        throw new Error(
-            `"${id}" holds ${String(held)} things. Delete them first: delete_items for items, delete_folder for empty folders.`,
-        );
-    }
 
     return jsonResult(
         await writtenInRepo({
             repo,
+            ended: context.ended,
             paths: nodePlaces(repo.root, workspace.id, place.path),
-            change: () => ({ kind: 'delete-folder', name: node?.name ?? '' }),
+            change: ({ name }) => ({ kind: 'delete-folder', name }),
             work: async () => {
+                await assertGroup(place);
+
+                const held = await heldBy(place);
+                const { name } = await readFolderSettings(repo.root, workspace.id, place.path);
+
+                if (held > 0) {
+                    throw new Error(
+                        `"${id}" holds ${things(held)}. Delete them first: delete_items for items, delete_folder for empty folders.`,
+                    );
+                }
+
                 await removeCollectionNode(repo.root, workspace.id, place.path);
 
-                return { deleted: id };
+                return { deleted: id, name };
             },
         }),
     );
@@ -110,7 +138,7 @@ export function registerFolderTools(server: McpServer, context: McpContext): voi
                 workspace: z.string().describe('The workspace, by its name or its id.'),
                 name: NAME,
             }),
-            annotations: CREATE,
+            annotations: TOOL_HINTS.write,
         },
         ({ workspace, name }) => collection(context, workspace, name),
     );
@@ -120,7 +148,7 @@ export function registerFolderTools(server: McpServer, context: McpContext): voi
             title: 'Create a folder',
             description: 'A folder inside a collection or another folder. Answers its id.',
             inputSchema: z.object({ parent: ID, name: NAME }),
-            annotations: CREATE,
+            annotations: TOOL_HINTS.write,
         },
         ({ parent, name }) => folder(context, parent, name),
     );
@@ -131,12 +159,7 @@ export function registerFolderTools(server: McpServer, context: McpContext): voi
             description:
                 'Deletes a collection or folder that holds nothing. One that still holds items is refused: delete them with delete_items first.',
             inputSchema: z.object({ id: ID }),
-            annotations: {
-                readOnlyHint: false,
-                destructiveHint: true,
-                idempotentHint: false,
-                openWorldHint: false,
-            },
+            annotations: TOOL_HINTS.remove,
         },
         ({ id }) => emptyFolder(context, id),
     );

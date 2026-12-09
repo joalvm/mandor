@@ -116,6 +116,22 @@ describe('running a collection', () => {
         expect(urls()).toEqual([]);
     });
 
+    /** A target with nothing to send must not leave a CI green having run nothing. */
+    it('refuses a target that holds no request, and sends nothing', async () => {
+        await writeItem(fixture.server.root, WORKSPACE, 'orders/readme', {
+            kind: 'note',
+            name: 'Readme',
+            tags: [],
+            body: {},
+        });
+
+        const run = await fixture.run({ path: 'orders/readme' });
+
+        expect(run).toMatchObject({ ok: false, error: { code: 'not-found' } });
+        expect(run.ok ? '' : run.error.message).toContain('holds no request');
+        expect(urls()).toEqual([]);
+    });
+
     it('leaves out the items that are not requests', async () => {
         await writeItem(fixture.server.root, WORKSPACE, 'orders/readme', {
             kind: 'note',

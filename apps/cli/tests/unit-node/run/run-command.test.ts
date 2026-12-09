@@ -131,6 +131,19 @@ describe('mandor run', () => {
         );
     });
 
+    /** A run cannot be taken back: a folder that cannot take its reports is told before it sends. */
+    it('refuses an --out that cannot hold the reports before it sends a request', async () => {
+        const taken = join(fixture.root, 'taken');
+
+        await writeFile(taken, 'a file, not a folder\n');
+
+        const { io, err } = run(['Payments/Orders', '--out', taken]);
+
+        await expect(runMandor(io)).resolves.toBe(2);
+        expect(err.text()).toContain(`--out cannot hold the reports: ${taken}`);
+        expect(urls()).toEqual([]);
+    });
+
     it('writes only the reports --reporter names, and refuses it without --out', async () => {
         const reports = join(fixture.root, 'reports');
         const refused = run(['Payments/Orders', '--reporter', 'junit']);
@@ -176,6 +189,16 @@ describe('mandor run', () => {
 
         await expect(runMandor(io)).resolves.toBe(2);
         expect(err.text()).toContain('Nothing matches "Payments/Refunds".');
+    });
+
+    /** A folder with nothing to send must not leave a CI green having run nothing. */
+    it('exits 2 when the address holds no request to send', async () => {
+        await fixture.file('drafts/collection.yaml', 'name: Drafts\norder: []\n');
+
+        const { io, err } = run(['Payments/Drafts']);
+
+        await expect(runMandor(io)).resolves.toBe(2);
+        expect(err.text()).toContain('holds no request');
     });
 
     it('exits 1 when a file the run needs cannot be read', async () => {

@@ -12,6 +12,8 @@ export type Output = {
     live: boolean;
     /** How many characters a line holds before it wraps: a line drawn in place is cut to it. */
     columns: () => number;
+    /** Erases the line the cursor is on and goes back to its start: how a live line redraws. */
+    erase: () => void;
 };
 
 /**

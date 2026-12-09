@@ -24,6 +24,12 @@ describe('scriptGuard', () => {
         ).toBe(true);
     });
 
+    it('not influenced by a value the person handed: it is theirs, as a file is', () => {
+        const used = [{ name: 'host', level: 'handed', secret: false }] as const;
+
+        expect(scriptGuard({ ...QUIET, used: [...used] }).influenced).toBe(false);
+    });
+
     it('moved when the origin changed, the base does not parse, or Host was touched', () => {
         expect(scriptGuard({ ...QUIET, final: 'https://evil.test/y' }).destinationMoved).toBe(true);
         expect(scriptGuard({ ...QUIET, base: '{{base}}/x' }).destinationMoved).toBe(true);

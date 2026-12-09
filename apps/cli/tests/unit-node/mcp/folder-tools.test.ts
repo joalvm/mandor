@@ -1,4 +1,8 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
 import { initRepo } from '@mandor/git';
+import { collectionDir } from '@mandor/store-fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
@@ -68,6 +72,21 @@ describe('making and taking away the groups items live in', () => {
         expect((await session.call('list_items', { workspace: 'Payments' })).text).toContain(
             'payments/orders/create',
         );
+    });
+
+    /** The tree leaves out what it cannot read, but the folder still holds it: it stays on disk. */
+    it('refuses a folder whose only item cannot be read, and keeps the file', async () => {
+        await fixture.file('orders/old/folder.yaml', 'name: Old\n');
+        await fixture.file('orders/old/broken.yaml', 'method: [\n');
+
+        const answer = await session.call('delete_folder', { id: 'payments/orders/old' });
+        const kept = readFile(
+            join(collectionDir(fixture.root, 'payments'), 'orders/old/broken.yaml'),
+        );
+
+        expect(answer.isError).toBe(true);
+        expect(answer.text).toContain('holds 1 thing.');
+        await expect(kept).resolves.toBeDefined();
     });
 
     it('refuses an item where a folder is asked for', async () => {

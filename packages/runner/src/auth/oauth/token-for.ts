@@ -52,10 +52,12 @@ export async function tokenFor(input: TokenForInput): Promise<StoredToken> {
 
     const key = tokenKeyOfAuth(auth, input.workspaceId, input.environmentId);
     const cached = await input.oauth.store.read(input.root, key);
+    // The store is one per origin: a flow of another origin would file its token there, not here.
+    const flow = JSON.stringify([input.root, key]);
     const token =
         cached !== null && isValid(cached)
             ? cached
-            : await inFlight(key, () => renewed(input, key, cached ?? undefined));
+            : await inFlight(flow, input.signal, () => renewed(input, key, cached ?? undefined));
 
     rememberSessionSecrets(
         token.refreshToken === undefined

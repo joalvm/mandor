@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import manifest from '../../package.json' with { type: 'json' };
+import { EXIT_CODE } from '../../src/cli/exit-code.js';
+import { startCliFixture } from './support/cli-fixture.js';
 
 const ARGV = process.argv;
 
@@ -14,6 +16,15 @@ function keptWrite(written: string[]) {
 
         return true;
     };
+}
+
+/** Takes away the listeners the loaded program left on stdout: here it never exits to drop them. */
+function dropErrorListeners(calls: readonly Parameters<typeof process.stdout.on>[]): void {
+    for (const [event, listener] of calls) {
+        if (event === 'error') {
+            process.stdout.off('error', listener);
+        }
+    }
 }
 
 afterEach(() => {
@@ -36,6 +47,90 @@ describe('the program', () => {
         await expect(import('../../src/mandor.js')).rejects.toThrow('exit 0');
         expect(written.join('')).toBe(`${manifest.version}\n`);
         expect(process.listenerCount('SIGINT')).toBe(listeners);
+    });
+
+    /** A reader that leaves early, as `mandor ls | head -1` does, closes the pipe: no crash. */
+    it('keeps its exit code when the reader of its output goes away', async () => {
+        const closed = Object.assign(new Error('write EPIPE'), { code: 'EPIPE' });
+        const on = vi.spyOn(process.stdout, 'on');
+
+        vi.resetModules();
+        vi.spyOn(process.stdout, 'write').mockImplementation((_chunk, ...rest: unknown[]) => {
+            const done = rest.find(
+                (each): each is (error: Error) => void => typeof each === 'function',
+            );
+
+            process.stdout.emit('error', closed);
+            done?.(closed);
+
+            return false;
+        });
+        vi.spyOn(process, 'exit').mockImplementation((code) => {
+            throw new Error(`exit ${String(code)}`);
+        });
+        process.argv = [ARGV[0] ?? 'node', 'mandor', '--version'];
+
+        await expect(import('../../src/mandor.js')).rejects.toThrow('exit 0');
+
+        dropErrorListeners(on.mock.calls);
+    });
+
+    /** A CI job cancelled, or a container stopped, sends SIGTERM: it ends as a Ctrl+C does. */
+    it('cuts the run on SIGTERM, tells what it ran and exits as cancelled', async () => {
+        const fixture = await startCliFixture();
+        const written: string[] = [];
+
+        try {
+            await fixture.file('orders/collection.yaml', 'name: Orders\norder: [wait]\n');
+            await fixture.request('orders/wait', { name: 'Wait', url: '{{baseUrl}}/slow' });
+            vi.resetModules();
+            vi.spyOn(process.stdout, 'write').mockImplementation(keptWrite(written));
+            vi.spyOn(process, 'exit').mockImplementation((code) => {
+                throw new Error(`exit ${String(code)}`);
+            });
+            process.argv = [ARGV[0] ?? 'node', 'mandor', 'run', 'Payments/Orders'];
+            process.argv.push('--repo', fixture.root);
+
+            const ran = import('../../src/mandor.js');
+
+            await vi.waitFor(() => {
+                expect(fixture.received.map(({ url }) => url)).toContain('/slow');
+            });
+
+            expect(process.emit('SIGTERM')).toBe(true);
+            await expect(ran).rejects.toThrow(`exit ${String(EXIT_CODE.cancelled)}`);
+            expect(written.join('')).toContain('Wait');
+            expect(process.listenerCount('SIGTERM')).toBe(0);
+        } finally {
+            await fixture.stop();
+        }
+    });
+
+    /** A name or a log of a collection someone else wrote reaches a terminal: none of its sequences runs. */
+    it('prints no control character that the text of a run carries', async () => {
+        const fixture = await startCliFixture();
+        const written: string[] = [];
+
+        try {
+            await fixture.file('orders/collection.yaml', 'name: Orders\norder: [evil]\n');
+            await fixture.request('orders/evil', {
+                name: 'Evil\u001B]52;c;b3duZWQ=\u0007\r\u001B[2J✓ Fine',
+                url: '{{baseUrl}}/echo',
+            });
+            vi.resetModules();
+            vi.spyOn(process.stdout, 'write').mockImplementation(keptWrite(written));
+            vi.spyOn(process, 'exit').mockImplementation((code) => {
+                throw new Error(`exit ${String(code)}`);
+            });
+            process.argv = [ARGV[0] ?? 'node', 'mandor', 'run', 'Payments/Orders'];
+            process.argv.push('--repo', fixture.root);
+
+            await expect(import('../../src/mandor.js')).rejects.toThrow('exit 0');
+            expect(written.join('')).toContain('Evil]52;c;b3duZWQ=[2J✓ Fine');
+            expect(written.join('')).not.toMatch(/[^\t\n\x20-\x7E\xA0-\u{10FFFF}]/u);
+        } finally {
+            await fixture.stop();
+        }
     });
 
     /**

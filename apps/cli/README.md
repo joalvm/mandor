@@ -25,8 +25,8 @@ work syncs to with `--repo <dir>`.
 - `mandor ls [address]` lists the workspaces of Mandor Request and Mandor Realtime as a tree:
   collections, folders and requests, with the method, the tags and the id of each request.
 - `mandor run <address>` runs a collection, a folder or a request. The address joins the names the
-  app shows with `/`: `"Payments/Orders/Create order"`. `--id <id>` names it by the id `ls`
-  prints instead.
+  app shows with `/`: `"Payments/Orders/Create order"`. A name keeps its own `/`, as in
+  `"Payments/Orders/GET /orders/{id}"`. `--id <id>` names it by the id `ls` prints instead.
 - `mandor import <file> --workspace <name>` brings an OpenAPI, Postman, Insomnia, Bruno, HAR or
   AsyncAPI document into a workspace, as the app does. Run it again and it updates what it
   wrote; what you edited since, and what the document no longer has, stay as they are.
@@ -35,16 +35,16 @@ work syncs to with `--repo <dir>`.
 
 The main options of `run`:
 
-| Option                                   | What it does                                               |
-| ---------------------------------------- | ---------------------------------------------------------- |
-| `--env <name>`                           | Resolve against this environment, by name or id            |
-| `--var <name=value>`                     | Set a variable for the run, above every other; repeatable  |
-| `--tags <list>`, `--exclude-tags <list>` | Run only, or leave out, the requests with these tags       |
-| `--bail`                                 | Stop at the first request that does not pass               |
-| `--no-scripts`                           | Send the requests without running their scripts            |
-| `--cacert <file>`, `--insecure`          | Trust another authority, or skip verifying the certificate |
-| `--json`                                 | Print the run as one JSON document, for a program          |
-| `--out <dir>`, `--reporter <json,junit>` | Write `mandor-results.json` and `mandor-junit.xml` for CI  |
+| Option                                   | What it does                                                           |
+| ---------------------------------------- | ---------------------------------------------------------------------- |
+| `--env <name>`                           | Resolve against this environment, by name or id                        |
+| `--var <name=value>`                     | Set a variable for the run, above what the files give; repeatable      |
+| `--tags <list>`, `--exclude-tags <list>` | Run only, or leave out, the requests with these tags                   |
+| `--bail`                                 | Stop at the first request that does not pass                           |
+| `--no-scripts`                           | Send the requests without running their scripts                        |
+| `--cacert <file>`, `--insecure`          | Trust another authority, or skip verifying certificates, in every send |
+| `--json`                                 | Print the run as one JSON document, for a program                      |
+| `--out <dir>`, `--reporter <json,junit>` | Write `mandor-results.json` and `mandor-junit.xml` for CI              |
 
 `mandor run --help`, `mandor ls --help` and `mandor import --help` list every option.
 
@@ -60,8 +60,10 @@ The agent can then list and read collections, environments, connections and docs
 update collections, folders, requests, messages and connections; import an API document; and
 delete what it made. Everything it reads carries a hash, and every edit or deletion hands that
 hash back: if the file changed since, because you saved it in the app, nothing is written and
-the agent reads it again. The value of a secret variable never reaches it. `--origin <name>`
-or `--repo <dir>` limit what it sees.
+the agent reads it again. The value of a secret variable never reaches it, and the values it hands
+with a send are for that send only: a destination they move gets no secret and no token.
+`--origin <name>` or `--repo <dir>` limit what it sees. Added before Mandor was ever opened, it
+starts all the same, and each tool asks to open Mandor once.
 
 Nothing reaches the network unless you allow it, one flag at a time:
 
@@ -91,7 +93,8 @@ npx skills add joalvm/mandor
 
 What `mandor import` and `mandor mcp` write into an origin of Mandor is saved, one change at a
 time, as the app saves it, and the app sends it on when it syncs. In a folder handed with `--repo` nothing is
-committed: git there is yours, or your job's. `mandor` never pushes.
+committed: git there is yours, or your job's. `mandor` never pushes. An agent that leaves while a
+write is under way does not cut it: `mandor mcp` finishes it before it exits.
 
 ## Secrets
 
@@ -122,12 +125,12 @@ report prints it. Without one, `{{name}}` is sent as written.
 
 ## Exit codes
 
-| Code  | Meaning                                                                                                             |
-| ----- | ------------------------------------------------------------------------------------------------------------------- |
-| `0`   | Every request answered and every test passed                                                                        |
-| `1`   | A request or a test failed, a file under the address could not be read, or an import could not write an entry       |
-| `2`   | The command is written wrong, the address matches nothing or more than one, or the app does not import the document |
-| `130` | The run was cut with Ctrl+C                                                                                         |
+| Code  | Meaning                                                                                                                         |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `0`   | Every request answered and every test passed                                                                                    |
+| `1`   | A request or a test failed, a file under the address could not be read, or an import could not write an entry                   |
+| `2`   | The command is written wrong, the address matches nothing, more than one or no request, or the app does not import the document |
+| `130` | Ctrl+C or a SIGTERM cut the run or the import                                                                                   |
 
 ## License
 

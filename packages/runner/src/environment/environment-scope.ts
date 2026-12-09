@@ -22,6 +22,12 @@ export type EnvironmentPlace = {
     root: string;
     repo: string;
     readSecret: ReadSecretValue;
+    /**
+     * What the person handed the work from outside its files, as a run's `--var`: above every
+     * level on disk, under what scripts set. A secret is never here: its value answers through
+     * `readSecret`, so it stays marked wherever it resolves.
+     */
+    handed?: Readonly<Record<string, string>> | undefined;
 };
 
 /**
@@ -36,6 +42,8 @@ export type EnvironmentScope = {
     /** The globals of the origin: plain values from the file, secret ones from this machine. */
     globals: { values: Record<string, string>; secrets: Record<string, string> };
     chain: FolderChainLevel[];
+    /** What the person handed the work, when they handed anything. */
+    handed?: Readonly<Record<string, string>>;
 };
 
 /**
@@ -68,13 +76,14 @@ export async function environmentScope(
         secrets,
         globals,
         chain: await readFolderChain(place.root, workspaceId, parentPath),
+        ...(place.handed === undefined ? {} : { handed: place.handed }),
     };
 }
 
 /**
- * The levels a template resolves against: the folders of the item, the environment with the
- * values this machine keeps for it, the collection, the globals of the origin and the dynamic
- * values, in the order `composeScope` alone knows. The kept names are marked secret, so what a
+ * The levels a template resolves against: what the person handed, the folders of the item, the
+ * environment with the values this machine keeps for it, the collection, the globals of the origin
+ * and the dynamic values, in the order `composeScope` alone knows. The kept names are marked secret, so what a
  * template builds from them — through a folder's value too — is hidden wherever it is shown.
  * What scripts set goes on top of everything, when the caller has it.
  */
@@ -84,6 +93,7 @@ export function variableScopeOf(
 ): VariableScope {
     return composeScope({
         ...(script === undefined ? {} : { script }),
+        ...(scope.handed === undefined ? {} : { handed: scope.handed }),
         chain: chainValues(scope.chain),
         dynamic: computeDynamicValues(),
         environment: { ...scope.values, ...scope.secrets },

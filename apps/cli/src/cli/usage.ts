@@ -35,7 +35,8 @@ runs their scripts and tests, and exits with a code that says how it went. Only 
 collections of Mandor Request run.
 
 The address names a workspace, a collection, its folders and a request by the names the app
-shows, joined with "/": "Payments/Orders/Create order". "mandor ls" prints every name and id.
+shows, joined with "/": "Payments/Orders/Create order". A name keeps its own "/", as in
+"Payments/Orders/GET /orders/{id}". "mandor ls" prints every name and id.
 
 What to run:
   --id <id>                Name the target by its id instead, as "mandor ls" prints it
@@ -47,7 +48,8 @@ What to run:
 Values:
   --env <name>             Resolve against this environment, by name or id
                            (default: the default environment of the workspace)
-  --var <name=value>       Set a variable for the run, above every other
+  --var <name=value>       Set a variable for the run, above every value the files give;
+                           a script that sets the same name wins over it
 
 Network:
   --cacert <file>          Trust the authority in this PEM file, beside the bundled ones
@@ -83,13 +85,15 @@ Variables from the process:
   process, as MANDOR_VAR_<NAME>: the name in capitals, every character that is not a letter or
   a digit turned into "_" (api-key is MANDOR_VAR_API_KEY). --var wins over it.
   A value marked secret stays in the app that keeps it: a run gets it only from --var or from
-  MANDOR_VAR_<NAME>, and no report prints it. Without one, {{name}} is sent as written.
+  MANDOR_VAR_<NAME>. No script reads it, no report prints it, and it never goes where a script
+  moved a request. Without one, {{name}} is sent as written.
 
 Exit codes:
   0    every request answered and every test passed
   1    a request or a test failed, or a file under the address could not be read
-  2    the command is written wrong, or the address matches nothing or more than one thing
-  130  the run was cut with Ctrl+C
+  2    the command is written wrong, or the address matches nothing, more than one thing, or
+       nothing a run sends
+  130  the run was cut with Ctrl+C or a SIGTERM
 `;
 
 /** What `mandor ls --help` prints. */
@@ -142,9 +146,10 @@ Examples:
   mandor import openapi.yaml --workspace Payments --repo . --dry-run --json
 
 Exit codes:
-  0  the document was imported, or would be with --dry-run
-  1  the document cannot be read as its format, or an entry could not be written
-  2  the command is written wrong, or the workspace or the document is not one it imports
+  0    the document was imported, or would be with --dry-run
+  1    the document cannot be read as its format, or an entry could not be written
+  2    the command is written wrong, or the workspace or the document is not one it imports
+  130  Ctrl+C or a SIGTERM cut it before it wrote anything
 `;
 
 /** What `mandor mcp --help` prints. */

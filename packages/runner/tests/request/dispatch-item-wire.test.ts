@@ -74,6 +74,14 @@ describe('the trust a send is dialled with', () => {
     });
 });
 
+describe('a send on a network that dials insecure', () => {
+    it('verifies no server, whatever the request says', async () => {
+        const wire = await wireOf({}, { network: { tls: {}, insecure: true } });
+
+        expect(wire.tls).toMatchObject({ verify: false });
+    });
+});
+
 describe('the most an answer may bring', () => {
     it('sets no limit when neither the request nor the caller sets one', async () => {
         const wire = await wireOf({ settings: { maxResponseSizeMiB: 0 } });

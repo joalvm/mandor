@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { bodiesDir, bodyFile } from '@mandor/store-fs';
 
-import { diskBodySpill } from '../../src/request/disk-body-spill.js';
+import { diskBodySpill, forgetSpills } from '../../src/request/disk-body-spill.js';
 
 let root: string;
 
@@ -82,6 +82,20 @@ describe('the spill that keeps a big body on disk', () => {
         expect((await readdir(bodiesDir(root))).sort()).toEqual(
             [hashOf(bytes), 'tmp-stuck'].sort(),
         );
+    });
+
+    /** The folder of a run goes with it: one that comes back is cleared again. */
+    it('clears again the folder of a root it was told to forget', async () => {
+        const first = await diskBodySpill(root);
+
+        await first.abort();
+        await writeFile(join(bodiesDir(root), 'tmp-left-by-a-crash'), 'half');
+        forgetSpills(root);
+
+        const second = await diskBodySpill(root);
+
+        await second.abort();
+        expect(await readdir(bodiesDir(root))).toEqual([]);
     });
 
     it('never clears the half body of a spill in flight', async () => {

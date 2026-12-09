@@ -74,6 +74,14 @@ describe('reading the collections of a workspace', () => {
         expect(answer.text).toContain('Nothing has the id');
     });
 
+    it('refuses an under that names no workspace, telling the shape of an id', async () => {
+        const answer = await session.call('list_items', { under: '/orders' });
+
+        expect(answer.isError).toBe(true);
+        expect(answer.text).toContain('<workspace id>/<path>');
+        expect(answer.text).not.toContain('mandor');
+    });
+
     /** The hash is of the text the item was read from: the same read, not a second one. */
     it('reads one item whole with the hash of its file', async () => {
         const text = await readFile(itemFile(fixture.root, WORKSPACE, 'orders/create'), 'utf8');

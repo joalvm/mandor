@@ -27,3 +27,14 @@ export async function inTurn<T>(key: string, work: () => Promise<T>): Promise<T>
         }
     }
 }
+
+/**
+ * Resolves once no work holds or waits for a turn of any key, the turns that work takes on its
+ * way included: a process that leaves now cuts no write and no commit half way. Work that only
+ * starts after this resolves is the caller's to refuse.
+ */
+export async function everyTurnOver(): Promise<void> {
+    while (TURNS.size > 0) {
+        await Promise.all(TURNS.values());
+    }
+}

@@ -1,9 +1,22 @@
 import { readFile } from 'node:fs/promises';
 
+import {
+    parseRequestItem,
+    REQUEST_ITEM_KIND,
+    type RequestItem,
+    requestItemBody,
+    requestItemSchema,
+} from '@mandor/schema';
 import { contentHashOf, itemFile, readItem } from '@mandor/store-fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { assertKind, createItem, updateItem } from '../../../src/mcp/item-writes.js';
+import {
+    createItem,
+    createOfKind,
+    updateItem,
+    updateOfKind,
+    type WrittenKind,
+} from '../../../src/mcp/item-writes.js';
 import type { McpContext } from '../../../src/mcp/mcp-context.js';
 import { type CliFixture, seedOrders, startCliFixture, WORKSPACE } from '../support/cli-fixture.js';
 import { NOTHING } from '../support/mcp-session.js';
@@ -19,6 +32,7 @@ beforeEach(async () => {
         repos: [],
         origin: null,
         allow: NOTHING,
+        ended: new AbortController().signal,
     };
     await seedOrders(fixture);
 });
@@ -28,6 +42,18 @@ afterEach(async () => {
 });
 
 const NOTE = { kind: 'note', name: 'Note', tags: [], body: {} };
+
+const REQUEST: WrittenKind<RequestItem> = {
+    app: 'request',
+    kind: REQUEST_ITEM_KIND,
+    schema: requestItemSchema,
+    parse: parseRequestItem,
+    bodyOf: requestItemBody,
+};
+
+async function hashOf(path: string): Promise<string> {
+    return contentHashOf(await readFile(itemFile(fixture.root, WORKSPACE, path), 'utf8'));
+}
 
 describe('writing the items of a collection', () => {
     /** The hash answered is the one the next edit hands back: the file as it was written. */
@@ -58,12 +84,50 @@ describe('writing the items of a collection', () => {
         expect(edited.hash).toBe(contentHashOf(await readFile(file, 'utf8')));
     });
 
-    it('lets an item of the kind the tool writes through, and refuses any other', () => {
-        expect(() => {
-            assertKind({ ...NOTE, kind: 'request' }, 'request', 'payments/orders/x');
-        }).not.toThrow();
-        expect(() => {
-            assertKind(NOTE, 'request', 'payments/orders/note');
-        }).toThrow('"payments/orders/note" is a note, not a request.');
+    it('makes an item of a kind from what was sent, and refuses what its schema refuses', async () => {
+        const made = await createOfKind(context, REQUEST, {
+            parent: 'payments/orders',
+            name: 'Refund',
+            method: 'POST',
+            tags: ['money'],
+        });
+
+        await expect(
+            createOfKind(context, REQUEST, { parent: 'payments/orders', name: 'Bad', method: 42 }),
+        ).rejects.toThrow('The request is not valid');
+        expect(
+            await readItem(fixture.root, WORKSPACE, made.id.replace('payments/', '')),
+        ).toMatchObject({
+            kind: 'request',
+            name: 'Refund',
+            tags: ['money'],
+            body: { method: 'POST' },
+        });
+    });
+
+    /** What the agent did not send stays as the item has it: its url, its name, its tags. */
+    it('changes only what was sent, over what the item holds now', async () => {
+        await updateOfKind(context, REQUEST, {
+            id: 'payments/orders/list',
+            expectedHash: await hashOf('orders/list'),
+            method: 'DELETE',
+        });
+
+        expect(await readItem(fixture.root, WORKSPACE, 'orders/list')).toMatchObject({
+            name: 'List',
+            body: { method: 'DELETE', url: '{{baseUrl}}/echo?step=list' },
+        });
+    });
+
+    it('never turns an item of another kind into the kind it writes', async () => {
+        await fixture.file('orders/note.yaml', 'kind: note\nname: Note\n');
+
+        const update = updateOfKind(context, REQUEST, {
+            id: 'payments/orders/note',
+            expectedHash: await hashOf('orders/note'),
+            url: 'x',
+        });
+
+        await expect(update).rejects.toThrow('"payments/orders/note" is a note, not a request.');
     });
 });

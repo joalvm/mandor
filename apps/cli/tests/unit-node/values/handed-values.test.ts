@@ -42,7 +42,7 @@ describe('the values handed to a run', () => {
             );
 
         expect(read).toThrow(
-            'MANDOR_VAR_API_KEY would set "api-key" and "api_key": set one of them with --var instead.',
+            'MANDOR_VAR_API_KEY would set "api-key" and "api_key" at once: rename all but one.',
         );
     });
 

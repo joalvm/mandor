@@ -19,15 +19,35 @@ let fixture: CliFixture;
 let server: Server;
 let secure: string;
 let answered: number;
+let paths: string[];
 
 beforeEach(async () => {
     fixture = await startCliFixture();
     answered = 0;
-    server = createServer({ cert: readFileSync(CERT), key: readFileSync(KEY) }, (_, response) => {
-        answered += 1;
-        response.writeHead(200, { 'content-type': 'text/plain' });
-        response.end('secure');
-    });
+    paths = [];
+    server = createServer(
+        { cert: readFileSync(CERT), key: readFileSync(KEY) },
+        (request, response) => {
+            answered += 1;
+            paths.push(request.url ?? '');
+
+            if (request.url === '/token') {
+                response.writeHead(200, { 'content-type': 'application/json' });
+                response.end(
+                    JSON.stringify({
+                        access_token: 'issued',
+                        token_type: 'Bearer',
+                        expires_in: 60,
+                    }),
+                );
+
+                return;
+            }
+
+            response.writeHead(200, { 'content-type': 'text/plain' });
+            response.end('secure');
+        },
+    );
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     secure = `https://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
     await fixture.file('secure/collection.yaml', 'name: Secure\norder: [ping]\n');
@@ -63,6 +83,45 @@ describe('mandor run against a server whose certificate no bundled authority sig
 
         await expect(runMandor(ran.io)).resolves.toBe(0);
         expect(stepOf(ran)).toMatchObject({ status: 200, error: null });
+    });
+
+    it('asks the token of an OAuth level without verifying it either with --insecure', async () => {
+        await fixture.request('secure/ping', {
+            name: 'Ping',
+            url: '{{baseUrl}}/ping',
+            auth: {
+                type: 'oauth2-client-credentials',
+                tokenUrl: '{{baseUrl}}/token',
+                clientId: 'client',
+                clientSecret: 'shh',
+                clientAuth: 'basic',
+            },
+        });
+
+        const ran = run(['--json', '--insecure']);
+
+        await expect(runMandor(ran.io)).resolves.toBe(0);
+        expect(stepOf(ran)).toMatchObject({ status: 200, error: null });
+        expect(paths).toEqual(['/token', '/ping']);
+    });
+
+    it('lets the scripts of the run send without verifying with --insecure', async () => {
+        await fixture.request('secure/ping', {
+            name: 'Ping',
+            url: '{{baseUrl}}/ping',
+            scripts: {
+                onResponse: {
+                    source: `const side = await mandor.sendRequest({ url: '${secure}/side' });
+                     mandor.test('side', () => { if (side.status !== 200) throw new Error(String(side.status)); });`,
+                },
+            },
+        });
+
+        const ran = run(['--json', '--insecure']);
+
+        await expect(runMandor(ran.io)).resolves.toBe(0);
+        expect(stepOf(ran)).toMatchObject({ tests: [{ name: 'side', passed: true }] });
+        expect(paths).toEqual(['/ping', '/side']);
     });
 
     it('trusts the authority of --cacert beside the bundled ones', async () => {

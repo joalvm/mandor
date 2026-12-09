@@ -1,0 +1,58 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { TOOL_HINTS } from '../../../src/mcp/tool-hints.js';
+import { type CliFixture, startCliFixture } from '../support/cli-fixture.js';
+import { type McpSession, startMcpSession } from '../support/mcp-session.js';
+
+let fixture: CliFixture;
+let session: McpSession | undefined;
+
+beforeEach(async () => {
+    fixture = await startCliFixture();
+});
+
+afterEach(async () => {
+    await session?.close();
+    session = undefined;
+    await fixture.stop();
+});
+
+/** What each tool does, as a client is told it before the call. */
+const KIND_OF: Record<string, keyof typeof TOOL_HINTS> = {
+    list_workspaces: 'read',
+    list_items: 'read',
+    get_item: 'read',
+    list_environments: 'read',
+    list_connections: 'read',
+    list_docs: 'read',
+    get_doc: 'read',
+    create_collection: 'write',
+    create_folder: 'write',
+    create_request: 'write',
+    update_request: 'write',
+    create_message: 'write',
+    update_message: 'write',
+    create_connection: 'write',
+    update_connection: 'write',
+    delete_items: 'remove',
+    delete_folder: 'remove',
+    import_document: 'import',
+    send_request: 'send',
+    run_collection: 'send',
+};
+
+describe('what a tool tells a client before it is called', () => {
+    it('is the hints of its kind, for every tool the server lists', async () => {
+        session = await startMcpSession(fixture.appData, { allow: { execute: true } });
+
+        const { tools } = await session.client.listTools();
+
+        expect(tools.map(({ name }) => name).toSorted()).toEqual(Object.keys(KIND_OF).toSorted());
+
+        for (const [name, kind] of Object.entries(KIND_OF)) {
+            expect(tools.find((tool) => tool.name === name)?.annotations, name).toEqual(
+                TOOL_HINTS[kind],
+            );
+        }
+    });
+});
