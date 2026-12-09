@@ -79,4 +79,29 @@ describe('the line a run redraws in place', () => {
 
         expect(out.text()).toBe(`${ERASE}⠋ POST é…${ERASE}`);
     });
+
+    /** A wide character takes two columns: counted as one, the line would wrap and stay behind. */
+    it.each([
+        ['GET 注文を作成する', 13, 'GET 注文…'],
+        ['GET 🚀🚀🚀🚀🚀', 10, 'GET 🚀…'],
+    ])('counts each wide character of "%s" as the two columns it takes', (text, columns, shown) => {
+        const out = captured({ live: true, columns: () => columns });
+        const line = new LiveLine(out);
+
+        line.show(text);
+        line.dispose();
+
+        expect(out.text()).toBe(`${ERASE}⠋ ${shown}${ERASE}`);
+    });
+
+    /** A name may hold a break or a tab: the line drawn in place stays one line. */
+    it('keeps the line one line when what it shows breaks', () => {
+        const out = captured({ live: true });
+        const line = new LiveLine(out);
+
+        line.show('GET Orders\nList\tAll');
+        line.dispose();
+
+        expect(out.text()).toBe(`${ERASE}⠋ GET Orders List All${ERASE}`);
+    });
 });
