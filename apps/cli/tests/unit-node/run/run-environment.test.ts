@@ -1,5 +1,7 @@
+import { writeFile } from 'node:fs/promises';
+
 import { createEnvironment } from '@mandor/schema';
-import { writeDefaultEnvironment, writeEnvironment } from '@mandor/store-fs';
+import { environmentFile, writeDefaultEnvironment, writeEnvironment } from '@mandor/store-fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { repoWorkspaces, type FoundWorkspace } from '../../../src/repos/repo-workspaces.js';
@@ -65,6 +67,15 @@ describe('the environment of a run', () => {
     it('is refused when none is named so, telling the ones there are', async () => {
         await expect(runEnvironment(await payments(), 'Prod')).rejects.toThrow(
             'No environment is named "Prod". The workspace has: Local, Staging, Twin, Twin.',
+        );
+    });
+
+    /** A file broken by hand or by a bad merge is not "no such environment": the person is told why. */
+    it('tells an environment whose file cannot be read apart from one that is not there', async () => {
+        await writeFile(environmentFile(fixture.root, WORKSPACE, 'prod'), 'name: [Prod\n');
+
+        await expect(runEnvironment(await payments(), 'Prod')).rejects.toThrow(
+            /^No environment is named "Prod"\. The workspace has: Local, Staging, Twin, Twin\. prod\.yaml cannot be read: YAMLParseError: .+\.$/u,
         );
     });
 
