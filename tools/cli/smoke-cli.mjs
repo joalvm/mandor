@@ -3,58 +3,56 @@
  * The built command line, run as a CI job runs it: on whatever node runs this script, against the
  * example repo in `smoke-repo/` and a server on this machine. It proves what the tests of the
  * sources cannot: that the build starts on that node, loads its worker and the engine of the
- * scripts, reads a repo from disk, and exits with the code and the report a job reads; and that
- * the license of Mandor and the notices of what it bundles travel with it.
+ * scripts, reads a repo from disk, and exits with the code and the report a job reads; that the
+ * license of Mandor and the notices of what it bundles travel with it; and that it holds as a
+ * process: a reader that leaves early, the SIGTERM of a cancelled job, an agent that leaves while
+ * its writes are in flight, and no run leaving its temporary folder behind.
  *
  * Usage: `node tools/cli/smoke-cli.mjs <entry> [version]`, where `<entry>` is the `mandor.mjs` of
  * a build or of an installed package, and `[version]` the one it must say it is, when known.
  */
 
-import { spawn } from 'node:child_process';
-import { cp, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+
+import { expectThat, outcome, startMandor } from './smoke-child.mjs';
+import { smokeMcp } from './smoke-mcp.mjs';
 
 const REPO = join(import.meta.dirname, 'smoke-repo');
 
 /** A request under this prefix is answered 404: the example's own test then fails. */
 const BROKEN = '/broken';
 
-/** What the run reads from the process is only what this script hands it. */
-function cleanEnv() {
-    return Object.fromEntries(
-        Object.entries(process.env).filter(([name]) => !name.toUpperCase().startsWith('MANDOR_')),
-    );
-}
+/** A request under this prefix is never answered: the run waits on it until it is cut. */
+const SLOW = '/slow';
+
+/** How a run cut by Ctrl+C or SIGTERM exits. */
+const CANCELLED = 130;
 
 /** Runs the entry with `args` and answers how it exited and what it wrote. */
-function mandor(entry, args) {
-    return new Promise((done, fail) => {
-        const child = spawn(process.execPath, [entry, ...args], { env: cleanEnv() });
-        const out = [];
-        const err = [];
-
-        child.stdout.on('data', (chunk) => out.push(chunk));
-        child.stderr.on('data', (chunk) => err.push(chunk));
-        child.on('error', fail);
-        child.on('close', (code) => {
-            done({
-                code,
-                stdout: Buffer.concat(out).toString('utf8'),
-                stderr: Buffer.concat(err).toString('utf8'),
-            });
-        });
-    });
+function mandor(place, args) {
+    return outcome(startMandor(place, args));
 }
 
-/** Answers every request with what it carried, but those under `BROKEN`. */
+/**
+ * Answers every request with what it carried, but those under `BROKEN`, and those under `SLOW`,
+ * which it holds: `held` settles once the first of them arrives.
+ */
 async function serve(received) {
+    const { promise: held, resolve: hold } = Promise.withResolvers();
     const server = createServer((request, response) => {
         received.push(request.url ?? '');
         request.resume();
         request.on('end', () => {
             const status = request.url?.startsWith(BROKEN) === true ? 404 : 200;
+
+            if (request.url?.startsWith(SLOW) === true) {
+                hold();
+
+                return;
+            }
 
             response.writeHead(status, { 'content-type': 'application/json' });
             response.end(JSON.stringify({ url: request.url, headers: request.headers }));
@@ -63,16 +61,7 @@ async function serve(received) {
 
     await new Promise((listening) => server.listen(0, '127.0.0.1', listening));
 
-    return { server, origin: `http://127.0.0.1:${String(server.address().port)}` };
-}
-
-/** Fails with what the command wrote, so the log of the job shows why. */
-function expectThat(holds, what, result) {
-    if (!holds) {
-        throw new Error(
-            `${what}\nexit code: ${String(result.code)}\nstdout:\n${result.stdout}\nstderr:\n${result.stderr}`,
-        );
-    }
+    return { server, held, origin: `http://127.0.0.1:${String(server.address().port)}` };
 }
 
 /** The document of `--json`, or undefined when stdout holds anything else. */
@@ -108,18 +97,19 @@ async function carried(entry) {
     }
 }
 
-/** The checks, in order: each one names what it proves when it fails. */
-async function smoke(entry, { repo, out, origin, received, expected }) {
-    const version = await mandor(entry, ['--version']);
+/** The commands, in order: each check names what it proves when it fails. */
+async function smokeCommands(place, expected) {
+    const { repo, out, origin, received } = place;
+    const version = await mandor(place, ['--version']);
 
     expectThat(
         version.code === 0 && versionLine(expected).test(version.stdout),
         `mandor --version prints ${expected ?? 'a version'}`,
         version,
     );
-    await carried(entry);
+    await carried(place.entry);
 
-    const listing = await mandor(entry, ['ls', '--repo', repo]);
+    const listing = await mandor(place, ['ls', '--repo', repo]);
 
     expectThat(
         listing.code === 0 &&
@@ -129,7 +119,7 @@ async function smoke(entry, { repo, out, origin, received, expected }) {
     );
 
     const run = ['run', 'Demo/Health', '--repo', repo, '--reporter', 'junit', '--out', out];
-    const passed = await mandor(entry, [...run, '--var', `baseUrl=${origin}`]);
+    const passed = await mandor(place, [...run, '--var', `baseUrl=${origin}`]);
     const junit = await readFile(join(out, 'mandor-junit.xml'), 'utf8').catch(() => '');
 
     expectThat(
@@ -143,11 +133,11 @@ async function smoke(entry, { repo, out, origin, received, expected }) {
         passed,
     );
 
-    const failed = await mandor(entry, [...run, '--var', `baseUrl=${origin}${BROKEN}`]);
+    const failed = await mandor(place, [...run, '--var', `baseUrl=${origin}${BROKEN}`]);
 
     expectThat(failed.code === 1, 'mandor run exits 1 when a test fails', failed);
 
-    const json = await mandor(entry, [
+    const json = await mandor(place, [
         ...['run', 'Demo/Health', '--repo', repo, '--json'],
         ...['--var', `baseUrl=${origin}`],
     ]);
@@ -158,26 +148,94 @@ async function smoke(entry, { repo, out, origin, received, expected }) {
         json,
     );
 
-    const unknown = await mandor(entry, ['run', 'Demo/Nothing', '--repo', repo]);
+    const unknown = await mandor(place, ['run', 'Demo/Nothing', '--repo', repo]);
 
     expectThat(unknown.code === 2, 'mandor run exits 2 when the address matches nothing', unknown);
 }
 
+/**
+ * A reader that leaves before it reads, as `mandor ls | head -1` may: what is left to say has
+ * nobody to read it, and the program still exits with its code and writes no crash.
+ */
+async function smokeClosedPipe(place) {
+    const child = startMandor(place, ['ls', '--repo', place.repo]);
+
+    child.stdout.destroy();
+
+    const result = await outcome(child);
+
+    expectThat(
+        result.code === 0 && result.stderr === '',
+        'mandor ls exits 0, and writes no crash, when its reader leaves',
+        result,
+    );
+}
+
+/**
+ * The SIGTERM of a cancelled job, mid-request: the run is cut, still tells what it ran and exits
+ * as cancelled. Windows has no signal to send a child, whose `kill` ends it outright: there the
+ * tests of the sources prove it.
+ */
+async function smokeSigterm(place) {
+    const baseUrl = `baseUrl=${place.origin}${SLOW}`;
+
+    if (process.platform === 'win32') {
+        return;
+    }
+
+    const child = startMandor(place, [
+        'run',
+        'Demo/Health',
+        '--repo',
+        place.repo,
+        '--var',
+        baseUrl,
+    ]);
+    const ended = outcome(child);
+
+    await place.held;
+    child.kill('SIGTERM');
+
+    const result = await ended;
+
+    expectThat(
+        result.code === CANCELLED && result.stdout.includes('Ping'),
+        `mandor run cut by SIGTERM tells what it ran and exits ${String(CANCELLED)}`,
+        result,
+    );
+}
+
+/** Every run took its temporary folder with it, however it ended. */
+async function smokeScratch(place) {
+    const left = (await readdir(place.tmp)).filter((name) => name.startsWith('mandor-run-'));
+
+    if (left.length > 0) {
+        throw new Error(`A run left its temporary folder behind: ${left.join(', ')}.`);
+    }
+}
+
 async function main(entry, expected) {
     const dir = await mkdtemp(join(tmpdir(), 'mandor-smoke-'));
-    const repo = join(dir, 'repo');
     const received = [];
-    const { server, origin } = await serve(received);
+    const { server, held, origin } = await serve(received);
+    const place = {
+        entry: resolve(entry),
+        repo: join(dir, 'repo'),
+        out: join(dir, 'reports'),
+        tmp: join(dir, 'tmp'),
+        origin,
+        received,
+        held,
+    };
 
     try {
-        await cp(REPO, repo, { recursive: true });
-        await smoke(resolve(entry), {
-            repo,
-            out: join(dir, 'reports'),
-            origin,
-            received,
-            expected,
-        });
+        await cp(REPO, place.repo, { recursive: true });
+        await mkdir(place.tmp);
+        await smokeCommands(place, expected);
+        await smokeClosedPipe(place);
+        await smokeSigterm(place);
+        await smokeMcp(place);
+        await smokeScratch(place);
         console.log(`The command line at ${entry} passed its smoke on node ${process.version}.`);
     } finally {
         server.closeAllConnections();
