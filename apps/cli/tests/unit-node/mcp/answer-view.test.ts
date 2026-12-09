@@ -1,7 +1,7 @@
 import type { HttpResponse, ResponseBody } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
-import { answerView, SHOWN_CHARACTERS } from '../../../src/mcp/answer-view.js';
+import { answerView, SHOWN_BYTES } from '../../../src/mcp/answer-view.js';
 
 /** An answer of `bytes` whose body is `body`, as the transport hands it. */
 function answerOf(body: ResponseBody | null, bytes = 0): HttpResponse {
@@ -41,11 +41,23 @@ describe('what an agent reads of an answer', () => {
 
     /** A page of HTML would cost the agent more than it tells: it reads the start, and the size. */
     it('cuts a long text, and says it did', () => {
-        const long = 'a'.repeat(SHOWN_CHARACTERS + 10);
+        const long = 'a'.repeat(SHOWN_BYTES + 10);
 
         expect(answerView(answerOf(text(long), long.length)).body).toEqual({
-            text: 'a'.repeat(SHOWN_CHARACTERS),
-            bytes: SHOWN_CHARACTERS + 10,
+            text: 'a'.repeat(SHOWN_BYTES),
+            bytes: SHOWN_BYTES + 10,
+            truncated: true,
+        });
+    });
+
+    /** The cut is of bytes, as the tool says, and never leaves half a character behind. */
+    it('cuts at 32 KB of UTF-8, never inside a character', () => {
+        const wide = `a${'😀'.repeat(SHOWN_BYTES / 4)}`;
+        const view = answerView(answerOf(text(wide), Buffer.byteLength(wide))).body;
+
+        expect(view).toEqual({
+            text: `a${'😀'.repeat(SHOWN_BYTES / 4 - 1)}`,
+            bytes: SHOWN_BYTES + 1,
             truncated: true,
         });
     });
