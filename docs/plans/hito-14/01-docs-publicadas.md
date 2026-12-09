@@ -1,7 +1,8 @@
 # Plan 01 — Una publicación sale como archivo HTML o como enlace, sin servidor
 
-> Escrito el 2026-11-22, antes de cerrar H11. Al abrir H12, re-anclar rutas y contratos contra el
-> código: el plan 06 de H11 rehace scripts y el release toca empaquetado.
+> Escrito el 2026-11-22, antes de cerrar H11, como plan 01 de H12. Pasó a H14 el 2026-12-09, al
+> cerrar H12 para abrir GraphQL. Al abrir H14, re-anclar rutas y contratos contra el código: H13
+> añade un tipo de request GraphQL que la publicación también tiene que mostrar.
 
 ## Contexto
 
@@ -84,8 +85,8 @@ en cualquier navegador sin red, o un enlace para pegar en un chat. Costo de serv
 
 ## No entra aquí
 
-- Publicación construida en CI y carpeta alojada por el usuario: cuando exista la CLI (plan 02) y
-  alguien lo pida. Al cerrar este plan se anota en `pendiente.md` §6.
+- Publicación construida en CI y carpeta alojada por el usuario: la CLI ya existe (H12); entra
+  cuando alguien lo pida. Al cerrar este plan se anota en `pendiente.md` §6.
 - Lector dentro de la app: cuando alguien lo pida. Hoy, vista previa en navegador.
 - «Probar» desde el lector (enviar un request): nunca. El lector no hace red.
 - Snippets de conexión de Realtime: `pendiente.md` §5, «Snippets de conexión».

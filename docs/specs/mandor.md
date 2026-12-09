@@ -41,6 +41,7 @@ Lo que no cambia nunca:
 | H9 Colecciones completas            | Colección y carpeta guardan docs, variables, auth y cabeceras; globales pasan al origen; una carpeta entra y sale sola                                                                                                  | `folder-exchange`, `folder-variables`, `folder-settings`, `folder-auth-headers`                                            |
 | H10 Scripts                         | Scripts en sandbox antes y después de cada envío, aprobados por máquina                                                                                                                                                 | `scripts`, `script-attacks`, `script-memory`, `installed-smoke`                                                            |
 | H11 Nombre, marco y scripts         | El producto se llama Mandor; la ventana es un marco con tres tarjetas, superposiciones sólidas y el ui-lab al día; scripts con `mandor.`, editor con tipos y contexto, bombilla que convierte Postman, Insomnia y Bruno | `chrome-shape`, `script-editor`                                                                                            |
+| H12 CLI y MCP                       | `mandor` corre colecciones de Request en terminal y CI, con reportes JSON y JUnit; un MCP por stdio y una skill para el agente de quien usa Mandor; sale a npm como `@usemandor/cli`                                    | sin e2e: `apps/cli/tests/unit-node` (`run-command`, `mcp-server`)                                                          |
 
 Entre hitos, sin número: ejemplos de respuesta en Request (`request-examples`), ids opacos en
 disco, intercambio de workspace con Insomnia y Bruno (`workspace-exchange`), tabla clave-valor
@@ -86,7 +87,7 @@ aunque sea unary.
 Un repo por app (`Mandor/realtime/local/`, `Mandor/request/local/`). Un item, un archivo YAML;
 docs en Markdown con `title` en front matter.
 
-```
+```txt
 mandor.yaml
 workspaces/<id>/
   workspace.yaml

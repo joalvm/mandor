@@ -1,7 +1,8 @@
-# Plan 04 — Un script lee y escribe las variables de cada ámbito por su nombre
+# Plan 02 — Un script lee y escribe las variables de cada ámbito por su nombre
 
-> Escrito el 2026-11-23, al cerrar H11, a pedido del usuario. Al empezarlo, re-anclar rutas y
-> contratos contra el código.
+> Escrito el 2026-11-23, al cerrar H11, a pedido del usuario, como plan 04 de H12. Pasó a H14 el
+> 2026-12-09, al cerrar H12 para abrir GraphQL. Al empezarlo, re-anclar rutas y contratos contra el
+> código: H13 añade un tipo de request y un transporte.
 
 ## Contexto
 
@@ -37,7 +38,7 @@
 - **Un secreto escrito por un script va a `safeStorage`.** Leerlo sigue dando `undefined`. Nunca
   llega al remoto.
 - **La estructura se lee, no se escribe.** Nombre de carpeta, docs, auth y headers guardados son
-  de solo lectura desde un script. Editarlos es de la CLI y el MCP (planes 02 y 03), donde alguien
+  de solo lectura desde un script. Editarlos es de la CLI y el MCP (H12, hechos), donde alguien
   lo pide una vez, no en cada envío.
 - **La bombilla conserva el ámbito.** `pm.environment.*` → `mandor.environment.variables.*`,
   `pm.collectionVariables.*` → `mandor.collection.variables.*`, `pm.globals.*` →
