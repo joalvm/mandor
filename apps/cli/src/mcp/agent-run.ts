@@ -25,7 +25,7 @@ export const RUN_INPUT = z.object({
         .record(z.string(), z.string())
         .optional()
         .describe(
-            'Values for this send only, above the environment. A name the environment marks secret stays secret.',
+            'Values for this send only, above the environment. A name the environment marks secret stays secret, and a destination these values move gets no secret and no token.',
         ),
     tags: z.array(z.string()).optional().describe('Runs only the requests with one of these tags.'),
     excludeTags: z.array(z.string()).optional().describe('Leaves out requests with these tags.'),

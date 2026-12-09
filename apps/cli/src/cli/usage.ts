@@ -48,7 +48,8 @@ What to run:
 Values:
   --env <name>             Resolve against this environment, by name or id
                            (default: the default environment of the workspace)
-  --var <name=value>       Set a variable for the run, above every other
+  --var <name=value>       Set a variable for the run, above every value the files give;
+                           a script that sets the same name wins over it
 
 Network:
   --cacert <file>          Trust the authority in this PEM file, beside the bundled ones
@@ -92,7 +93,7 @@ Exit codes:
   1    a request or a test failed, or a file under the address could not be read
   2    the command is written wrong, or the address matches nothing, more than one thing, or
        nothing a run sends
-  130  the run was cut with Ctrl+C
+  130  the run was cut with Ctrl+C or a SIGTERM
 `;
 
 /** What `mandor ls --help` prints. */
@@ -145,9 +146,10 @@ Examples:
   mandor import openapi.yaml --workspace Payments --repo . --dry-run --json
 
 Exit codes:
-  0  the document was imported, or would be with --dry-run
-  1  the document cannot be read as its format, or an entry could not be written
-  2  the command is written wrong, or the workspace or the document is not one it imports
+  0    the document was imported, or would be with --dry-run
+  1    the document cannot be read as its format, or an entry could not be written
+  2    the command is written wrong, or the workspace or the document is not one it imports
+  130  Ctrl+C or a SIGTERM cut it before it wrote anything
 `;
 
 /** What `mandor mcp --help` prints. */
