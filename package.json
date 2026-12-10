@@ -63,6 +63,7 @@
         "eslint-config-prettier": "10.1.9",
         "eslint-plugin-react-hooks": "7.1.1",
         "globals": "17.14.0",
+        "graphql": "17.1.0",
         "jscpd": "5.4.3",
         "jsdom": "31.0.1",
         "jsonc-parser": "3.3.1",

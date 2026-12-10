@@ -86,12 +86,12 @@ export type GraphqlOptions = {
 
 ## Las dos apps
 
-| Pieza                                                  | Dónde vive                                | Quién la usa       |
-| ------------------------------------------------------ | ----------------------------------------- | ------------------ |
-| Transporte, cliente y gestor de operaciones            | `@mandor/transport-async`                 | main de Realtime   |
-| Ajustes `graphql`, item `operation`                    | `@mandor/schema`                          | Realtime, CLI, MCP |
-| Editor, explorador, documentación, selector de esquema | `@mandor/graphql-editor` (planes 01 y 02) | Request y Realtime |
-| Conexión, operación, actividad                         | `apps/async/src/renderer/features/`       | Realtime           |
+| Pieza                                       | Dónde vive                                | Quién la usa       |
+| ------------------------------------------- | ----------------------------------------- | ------------------ |
+| Transporte, cliente y gestor de operaciones | `@mandor/transport-async`                 | main de Realtime   |
+| Ajustes `graphql`, item `operation`         | `@mandor/schema`                          | Realtime, CLI, MCP |
+| Editor, documentación, selector de esquema  | `@mandor/graphql-editor` (planes 01 y 02) | Request y Realtime |
+| Conexión, operación, actividad              | `apps/async/src/renderer/features/`       | Realtime           |
 
 Lo de Realtime se queda en Realtime por la fila de diferencias que el hito escribe al cerrar: aquí
 GraphQL es un transporte con operaciones sin destino; en Request, un request con destino.
@@ -298,7 +298,7 @@ contains apps/async/src/renderer/activity/lib/timeline-narrowing.ts "operationId
   GraphQL», en «New GraphQL operation»). `open` entrega la operación al compositor de la conexión
   activa si es GraphQL, como hace `MessageItemKind` con un mensaje; si no, abre su propia pestaña.
 - Compositor: en una conexión GraphQL, el compositor es `GraphqlEditor` con la query y sus
-  variables, `FieldExplorer`, `SchemaDocs` y la vista del esquema (guardado o introspección por
+  variables, `SchemaDocs` y la vista del esquema (guardado o introspección por
   `ws-graphql-schema`, con un hook de Realtime que hace lo que `useGraphqlSchema` hace en Request).
   Un mensaje crudo se sigue pudiendo enviar.
 - Enviar desde la pestaña de una operación: si la conexión activa es GraphQL, por ella; si no, el
@@ -365,7 +365,7 @@ la fase 1, montados como los servidores de los e2e de hoy:
 - Crear una conexión GraphQL desde «Nueva conexión», conectar: `auto` habla el moderno.
 - `connectionParams` con un `{{token}}` del entorno: el servidor lo recibe en su `onConnect`; con
   uno que el servidor rechaza, el estado explica el cierre 4403.
-- Pedir el esquema, armar una suscripción con el explorador, enviarla, ver varias respuestas
+- Pedir el esquema, escribir una suscripción con sugerencias, enviarla, ver varias respuestas
   agrupadas, detenerla: el servidor recibe `complete`.
 - Guardar la operación en la colección y enviarla desde su pestaña por el menú de conexiones.
 - Contra el servidor viejo con `auto`: habla `graphql-ws` y la misma suscripción funciona.

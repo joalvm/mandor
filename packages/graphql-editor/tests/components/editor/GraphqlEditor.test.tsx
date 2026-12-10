@@ -19,7 +19,9 @@ describe('the editor of a graphql operation', () => {
         await waitFor(() => {
             expect(editorCount()).toBe(2);
         });
-        expect(screen.getByRole('separator')).toBeVisible();
+        expect(
+            screen.getByRole('separator', { name: 'Resize the query and the variables' }),
+        ).toBeVisible();
     });
 
     it('says the syntax error above the editors and keeps them alive', async () => {

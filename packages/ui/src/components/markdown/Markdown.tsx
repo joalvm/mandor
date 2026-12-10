@@ -5,7 +5,13 @@ import { useTextZoom } from '../../hooks/useTextZoom.js';
 import type { MarkdownRuntime } from './markdown-runtime.js';
 import type { MarkdownTreeProps } from './MarkdownTree.js';
 
-export type MarkdownProps = MarkdownTreeProps;
+/** Where the text sits: a page of its own, or a note inside a panel that sets its column. */
+type MarkdownLayout = 'note' | 'page';
+
+export type MarkdownProps = MarkdownTreeProps & {
+    /** A page keeps GitHub's column and its air; a note takes the panel's, at the interface size. */
+    layout?: MarkdownLayout;
+};
 
 /**
  * Markdown from somebody else, drawn. The text is treated as a stranger's: raw HTML is not
@@ -16,19 +22,22 @@ export type MarkdownProps = MarkdownTreeProps;
  * of the window at, the one the editors write in too. The renderer loads the first time markdown
  * is drawn; until then the frame stands empty.
  */
-export function Markdown(props: MarkdownProps): ReactNode {
+export function Markdown({ layout = 'page', ...props }: MarkdownProps): ReactNode {
     const runtime = useMarkdownRuntime();
     const zoom = useTextZoom();
 
     return (
-        <div data-part="markdown" data-text-zoom={zoom}>
+        <div data-layout={layout} data-part="markdown" data-text-zoom={zoom}>
             <LoadedTree {...props} runtime={runtime} />
         </div>
     );
 }
 
 /** The tree, once its renderer is there; nothing before. */
-function LoadedTree({ runtime, ...props }: MarkdownProps & { runtime: MarkdownRuntime | null }) {
+function LoadedTree({
+    runtime,
+    ...props
+}: MarkdownTreeProps & { runtime: MarkdownRuntime | null }) {
     if (runtime === null) {
         return null;
     }

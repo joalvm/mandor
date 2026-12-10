@@ -4,23 +4,21 @@ import {
     isInputObjectType,
     isInterfaceType,
     isObjectType,
-    isUnionType,
     type GraphQLField,
     type GraphQLInputField,
     type GraphQLNamedType,
     type GraphQLSchema,
 } from 'graphql';
 
-import { deprecationOf, descriptionOf } from '../tree/notes-of.js';
-import { treeArgumentOf, type TreeArgument } from '../tree/tree-argument.js';
-
-type TypeKind = 'object' | 'interface' | 'union' | 'enum' | 'input' | 'scalar';
+import { argumentDocsOf, type ArgumentDocs } from './argument-docs.js';
+import { deprecationOf, descriptionOf } from './notes-of.js';
+import { kindOf, type TypeKind } from './type-kind.js';
 
 /** One field of a type, or of an input: an input field has no arguments. */
 export type TypeDocsField = {
     name: string;
     typeLabel: string;
-    args: TreeArgument[];
+    args: ArgumentDocs[];
     description?: string;
     deprecation?: string;
 };
@@ -41,24 +39,11 @@ export type TypeDocs = {
     interfaces: string[];
 };
 
-/** Every kind but the scalar, which is what a named type is when it is none of these. */
-const KINDS: readonly { kind: TypeKind; is: (type: GraphQLNamedType) => boolean }[] = [
-    { kind: 'object', is: isObjectType },
-    { kind: 'interface', is: isInterfaceType },
-    { kind: 'union', is: isUnionType },
-    { kind: 'enum', is: isEnumType },
-    { kind: 'input', is: isInputObjectType },
-];
-
-function kindOf(type: GraphQLNamedType): TypeKind {
-    return KINDS.find(({ is }) => is(type))?.kind ?? 'scalar';
-}
-
 function docsFieldOf(field: GraphQLField<unknown, unknown> | GraphQLInputField): TypeDocsField {
     return {
         name: field.name,
         typeLabel: String(field.type),
-        args: 'args' in field ? field.args.map(treeArgumentOf) : [],
+        args: 'args' in field ? field.args.map(argumentDocsOf) : [],
         ...descriptionOf(field),
         ...deprecationOf(field),
     };

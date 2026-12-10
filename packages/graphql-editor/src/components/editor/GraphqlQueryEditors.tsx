@@ -40,7 +40,7 @@ export function GraphqlQueryEditors({ variables }: GraphqlQueryEditorsProps) {
 
     return (
         <SplitPane
-            className="min-h-0 flex-1"
+            className="h-full min-h-0 flex-1"
             direction="column"
             label={labels('split')}
             initial={GRAPHQL_SPLIT}

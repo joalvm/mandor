@@ -1,16 +1,16 @@
 import { buildSchema, type GraphQLSchema } from 'graphql';
 
 /**
- * A small schema with one of everything the tree, the builder and the docs read: three roots, an
- * interface with two implementations, a union, enums, an input, defaults and deprecations.
+ * A small schema with one of everything the docs read: three roots, an interface with two
+ * implementations, a union, enums, an input, defaults and deprecations.
  */
-export const SAGA_SDL = `
+const SAGA_SDL = `
 """The root of reads."""
 type Query {
   "A hero of the saga."
   hero(episode: Episode = NEWHOPE): Character
   search(text: String!, first: Int, filter: SearchFilter): [SearchResult!]!
-  droid(id: ID!): Droid
+  droid(id: ID!, serial: String @deprecated(reason: "Ask by id")): Droid
   stats(since: Date, ids: [ID!], exact: Boolean, ratio: Float): Stats
   version: String @deprecated(reason: "Ask the server")
 }
@@ -86,7 +86,7 @@ export function sagaSchema(): GraphQLSchema {
     return buildSchema(SAGA_SDL);
 }
 
-/** A schema with reads only: a click on a mutation or a subscription has nowhere to go. */
+/** A schema with reads only: it has no mutations and no subscriptions. */
 export function readsOnlySchema(): GraphQLSchema {
     return buildSchema('type Query { ping: String }');
 }

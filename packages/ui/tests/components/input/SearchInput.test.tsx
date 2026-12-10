@@ -44,6 +44,24 @@ describe('the field a list is narrowed with', () => {
         expect(byPart('input')).toHaveAttribute('data-focus-frame', 'quiet');
     });
 
+    /** A search whose results hang under it keeps the focus and names the one it walked to. */
+    it('names the list of results it walks and the one it stands on', () => {
+        render(
+            <SearchInput
+                activeDescendant="result-2"
+                controls="results"
+                label="Filtrar"
+                onValueChange={vi.fn()}
+                value=""
+            />,
+        );
+
+        const line = screen.getByRole('searchbox', { name: 'Filtrar' });
+
+        expect(line).toHaveAttribute('aria-controls', 'results');
+        expect(line).toHaveAttribute('aria-activedescendant', 'result-2');
+    });
+
     it('reports what the line received', () => {
         const onValueChange = vi.fn();
 

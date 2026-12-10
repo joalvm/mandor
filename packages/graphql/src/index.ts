@@ -12,24 +12,14 @@ export {
     type SchemaFromText,
     type SchemaRefusal,
 } from './sdl/schema-from-text.js';
-export {
-    argumentKey,
-    pathKey,
-    type FieldPath,
-    type FieldStep,
-    type OperationKind,
-} from './tree/field-path.js';
-export { rootsOf, type OperationRoot } from './tree/roots-of.js';
-export { fieldsOf, type TreeNode } from './tree/fields-of.js';
-export type { TreeArgument } from './tree/tree-argument.js';
-export { type BuilderResult, type BuilderText } from './builder/builder-document.js';
-export { selectedPathsOf, type SelectedPaths } from './builder/selected-paths-of.js';
-export { withField, type FieldTarget } from './builder/with-field.js';
-export { withArgument, type ArgumentTarget } from './builder/with-argument.js';
+export { rootsOf, type OperationKind, type OperationRoot } from './docs/roots-of.js';
+export { schemaTypesOf, type SchemaType } from './docs/schema-types-of.js';
+export { searchSchema, type FieldMatch, type SchemaSearch } from './docs/search-schema.js';
+export type { ArgumentDocs } from './docs/argument-docs.js';
+export type { TypeKind } from './docs/type-kind.js';
 export {
     typeDocsOf,
     type TypeDocs,
     type TypeDocsField,
     type TypeDocsValue,
 } from './docs/type-docs-of.js';
-export { typeNamesOf } from './docs/type-names-of.js';

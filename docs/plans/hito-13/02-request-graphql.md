@@ -172,7 +172,7 @@ contains packages/runner/src/collection/run-targets.ts "GRAPHQL_REQUEST_ITEM_KIN
 
 ### [ ] Fase 2: La pestaña de un request GraphQL edita query, variables y esquema, y el resto de partes
 
-**Objetivo.** Un item GraphQL abre su propia pestaña: query con explorador y documentación,
+**Objetivo.** Un item GraphQL abre su propia pestaña: query con su documentación,
 selector de esquema, y las mismas partes de HTTP que le sirven.
 
 ```check
@@ -205,7 +205,7 @@ contains packages/i18n/src/lang/es/requests.json "newGraphqlRequest"
 'headers', 'schema', 'scripts', 'settings']`, `query` por defecto, `path` solo con parámetros de
   ruta; `sectionsOf` y `openSectionOf` reciben el tipo. En GraphQL, `schema` es el esquema GraphQL
   (texto i18n propio), no el JSON Schema.
-- Sección `query`: `GraphqlEditor` con la query y sus variables, `FieldExplorer` y `SchemaDocs`,
+- Sección `query`: `GraphqlEditor` con la query y sus variables y `SchemaDocs`,
   como el body del plan 01. La barra de un request GraphQL no tiene control de método.
 - `SchemaSourcePicker` (parte de `@mandor/graphql-editor`, la usará Realtime): «Introspección del
   servidor» (por defecto) con la hora de la última y «Actualizar»; los esquemas del workspace
@@ -226,7 +226,7 @@ contains packages/i18n/src/lang/es/requests.json "newGraphqlRequest"
 
 **Cierre.** `npm run ci:test -- packages/graphql-editor packages/icons packages/ui apps/sync/tests/unit-dom`,
 `npm run ci:check` sobre lo tocado, `npm run plans`. Con `npm run dev:sync` y un item GraphQL
-escrito a mano en el repo de pruebas: la pestaña abre en `query`, el explorador arma la query, se
+escrito a mano en el repo de pruebas: la pestaña abre en `query`, la documentación navega, se
 envía, se importa un esquema y se usa; claro y oscuro.
 
 ### [ ] Fase 3: Un request GraphQL se crea desde el (+), el lateral y la paleta, y cambia de tipo mientras no se guarda
@@ -386,7 +386,7 @@ contains apps/sync/tests/e2e/graphql-request.spec.ts "application/graphql-respon
 **Cambios.** `apps/sync/tests/e2e/graphql-request.spec.ts`, con un servidor HTTP local que ejecuta
 GraphQL con `graphql` y anota lo que recibe, montado como los servidores de los e2e de hoy:
 
-- Crear desde el (+), escribir la url, pedir el esquema, armar la query con el explorador, enviar:
+- Crear desde el (+), escribir la url, pedir el esquema, escribir la query con sugerencias, enviar:
   la respuesta se ve y el servidor recibió POST, JSON y el `Accept` por defecto.
 - Una query con error GraphQL: la respuesta muestra los errores.
 - Guardar en una colección; importar un esquema `.graphql` (diálogo doblado como en los e2e de

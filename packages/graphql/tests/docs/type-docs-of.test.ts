@@ -17,9 +17,7 @@ describe('the docs of one type', () => {
                 {
                     name: 'height',
                     typeLabel: 'Float',
-                    args: [
-                        { name: 'unit', typeLabel: 'Unit', required: false, defaultValue: 'METER' },
-                    ],
+                    args: [{ name: 'unit', typeLabel: 'Unit', defaultValue: 'METER' }],
                 },
             ],
             enumValues: [],

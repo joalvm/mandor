@@ -9,6 +9,14 @@ import { NO_FACTS } from '../support/draw-graphql-editor.js';
 
 const EDITOR: GraphqlEditorValue = {
     block: { query: '', variables: '' },
+    docs: {
+        jump: () => undefined,
+        open: false,
+        showField: () => undefined,
+        showType: () => undefined,
+        stack: [],
+        toggle: () => undefined,
+    },
     modelKey: 'r1',
     parsed: { fragments: [], ok: true, operations: [] },
     refresh: () => undefined,

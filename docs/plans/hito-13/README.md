@@ -2,13 +2,13 @@
 
 Abierto el 2026-12-09. Request gana el request GraphQL como tipo propio, con su pestaña; Realtime
 gana el transporte GraphQL sobre WebSocket, con operaciones y suscripciones. Lo común —leer un
-esquema, el árbol de campos, la documentación y el editor— se escribe una vez.
+esquema, su documentación y el editor— se escribe una vez.
 
-| Plan                         | Entrega                                                                                                       | Prerequisitos | Estado    |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------- | --------- |
-| [01](01-nucleo-graphql.md)   | El esquema, el árbol de campos, la documentación y el editor GraphQL viven en paquetes y Request ya los monta | ninguno       | en curso  |
-| [02](02-request-graphql.md)  | Request crea, edita, guarda y envía requests GraphQL como tipo propio                                         | 01            | pendiente |
-| [03](03-realtime-graphql.md) | Realtime abre conexiones GraphQL y envía operaciones y suscripciones por ellas                                | 02            | pendiente |
+| Plan                         | Entrega                                                                                   | Prerequisitos | Estado    |
+| ---------------------------- | ----------------------------------------------------------------------------------------- | ------------- | --------- |
+| [01](01-nucleo-graphql.md)   | El esquema, la documentación y el editor GraphQL viven en paquetes y Request ya los monta | ninguno       | hecho     |
+| [02](02-request-graphql.md)  | Request crea, edita, guarda y envía requests GraphQL como tipo propio                     | 01            | pendiente |
+| [03](03-realtime-graphql.md) | Realtime abre conexiones GraphQL y envía operaciones y suscripciones por ellas            | 02            | pendiente |
 
 En orden: 03 usa el selector de esquema y el glifo que trae 02. Un plan = una rama, apilada sobre
 la del plan anterior; un commit por fase; el hito sale en un solo PR al final.
@@ -74,8 +74,8 @@ orden; un hallazgo alto se reporta aunque todo lo de abajo esté impecable:
 3. **Protocolo.** GraphQL over HTTP (`Accept`, `Content-Type`), `graphql-transport-ws` y
    `graphql-ws` al pie de la letra: orden de mensajes, ack, ping y pong, `complete`, códigos de
    cierre, ids únicos, reconexión.
-4. **Ediciones del constructor.** Cada clic cambia solo su rango; comentarios, orden y formato del
-   usuario intactos; nombres de operación y variables según las reglas del plan 01.
+4. **Estándar de la comunidad.** Editor y documentación calcan GraphiQL: quien llega de GraphiQL
+   no aprende nada nuevo. Nada inventado fuera de lo que GraphiQL hace.
 5. **Fronteras.** depcruise, capas, registros, nada elegido por `if` sobre app, tipo o transporte.
 6. **Tests.** Recursos reales; aserciones de conducta, no de implementación; cobertura de los
    puros; casos límite del plan presentes de verdad.

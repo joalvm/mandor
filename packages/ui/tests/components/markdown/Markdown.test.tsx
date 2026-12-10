@@ -70,6 +70,15 @@ describe('markdown', () => {
         const { container } = render(<Markdown value="texto" />);
 
         expect(container.firstElementChild).toHaveAttribute('data-part', 'markdown');
+        expect(container.firstElementChild).toHaveAttribute('data-layout', 'page');
+    });
+
+    /** A description inside a panel drops the page's column and air: the sheet reads the mark. */
+    it('says when it is a note inside a panel rather than a page', () => {
+        const { container } = render(<Markdown layout="note" value="texto" />);
+
+        expect(container.firstElementChild).toHaveAttribute('data-layout', 'note');
+        expect(screen.getByText('texto')).toBeVisible();
     });
 
     /** The stylesheet scales the whole page by the step its root carries: text, air and pictures. */

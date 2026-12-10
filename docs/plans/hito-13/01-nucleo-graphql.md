@@ -1,4 +1,4 @@
-# Plan 01 — El esquema, el árbol de campos, la documentación y el editor GraphQL se escriben una vez
+# Plan 01 — El esquema, la documentación y el editor GraphQL se escriben una vez
 
 > Escrito el 2026-12-09 al abrir H13. La vara, las órdenes para quien ejecuta y para quien evalúa
 > están en el [README del hito](README.md) y obligan aquí.
@@ -21,11 +21,11 @@ GraphQL existe hoy solo en Request, como un tipo de body:
   `.mandor/graphql/<ws>/<sha256>.json` (`packages/store-fs/src/graphql/graphql-schema-path.ts`).
   La caché guarda la introspección en JSON (`packages/schema/src/graphql/graphql-schema-cache.ts`).
 - `@mandor/graphql` (puro) exporta `operationsOf`, `graphqlPayload`, `graphqlErrorsOf`,
-  `INTROSPECTION_QUERY`, `schemaOf`, `graphqlDiagnostics` y `graphqlSuggestions`. No hay árbol de
-  campos, ni constructor de query, ni documentación de tipos.
+  `INTROSPECTION_QUERY`, `schemaOf`, `graphqlDiagnostics` y `graphqlSuggestions`. No hay
+  documentación de tipos.
 
-Duele: un servidor sin introspección (lo normal en producción) deja el editor ciego; armar una
-query exige saberse el esquema de memoria; y Realtime (plan 03) necesita todo esto, que hoy vive
+Duele: un servidor sin introspección (lo normal en producción) deja el editor ciego; leer el
+esquema exige otra herramienta; y Realtime (plan 03) necesita todo esto, que hoy vive
 dentro de `apps/sync`.
 
 ## Decisiones base
@@ -39,14 +39,16 @@ dentro de `apps/sync`.
   YAML mete a un texto de un mega, y listar lee solo los YAML pequeños.
 - **La caché de introspección no cambia de forma ni de sitio** (`.mandor/`, local, JSON). Sin
   migración.
-- **El constructor edita texto por rangos del AST**, nunca reimprime el documento: comentarios,
-  orden, alias y formato del usuario se quedan. GraphiQL y sus explorers reimprimen con `print` y
-  los pierden.
-- **El editor, el explorador y la documentación viven en `@mandor/graphql-editor`**, paquete de
+- **La interfaz calca GraphiQL**, la referencia de la comunidad: el editor (sugerencias,
+  diagnóstico, selector de operación) y su explorador de documentación (a la izquierda del editor,
+  ruta `Root › Tipo › campo`, búsqueda, tipos raíz, todos los tipos, vista de tipo y de campo).
+  Quien llega de GraphiQL no aprende nada nuevo. El constructor de query y el explorador de campos
+  de GraphiQL son plugins aparte y no entran: se suman el día que hagan falta.
+- **El editor y la documentación viven en `@mandor/graphql-editor`**, paquete de
   feature (dom, depende de `@mandor/shell`). La forma de obtener el esquema (HTTP en Request,
   socket en Realtime) queda en cada app.
-- **El explorador y la documentación se montan ya en el body GraphQL de Request**; el plan 02 los
-  lleva a la pestaña del tipo GraphQL sin rehacerlos.
+- **La documentación se monta ya en el body GraphQL de Request**; el plan 02 la lleva a la
+  pestaña del tipo GraphQL sin rehacerla.
 
 ## No entra aquí
 
@@ -59,14 +61,11 @@ dentro de `apps/sync`.
 
 ## Librerías antes que código
 
-| Pieza                                  | Candidata                                                       | Decisión                                                                                                             |
-| -------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Leer SDL e introspección, imprimir SDL | `graphql` 17.1.0, MIT, 2026-11-04 (ya en `@mandor/graphql`)     | Entra: `parse`, `buildASTSchema`, `buildClientSchema`, `validateSchema`, `printSchema`.                              |
-| AST con rangos para el constructor     | `graphql` (`parse` deja `loc.start`/`loc.end` en cada nodo)     | Entra. Ninguna librería edita una query conservando bytes.                                                           |
-| Explorador de campos                   | `@graphiql/plugin-explorer` 5.1.5, MIT, 2026-08-30              | Descartada: trae el React, el tema y el estado de GraphiQL, choca con `@mandor/ui` y reimprime la query con `print`. |
-| Documentación de tipos                 | `@graphiql/react` (DocExplorer)                                 | Descartada por lo mismo. Los datos salen de `graphql` en una función pura.                                           |
-| Editar el JSON de variables            | `jsonc-parser` 3.3.1, MIT, 2026-07-16 (ya en `@mandor/graphql`) | Entra: `parseTree`, `modify`, `applyEdits`.                                                                          |
-| Lista larga del árbol                  | `@tanstack/react-virtual` vía `@mandor/ui` (ya en el repo)      | Entra, como pintan sus listas las colecciones.                                                                       |
+| Pieza                                  | Candidata                                                   | Decisión                                                                                                                                                 |
+| -------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Leer SDL e introspección, imprimir SDL | `graphql` 17.1.0, MIT, 2026-11-04 (ya en `@mandor/graphql`) | Entra: `parse`, `buildASTSchema`, `buildClientSchema`, `validateSchema`, `printSchema`.                                                                  |
+| Documentación de tipos                 | `@graphiql/plugin-doc-explorer` 1.0.2, MIT                  | Descartada: trae el React, el tema y el estado de GraphiQL y choca con `@mandor/ui`. Los datos salen de `graphql` en funciones puras; la forma se calca. |
+| Lista larga de tipos                   | `@tanstack/react-virtual` vía `@mandor/ui` (ya en el repo)  | Entra, como pintan sus listas las colecciones.                                                                                                           |
 
 No entra ninguna dependencia nueva al repo; `@mandor/graphql-editor` declara las que ya usan sus
 vecinos, con la misma versión exacta.
@@ -75,10 +74,10 @@ vecinos, con la misma versión exacta.
 
 | Pieza                                                    | Dónde vive                                         | Quién la usa                                |
 | -------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------- |
-| `schemaFromText`, árbol, constructor, documentación      | `@mandor/graphql` (puro)                           | Request (01, 02), Realtime (03)             |
+| `schemaFromText`, documentación y búsqueda del esquema   | `@mandor/graphql` (puro)                           | Request (01, 02), Realtime (03)             |
 | Caché de introspección                                   | `@mandor/store-fs`                                 | main de Request (01), main de Realtime (03) |
 | Esquemas guardados: forma, disco, commits, IPC, handlers | `@mandor/schema`, `store-fs`, `git`, `ipc`, `host` | las dos apps, por el puente común           |
-| Editor, explorador, documentación                        | `@mandor/graphql-editor`                           | Request (01), Realtime (03)                 |
+| Editor y documentación                                   | `@mandor/graphql-editor`                           | Request (01), Realtime (03)                 |
 
 Los handlers de esquemas guardados se registran en `packages/host/src/runtime/register-handlers.ts`,
 que montan las dos apps: entran en las dos en la fase 4.
@@ -151,92 +150,27 @@ absent apps/sync/src/main/graphql/introspection-of.ts "MAX_SCHEMA_BYTES = "
 **Cierre.** `npm run ci:check -- packages/graphql packages/store-fs apps/sync/src/main/graphql`,
 `npm run ci:test -- packages/graphql packages/store-fs apps/sync/tests/unit-node`, `npm run plans`.
 
-### [x] Fase 2: El árbol de campos, el constructor de la query y la documentación de tipos son funciones puras
+### [x] Fase 2: La documentación de un tipo es una función pura
 
-**Objetivo.** Dado un esquema, se listan los campos de cualquier nivel, se marca o desmarca un
-campo o un argumento en la query del usuario cambiando solo su rango, y se describe cualquier
-tipo.
+**Objetivo.** Dado un esquema, se describe cualquier tipo: su clase, descripción, campos con sus
+argumentos, valores, tipos posibles e interfaces.
 
 ```check
-file packages/graphql/src/tree/field-path.ts
-tested packages/graphql/src/tree/field-path.ts
-file packages/graphql/src/tree/fields-of.ts
-tested packages/graphql/src/tree/fields-of.ts
-file packages/graphql/src/builder/selected-paths-of.ts
-tested packages/graphql/src/builder/selected-paths-of.ts
-file packages/graphql/src/builder/with-field.ts
-tested packages/graphql/src/builder/with-field.ts
-file packages/graphql/src/builder/with-argument.ts
-tested packages/graphql/src/builder/with-argument.ts
 file packages/graphql/src/docs/type-docs-of.ts
 tested packages/graphql/src/docs/type-docs-of.ts
-exports @mandor/graphql rootsOf
-exports @mandor/graphql fieldsOf
-exports @mandor/graphql selectedPathsOf
-exports @mandor/graphql withField
-exports @mandor/graphql withArgument
 exports @mandor/graphql typeDocsOf
 ```
 
-**Cambios.** Contratos públicos (lo interno, como el aplicador de ediciones, es del ejecutor):
+**Cambios.** Contrato público:
 
 ```ts
-export type OperationKind = 'query' | 'mutation' | 'subscription';
-/** Un paso: un campo, o un fragmento en línea sobre un tipo concreto de un tipo abstracto. */
-export type FieldStep = { field: string } | { on: string };
-export type FieldPath = readonly FieldStep[];
-export function pathKey(path: FieldPath): string; // "hero/on:Droid/primaryFunction"
-export function argumentKey(path: FieldPath, argument: string): string; // "hero(episode)"
-
-export function rootsOf(schema: GraphQLSchema): { operation: OperationKind; typeName: string }[];
-export type TreeArgument = {
+export type ArgumentDocs = {
     name: string;
     typeLabel: string; // "[ID!]!"
-    required: boolean;
     description?: string;
-    defaultValue?: string;
+    defaultValue?: string; // literal GraphQL: NEWHOPE, ["q"]
+    deprecation?: string;
 };
-export type TreeNode =
-    | {
-          kind: 'field';
-          name: string;
-          typeLabel: string;
-          leaf: boolean;
-          args: TreeArgument[];
-          description?: string;
-          deprecation?: string;
-      }
-    | { kind: 'on'; typeName: string };
-/** Los hijos de un nivel; `undefined` si el camino ya no existe en este esquema. */
-export function fieldsOf(
-    schema: GraphQLSchema,
-    operation: OperationKind,
-    path: FieldPath,
-): TreeNode[] | undefined;
-
-export type BuilderText = { query: string; variables: string; operationName?: string | undefined };
-export type BuilderResult =
-    | { ok: true; text: BuilderText; variablesUntouched: boolean }
-    | { ok: false; reason: 'syntax'; at: { line: number; column: number } }
-    | { ok: false; reason: 'unknown-path' };
-/** La operación en curso y las claves (`pathKey`, `argumentKey`) que tiene marcadas. */
-export function selectedPathsOf(text: BuilderText): {
-    operation: OperationKind | undefined;
-    keys: ReadonlySet<string>;
-};
-export function withField(
-    text: BuilderText,
-    schema: GraphQLSchema,
-    target: { operation: OperationKind; path: FieldPath },
-    selected: boolean,
-): BuilderResult;
-export function withArgument(
-    text: BuilderText,
-    schema: GraphQLSchema,
-    target: { operation: OperationKind; path: FieldPath; argument: string },
-    selected: boolean,
-): BuilderResult;
-
 export type TypeDocs = {
     name: string;
     kind: 'object' | 'interface' | 'union' | 'enum' | 'input' | 'scalar';
@@ -244,7 +178,7 @@ export type TypeDocs = {
     fields: {
         name: string;
         typeLabel: string;
-        args: TreeArgument[];
+        args: ArgumentDocs[];
         description?: string;
         deprecation?: string;
     }[];
@@ -253,49 +187,10 @@ export type TypeDocs = {
     interfaces: string[];
 };
 export function typeDocsOf(schema: GraphQLSchema, typeName: string): TypeDocs | undefined;
-export function typeNamesOf(schema: GraphQLSchema): string[]; // sin los `__` de introspección, ordenados
 ```
 
-Reglas del constructor, todas con test:
-
-- **Operación en curso.** La de `operationName` si existe en el documento; si no, la única; con
-  varias y ninguna elegida, ninguna. Un clic en un campo de una raíz distinta de la operación en
-  curso (o sin operación en curso) usa la primera operación de esa raíz y la deja elegida; si no
-  hay, añade una al final, separada por una línea en blanco, llamada `Query1`, `Mutation1` o
-  `Subscription1` (el primer `N` libre) y la deja elegida. Si el documento tenía una sola
-  operación anónima, antes de añadir la segunda se le pone nombre (`{` y `query {` pasan a
-  `query Query1 {`): GraphQL exige nombres cuando hay más de una.
-- **Marcar un campo.** Se añade la cadena que falte desde la raíz hasta él. Un campo compuesto
-  entra con `{ __typename }`; un conjunto que solo tiene `__typename` lo pierde al ganar su primer
-  campo real. Un campo ya presente (también con alias) no se duplica. Lo nuevo va al final de su
-  conjunto, en línea nueva, con la sangría de su hermano anterior; sin hermanos, la del padre más
-  una unidad. La unidad y el fin de línea se detectan del documento (tabulador o espacios, `\r\n`
-  o `\n`); sin pistas, dos espacios y `\n`.
-- **Desmarcar un campo.** Se borra cada selección de ese campo en ese conjunto (con alias
-  incluido) con su subselección y el blanco que la separaba; no queda línea vacía. Un conjunto que
-  se queda vacío se lleva a su campo, hacia arriba; una operación que se queda sin campos se borra
-  entera. Nunca se escribe `{ }`.
-- **Fragmentos.** Los en línea (`... on Droid`) se recorren. Los con nombre son opacos: no se
-  entra en ellos ni se editan; lo que solo llega por uno no sale marcado.
-- **Marcar un argumento.** `campo(arg: $arg)` (o `, arg: $arg` tras el último), la definición
-  `$arg: Tipo` en la operación (con su paréntesis si no había; una anónima `{` pasa a
-  `query ($arg: Tipo) {`) y la clave `"arg"` en el JSON de variables con un valor de muestra si no
-  estaba: `""` para String, ID y escalares propios, `0` para Int y Float, `false` para Boolean, el
-  primer valor para un enum, `[]` para una lista, `{}` para un input. Si `$arg` ya existe con otro
-  tipo, `$arg2`, `$arg3`… (el primero libre); con el mismo tipo, se reutiliza. El JSON se edita con
-  `jsonc-parser` (`modify` + `applyEdits`, con la sangría que ya tiene); si no es un objeto o no
-  se lee (un `{{var}}` lo rompe), no se toca y `variablesUntouched` es `true`.
-- **Desmarcar un argumento.** Sale `arg: valor` con su coma; sin argumentos, sale el paréntesis.
-  Una variable que ya nadie usa en esa operación pierde su definición (y el paréntesis si quedan
-  cero). El JSON de variables no se toca: es texto del usuario y el servidor ignora claves que la
-  operación no define.
-- **Sin cambio posible.** Error de sintaxis → `{ ok: false, reason: 'syntax', at }` con la
-  posición del primer error, y nada se edita. Un camino que el esquema ya no tiene → `unknown-path`.
-- **Bytes.** Todo lo que queda fuera de los rangos editados sale idéntico. Un test por regla
-  compara el texto entero esperado, no un fragmento, con comentarios, CRLF y tabuladores.
-
-`fieldsOf` y `typeDocsOf` miran un nivel o un tipo y nada más: ningún recorrido del esquema
-entero. `selectedPathsOf` recorre el documento, no el esquema.
+`typeDocsOf` mira un tipo y nada más: ningún recorrido del esquema entero. Un valor por defecto se
+escribe como literal GraphQL, también en un esquema construido en código.
 
 **No hacer.** Nada de React. Nada que lea esquemas guardados.
 
@@ -480,7 +375,7 @@ no-file apps/sync/src/renderer/features/requests/lib/graphql-body-query.ts
   `npm run i18n`.
 - `apps/sync/package.json` gana `@mandor/graphql-editor` en `devDependencies` (va empaquetado).
 
-**No hacer.** Ningún explorador ni documentación (fase 6). Realtime no lo monta todavía (plan 03):
+**No hacer.** Ninguna documentación del esquema (fase 6). Realtime no lo monta todavía (plan 03):
 no se añade a su `package.json`.
 
 **Cierre.** `npm run ci:test -- packages/graphql-editor apps/sync/tests/unit-dom`,
@@ -488,74 +383,87 @@ no se añade a su `package.json`.
 y se comporta igual que antes (sugerencias, diagnóstico, selector de operación, estado del
 esquema).
 
-### [ ] Fase 6: El explorador de campos y la documentación construyen y explican la query con clics
+### [x] Fase 6: La documentación del esquema se lee junto al editor, como en GraphiQL
 
-**Objetivo.** En el body GraphQL de Request se marca un campo o un argumento en un árbol y la
-query se escribe sola; y se lee la documentación de cualquier tipo sin salir del editor.
+**Objetivo.** En el body GraphQL de Request, el botón de documentación de la cabecera abre a la
+izquierda del editor el explorador de documentación de GraphiQL: se busca, se navega por tipos y
+campos y se vuelve por la ruta. Sale lo que no es de GraphiQL: el constructor de query y el
+explorador de campos.
 
 ```check
-file packages/graphql-editor/src/components/explorer/FieldExplorer.tsx
-tested packages/graphql-editor/src/components/explorer/FieldExplorer.tsx
+no-file packages/graphql/src/builder/with-field.ts
+no-file packages/graphql/src/tree/fields-of.ts
+no-file packages/graphql-editor/src/components/explorer/FieldExplorer.tsx
+file packages/graphql/src/docs/search-schema.ts
+tested packages/graphql/src/docs/search-schema.ts
+file packages/graphql/src/docs/schema-types-of.ts
+tested packages/graphql/src/docs/schema-types-of.ts
+exports @mandor/graphql searchSchema
+exports @mandor/graphql schemaTypesOf
 file packages/graphql-editor/src/components/docs/SchemaDocs.tsx
 tested packages/graphql-editor/src/components/docs/SchemaDocs.tsx
-exports @mandor/graphql-editor FieldExplorer
 exports @mandor/graphql-editor SchemaDocs
-matches apps/sync/src/renderer/features/requests /FieldExplorer/
+matches apps/sync/src/renderer/features/requests /SchemaDocs/
+no-match apps/sync/src/renderer/features/requests /FieldExplorer/
 ```
 
 **Cambios.**
 
-- `FieldExplorer` (parte de `GraphqlEditor`, panel izquierdo en un `SplitPane` con `useSplit`):
-    - Cabecera: una pestaña por raíz que el esquema tiene (`rootsOf`), y un campo de filtro
-      (con borde, fondo del padre) que filtra por nombre, sin distinguir mayúsculas, los campos de
-      los niveles ya cargados.
-    - Filas virtualizadas con la lista de `@mandor/ui`; un nivel se calcula con `fieldsOf` al
-      expandirse y se guarda por `pathKey` mientras vive el panel. Cada fila: chevron si es
-      compuesto, casilla, nombre, tipo en texto atenuado; argumentos como filas hijas del campo
-      expandido; los fragmentos en línea como filas `on Tipo`. Un campo obsoleto, atenuado y con
-      su motivo en el tooltip.
-    - Casilla → `withField` / `withArgument`; el resultado reemplaza el bloque entero por el
-      cambio del editor. `variablesUntouched` se dice en una línea bajo la cabecera.
-    - Las marcas salen de `selectedPathsOf`, que corre solo cuando cambia la query.
-    - Error de sintaxis: una línea arriba lo dice; un clic en una casilla lleva el cursor del
-      editor de query al error (si `CodeEditor` no sabe llevar el cursor a una posición, se le
-      enseña en `@mandor/ui` en esta fase).
-    - Teclado y roles de árbol como el árbol de colecciones: flechas, Enter expande, Espacio marca.
-- `SchemaDocs` (panel derecho que abre y cierra un `IconButton` con tooltip en la barra del
-  editor): búsqueda de tipos por nombre (`typeNamesOf`), vista de un tipo (`typeDocsOf`) con sus
-  campos, argumentos, valores, tipos posibles e interfaces; cada nombre de tipo navega; atrás
-  vuelve por una pila. Descripciones con el markdown de `@mandor/ui` (HTML crudo apagado).
-- Una fila del explorador tiene, al pasar o con foco, un `IconButton` «Ver documentación» que abre
-  `SchemaDocs` en el tipo del campo.
-- Sin esquema: el explorador y la documentación dicen por qué (no hay, falló, se está pidiendo) con
-  la misma vista de estado que ya usa el editor, y la acción de pedirlo.
-- Tests jsdom: marcar y desmarcar escriben la query esperada; filtro; teclado; error de sintaxis;
-  navegación de la documentación; un esquema de 5 000 tipos no pinta más filas que las visibles.
+- Salen de `@mandor/graphql` el constructor (`builder/`) y el árbol de campos (`tree/`) con sus
+  tests; lo que la documentación usa (descripción, obsolescencia, argumentos, raíces) pasa a
+  `docs/`. Una dependencia que solo usaba el constructor sale del paquete.
+- Funciones puras nuevas en `packages/graphql/src/docs/`, con cobertura 100 %:
+    - `rootsOf(schema)`: las raíces que el esquema tiene, con su tipo.
+    - `schemaTypesOf(schema)`: `{ name, kind }` de cada tipo salvo las raíces y los `__` de
+      introspección, en el orden del esquema («All Schema Types» de GraphiQL).
+    - `searchSchema(schema, text, current?)`: la búsqueda de GraphiQL. Sin distinguir mayúsculas;
+      exacto antes que prefijo antes que substring, y el texto vacío coincide con todo. Recorre
+      los campos del tipo actual, luego los nombres de tipo (sin el actual, con los `__`), luego
+      los campos de los demás tipos. Un argumento que coincide mejor que su campo sale en su
+      lugar. Cien resultados como máximo, repartidos en `within` (campos del tipo actual),
+      `types` y `fields`.
+- `SchemaDocs`, a la izquierda del editor en `GraphqlDocsSplit`; lo abre y lo cierra
+  `SchemaDocsToggle` de la cabecera. Cerrado, el editor ocupa todo sin montarse de nuevo:
+    - Ruta `Root › Tipo › campo` fuera de la raíz; cada tramo vuelve a su nivel.
+    - Búsqueda en la raíz y en la vista de un tipo: `SearchInput` y, mientras tiene el foco, la
+      lista de resultados debajo; 200 ms de espera; «Other results» separa los del tipo actual;
+      «No results found». Flechas y Enter eligen. Un tipo abre su vista; un campo o un
+      argumento, la vista del campo.
+    - Raíz: «Root types» (`query: Query`…) y «All schema types · N», cada tipo con la marca de su
+      clase, en lista virtualizada.
+    - Tipo: clase y nombre, descripción, «Implements», «Fields · N» (`nombre: Tipo` y su
+      descripción; el nombre abre el campo, el tipo abre el tipo), los obsoletos tras «Show
+      deprecated fields», valores de un enum (y sus obsoletos), tipos posibles o
+      implementaciones.
+    - Campo: nombre y tipo, descripción, obsolescencia, «Arguments · N» (`arg: Tipo = defecto` y
+      su descripción), los obsoletos tras «Show deprecated arguments».
+    - Descripciones con el markdown de `@mandor/ui` (HTML crudo apagado).
+    - Sin esquema: la vista de estado que ya usa el editor, con la acción de pedirlo.
+- Sin atajo propio para la búsqueda: `Ctrl K` de GraphiQL ya es la paleta de Mandor.
+- Tests jsdom: ruta, búsqueda con espera y teclado, obsoletos, vista de campo, y un esquema de
+  5 000 tipos no pinta más filas que las visibles.
 
-**No hacer.** Ni selector de esquema guardado ni tipo GraphQL (plan 02).
+**No hacer.** Constructor de query, explorador de campos, historial ni colecciones de GraphiQL:
+entran solo si se piden. Ni selector de esquema guardado ni tipo GraphQL (plan 02).
 
-**Cierre.** `npm run ci:test -- packages/graphql-editor apps/sync/tests/unit-dom`,
-`npm run ci:check` sobre lo tocado, `npm run ci:verify` (cierre del plan), `npm run plans`. Con
-`npm run dev:sync` y un servidor GraphQL con introspección: marcar campos y argumentos arma la
-query y las variables; desmarcar las limpia; la documentación navega; claro y oscuro.
+**Cierre.** `npm run ci:test -- packages/graphql packages/graphql-editor apps/sync/tests/unit-dom`,
+`npm run ci:check` sobre lo tocado, `npm run ci:verify` (cierre del plan), `npm run plans`. En la
+app, el e2e de GraphQL de Request pide el esquema, abre la documentación a la izquierda, busca un
+campo y vuelve por la ruta; claro y oscuro, a la vista en el laboratorio de interfaz.
 
 ## Evaluación
 
 Para quien evalúa este plan, además del README del hito:
 
-- **Primero el constructor** (`packages/graphql/src/builder/`): leer los tests buscando lo que
-  falta. Casos que deben estar: alias, el mismo campo dos veces en un conjunto, una sola línea
-  (`{ a b c }`), CRLF, tabuladores, comentarios entre campos, varias operaciones sin elegir,
-  anónima que pasa a nombrada, shorthand `{` con argumentos, fragmentos con nombre, variable
-  existente con otro tipo, variables con `{{var}}`, borrar el último campo de la última
-  operación. Cada test compara el texto entero.
+- **Primero la búsqueda** (`searchSchema`): orden de recorrido, rango, argumentos que reemplazan a
+  su campo, tope de cien y reparto como en GraphiQL, cada regla con su test.
 - **`schemaFromText`**: ningún camino lanza; cada rechazo lleva el motivo correcto; el SDL vuelve
   intacto.
 - **Disco**: orden de escritura y borrado de los dos archivos; un `.yaml` editado a mano con
   comentarios sobrevive a renombrar; nada de esto toca la caché de `.mandor/`.
 - **IPC**: zod en los dos bordes; un archivo enorme no se lee; ninguna ruta vuelve a la ventana.
-- **Interfaz**: el explorador no recorre el esquema entero (mirar qué corre por render y por
-  tecla); el árbol es accesible con teclado; nada deshabilitado.
+- **Interfaz**: la documentación calca GraphiQL; no recorre el esquema entero por render (solo al
+  buscar, tras la espera); se maneja con teclado; nada deshabilitado.
 
 ## Deudas
 

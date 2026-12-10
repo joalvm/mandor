@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { expect, test, type ElectronApplication, type Locator, type Page } from '@playwright/test';
 
 import { editorLines } from '../../../../packages/ui/tests/support/editor-lines.js';
 import { itemText, localRepo, PERSONAL } from './support/disk-names.js';
@@ -69,6 +69,13 @@ async function expectQueryOnDisk(): Promise<void> {
     await page.getByRole('tab', { name: 'History' }).click();
 }
 
+/** Types in the documentation's search and opens the result named so. */
+async function openFromSearch(docs: Locator, text: string, result: string): Promise<void> {
+    await docs.getByRole('searchbox', { name: 'Search the schema' }).click();
+    await page.keyboard.type(text);
+    await docs.getByRole('option', { name: result, exact: true }).click();
+}
+
 async function openBody(): Promise<void> {
     await openSection(page, 'Body');
 }
@@ -94,6 +101,44 @@ test('the schema fetched by hand is offered as suggestions while the query is wr
 
     await expect(page.locator('.suggest-widget')).toContainText('user');
     await page.keyboard.press('Escape');
+});
+
+/**
+ * The documentation opens left of the editor and finds a field from the root, as GraphiQL does: the
+ * field's page sits right under the root, and each step of the path goes back to its page.
+ */
+test('the documentation of the fetched schema opens beside the query and is walked by search and path', async () => {
+    const toggle = page.getByRole('button', { name: 'Documentation' });
+    const docs = page.getByRole('region', { name: 'Documentation' });
+    const trail = docs.getByRole('list', { name: 'Documentation path' });
+    const here = trail.getByRole('listitem').last();
+
+    await toggle.click();
+
+    await expect(docs.getByRole('region', { name: 'Root types' })).toContainText(/query:\s*Query/);
+
+    await openFromSearch(docs, 'user', 'Query.user');
+
+    await expect(here).toHaveText('user');
+    await expect(docs.getByRole('region', { name: 'Arguments' })).toContainText(/id:\s*ID!/);
+
+    await docs.getByRole('region', { name: 'Type' }).getByRole('button', { name: 'User' }).click();
+
+    await expect(here).toHaveText('User');
+    await expect(docs.getByRole('region', { name: 'Fields' })).toContainText(/name:\s*String/);
+
+    await trail.getByRole('button', { name: 'user', exact: true }).click();
+
+    await expect(here).toHaveText('user');
+
+    await trail.getByRole('button', { name: 'Root', exact: true }).click();
+
+    await expect(trail).toHaveCount(0);
+    await expect(docs.getByRole('region', { name: 'All schema types' })).toContainText('User');
+
+    await toggle.click();
+
+    await expect(docs).toHaveCount(0);
 });
 
 test('a document with two operations sends the one that was picked, with its variables', async () => {
