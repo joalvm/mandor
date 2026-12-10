@@ -4,6 +4,9 @@ import { runOnWorker, type RunSettings } from '../../src/script/run-on-worker.js
 
 import { asking, BASE, failure, run, spawn, terminateAll } from './fixtures/worker-runs.js';
 
+/** How long a script that fills its heap may run before the run itself gives up on it. */
+const HEAP_RUN_MS = 60_000;
+
 afterEach(terminateAll);
 
 describe('a script that ends by itself', () => {
@@ -139,9 +142,12 @@ describe('a worker that hangs, dies or bursts', () => {
         expect(finished.reuse).toBe(false);
     });
 
-    it('is reported when it runs out of heap', async () => {
-        // The heap takes seconds to give out in a loaded container: the clock must not win the race.
-        const finished = await run('heap', { runMs: 60_000 });
+    /**
+     * The heap takes seconds to give out in a loaded container, and has taken close to a minute:
+     * neither the clock of the run nor the one of the test may win the race against it.
+     */
+    it('is reported when it runs out of heap', { timeout: HEAP_RUN_MS + 15_000 }, async () => {
+        const finished = await run('heap', { runMs: HEAP_RUN_MS });
 
         expect(failure(finished).errorName).toBe('WorkerOutOfMemory');
         expect(finished.reuse).toBe(false);
