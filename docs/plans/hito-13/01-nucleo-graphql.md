@@ -151,7 +151,7 @@ absent apps/sync/src/main/graphql/introspection-of.ts "MAX_SCHEMA_BYTES = "
 **Cierre.** `npm run ci:check -- packages/graphql packages/store-fs apps/sync/src/main/graphql`,
 `npm run ci:test -- packages/graphql packages/store-fs apps/sync/tests/unit-node`, `npm run plans`.
 
-### [ ] Fase 2: El árbol de campos, el constructor de la query y la documentación de tipos son funciones puras
+### [x] Fase 2: El árbol de campos, el constructor de la query y la documentación de tipos son funciones puras
 
 **Objetivo.** Dado un esquema, se listan los campos de cualquier nivel, se marca o desmarca un
 campo o un argumento en la query del usuario cambiando solo su rango, y se describe cualquier
