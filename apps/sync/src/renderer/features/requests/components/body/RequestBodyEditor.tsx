@@ -1,4 +1,5 @@
 import { useEditorVariables } from '@mandor/env';
+import type { GraphqlSchemaAsk } from '@mandor/graphql-editor';
 import { useEditorIssueMessage } from '@mandor/i18n';
 import {
     bodyFilePathSchema,
@@ -9,7 +10,6 @@ import {
 import { schemaLintOf, type CodeEditorHandle } from '@mandor/ui';
 import { useMemo, useRef, useState } from 'react';
 
-import type { GraphqlSchemaAsk } from '../../hooks/useGraphqlSchema.js';
 import { bodyFileOf } from '../../lib/body-file.js';
 import { bodyAfterKindChange } from './body-kinds.js';
 import { RequestBodyBand } from './RequestBodyBand.js';

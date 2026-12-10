@@ -1,3 +1,4 @@
+import type { GraphqlSchemaAsk } from '@mandor/graphql-editor';
 import { useMessages } from '@mandor/i18n';
 import {
     bodyFilePathSchema,
@@ -16,7 +17,6 @@ import {
 } from '@mandor/ui';
 import { lazy, Suspense, type ComponentType, type ReactNode, type RefObject } from 'react';
 
-import type { GraphqlSchemaAsk } from '../../hooks/useGraphqlSchema.js';
 import { RequestPairs } from '../pairs/RequestPairs.js';
 import { LANGUAGE_OF_BODY } from './body-kinds.js';
 import { RequestFormFields } from './RequestFormFields.js';
@@ -138,7 +138,7 @@ function FormBody({ body, environment, onChange, onVariablesChange }: BodyViewPr
  * is drawn, not with the window.
  */
 const GraphqlBodyLoaded = lazy(async () => ({
-    default: (await import('./GraphqlBody.js')).GraphqlBody,
+    default: (await import('./GraphqlRequestBody.js')).GraphqlRequestBody,
 }));
 
 /** A graphql body, drawn once its editor has loaded; until then, nothing. */

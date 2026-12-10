@@ -72,6 +72,7 @@ describe('compiled messages', () => {
             'errors',
             'export',
             'faults',
+            'graphql',
             'history',
             'import',
             'menu',

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { graphqlSchemaViewOf } from '../../../../src/renderer/features/requests/lib/graphql-schema-view.js';
-import { GRAPHQL_CACHE } from '../../support/graphql-schema-fixtures.js';
+import { graphqlSchemaViewOf } from '../../src/lib/graphql-schema-view.js';
+import { GRAPHQL_CACHE } from '../support/graphql-cache.js';
 
 const NOTHING = { cache: null, error: null, loading: false };
 

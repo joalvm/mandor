@@ -1,5 +1,6 @@
 import { itemPartsOf } from '@mandor/collections';
 import { envStore } from '@mandor/env';
+import type { GraphqlSchemaAsk, GraphqlSchemaFacts } from '@mandor/graphql-editor';
 import type { ErrorCode, GraphqlIntrospectRequest } from '@mandor/ipc';
 import type { GraphqlSchemaCache, RequestItem } from '@mandor/schema';
 import { fireAndForget } from '@mandor/shell';
@@ -7,19 +8,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 
 import { syncBridge } from '../../../app/sync-bridge.js';
-import type { GraphqlSchemaFacts } from '../lib/graphql-schema-view.js';
 import { withRequestDefaults } from '../lib/send-input.js';
-
-/**
- * What is kept and asked of the schema of the server a request points at, still as data: the
- * editor of the query builds the schema, so the GraphQL library loads only with that editor.
- */
-export type GraphqlSchemaAsk = {
-    /** The same object until something is learned: the editor builds once per change. */
-    facts: GraphqlSchemaFacts;
-    /** Asks the server for its schema again, with the request as it is on screen. */
-    refresh: () => void;
-};
 
 type Target = { environmentId: string | null; itemPath: string; workspaceId: string };
 

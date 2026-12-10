@@ -1,4 +1,4 @@
-import type { GraphqlSchemaAsk } from '../../../src/renderer/features/requests/hooks/useGraphqlSchema.js';
+import type { GraphqlSchemaAsk } from '@mandor/graphql-editor';
 
 /** What an editor whose server has never been asked is handed. */
 export const NO_GRAPHQL_SCHEMA: GraphqlSchemaAsk = {

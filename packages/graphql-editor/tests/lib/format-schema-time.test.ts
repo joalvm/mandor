@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatSchemaTime } from '../../../../src/renderer/features/requests/lib/format-schema-time.js';
+import { formatSchemaTime } from '../../src/lib/format-schema-time.js';
 
 const NOW = new Date(2026, 8, 15, 18, 0);
 

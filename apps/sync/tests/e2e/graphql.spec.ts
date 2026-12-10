@@ -47,7 +47,7 @@ function introspections(): number {
 
 /** Replaces what the editor of the query holds; what the editor closed on its own after it goes. */
 async function writeQuery(text: string): Promise<void> {
-    await editorLines(page, 'graphql-body').first().click();
+    await editorLines(page, 'graphql-editor').first().click();
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.press('Backspace');
     await page.keyboard.insertText(text);
@@ -102,7 +102,7 @@ test('a document with two operations sends the one that was picked, with its var
     );
     await page.getByRole('combobox', { name: 'Operation' }).click();
     await page.getByRole('option', { name: 'GetUser' }).click();
-    await editorLines(page, 'graphql-body').last().click();
+    await editorLines(page, 'graphql-editor').last().click();
     await page.keyboard.insertText('{"id": "1"}');
     await page.getByRole('button', { name: 'Send' }).click();
 

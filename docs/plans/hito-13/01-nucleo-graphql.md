@@ -441,7 +441,7 @@ cuando se necesita.
 **Cierre.** `npm run ci:test -- packages/ipc packages/host`, `npm run ci:check` sobre las mismas
 rutas, `npm run plans`.
 
-### [ ] Fase 5: El editor GraphQL vive en `@mandor/graphql-editor` y Request lo monta desde ahí
+### [x] Fase 5: El editor GraphQL vive en `@mandor/graphql-editor` y Request lo monta desde ahí
 
 **Objetivo.** El editor de query y variables, el estado del esquema y el selector de operación
 salen de `apps/sync` a un paquete que la segunda app podrá montar, sin cambiar lo que se ve.
@@ -449,8 +449,8 @@ salen de `apps/sync` a un paquete que la segunda app podrá montar, sin cambiar 
 ```check
 file packages/graphql-editor/package.json
 contains packages/graphql-editor/package.json "@mandor/shell"
-file packages/graphql-editor/src/components/GraphqlEditor.tsx
-tested packages/graphql-editor/src/components/GraphqlEditor.tsx
+file packages/graphql-editor/src/components/editor/GraphqlEditor.tsx
+tested packages/graphql-editor/src/components/editor/GraphqlEditor.tsx
 exports @mandor/graphql-editor GraphqlEditor
 file packages/i18n/src/lang/es/graphql.json
 contains apps/sync/package.json "@mandor/graphql-editor"
@@ -467,7 +467,7 @@ no-file apps/sync/src/renderer/features/requests/lib/graphql-body-query.ts
   `exports` a `./src/index.ts`, `tests/` espejo). Depende de `@mandor/graphql`, `i18n`, `icons`,
   `ipc` (tipos), `schema`, `shell` y `ui`, de `graphql` y de `react`, con las versiones exactas
   del repo. Al depender de `shell` es feature: no importa otra feature.
-- Se mudan, con sus tests: `GraphqlBody.tsx` → `components/GraphqlEditor.tsx` (nombre nuevo: ya no
+- Se mudan, con sus tests: `GraphqlBody.tsx` → `components/editor/GraphqlEditor.tsx` (nombre nuevo: ya no
   es solo un body), `GraphqlSchemaStatus.tsx`, `OperationSelect.tsx`, `lib/graphql-body-query.ts`
   → `lib/with-graphql-query.ts`, `lib/graphql-schema-view.ts`, `lib/format-schema-time.ts`.
 - El editor trabaja sobre `GraphqlBlock`, no sobre `RequestBody`; Request traduce su body en el

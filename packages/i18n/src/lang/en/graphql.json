@@ -1,0 +1,13 @@
+{
+    "operation": "Operation",
+    "operationPick": "Pick an operation",
+    "query": "Query",
+    "schemaFetch": "Fetch schema",
+    "schemaFetching": "Fetching schema…",
+    "schemaNone": "No schema",
+    "schemaOf": "Schema from {{time}}",
+    "schemaRefresh": "Refresh",
+    "split": "Resize the query and the variables",
+    "subscription": "{{name}} · subscriptions live in Mandor Realtime",
+    "variables": "Variables"
+}

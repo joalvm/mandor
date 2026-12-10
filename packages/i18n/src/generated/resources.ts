@@ -14,6 +14,7 @@ import enEnvironment from '../lang/en/environment.json';
 import enErrors from '../lang/en/errors.json';
 import enExport from '../lang/en/export.json';
 import enFaults from '../lang/en/faults.json';
+import enGraphql from '../lang/en/graphql.json';
 import enHistory from '../lang/en/history.json';
 import enImport from '../lang/en/import.json';
 import enMenu from '../lang/en/menu.json';
@@ -42,6 +43,7 @@ import esEnvironment from '../lang/es/environment.json';
 import esErrors from '../lang/es/errors.json';
 import esExport from '../lang/es/export.json';
 import esFaults from '../lang/es/faults.json';
+import esGraphql from '../lang/es/graphql.json';
 import esHistory from '../lang/es/history.json';
 import esImport from '../lang/es/import.json';
 import esMenu from '../lang/es/menu.json';
@@ -85,6 +87,7 @@ export const EN_RESOURCE = {
     errors: EN_ERRORS,
     export: enExport,
     faults: enFaults,
+    graphql: enGraphql,
     history: enHistory,
     import: enImport,
     menu: enMenu,
@@ -116,6 +119,7 @@ const ES_RESOURCE = {
     errors: esErrors,
     export: esExport,
     faults: esFaults,
+    graphql: esGraphql,
     history: esHistory,
     import: esImport,
     menu: esMenu,
@@ -150,6 +154,7 @@ export const NAMESPACES = [
     'errors',
     'export',
     'faults',
+    'graphql',
     'history',
     'import',
     'menu',

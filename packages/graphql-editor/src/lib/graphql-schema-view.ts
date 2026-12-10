@@ -13,6 +13,17 @@ export type GraphqlSchemaFacts = {
     loading: boolean;
 };
 
+/**
+ * What an app hands the editor of the schema of the server it asks, still as data: how the schema
+ * is asked for is of each app, and the GraphQL library loads only with the editor.
+ */
+export type GraphqlSchemaAsk = {
+    /** The same object until something is learned: the editor builds once per change. */
+    facts: GraphqlSchemaFacts;
+    /** Asks for the schema again, the way the app asks for it. */
+    refresh: () => void;
+};
+
 /** What the editor is told of the schema: built, with the state it is in. */
 export type GraphqlSchemaView = {
     error: ErrorCode | null;
