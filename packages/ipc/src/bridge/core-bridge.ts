@@ -27,6 +27,7 @@ import type { ImportPickRequest, ImportPicked } from '../import/import-pick.js';
 import type { ImportProgressPush } from '../import/import-progress.js';
 import type { ImportPlanBuildRequest, ImportPlanBuilt } from '../import/import-plan-build.js';
 import type { DocBridge } from '../doc/doc-bridge.js';
+import type { SavedGraphqlSchemaArea } from '../saved-graphql-schema/saved-graphql-schema-area.js';
 import type { EnvironmentCreateRequest } from '../environment/environment-create.js';
 import type { ActiveEnvironments } from '../environment/environment-active-load.js';
 import type {
@@ -148,6 +149,8 @@ export type CoreBridge = {
         write: (input: ExportWriteRequest) => Promise<Result<ExportedFile>>;
     };
     doc: DocBridge;
+    /** The GraphQL schemas the workspace keeps, which either app reads to build and check a query. */
+    savedGraphqlSchemas: SavedGraphqlSchemaArea;
     session: {
         load: () => Promise<Result<UiSession>>;
         save: (input: SessionSaveRequest) => Promise<Result<Empty>>;

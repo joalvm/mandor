@@ -63,6 +63,7 @@ import { defaultCookies } from './default-cookies.js';
 import { defaultHistory } from './default-history.js';
 import { defaultRequest } from './default-request.js';
 import { defaultCodegen } from './default-codegen.js';
+import { defaultSavedGraphqlSchemas } from './default-saved-graphql-schemas.js';
 
 /**
  * Every area a window of either app can reach: the core, and what each app adds to it. The
@@ -134,6 +135,10 @@ export function createFakeBridge(overrides: FakeBridgeOverrides = {}): FakeBridg
         secret: { ...defaultSecret(), ...overrides.secret },
         export: { ...defaultExport(), ...overrides.export },
         doc: { ...defaultDoc(), ...overrides.doc },
+        savedGraphqlSchemas: {
+            ...defaultSavedGraphqlSchemas(),
+            ...overrides.savedGraphqlSchemas,
+        },
         session: { ...defaultSession(), ...overrides.session },
         menu: { ...defaultMenu(editStepHandlers, menuSettingsHandlers), ...overrides.menu },
         app: { ...defaultApp(), ...overrides.app },

@@ -216,7 +216,9 @@ export {
 } from './graphql/graphql-schema-cache.js';
 export { graphqlBlockSchema, type GraphqlBlock } from './graphql/graphql-block.js';
 export {
+    savedGraphqlSchemaEntrySchema,
     savedGraphqlSchemaFileSchema,
+    savedGraphqlSchemaSchema,
     type SavedGraphqlSchema,
     type SavedGraphqlSchemaEntry,
     type SavedGraphqlSchemaFile,

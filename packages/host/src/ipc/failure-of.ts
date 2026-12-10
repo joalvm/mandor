@@ -2,7 +2,12 @@ import { GitError } from '@mandor/git';
 import { ImportOtherAppError } from '@mandor/interop-core';
 import { failure, type Err, type ErrorCode } from '@mandor/ipc';
 import { failureOfRun } from '@mandor/runner';
-import { NameTakenError, RootItemError } from '@mandor/store-fs';
+import {
+    NameTakenError,
+    RootItemError,
+    SavedGraphqlSchemaMissingError,
+    SavedGraphqlSchemaTooLargeError,
+} from '@mandor/store-fs';
 
 import { ConflictOpenError } from '../conflict/conflict-open-error.js';
 import { ImportCancelledError } from '../import/import-cancelled-error.js';
@@ -31,6 +36,10 @@ const CODE_OF_CLASS: readonly CodedBy[] = [
     { error: ImportOtherAppError, code: 'import-other-app' },
     // A move the shape of the collection refuses came from the renderer: the request was bad.
     { error: RootItemError, code: 'bad-request' },
+    // The schema asked for is not in the workspace any more: nothing was read or written.
+    { error: SavedGraphqlSchemaMissingError, code: 'graphql-schema-missing' },
+    // The SDL on disk weighs more than main reads: it was refused by its size, never loaded.
+    { error: SavedGraphqlSchemaTooLargeError, code: 'graphql-schema-too-large' },
 ];
 
 /**

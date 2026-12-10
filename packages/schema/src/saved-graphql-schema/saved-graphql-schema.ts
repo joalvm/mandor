@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { ItemOrigin } from '../collection/item-origin.js';
 import { itemOriginSchema } from '../collection/item-origin-schema.js';
 import { entityNameSchema } from '../fields/entity-name-schema.js';
+import { slugSchema } from '../fields/slug-schema.js';
 
 /**
  * A GraphQL schema the workspace keeps: its name, and the SDL exactly as it arrived. The id names
@@ -29,3 +30,19 @@ export const savedGraphqlSchemaFileSchema = z.object({
 });
 
 export type SavedGraphqlSchemaFile = z.infer<typeof savedGraphqlSchemaFileSchema>;
+
+/**
+ * A schema as it leaves the workspace, in a bundle or across the bridge: the SDL whole, and never
+ * the import that wrote it, which is a claim of the workspace that holds it.
+ */
+export const savedGraphqlSchemaSchema = z.object({
+    id: slugSchema,
+    name: entityNameSchema,
+    sdl: z.string(),
+}) satisfies z.ZodType<SavedGraphqlSchema>;
+
+/** One schema of a list. */
+export const savedGraphqlSchemaEntrySchema = savedGraphqlSchemaSchema.pick({
+    id: true,
+    name: true,
+}) satisfies z.ZodType<SavedGraphqlSchemaEntry>;

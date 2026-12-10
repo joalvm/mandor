@@ -80,6 +80,21 @@ export { docReadRequestSchema, docReadResultSchema } from './doc/doc-read.js';
 export { docRenameRequestSchema } from './doc/doc-rename.js';
 export { docRevertRequestSchema, docRevertResultSchema } from './doc/doc-revert.js';
 export { docWriteRequestSchema } from './doc/doc-write.js';
+export type { SavedGraphqlSchemaArea } from './saved-graphql-schema/saved-graphql-schema-area.js';
+export { savedGraphqlSchemaDeleteRequestSchema } from './saved-graphql-schema/saved-graphql-schema-delete.js';
+export {
+    savedGraphqlSchemaImportRequestSchema,
+    savedGraphqlSchemaImportResultSchema,
+} from './saved-graphql-schema/saved-graphql-schema-import.js';
+export {
+    savedGraphqlSchemaListRequestSchema,
+    savedGraphqlSchemaListResultSchema,
+} from './saved-graphql-schema/saved-graphql-schema-list.js';
+export {
+    savedGraphqlSchemaReadRequestSchema,
+    savedGraphqlSchemaReadResultSchema,
+} from './saved-graphql-schema/saved-graphql-schema-read.js';
+export { savedGraphqlSchemaRenameRequestSchema } from './saved-graphql-schema/saved-graphql-schema-rename.js';
 
 export {
     activeEnvironmentsSchema,

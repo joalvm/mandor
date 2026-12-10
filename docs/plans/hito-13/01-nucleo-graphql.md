@@ -379,7 +379,7 @@ contains packages/schema/src/bundle/workspace-bundle-schema.ts "graphqlSchemas"
 **Cierre.** `npm run ci:test -- packages/schema packages/store-fs packages/git packages/interop-formats`,
 `npm run ci:check` sobre las mismas rutas, `npm run plans`.
 
-### [ ] Fase 4: Las dos apps listan, leen, importan, reemplazan, renombran y borran esquemas guardados por el puente común
+### [x] Fase 4: Las dos apps listan, leen, importan, reemplazan, renombran y borran esquemas guardados por el puente común
 
 **Objetivo.** Una ventana de cualquiera de las dos apps maneja los esquemas del workspace por
 `bridge.savedGraphqlSchemas`, con la importación de archivo en main.

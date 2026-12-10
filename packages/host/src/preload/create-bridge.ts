@@ -20,6 +20,7 @@ import { createOriginBridge } from './bridges/origin-bridge.js';
 import { createSecretBridge } from './bridges/secret-bridge.js';
 import { createSessionBridge } from './bridges/session-bridge.js';
 import { createRepoBridge } from './bridges/repo-bridge.js';
+import { createSavedGraphqlSchemaBridge } from './bridges/saved-graphql-schema-bridge.js';
 import { createUpdateBridge } from './bridges/update-bridge.js';
 import { createWindowBridge } from './bridges/window-bridge.js';
 import { createWorkspaceBridge } from './bridges/workspace-bridge.js';
@@ -49,6 +50,7 @@ export function createCoreBridge(ipc: BridgeIpc): CoreBridge {
         secret: createSecretBridge(call),
         export: createExportBridge(call),
         doc: createDocBridge(call),
+        savedGraphqlSchemas: createSavedGraphqlSchemaBridge(call),
         session: createSessionBridge(call),
         menu: createMenuBridge(call, ipc),
         window: createWindowBridge(call, ipc),

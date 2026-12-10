@@ -43,7 +43,8 @@ describe('the bridge a preload exposes', () => {
                 'network',
                 'origin',
             ]
-                .concat(['repo', 'scripts', 'secret', 'session', 'window', 'workspace'])
+                .concat(['repo', 'savedGraphqlSchemas', 'scripts', 'secret', 'session'])
+                .concat(['window', 'workspace'])
                 .sort(),
         );
     });
