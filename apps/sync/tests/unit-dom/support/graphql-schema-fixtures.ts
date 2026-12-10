@@ -4,6 +4,7 @@ import {
     DEFAULT_REQUEST_SETTINGS,
     graphqlSchemaCacheSchema,
     type RequestItem,
+    type SendableItem,
 } from '@mandor/schema';
 import { buildSchema, introspectionFromSchema } from 'graphql';
 
@@ -19,7 +20,8 @@ export const GRAPHQL_REQUEST: RequestItem = {
 };
 
 /** That request as it reaches main: with the defaults of the app under what it kept. */
-export const GRAPHQL_REQUEST_SENT: RequestItem = {
+export const GRAPHQL_REQUEST_SENT: SendableItem = {
+    kind: 'request',
     ...GRAPHQL_REQUEST,
     settings: DEFAULT_REQUEST_SETTINGS,
 };

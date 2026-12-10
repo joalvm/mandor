@@ -1,7 +1,7 @@
 import {
     collectionPathSchema,
     httpResponseSchema,
-    requestItemSchema,
+    sendableItemSchema,
     slugSchema,
 } from '@mandor/schema';
 import { z } from 'zod';
@@ -15,7 +15,8 @@ import { resultSchema } from '../result/result-schema.js';
  * would let the part of Mandor a stranger can reach choose the url that gets dialed.
  * `itemPath` is where the request lives in its collection: the history files the send under it,
  * and the auth inherits from the folders above it. A request saved nowhere yet has none: it is
- * filed under no request and inherits only from the workspace.
+ * filed under no request and inherits only from the workspace. The request carries its kind, as
+ * its file does: a request of HTTP or a GraphQL request, and main never guesses which.
  */
 export const requestSendRequestSchema = z
     .object({
@@ -23,7 +24,7 @@ export const requestSendRequestSchema = z
         workspaceId: slugSchema,
         itemPath: collectionPathSchema.nullable(),
         environmentId: slugSchema.nullable(),
-        request: requestItemSchema,
+        request: sendableItemSchema,
         /** Sends without running its scripts; what scripts set before still resolves. */
         skipScripts: z.boolean().optional(),
     })

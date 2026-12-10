@@ -43,7 +43,7 @@ export function sendOf(root: string, n: number, options: Options = {}): Recorded
             workspaceId: 'pagos',
             itemPath: 'pedidos/crear',
             environmentId: null,
-            request: createRequestItem({ name: 'Crear' }),
+            request: { kind: 'request', ...createRequestItem({ name: 'Crear' }) },
         },
         startedAt: options.sentAt ?? new Date(Date.UTC(2026, 8, 1, 0, 0, n)),
         sent: {

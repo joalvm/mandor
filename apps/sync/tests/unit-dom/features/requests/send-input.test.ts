@@ -33,7 +33,7 @@ describe('what a send takes from a resource', () => {
         expect(sendInputOf(RESOURCE)).toEqual({
             environmentId: 'env-1',
             itemPath: 'crear-pedido',
-            request: { ...REQUEST, settings: DEFAULT_REQUEST_SETTINGS },
+            request: { kind: 'request', ...REQUEST, settings: DEFAULT_REQUEST_SETTINGS },
             workspaceId: 'local',
         });
     });

@@ -158,6 +158,12 @@ export { bodyFilePathSchema } from './request/body-file-path-schema.js';
 export { createRequestItem } from './request/create-request-item.js';
 export { requestItemBody } from './request/request-item-body.js';
 export { REQUEST_ITEM_KIND } from './request/request-item-kind.js';
+export { GRAPHQL_REQUEST_ITEM_KIND } from './request/graphql-request-item-kind.js';
+export type { GraphqlRequestItem } from './request/graphql-request-item.js';
+export { graphqlRequestItemSchema } from './request/graphql-request-item-schema.js';
+export { sendableItemSchema, type SendableItem } from './request/sendable-item.js';
+export { parseSendableItem } from './request/parse-sendable-item.js';
+export { GRAPHQL_MARK, sendableItemMark } from './request/sendable-item-mark.js';
 export { curlCommandFrom } from './request/curl-command.js';
 export { type CurlInvalidReason, type CurlNotice } from './request/curl-notice.js';
 export {
@@ -179,6 +185,7 @@ export {
 export type { RequestItem } from './request/request-item.js';
 export type { RequestBody, RequestBodyOf, RequestFormField } from './request/request-body.js';
 export { bodyContentType } from './request/body-content-type.js';
+export { bodyAccept, GRAPHQL_RESPONSE_ACCEPT } from './request/body-accept.js';
 export { SEND_DEFAULT_HEADERS, withSendDefaults } from './request/send-default-headers.js';
 export { REQUEST_BODY_TYPES, type RequestBodyType } from './request/request-body-type.js';
 export { METHOD_PATTERN, STANDARD_METHODS } from './request/request-methods.js';

@@ -3,19 +3,18 @@ import {
     success,
     type ErrorCode,
     type RequestScriptOutput,
-    type RequestSendRequest,
     type Result,
 } from '@mandor/ipc';
 import {
     itemParentOf,
     scriptNotice,
     type FolderChainLevel,
-    type RequestItem,
     type RequestScriptEvent,
     type ScriptEntry,
 } from '@mandor/schema';
 import { SCRIPT_LIMITS } from '@mandor/script';
 
+import type { HttpSend, HttpSendRequest } from './http-send.js';
 import type { ChainEntry } from '../script/chain-entries.js';
 import { chainFailure } from '../script/chain-failure.js';
 import type { ChainResult } from '../script/chain-output.js';
@@ -40,7 +39,7 @@ import {
     type ScriptsOutput,
 } from './send-chain.js';
 
-type ScriptRequest = Pick<RequestItem, 'name' | 'scripts'>;
+type ScriptRequest = Pick<HttpSend, 'name' | 'scripts'>;
 
 type GroupLevel = FolderChainLevel & { level: 'collection' | 'folder' };
 
@@ -114,7 +113,7 @@ export const SEND_END_CODES: Partial<Record<string, ErrorCode>> = { Cancelled: '
 function photoOf(
     scope: EnvironmentScope,
     script: Readonly<Record<string, string>>,
-    request: RequestItem,
+    request: HttpSend,
     effects: readonly ScriptEffect[],
 ): ChainSnapshot {
     return {
@@ -126,7 +125,7 @@ function photoOf(
 function runBefore(
     deps: SendScripts,
     scope: EnvironmentScope,
-    input: Omit<RequestSendRequest, 'sendId'>,
+    input: Omit<HttpSendRequest, 'sendId'>,
     run: { place: ScriptVariablesPlace; signal: AbortSignal },
 ): Promise<ScriptsOutput> {
     const script = deps.scriptVariables.values(run.place);
@@ -147,7 +146,7 @@ function runBefore(
 type BeforeParts = {
     scope: EnvironmentScope;
     at: ScriptVariablesPlace;
-    input: Omit<RequestSendRequest, 'sendId'>;
+    input: Omit<HttpSendRequest, 'sendId'>;
     output: ScriptsOutput | undefined;
 };
 
@@ -179,7 +178,7 @@ function guardOf(deps: SendScripts, { scope, at, input, output }: BeforeParts): 
 export async function scriptsBeforeSend(
     deps: SendScripts,
     place: EnvironmentPlace,
-    input: Omit<RequestSendRequest, 'sendId'>,
+    input: Omit<HttpSendRequest, 'sendId'>,
     signal: AbortSignal,
 ): Promise<BeforeSend> {
     const at = scriptPlaceOf(place, input);

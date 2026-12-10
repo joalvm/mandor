@@ -54,7 +54,7 @@ describe('sending an example (send-example)', () => {
         expect(input?.environmentId).toBe('env-1');
         expect(input?.itemPath).toBe('crear-pedido');
         expect(input?.workspaceId).toBe('local');
-        expect(input?.request.method).toBe('POST');
+        expect(input?.request).toMatchObject({ kind: 'request', method: 'POST' });
         expect(input?.request.query).toEqual([{ enabled: true, key: 'dryRun', value: 'true' }]);
         expect(input?.request.settings).toEqual(DEFAULT_REQUEST_SETTINGS);
     });

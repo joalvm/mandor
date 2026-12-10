@@ -26,6 +26,15 @@ describe('the request of graphql:introspect', () => {
         expect(parsed.success).toBe(true);
     });
 
+    it('takes a GraphQL request: its url and headers are what the question goes with', () => {
+        const parsed = graphqlIntrospectRequestSchema.safeParse({
+            ...INPUT,
+            request: { kind: 'graphql', name: 'orders', url: '{{host}}/graphql' },
+        });
+
+        expect(parsed.success).toBe(true);
+    });
+
     it('refuses the id of a send: an introspection is not one', () => {
         const parsed = graphqlIntrospectRequestSchema.safeParse({
             ...INPUT,

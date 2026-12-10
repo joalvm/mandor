@@ -1,7 +1,12 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-import { createRequestItem, type RequestItem } from '@mandor/schema';
+import {
+    createRequestItem,
+    GRAPHQL_REQUEST_ITEM_KIND,
+    type GraphqlRequestItem,
+    type RequestItem,
+} from '@mandor/schema';
 import { collectionDir, writeItem } from '@mandor/store-fs';
 
 import { memoryTokenStore } from '../../../src/auth/oauth/token-store.js';
@@ -37,6 +42,8 @@ export type RunFixture = {
     onArrive: (arrive: (url: string) => void) => void;
     /** A request item at `path`, its fields over a blank request, carrying `tags`. */
     request: (path: string, fields?: Partial<RequestItem>, tags?: string[]) => Promise<void>;
+    /** A GraphQL request item at `path`, as the file keeps it. */
+    graphql: (path: string, fields: Omit<Partial<GraphqlRequestItem>, 'name'>) => Promise<void>;
     /** A file under the collections of the workspace, written as it comes. */
     file: (path: string, text: string) => Promise<void>;
     run: (
@@ -93,6 +100,14 @@ export async function startRunFixture(): Promise<RunFixture> {
                 name,
                 tags,
                 body,
+            });
+        },
+        graphql: async (path, fields) => {
+            await writeItem(server.root, WORKSPACE, path, {
+                kind: GRAPHQL_REQUEST_ITEM_KIND,
+                name: path,
+                tags: [],
+                body: fields,
             });
         },
         file: async (path, text) => {

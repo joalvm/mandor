@@ -9,7 +9,7 @@ const INPUT = {
     workspaceId: 'demo',
     itemPath: 'ping',
     environmentId: null,
-    request: createRequestItem({ name: 'ping' }),
+    request: { kind: 'request' as const, ...createRequestItem({ name: 'ping' }) },
 };
 
 describe('the graphql area a test gets when it says nothing about it', () => {

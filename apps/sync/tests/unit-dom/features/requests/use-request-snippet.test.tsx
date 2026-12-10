@@ -73,7 +73,7 @@ describe('the request as code, as the dialog asks for it', () => {
         expect(snippet).toHaveBeenCalledWith({
             environmentId: 'env-1',
             itemPath: 'crear-pedido',
-            request: REQUEST,
+            request: { kind: 'request', ...REQUEST },
             target: 'js-fetch',
             workspaceId: 'local',
         });

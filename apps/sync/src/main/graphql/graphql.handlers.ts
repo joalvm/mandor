@@ -10,7 +10,14 @@ import {
     type Result,
 } from '@mandor/ipc';
 import type { GraphqlSchemaCache } from '@mandor/schema';
-import { dispatchItem, type DispatchContext, failureOfSend, resolveRequest } from '@mandor/runner';
+import {
+    dispatchItem,
+    type DispatchContext,
+    failureOfSend,
+    httpSendOf,
+    type HttpSendRequest,
+    resolveRequest,
+} from '@mandor/runner';
 import {
     graphqlSchemaKey,
     readGraphqlSchemaCache,
@@ -29,16 +36,21 @@ type Work<T> = (
     signal: AbortSignal,
 ) => Promise<Result<T>>;
 
-/** The variables of a body are not part of the question, and an undefined one must not refuse it. */
-function withoutBody(input: GraphqlIntrospectRequest): GraphqlIntrospectRequest {
-    return { ...input, request: { ...input.request, body: { type: 'none' } } };
+/**
+ * The request as the question of its schema: a POST of the introspection query to its url. The
+ * body on screen is not part of the question, and an undefined variable in it must not refuse it.
+ */
+function questionOf(input: GraphqlIntrospectRequest): Omit<HttpSendRequest, 'sendId'> {
+    const body = { type: 'graphql' as const, query: INTROSPECTION_QUERY, variables: '' };
+
+    return { ...input, request: { ...httpSendOf(input.request), method: 'POST', body } };
 }
 
 async function keyOf(
     context: DispatchContext,
     input: GraphqlIntrospectRequest,
 ): Promise<Result<string>> {
-    const resolved = await resolveRequest(context.place, withoutBody(input), {
+    const resolved = await resolveRequest(context.place, questionOf(input), {
         auth: 'skip',
         networkFor: context.networkFor,
         oauth: context.oauth,
@@ -67,10 +79,8 @@ const introspect: Work<GraphqlSchemaCache> = async (context, input, signal) => {
 
     const dispatched = await dispatchItem(
         context,
-        withoutBody(input),
+        questionOf(input),
         {
-            method: 'POST',
-            body: { type: 'graphql', query: INTROSPECTION_QUERY, variables: '' },
             // Nothing names a schema spilled to disk, so nothing would remove it: past the most
             // main reads, the question dies instead, and no byte of it is kept.
             spillThresholdBytes: MAX_SCHEMA_BYTES + 1,

@@ -1,5 +1,5 @@
 import { type RequestScriptOutput, type Result, success } from '@mandor/ipc';
-import { type HttpResponse, parseRequestItem, type RequestItem } from '@mandor/schema';
+import { type HttpResponse, parseSendableItem, type SendableItem } from '@mandor/schema';
 import { SCRIPT_LIMITS } from '@mandor/script';
 import { readItem } from '@mandor/store-fs';
 
@@ -33,10 +33,13 @@ export type RequestRun = {
 
 type StepError = CollectionRunStep['error'];
 
-/** The request a target names, read from its file: one that does not hold a request is a refusal. */
-async function requestOf(run: RequestRun, id: string): Promise<Result<RequestItem>> {
+/**
+ * The request a target names, read from its file with its kind: one that does not hold a request
+ * sent over HTTP is a refusal.
+ */
+async function requestOf(run: RequestRun, id: string): Promise<Result<SendableItem>> {
     try {
-        return success(parseRequestItem(await readItem(run.place.root, run.workspaceId, id)));
+        return success(parseSendableItem(await readItem(run.place.root, run.workspaceId, id)));
     } catch (error) {
         return failureOfRun(error);
     }

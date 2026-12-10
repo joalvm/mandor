@@ -1,5 +1,5 @@
-import { success, type RequestSendRequest, type Result } from '@mandor/ipc';
-import { withSendDefaults, type RequestBodyType } from '@mandor/schema';
+import { success, type Result } from '@mandor/ipc';
+import { withSendDefaults } from '@mandor/schema';
 import type {
     CookiePort,
     CrossOriginGuard,
@@ -7,6 +7,7 @@ import type {
     SyncResponse,
 } from '@mandor/transport-sync';
 
+import type { HttpSendRequest, SendableBody } from './http-send.js';
 import type { OAuthAccess } from '../auth/oauth/token-for.js';
 import type { DialNetwork, NetworkFor } from '../network/network-for.js';
 import type { EnvironmentPlace } from '../environment/environment-scope.js';
@@ -15,7 +16,6 @@ import type { BodyHold } from './body-holds.js';
 import { diskBodySpill } from './disk-body-spill.js';
 import type { GuardedRequest, SendGuard } from './guarded-resolution.js';
 import { requestBodyBytes } from './request-body-bytes.js';
-import type { ResolvedBody } from './request-templates.js';
 import { resolveRequest } from './resolve-request.js';
 import type { SentRequest } from './send-event.js';
 import type { SyncTransport } from './sync-transport.js';
@@ -42,11 +42,8 @@ export type DispatchContext = {
     onGuarded?: ((guarded: GuardedRequest | undefined) => void) | undefined;
 };
 
-/** What a caller that is not a send changes of the request on screen; each one is optional. */
+/** What a caller that is not a send changes of how the answer is held; each one is optional. */
 export type DispatchOverrides = {
-    /** Replaces the body once the request is resolved, so the variables of the old one stay unread. */
-    body?: ResolvedBody | undefined;
-    method?: string | undefined;
     /** Where a response body stops being held in memory and goes to disk. */
     spillThresholdBytes?: number | undefined;
     /** The most a body may bring, decoded; the tighter of this and the request's own limit wins. */
@@ -54,10 +51,10 @@ export type DispatchOverrides = {
 };
 
 /** The answer, the kind of body that asked for it, and the URL it was asked of, variables resolved. */
-export type Dispatched = { bodyType: RequestBodyType; response: SyncResponse; url: string };
+export type Dispatched = { bodyType: SendableBody['type']; response: SyncResponse; url: string };
 
 /** The request of a window: what a send carries, without the id of the send. */
-export type DispatchInput = Omit<RequestSendRequest, 'sendId'>;
+export type DispatchInput = Omit<HttpSendRequest, 'sendId'>;
 
 /**
  * The certificates of the machine beside the trust the request decides: whether to verify. A
@@ -132,18 +129,19 @@ export async function dispatchItem(
         return resolved;
     }
 
-    const { body: written, cookieJar, headers, signing, guarded, ...rest } = resolved.value;
+    const { body, cookieJar, headers, signing, guarded, ...rest } = resolved.value;
 
     context.onGuarded?.(guarded);
 
-    const body = overrides.body ?? written;
-    const method = overrides.method ?? rest.method;
+    const { method } = rest;
     // A request that leaves the jar out neither sends its cookies nor keeps the answer's.
     const cookies = cookieJar ? context.cookies : undefined;
 
-    // The defaults the send lays down itself ride beside what the user wrote; the history
-    // shows them, because they are part of what leaves.
-    const sent = await requestBodyBytes(context.place.root, body, withSendDefaults(headers));
+    // The lines the body implies, then the defaults the send lays down itself, ride beside what
+    // the user wrote, each only where nothing earlier named it; the history shows them, because
+    // they are part of what leaves.
+    const encoded = await requestBodyBytes(context.place.root, body, headers);
+    const sent = { ...encoded, headers: withSendDefaults(encoded.headers) };
 
     // The first hop's jar cookies are part of what leaves: the history shows them as it shows the rest.
     const leaving = context.transport.withCookieHeader(

@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { GRAPHQL_RESPONSE_ACCEPT } from '@mandor/schema';
+
 import { requestBodyBytes } from '../../src/request/request-body-bytes.js';
 import type { ResolvedBody } from '../../src/request/request-templates.js';
 
@@ -40,6 +42,28 @@ describe('the bytes and the content type of a request body', () => {
 
         expect(text(sent.bytes)).toBe('{"é":1}');
         expect(sent.headers).toEqual([['content-type', contentType]]);
+    });
+
+    /** The GraphQL over HTTP draft: a GraphQL body asks back its own type before plain JSON. */
+    it('sends a GraphQL body as its JSON payload, asking back the GraphQL response type', async () => {
+        const sent = await send({ type: 'graphql', query: '{ a }', variables: '' });
+
+        expect(text(sent.bytes)).toBe('{"query":"{ a }"}');
+        expect(sent.headers).toEqual([
+            ['content-type', 'application/json'],
+            ['accept', GRAPHQL_RESPONSE_ACCEPT],
+        ]);
+    });
+
+    it('lets the Accept the user wrote win, whatever its case', async () => {
+        const sent = await send({ type: 'graphql', query: '{ a }', variables: '' }, [
+            ['ACCEPT', 'application/json'],
+        ]);
+
+        expect(sent.headers).toEqual([
+            ['ACCEPT', 'application/json'],
+            ['content-type', 'application/json'],
+        ]);
     });
 
     it('lets the content type the user wrote win, whatever its case', async () => {

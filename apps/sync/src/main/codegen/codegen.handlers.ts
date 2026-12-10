@@ -4,6 +4,7 @@ import {
     type ReadSecretValue,
     redactMessage,
     failureOfSend,
+    httpSendOf,
     resolvedRequestOf,
 } from '@mandor/runner';
 import {
@@ -49,7 +50,8 @@ async function snippetOfInput(
     }
 
     const place = { root: repo.value.root, repo: repo.value.id, readSecret: deps.readSecret };
-    const resolved = await resolvedRequestOf(place, input, {
+    const http = { ...input, request: httpSendOf(input.request) };
+    const resolved = await resolvedRequestOf(place, http, {
         signal: new AbortController().signal,
         tokens: 'placeholder',
     });

@@ -1,6 +1,6 @@
 import { envStore } from '@mandor/env';
 import { exampleItemOf, examplePartsOf } from '@mandor/collections';
-import { exampleRequest, type RequestExample } from '@mandor/schema';
+import { exampleRequest, REQUEST_ITEM_KIND, type RequestExample } from '@mandor/schema';
 
 import { requestsStore } from '../requests-store.js';
 import { exampleAt } from './example-draft-write.js';
@@ -38,7 +38,10 @@ export function exampleSendInputOf(resource: string): SendInput | null {
     return {
         environmentId: envStore.getState().activeEnvironmentIds[parts.workspaceId] ?? null,
         itemPath: parts.itemPath,
-        request: withRequestDefaults(exampleRequest(parent, example)),
+        request: {
+            kind: REQUEST_ITEM_KIND,
+            ...withRequestDefaults(exampleRequest(parent, example)),
+        },
         workspaceId: parts.workspaceId,
     };
 }

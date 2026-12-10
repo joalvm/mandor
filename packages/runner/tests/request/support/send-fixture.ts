@@ -5,7 +5,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { RequestScriptOutput, RequestSendRequest } from '@mandor/ipc';
-import { createEnvironment, createRequestItem, type Variable } from '@mandor/schema';
+import {
+    createEnvironment,
+    createRequestItem,
+    graphqlRequestItemSchema,
+    type GraphqlRequestItem,
+    type RequestItem,
+    type SendableItem,
+    type Variable,
+} from '@mandor/schema';
 import { createWorkspace, writeRepoTree, writeEnvironment } from '@mandor/store-fs';
 import { sendReasonOf, sendRequest, withCookieHeader } from '@mandor/transport-sync';
 
@@ -65,8 +73,10 @@ export type SendFixture = {
     told: RequestScriptOutput[];
     /** Runs `watch` inside the watcher of every send from now on, before it answers. */
     whileWatched: (watch: () => Promise<void>) => void;
-    send: (
-        request: Partial<RequestSendRequest['request']>,
+    send: (request: Partial<RequestItem>, options?: SendOptions) => ReturnType<typeof sendItem>;
+    /** Sends a GraphQL request of the collection, in the same environment. */
+    sendGraphql: (
+        request: Partial<GraphqlRequestItem>,
         options?: SendOptions,
     ) => ReturnType<typeof sendItem>;
     stop: () => Promise<void>;
@@ -112,17 +122,14 @@ function noScripts(): FixtureScripts {
 }
 
 /** A request of the collection, sent in the environment that points at the local server. */
-function inputOf(
-    request: Partial<RequestSendRequest['request']>,
-    options: SendOptions,
-): RequestSendRequest {
+function inputOf(request: SendableItem, options: SendOptions): RequestSendRequest {
     return {
         sendId: options.sendId ?? crypto.randomUUID(),
         ...(options.skipScripts === undefined ? {} : { skipScripts: options.skipScripts }),
         workspaceId: 'payments',
         itemPath: 'orders/list',
         environmentId: 'local',
-        request: { ...createRequestItem({ name: 'Echo' }), ...request },
+        request,
     };
 }
 
@@ -207,8 +214,8 @@ export async function startSendFixture(
         },
     };
     const place = { root, repo: 'local', readSecret: () => Promise.resolve(SECRET) };
-    const send: SendFixture['send'] = async (request, options = {}) => {
-        const input = inputOf(request, options);
+    const sendOf = async (item: SendableItem, options: SendOptions = {}) => {
+        const input = inputOf(item, options);
         const controller = new AbortController();
 
         inflight.set(input.sendId, controller);
@@ -232,7 +239,20 @@ export async function startSendFixture(
         whileWatched: (next) => {
             watch = next;
         },
-        send,
+        send: (request, options) =>
+            sendOf(
+                { kind: 'request', ...createRequestItem({ name: 'Echo' }), ...request },
+                options,
+            ),
+        sendGraphql: (request, options) =>
+            sendOf(
+                {
+                    kind: 'graphql',
+                    ...graphqlRequestItemSchema.parse({ name: 'Hero' }),
+                    ...request,
+                },
+                options,
+            ),
         stop: async () => {
             forgetSessionSecrets();
             server.closeAllConnections();

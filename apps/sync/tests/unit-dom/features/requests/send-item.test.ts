@@ -60,7 +60,7 @@ describe('sending the item of a resource', () => {
         expect(send).toHaveBeenCalledWith({
             environmentId: 'env-1',
             itemPath: 'crear-pedido',
-            request: { ...REQUEST, settings: DEFAULT_REQUEST_SETTINGS },
+            request: { kind: 'request', ...REQUEST, settings: DEFAULT_REQUEST_SETTINGS },
             sendId: expect.stringMatching(UUID) as string,
             workspaceId: 'local',
         });

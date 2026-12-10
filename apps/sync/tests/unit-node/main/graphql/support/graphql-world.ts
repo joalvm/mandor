@@ -68,7 +68,12 @@ export function payload(
         workspaceId: 'payments',
         itemPath: 'api/schema',
         environmentId,
-        request: { ...createRequestItem({ name: 'Schema' }), url, ...request },
+        request: {
+            kind: 'request' as const,
+            ...createRequestItem({ name: 'Schema' }),
+            url,
+            ...request,
+        },
     };
 }
 

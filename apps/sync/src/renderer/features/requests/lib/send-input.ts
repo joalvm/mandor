@@ -1,7 +1,7 @@
 import { itemTitle } from '@mandor/collections';
 import { envStore } from '@mandor/env';
 import type { RequestSendRequest } from '@mandor/ipc';
-import { effectiveRequestSettings, type RequestItem } from '@mandor/schema';
+import { effectiveRequestSettings, REQUEST_ITEM_KIND, type RequestItem } from '@mandor/schema';
 
 import { requestDefaultsStore } from '../request-defaults-store.js';
 import { requestsStore } from '../requests-store.js';
@@ -67,7 +67,7 @@ function inputOf(
     return {
         environmentId: envStore.getState().activeEnvironmentIds[parts.workspaceId] ?? null,
         itemPath: parts.path,
-        request: named(resource, settled(request)),
+        request: { kind: REQUEST_ITEM_KIND, ...named(resource, settled(request)) },
         workspaceId: parts.workspaceId,
     };
 }

@@ -1,4 +1,7 @@
-import { type CollectionNode, REQUEST_ITEM_KIND } from '@mandor/schema';
+import { type CollectionNode, GRAPHQL_REQUEST_ITEM_KIND, REQUEST_ITEM_KIND } from '@mandor/schema';
+
+/** The kinds of item a run sends: each one leaves as an HTTP request. */
+const SENT_KINDS: ReadonlySet<string> = new Set([REQUEST_ITEM_KIND, GRAPHQL_REQUEST_ITEM_KIND]);
 
 /**
  * A request of a run: where it lives in its collection, its name, the names above it, and the
@@ -28,7 +31,7 @@ function walked(nodes: readonly CollectionNode[], above: readonly string[]): Wal
                 {
                     ...base,
                     method: node.mark ?? null,
-                    request: node.itemKind === REQUEST_ITEM_KIND,
+                    request: SENT_KINDS.has(node.itemKind),
                     tags: node.tags,
                 },
             ];

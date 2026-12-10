@@ -51,6 +51,7 @@ export function payload(url: string, options: { itemPath?: string; sendId?: stri
         itemPath: options.itemPath ?? 'orders/list',
         environmentId: 'local',
         request: {
+            kind: 'request' as const,
             ...createRequestItem({ name: 'Echo' }),
             url,
             headers: [{ key: 'X-Key', value: '{{token}}', enabled: true }],

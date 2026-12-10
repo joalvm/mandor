@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { GRAPHQL_RESPONSE_ACCEPT } from '@mandor/schema';
 import { bodyFile } from '@mandor/store-fs';
 
 import { dispatchItem, type DispatchContext } from '../../src/request/dispatch-item.js';
@@ -132,11 +133,15 @@ describe('taking a request from its variables to the wire', () => {
         expect(new TextDecoder().decode(told[0]?.bytes)).toBe('hi');
     });
 
-    it('sends the body and the method a caller overrides, and not the ones on screen', async () => {
+    it('sends a GraphQL body as JSON, with the types it implies beside the defaults', async () => {
         const answer = await dispatchItem(
             contextOf(),
-            inputOf({ method: 'GET', url: '{{baseUrl}}/echo', body: { type: 'none' } }),
-            { method: 'POST', body: { type: 'graphql', query: '{ a }', variables: '' } },
+            inputOf({
+                method: 'POST',
+                url: '{{baseUrl}}/echo',
+                body: { type: 'graphql', query: '{ a }', variables: '' },
+            }),
+            {},
             SIGNAL,
         );
 
@@ -146,6 +151,8 @@ describe('taking a request from its variables to the wire', () => {
             body: JSON.stringify({ query: '{ a }' }),
         });
         expect(fixture.received[0]?.headers['content-type']).toBe('application/json');
+        expect(fixture.received[0]?.headers.accept).toBe(GRAPHQL_RESPONSE_ACCEPT);
+        expect(fixture.received[0]?.headers['user-agent']).toBe('Mandor/1.0');
     });
 
     it('keeps a body in memory up to the threshold a caller sets', async () => {

@@ -1,7 +1,7 @@
 import { basename } from 'node:path';
 
 import { graphqlPayload } from '@mandor/graphql';
-import { bodyContentType } from '@mandor/schema';
+import { bodyAccept, bodyContentType } from '@mandor/schema';
 
 import { readRepoFile } from './repo-file.js';
 import type { ResolvedBody, ResolvedBodyOf } from './request-templates.js';
@@ -75,9 +75,25 @@ function bytesOf(root: string, body: ResolvedBody): Encoded | Promise<Encoded> {
     return bytesIn(body.type, root, body);
 }
 
+/** The line, when the body implies one and the user wrote none of that name, whatever its case. */
+function impliedLine(
+    headers: readonly Header[],
+    name: string,
+    value: string | null | undefined,
+): Header[] {
+    const written = headers.some(([key]) => key.toLowerCase() === name);
+
+    if (typeof value !== 'string' || written) {
+        return [];
+    }
+
+    return [[name, value]];
+}
+
 /**
- * The bytes of the body and the headers to send with them. A content type is added only when
- * the user wrote none: what they typed in the headers is what they meant, whatever the body.
+ * The bytes of the body and the headers to send with them. The content type the body implies,
+ * and the type of answer it asks back, are added only when the user wrote none: what they typed
+ * in the headers is what they meant, whatever the body.
  */
 export async function requestBodyBytes(
     root: string,
@@ -85,11 +101,10 @@ export async function requestBodyBytes(
     headers: readonly Header[],
 ): Promise<BodyBytes> {
     const { bytes, contentType } = await bytesOf(root, body);
-    const written = headers.some(([name]) => name.toLowerCase() === 'content-type');
+    const implied = [
+        ...impliedLine(headers, 'content-type', contentType),
+        ...impliedLine(headers, 'accept', bodyAccept(body)),
+    ];
 
-    if (typeof contentType !== 'string' || written) {
-        return { bytes, headers: [...headers] };
-    }
-
-    return { bytes, headers: [...headers, ['content-type', contentType]] };
+    return { bytes, headers: [...headers, ...implied] };
 }

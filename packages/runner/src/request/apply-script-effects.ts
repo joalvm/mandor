@@ -1,11 +1,6 @@
-import {
-    scriptNotice,
-    type ChainLog,
-    type RequestBody,
-    type RequestItem,
-    type RequestLine,
-} from '@mandor/schema';
+import { scriptNotice, type ChainLog, type RequestLine } from '@mandor/schema';
 
+import type { HttpSend, SendableBody } from './http-send.js';
 import type { ChainResult } from '../script/chain-output.js';
 
 type ScriptEffect = ChainResult['effects'][number];
@@ -21,7 +16,7 @@ export type WrittenParts = {
 
 /** The request after the effects of its scripts, and what main must know of how it got there. */
 export type AppliedEffects = {
-    request: RequestItem;
+    request: HttpSend;
     written: WrittenParts;
     /** Names, in lowercase, of the headers a script deleted: they leave the inherited lines too. */
     droppedHeaders: Set<string>;
@@ -34,7 +29,7 @@ export type AppliedEffects = {
 type LineList = 'headers' | 'query';
 
 /** The bodies a script may write: the ones that are text, and none, which becomes text. */
-const WRITABLE_BODIES: ReadonlySet<RequestBody['type']> = new Set(['json', 'text', 'xml', 'none']);
+const WRITABLE_BODIES: ReadonlySet<SendableBody['type']> = new Set(['json', 'text', 'xml', 'none']);
 
 /** How each list matches a name: headers in any case, query lines as written. */
 const SAME_NAME: Record<LineList, (line: RequestLine, name: string) => boolean> = {
@@ -135,7 +130,7 @@ function applyOne<K extends ScriptEffect['kind']>(
 }
 
 /** The request as the window sent it, with nothing written. */
-export function noEffects(request: RequestItem): AppliedEffects {
+export function noEffects(request: HttpSend): AppliedEffects {
     return {
         request,
         written: { fields: new Set(), lines: new Set() },
@@ -162,7 +157,7 @@ export function wroteAny(applied: AppliedEffects): boolean {
  * names a file, and never touches the auth or the settings.
  */
 export function applyScriptEffects(
-    request: RequestItem,
+    request: HttpSend,
     effects: readonly ScriptEffect[],
 ): AppliedEffects {
     const state = noEffects(request);

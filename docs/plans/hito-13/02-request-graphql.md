@@ -100,7 +100,7 @@ Lo de Request se queda en Request por la diferencia de producto que el hito escr
 Nada nuevo aspira a `packages/` sin consumidor: el glifo, el tono y el selector de esquema los
 monta Request aquí y Realtime en el plan 03, dentro del mismo PR del hito.
 
-### [ ] Fase 1: El request GraphQL existe como tipo de item y se envía por el camino de siempre
+### [x] Fase 1: El request GraphQL existe como tipo de item y se envía por el camino de siempre
 
 **Objetivo.** Un item `kind: graphql` se lee, se lista con su marca y se envía desde main y desde
 la CLI, aunque la ventana todavía no sepa crearlo.
@@ -146,7 +146,9 @@ contains packages/runner/src/collection/run-targets.ts "GRAPHQL_REQUEST_ITEM_KIN
 
     Para `graphql`: método `POST`, body `{ type: 'graphql', …item.graphql }`, el resto tal cual.
     Todo el runner pasa de `RequestItem` a `HttpSend` (cambio de tipo; ninguna rama nueva). Cada
-    entrada (`dispatchItem`, `sendItem`, `runRequest`) recibe `SendableItem` y convierte una vez.
+    entrada que recibe un item (`sendItem`, `runRequest`, los handlers de main) convierte una vez
+    con `httpSendOf`; `dispatchItem` y `resolveRequest` reciben el `HttpSend` ya convertido, y
+    `DispatchOverrides` pierde `method` y `body`.
     El `Accept` por defecto entra donde hoy entra el `Content-Type` por defecto del body, después
     de heredar cabeceras de carpetas y de correr los scripts, por la tabla de cabeceras por tipo de
     body: así gana cualquier `Accept` que el usuario puso.
@@ -155,8 +157,9 @@ contains packages/runner/src/collection/run-targets.ts "GRAPHQL_REQUEST_ITEM_KIN
   (`packages/ipc/src/graphql/graphql-introspect.ts`) recibe el item GraphQL. La ventana de Request,
   que en esta fase solo hace HTTP, manda `{ kind: 'request', … }`.
 - main de Request: `apps/sync/src/main/request/` envía con `httpSendOf`;
-  `apps/sync/src/main/graphql/graphql.handlers.ts` introspecciona un item GraphQL cambiando su
-  `graphql.query` por `INTROSPECTION_QUERY`.
+  `apps/sync/src/main/graphql/graphql.handlers.ts` introspecciona cualquier item enviable: lo
+  convierte con `httpSendOf` y lo manda como `POST` con `INTROSPECTION_QUERY` de body GraphQL.
+  La ventana todavía pide el esquema desde un request HTTP con body GraphQL (fase 4 lo quita).
 - CLI: `run-targets.ts` corre los items `request` y `graphql` en el orden de la colección.
 - La respuesta `application/graphql-response+json` se pinta como JSON (sufijo `+json`) y
   `graphqlErrors` se lee también con 4xx y 5xx: si hoy no es así, se arregla aquí.

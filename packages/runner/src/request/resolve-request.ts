@@ -1,5 +1,5 @@
-import { failure, success, type RequestSendRequest, type Result } from '@mandor/ipc';
-import { itemParentOf, type RequestItem, type RequestLine } from '@mandor/schema';
+import { failure, success, type Result } from '@mandor/ipc';
+import { itemParentOf, type RequestLine } from '@mandor/schema';
 import {
     assertSafeAuthority,
     resolveTemplates,
@@ -10,6 +10,7 @@ import {
     type VariableScope,
 } from '@mandor/vars';
 
+import type { HttpSend, HttpSendRequest } from './http-send.js';
 import {
     type EnvironmentPlace,
     type EnvironmentScope,
@@ -119,7 +120,7 @@ type Resolution = {
  */
 function resolutionOf(
     scope: EnvironmentScope,
-    request: RequestItem,
+    request: HttpSend,
     guard: SendGuard | undefined,
 ): Resolution {
     assertSafeAuthority(request.url, scope.environment, scope.secrets, {
@@ -148,7 +149,7 @@ type AuthOf = Pick<Awaited<ReturnType<typeof resolveAuth>>, 'parts' | 'carriesSe
  */
 async function authOf(
     place: EnvironmentPlace,
-    input: Omit<RequestSendRequest, 'sendId'>,
+    input: Omit<HttpSendRequest, 'sendId'>,
     resolution: Resolution,
     options: ResolvedOptions,
 ): Promise<AuthOf> {
@@ -186,7 +187,7 @@ async function authOf(
  */
 export async function resolvedRequestOf(
     place: EnvironmentPlace,
-    input: Omit<RequestSendRequest, 'sendId'>,
+    input: Omit<HttpSendRequest, 'sendId'>,
     options: ResolvedOptions,
 ): Promise<Result<ResolvedRequest>> {
     const { request } = input;
@@ -247,7 +248,7 @@ export async function resolvedRequestOf(
 /** The request of a send: resolved, with the token fetched and the settings as transport. */
 export async function resolveRequest(
     place: EnvironmentPlace,
-    input: Omit<RequestSendRequest, 'sendId'>,
+    input: Omit<HttpSendRequest, 'sendId'>,
     options: ResolveOptions & { networkFor: NetworkFor; oauth: OAuthAccess },
 ): Promise<Result<WireRequest>> {
     const resolved = await resolvedRequestOf(place, input, { ...options, tokens: 'fetch' });

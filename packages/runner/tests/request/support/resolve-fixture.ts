@@ -2,11 +2,11 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { RequestSendRequest } from '@mandor/ipc';
 import { createEnvironment, createRequestItem } from '@mandor/schema';
 import { createWorkspace, writeRepoTree, writeEnvironment } from '@mandor/store-fs';
 
 import type { OAuthAccess } from '../../../src/auth/oauth/token-for.js';
+import type { HttpSend, HttpSendRequest } from '../../../src/request/http-send.js';
 import { memoryTokenStore } from '../../../src/auth/oauth/token-store.js';
 import type { NetworkFor } from '../../../src/network/network-for.js';
 
@@ -45,7 +45,8 @@ export function placeOf(root: string, secret: string | null = null) {
     return { root, repo: 'demo', readSecret: () => Promise.resolve(secret) };
 }
 
-export function sendInput(request: Partial<RequestSendRequest['request']>): RequestSendRequest {
+/** A send of the request `List` as it leaves, its fields over a blank request. */
+export function sendInput(request: Partial<HttpSend>): HttpSendRequest {
     return {
         sendId: '6f0c2f8e-7a3b-4c52-9a38-0d3f8b8c3e11',
         workspaceId: 'payments',

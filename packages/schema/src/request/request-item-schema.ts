@@ -117,7 +117,8 @@ const requestExampleSchema = z.object({
     schema: z.string().optional(),
 }) satisfies z.ZodType<RequestExample>;
 
-const requestItemFields = z.object({
+/** The fields of a request before the old schemas move into its examples; a GraphQL request shares most. */
+export const requestItemFields = z.object({
     name: entityNameSchema,
     method: requestMethodSchema.default('GET'),
     url: z.string().default(''),
@@ -135,15 +136,21 @@ const requestItemFields = z.object({
     scripts: requestScriptsSchema.optional(),
 });
 
+/** A request as read, with the map of schemas an old file kept beside its examples. */
+type WithOldSchemas = {
+    examples: RequestExample[];
+    responseSchemas?: Record<string, string> | undefined;
+};
+
 /**
  * An old file kept one schema per status beside its examples: each example without one of its
  * own takes the one of its status, and the map leaves. A schema no example wore described no
  * answer anybody could see, and leaves with it.
  */
-function withExampleSchemas({
+export function withExampleSchemas<T extends WithOldSchemas>({
     responseSchemas,
     ...request
-}: z.output<typeof requestItemFields>): RequestItem {
+}: T): Omit<T, 'responseSchemas'> {
     if (responseSchemas === undefined) {
         return request;
     }

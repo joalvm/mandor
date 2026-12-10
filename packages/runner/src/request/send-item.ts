@@ -7,6 +7,7 @@ import type { EnvironmentPlace } from '../environment/environment-scope.js';
 import { bodyHold, type BodyHold } from './body-holds.js';
 import { dispatchItem } from './dispatch-item.js';
 import { failureOfSend } from './failure-of-send.js';
+import { httpSendOf, type HttpSendRequest } from './http-send.js';
 import type { SendGuard } from './guarded-resolution.js';
 import { scriptsBeforeSend, type SendScripts } from './request-scripts.js';
 import { httpResponseOf } from './response-of.js';
@@ -49,7 +50,7 @@ type Trace = {
 } & SendMarks;
 
 /** A send once its scripts ran: what the window asked, and the guard it resolves with. */
-type Guarded = { input: RequestSendRequest; guard: SendGuard };
+type Guarded = { input: HttpSendRequest; guard: SendGuard };
 
 async function dispatch(
     deps: SendItemDeps,
@@ -148,7 +149,7 @@ async function launchOnResponse(
 async function sendWithScripts(
     deps: SendItemDeps,
     place: EnvironmentPlace,
-    input: RequestSendRequest,
+    input: HttpSendRequest,
     trace: Trace,
 ): Promise<Result<HttpResponse>> {
     const before = await scriptsBeforeSend(deps, place, input, trace.signal);
@@ -178,7 +179,8 @@ async function sendWithScripts(
 
 /**
  * Sends one request of the work, as written, against its environment: the scripts before it, the
- * send, then those of its answer. Whatever goes wrong comes back as a refusal with a code of its
+ * send, then those of its answer. The item becomes the HTTP request it leaves as here, once;
+ * whoever watches is told of the item as the window sent it. Whatever goes wrong comes back as a refusal with a code of its
  * own; whoever watches sends is told how it ended before the bodies it spilled are let go.
  */
 export async function sendItem(
@@ -193,7 +195,9 @@ export async function sendItem(
     let outcome: Result<HttpResponse>;
 
     try {
-        outcome = await sendWithScripts(deps, place, input, trace);
+        const http = { ...input, request: httpSendOf(input.request) };
+
+        outcome = await sendWithScripts(deps, place, http, trace);
     } catch (error) {
         outcome = failureOfSend(error, deps.transport.sendReasonOf);
     }

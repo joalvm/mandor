@@ -56,6 +56,25 @@ describe('the requests a run is pointed at', () => {
         ]);
     });
 
+    it('are GraphQL requests too, with the mark they wear in the tree', () => {
+        const mixed: CollectionNode[] = [
+            {
+                kind: 'collection',
+                path: 'saga',
+                name: 'Saga',
+                children: [
+                    item('saga/login', 'Login'),
+                    { ...item('saga/hero', 'Hero', 'graphql'), mark: 'GQL' },
+                ],
+            },
+        ];
+
+        expect(runTargets(mixed, 'saga').targets).toEqual([
+            { id: 'saga/login', name: 'Login', trail: ['Saga', 'Login'], method: null },
+            { id: 'saga/hero', name: 'Hero', trail: ['Saga', 'Hero'], method: 'GQL' },
+        ]);
+    });
+
     it('are none, though found, under a target that holds no request', () => {
         expect(runTargets(TREE, 'orders/admin/notes')).toEqual({ found: true, targets: [] });
     });

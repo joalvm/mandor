@@ -2,7 +2,7 @@ import { itemPartsOf } from '@mandor/collections';
 import { envStore } from '@mandor/env';
 import type { GraphqlSchemaAsk, GraphqlSchemaFacts } from '@mandor/graphql-editor';
 import type { ErrorCode, GraphqlIntrospectRequest } from '@mandor/ipc';
-import type { GraphqlSchemaCache, RequestItem } from '@mandor/schema';
+import { REQUEST_ITEM_KIND, type GraphqlSchemaCache, type RequestItem } from '@mandor/schema';
 import { fireAndForget } from '@mandor/shell';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useStore } from 'zustand';
@@ -19,7 +19,7 @@ type PlacedFacts = GraphqlSchemaFacts & { place: string };
 const NO_FACTS: GraphqlSchemaFacts = { cache: null, error: null, loading: false };
 
 function inputOf(target: Target, request: RequestItem): GraphqlIntrospectRequest {
-    return { ...target, request: withRequestDefaults(request) };
+    return { ...target, request: { kind: REQUEST_ITEM_KIND, ...withRequestDefaults(request) } };
 }
 
 /** The schema the server answers with, or the code of why it gave none. */

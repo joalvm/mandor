@@ -1,5 +1,7 @@
-import type { RequestBody, RequestBodyOf, RequestItem, RequestLine } from '@mandor/schema';
+import type { RequestLine } from '@mandor/schema';
 import { wireJson } from '@mandor/validate';
+
+import type { HttpSend, SendableBody, SendableBodyOf } from './http-send.js';
 
 /** What a send resolves of the body: texts and names already final, files still to be read. */
 export type ResolvedBody =
@@ -37,17 +39,17 @@ function noTemplates(): Templates {
     return {};
 }
 
-function fieldTemplates(body: RequestBodyOf<'form' | 'urlencoded'>): Templates {
+function fieldTemplates(body: SendableBodyOf<'form' | 'urlencoded'>): Templates {
     return linesTemplates('field', body.fields);
 }
 
-function contentTemplates(body: RequestBodyOf<'json' | 'text' | 'xml'>): Templates {
+function contentTemplates(body: SendableBodyOf<'json' | 'text' | 'xml'>): Templates {
     return { body: body.content };
 }
 
 /** The texts each type of body writes `{{var}}` in. A file names no text. */
 const TEMPLATES_OF_TYPE: {
-    [T in RequestBody['type']]: (body: RequestBodyOf<T>) => Templates;
+    [T in SendableBody['type']]: (body: SendableBodyOf<T>) => Templates;
 } = {
     binary: noTemplates,
     form: fieldTemplates,
@@ -61,11 +63,11 @@ const TEMPLATES_OF_TYPE: {
     xml: contentTemplates,
 };
 
-function templatesIn<T extends RequestBody['type']>(type: T, body: RequestBodyOf<T>): Templates {
+function templatesIn<T extends SendableBody['type']>(type: T, body: SendableBodyOf<T>): Templates {
     return TEMPLATES_OF_TYPE[type](body);
 }
 
-function bodyTemplates(body: RequestBody): Templates {
+function bodyTemplates(body: SendableBody): Templates {
     return templatesIn(body.type, body);
 }
 
@@ -73,7 +75,7 @@ function bodyTemplates(body: RequestBody): Templates {
  * Every text of the request that takes `{{var}}`, keyed by where it came from, so the whole
  * request resolves in one pass and a missing name is found once, whichever field it was in.
  */
-export function requestTemplates(request: RequestItem): Record<string, string> {
+export function requestTemplates(request: HttpSend): Record<string, string> {
     return {
         url: request.url,
         ...linesTemplates('query', request.query),
@@ -104,19 +106,19 @@ export function resolvedPairs(
 }
 
 function resolvedContent(
-    body: RequestBodyOf<'json' | 'text' | 'xml'>,
+    body: SendableBodyOf<'json' | 'text' | 'xml'>,
     values: Templates,
 ): ResolvedBody {
     return { type: body.type, content: resolvedText(values, 'body') };
 }
 
-function asWritten(body: RequestBodyOf<'binary' | 'none'>): ResolvedBody {
+function asWritten(body: SendableBodyOf<'binary' | 'none'>): ResolvedBody {
     return body;
 }
 
 /** Each type of body with the texts it wrote `{{var}}` in resolved. */
 const RESOLVED_OF_TYPE: {
-    [T in RequestBody['type']]: (body: RequestBodyOf<T>, values: Templates) => ResolvedBody;
+    [T in SendableBody['type']]: (body: SendableBodyOf<T>, values: Templates) => ResolvedBody;
 } = {
     binary: asWritten,
     form: (body, values) => ({
@@ -138,15 +140,15 @@ const RESOLVED_OF_TYPE: {
     xml: resolvedContent,
 };
 
-function resolvedIn<T extends RequestBody['type']>(
+function resolvedIn<T extends SendableBody['type']>(
     type: T,
-    body: RequestBodyOf<T>,
+    body: SendableBodyOf<T>,
     values: Templates,
 ): ResolvedBody {
     return RESOLVED_OF_TYPE[type](body, values);
 }
 
 /** The body of the request with its texts resolved. */
-export function resolvedBody(body: RequestBody, values: Record<string, string>): ResolvedBody {
+export function resolvedBody(body: SendableBody, values: Record<string, string>): ResolvedBody {
     return resolvedIn(body.type, body, values);
 }
