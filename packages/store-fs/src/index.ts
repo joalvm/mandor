@@ -104,6 +104,21 @@ export { readEnvironment } from './environment/read-environment.js';
 export { keepSecrets, type KeptSecret, type SecretKeeper } from './environment/secret-keeper.js';
 export { updateEnvironment } from './environment/update-environment.js';
 export { writeEnvironment } from './environment/write-environment.js';
+export { deleteSavedGraphqlSchema } from './saved-graphql-schema/delete-saved-graphql-schema.js';
+export {
+    listSavedGraphqlSchemas,
+    type ListedSavedGraphqlSchema,
+    type ListedSavedGraphqlSchemas,
+} from './saved-graphql-schema/list-saved-graphql-schemas.js';
+export { readSavedGraphqlSchema } from './saved-graphql-schema/read-saved-graphql-schema.js';
+export { renameSavedGraphqlSchema } from './saved-graphql-schema/rename-saved-graphql-schema.js';
+export { SavedGraphqlSchemaMissingError } from './saved-graphql-schema/saved-graphql-schema-missing-error.js';
+export { savedGraphqlSchemaFiles } from './saved-graphql-schema/saved-graphql-schema-path.js';
+export { SavedGraphqlSchemaTooLargeError } from './saved-graphql-schema/saved-graphql-schema-too-large-error.js';
+export {
+    writeSavedGraphqlSchema,
+    type SavedGraphqlSchemaWrite,
+} from './saved-graphql-schema/write-saved-graphql-schema.js';
 
 export { readGraphqlSchemaCache, writeGraphqlSchemaCache } from './graphql/graphql-schema-cache.js';
 export { graphqlSchemaKey } from './graphql/graphql-schema-key.js';

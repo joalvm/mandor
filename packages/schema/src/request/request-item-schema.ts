@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { authConfigSchema } from '../auth/auth-config-schema.js';
+import { graphqlBlockSchema } from '../graphql/graphql-block.js';
 import { requestScriptsSchema } from '../script/own-scripts-schema.js';
 import { bodyFilePathSchema } from './body-file-path-schema.js';
 import { entityNameSchema } from '../fields/entity-name-schema.js';
@@ -91,12 +92,7 @@ export const requestBodySchema = z.discriminatedUnion('type', [
         ),
     }),
     z.object({ type: z.literal('binary'), file: bodyFilePathSchema }),
-    z.object({
-        type: z.literal('graphql'),
-        query: z.string().default(''),
-        variables: z.string().default(''),
-        operationName: z.string().optional(),
-    }),
+    z.object({ type: z.literal('graphql'), ...graphqlBlockSchema.shape }),
 ]);
 
 /** What an example changes of its request: absent is inherited, so nothing here has a default. */

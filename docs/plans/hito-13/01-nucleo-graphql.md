@@ -302,7 +302,7 @@ entero. `selectedPathsOf` recorre el documento, no el esquema.
 **Cierre.** `npm run ci:test -- packages/graphql` con cobertura 100 % del paquete,
 `npm run ci:check -- packages/graphql`, `npm run plans`.
 
-### [ ] Fase 3: Un esquema importado vive en el workspace, en disco y en el bundle, y cada escritura deja su commit
+### [x] Fase 3: Un esquema importado vive en el workspace, en disco y en el bundle, y cada escritura deja su commit
 
 **Objetivo.** El núcleo guarda, lee, lista, renombra y borra esquemas del workspace, y el bundle
 de Mandor los lleva.

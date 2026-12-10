@@ -1,3 +1,4 @@
+import type { GraphqlBlock } from '../graphql/graphql-block.js';
 import type { RequestLine } from './request-line.js';
 
 /** One row of a `form` body: the usual line, plus whether the value is text or a file of the repo. */
@@ -15,7 +16,7 @@ export type RequestBody =
     | { type: 'urlencoded'; fields: RequestLine[] }
     | { type: 'form'; fields: RequestFormField[] }
     | { type: 'binary'; file: string }
-    | { type: 'graphql'; query: string; variables: string; operationName?: string | undefined };
+    | ({ type: 'graphql' } & GraphqlBlock);
 
 /**
  * The body of one type. An intersection, not an `Extract`: `json`, `text` and `xml` share one

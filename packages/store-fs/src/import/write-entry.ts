@@ -6,12 +6,14 @@ import { removeCollectionNode } from '../collection/remove-collection-node.js';
 import { writeItem } from '../collection/write-item.js';
 import { deleteConnection } from '../connection/delete-connection.js';
 import { deleteEnvironment } from '../environment/delete-environment.js';
+import { deleteSavedGraphqlSchema } from '../saved-graphql-schema/delete-saved-graphql-schema.js';
 import { writeImportedWorkspace } from '../workspace/write-imported-workspace.js';
 import { writeCollectionEntry } from './write-collection-entry.js';
 import { writeConnectionEntry } from './write-connection-entry.js';
 import { removeDocEntry, writeDocEntry } from './write-doc-entry.js';
 import { writeEnvironmentEntry } from './write-environment-entry.js';
 import { writeFolderEntry } from './write-folder-entry.js';
+import { writeGraphqlSchemaEntry } from './write-graphql-schema-entry.js';
 import { writeWorkspaceEntry } from './write-workspace-entry.js';
 import { keepGlobals, writeGlobalsEntry } from './write-globals-entry.js';
 import { createUnlessTaken } from './create-unless-taken.js';
@@ -21,7 +23,7 @@ import type { WritableEntry } from './writable-entry.js';
  * Writes one accepted entry into the workspace. A folder lands on the route the mapper chose and
  * keeps its order if it was there; an item already there is edited inside its own document, so comments and
  * the keys Mandor does not understand survive the rewrite; a connection is updated in place, and
- * environments, notes and the workspace file have writers of their own.
+ * environments, notes, GraphQL schemas and the workspace file have writers of their own.
  */
 export async function writeEntry(
     root: string,
@@ -101,6 +103,7 @@ const WRITERS: Record<ResourcePlace, EntryWriter> = {
     environment: writeEnvironmentEntry,
     folder: writeFolderEntry,
     globals: writeGlobalsEntry,
+    'graphql-schema': writeGraphqlSchemaEntry,
     item: writeItemOf,
     workspace: writeWorkspaceEntry,
 };
@@ -116,6 +119,7 @@ const REMOVERS: Record<
     environment: deleteEnvironment,
     folder: removeCollectionNode,
     globals: keepGlobals,
+    'graphql-schema': deleteSavedGraphqlSchema,
     item: removeCollectionNode,
     workspace: emptyImportedWorkspace,
 };

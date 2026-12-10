@@ -10,6 +10,7 @@ import {
     spreadIntoEnvironments,
     type Connection,
     type Environment,
+    type SavedGraphqlSchema,
     type Variable,
     type WorkspaceBundle,
 } from '@mandor/schema';
@@ -98,7 +99,21 @@ function docOf(
     };
 }
 
-/** What lives above the collections: the workspace file, environments, connections and notes. */
+/** A schema keeps the id it had: the plan moves it off one a stranger holds in the workspace. */
+function graphqlSchemaOf(schema: SavedGraphqlSchema, sourceId: string): ImportResource {
+    const fields = { name: schema.name, sdl: schema.sdl };
+
+    return {
+        place: 'graphql-schema',
+        itemKind: null,
+        route: schema.id,
+        name: schema.name,
+        fields,
+        origin: mandorOrigin(sourceId, fingerprintOf(fields)),
+        degradations: [],
+    };
+}
+
 /**
  * The environments of the bundle, with the variables an older bundle kept on its workspace spread
  * into them the way a migrated origin has them: each environment gets the names it lacked, and
@@ -121,11 +136,16 @@ function environmentsOf(bundle: WorkspaceBundle): Environment[] {
 const BASE_ID = 'base';
 const BASE_NAME = 'Base';
 
+/**
+ * What lives above the collections: the workspace file, environments, connections, notes and
+ * GraphQL schemas.
+ */
 export function workspaceResourcesOf(bundle: WorkspaceBundle, sourceId: string): ImportResource[] {
     return [
         ...settingsOf(bundle, sourceId),
         ...environmentsOf(bundle).map((environment) => environmentOf(environment, sourceId)),
         ...bundle.connections.map((connection) => connectionOf(connection, sourceId)),
         ...bundle.docs.map((doc) => docOf(doc, sourceId)),
+        ...bundle.graphqlSchemas.map((schema) => graphqlSchemaOf(schema, sourceId)),
     ];
 }

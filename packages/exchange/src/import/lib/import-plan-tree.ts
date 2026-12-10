@@ -18,6 +18,7 @@ const PLACE_ICONS: Record<ImportPlanEntry['place'], IconName> = {
     environment: 'environment',
     folder: 'folder',
     globals: 'globe',
+    'graphql-schema': 'schema',
     item: 'file',
     workspace: 'key',
 };

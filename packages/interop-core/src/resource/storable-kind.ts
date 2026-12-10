@@ -18,6 +18,7 @@ const NAMED_BY_PLACE: Record<ResourcePlace, (itemKind: string | null) => string 
     environment: nothing,
     folder: nothing,
     globals: nothing,
+    'graphql-schema': nothing,
     item: (itemKind) => itemKind,
     workspace: nothing,
 };

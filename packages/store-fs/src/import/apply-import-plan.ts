@@ -67,6 +67,7 @@ const ORDER: Record<ResourcePlace, number> = {
     item: 3,
     connection: 4,
     doc: 5,
+    'graphql-schema': 5,
 };
 
 function turnOfPlace(entry: ImportPlanEntry): number {

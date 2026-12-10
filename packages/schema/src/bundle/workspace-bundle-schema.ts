@@ -6,6 +6,7 @@ import { docNameSchema } from '../doc/doc-name-schema.js';
 import { environmentSchema } from '../environment/environment-schema.js';
 import { entityNameSchema } from '../fields/entity-name-schema.js';
 import { slugSchema } from '../fields/slug-schema.js';
+import type { SavedGraphqlSchema } from '../saved-graphql-schema/saved-graphql-schema.js';
 import { WORKSPACE_KINDS } from '../workspace/workspace-kinds.js';
 import { plainVariableSchema } from '../environment/plain-variable-schema.js';
 import { variableSchema } from '../environment/variable-schema.js';
@@ -52,6 +53,16 @@ const bundleDocSchema = z.object({
     text: z.string(),
 });
 
+/**
+ * A GraphQL schema of the workspace with its SDL whole. The import that wrote it stays behind:
+ * the workspace that reads the bundle is the one that makes its own claim over it.
+ */
+const bundleGraphqlSchemaSchema = z.object({
+    id: slugSchema,
+    name: entityNameSchema,
+    sdl: z.string(),
+}) satisfies z.ZodType<SavedGraphqlSchema>;
+
 const bundleWorkspaceSchema = z.object({
     name: entityNameSchema,
     auth: authConfigSchema.optional(),
@@ -62,7 +73,7 @@ const bundleWorkspaceSchema = z.object({
 
 /**
  * A whole workspace as one file: its settings, environments, collections with their folders and
- * items, notes and, in Realtime, connections. It is the native format of the exchange, so it
+ * items, notes, GraphQL schemas and, in Realtime, connections. It is the native format of the exchange, so it
  * carries what the domain does and nothing of how a disk lays it out. `formatVersion` is the
  * one of the repo: a bundle of another version is refused whole instead of read in part.
  */
@@ -78,6 +89,7 @@ export const workspaceBundleSchema = z.object({
     globals: z.array(variableSchema).default([]),
     docs: z.array(bundleDocSchema).default([]),
     connections: z.array(connectionSchema).default([]),
+    graphqlSchemas: z.array(bundleGraphqlSchemaSchema).default([]),
 });
 
 export type WorkspaceBundle = z.infer<typeof workspaceBundleSchema>;

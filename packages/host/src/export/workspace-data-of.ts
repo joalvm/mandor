@@ -1,9 +1,11 @@
+import { MAX_SCHEMA_BYTES } from '@mandor/graphql';
 import type {
     AuthConfig,
     CollectionItem,
     CollectionNode,
     ConcreteAuth,
     FolderSettings,
+    SavedGraphqlSchema,
 } from '@mandor/schema';
 import type {
     WorkspaceCollectionSource,
@@ -16,18 +18,20 @@ import {
     listConnections,
     listDocs,
     listEnvironments,
+    listSavedGraphqlSchemas,
     readFolderSettings,
     readGlobals,
     readCollectionTree,
     readDoc,
     readItem,
+    readSavedGraphqlSchema,
     readWorkspace,
 } from '@mandor/store-fs';
 
 /**
  * The workspace as the codec wants it, read straight off the disk this process owns: the
- * connections, the environments, the auth and variables of the workspace file, its docs, and the
- * tree of each collection, every level with what it declares. Nothing here is guessed from a tree
+ * connections, the environments, the auth and variables of the workspace file, its docs, its
+ * GraphQL schemas, and the tree of each collection, every level with what it declares. Nothing here is guessed from a tree
  * that never opened a body.
  * With a `collection` route only that collection is read; the rest of the tree is left alone.
  */
@@ -36,12 +40,13 @@ export async function workspaceDataOf(
     workspaceId: string,
     collection?: string,
 ): Promise<WorkspaceData> {
-    const [workspace, listed, environments, tree, docs] = await Promise.all([
+    const [workspace, listed, environments, tree, docs, graphqlSchemas] = await Promise.all([
         readWorkspace(root, workspaceId),
         listConnections(root, workspaceId),
         listEnvironments(root, workspaceId),
         readCollectionTree(root, workspaceId),
         docsOf(root, workspaceId),
+        graphqlSchemasOf(root, workspaceId),
     ]);
 
     const collections = await collectionsOf(root, workspaceId, nodesOf(tree.nodes, collection));
@@ -55,6 +60,7 @@ export async function workspaceDataOf(
         globals: (await readGlobals(root).catch(() => ({ variables: [] }))).variables,
         docs,
         collections,
+        graphqlSchemas,
     };
 }
 
@@ -76,6 +82,15 @@ async function docsOf(root: string, workspaceId: string): Promise<WorkspaceDoc[]
             title,
             text: await readDoc(root, workspaceId, name),
         })),
+    );
+}
+
+/** Every GraphQL schema the workspace keeps, its SDL whole: a schema leaves as it arrived. */
+async function graphqlSchemasOf(root: string, workspaceId: string): Promise<SavedGraphqlSchema[]> {
+    const { schemas } = await listSavedGraphqlSchemas(root, workspaceId);
+
+    return Promise.all(
+        schemas.map(({ id }) => readSavedGraphqlSchema(root, workspaceId, id, MAX_SCHEMA_BYTES)),
     );
 }
 

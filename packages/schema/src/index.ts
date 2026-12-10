@@ -214,6 +214,13 @@ export {
     graphqlSchemaCacheSchema,
     type GraphqlSchemaCache,
 } from './graphql/graphql-schema-cache.js';
+export { graphqlBlockSchema, type GraphqlBlock } from './graphql/graphql-block.js';
+export {
+    savedGraphqlSchemaFileSchema,
+    type SavedGraphqlSchema,
+    type SavedGraphqlSchemaEntry,
+    type SavedGraphqlSchemaFile,
+} from './saved-graphql-schema/saved-graphql-schema.js';
 export { conflictRecordSchema, type ConflictRecord } from './conflict/conflict-record.js';
 export { historyEntrySchema } from './history/history-entry-schema.js';
 export type { HistoryEntry } from './history/history-entry.js';

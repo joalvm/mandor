@@ -4,6 +4,7 @@ import type {
     ConcreteAuth,
     Environment,
     PlainVariable,
+    SavedGraphqlSchema,
     RequestLine,
     RequestScripts,
     Variable,
@@ -79,4 +80,9 @@ export type WorkspaceData = {
     docs: readonly WorkspaceDoc[];
     /** The collections of the workspace, one source per collection, in the order of the top level. */
     collections: readonly WorkspaceCollectionSource[];
+    /**
+     * The GraphQL schemas the workspace keeps, SDL whole. Only the native bundle carries them;
+     * absent when whoever gathered the workspace read none.
+     */
+    graphqlSchemas?: readonly SavedGraphqlSchema[] | undefined;
 };
