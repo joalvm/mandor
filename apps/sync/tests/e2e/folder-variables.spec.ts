@@ -7,7 +7,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { environmentsDir, localRepo, PERSONAL, workspaceDir } from './support/disk-names.js';
 import { expectEnvironmentOnDisk } from './support/exchange-flow.js';
 import { startLocalHttpServer, type LocalHttpServer } from './support/local-http-server.js';
-import { createEnvironment, launchSync } from './support/send-flow.js';
+import { createEnvironment, launchSync, openLoose, writeUrl } from './support/send-flow.js';
 import { openSection } from '../../../../packages/ui/tests/support/open-section.js';
 
 // One app and one tree run through every test: each one starts where the last one left.
@@ -128,13 +128,8 @@ test('a request at the root of the collection takes the environment over the col
 });
 
 test('a loose request resolves against the environment alone', async () => {
-    await page.getByRole('button', { exact: true, name: 'New request' }).first().click();
-
-    const url = page.getByRole('textbox', { name: 'URL' });
-
-    await url.click();
-    await page.keyboard.press('ControlOrMeta+a');
-    await page.keyboard.insertText(`${server.origin}/echo?level={{level}}&base={{base}}`);
+    await openLoose(page, 'http');
+    await writeUrl(page, `${server.origin}/echo?level={{level}}&base={{base}}`);
 
     const before = server.echoes.length;
 

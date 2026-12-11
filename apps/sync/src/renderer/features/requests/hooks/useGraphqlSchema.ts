@@ -1,4 +1,3 @@
-import { itemPartsOf } from '@mandor/collections';
 import { envStore } from '@mandor/env';
 // Types only: the editor and the library it carries load with the first GraphQL drawn, not here.
 import type { GraphqlSchemaAsk, GraphqlSchemaFacts } from '@mandor/graphql-editor';
@@ -9,9 +8,10 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 
 import { syncBridge } from '../../../app/sync-bridge.js';
+import { requestPartsOf } from '../lib/request-parts.js';
 import { withRequestDefaults } from '../lib/send-input.js';
 
-type Target = { environmentId: string | null; itemPath: string; workspaceId: string };
+type Target = { environmentId: string | null; itemPath: string | null; workspaceId: string };
 
 /** What a server said of its schema. */
 type IntrospectedFacts = GraphqlSchemaFacts & { source: 'introspection' };
@@ -92,9 +92,10 @@ export function useGraphqlSchema(
     request: SendableItem,
     asking: boolean,
 ): GraphqlSchemaAsk & { facts: IntrospectedFacts } {
-    const parts = itemPartsOf(resource);
+    const parts = requestPartsOf(resource);
     const workspaceId = parts?.workspaceId;
-    const itemPath = parts?.path;
+    // A request saved nowhere has no path in a collection, and it asks and reads all the same.
+    const itemPath = parts?.path ?? null;
     const environmentId = useStore(envStore, (state) =>
         workspaceId === undefined ? null : (state.activeEnvironmentIds[workspaceId] ?? null),
     );
@@ -109,10 +110,7 @@ export function useGraphqlSchema(
         request.url,
         request.query,
     ]);
-    const target =
-        workspaceId === undefined || itemPath === undefined
-            ? null
-            : { environmentId, itemPath, workspaceId };
+    const target = workspaceId === undefined ? null : { environmentId, itemPath, workspaceId };
     const facts = factsAt(learned, place, asking && target !== null);
 
     // The schema kept is read for the request on screen; a key typed in it is no reason to read.
@@ -123,7 +121,7 @@ export function useGraphqlSchema(
     useEffect(() => {
         const mine = ++turn.current;
 
-        if (!asking || workspaceId === undefined || itemPath === undefined) {
+        if (!asking || workspaceId === undefined) {
             return;
         }
 

@@ -56,15 +56,20 @@ export async function nameNewRequest(page: Page, name: string): Promise<void> {
 
 /** The row of one request, made the way the user makes it: named in the tree, not yet opened. */
 export async function createRequestRow(page: Page): Promise<void> {
-    await page.getByRole('button', { name: 'New collection' }).click();
-    await page.getByRole('textbox', { name: 'New name' }).fill('pedidos');
-    await page.getByRole('textbox', { name: 'New name' }).press('Enter');
+    await createCollection(page, 'pedidos');
 
     const folder = page.getByRole('treeitem', { name: 'pedidos' });
 
     await folder.getByRole('button', { name: 'Row options' }).click();
     await page.getByRole('menuitem', { name: 'New request' }).click();
     await nameNewRequest(page, 'crear pedido');
+}
+
+/** The collection the requests of a run live in, made the way the user makes it: named in the tree. */
+export async function createCollection(page: Page, name: string): Promise<void> {
+    await page.getByRole('button', { name: 'New collection' }).click();
+    await page.getByRole('textbox', { name: 'New name' }).fill(name);
+    await page.getByRole('textbox', { name: 'New name' }).press('Enter');
 }
 
 /** One request, made the way the user makes it: named in the tree, written in its tab. */
@@ -79,12 +84,31 @@ export async function createRequest(page: Page): Promise<void> {
 export async function aim(page: Page, method: string, path: string): Promise<void> {
     await page.getByRole('button', { name: /^Method / }).click();
     await page.getByRole('menuitem', { exact: true, name: method }).click();
+    await writeUrl(page, `{{baseUrl}}${path}`);
+}
 
-    const url = page.getByRole('textbox', { name: 'URL' });
+/** The two kinds of request the add of a strip offers, by the line each has in its menu. */
+const KIND_LINES = { graphql: 'GraphQL request', http: 'HTTP request' } as const;
 
-    await url.click();
+export type RequestWord = keyof typeof KIND_LINES;
+
+/** The add at the end of the strip, and the kind it opens: a request saved nowhere, born at once. */
+export async function openLoose(page: Page, kind: RequestWord): Promise<void> {
+    await page.getByRole('button', { exact: true, name: 'New request' }).first().click();
+    await page.getByRole('menu').getByText(KIND_LINES[kind], { exact: true }).click();
+}
+
+/** The glyph at the head of the trail changes the kind of a request saved nowhere. */
+export async function turnInto(page: Page, kind: RequestWord): Promise<void> {
+    await page.getByRole('button', { name: 'Request type' }).click();
+    await page.getByRole('menu').getByText(KIND_LINES[kind], { exact: true }).click();
+}
+
+/** Writes the address of the request on screen, over what it had. */
+export async function writeUrl(page: Page, address: string): Promise<void> {
+    await page.getByRole('textbox', { name: 'URL' }).click();
     await page.keyboard.press('ControlOrMeta+a');
-    await page.keyboard.insertText(`{{baseUrl}}${path}`);
+    await page.keyboard.insertText(address);
 }
 
 /** Sync keeps a request when the person saves it: Ctrl+S from inside its panel. */

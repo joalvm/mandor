@@ -22,11 +22,20 @@ const GRAPHQL_ROOT = {
     }),
 };
 
-/** The endpoint of the small schema: it answers what it is asked and notes the query. */
+/** What one POST to the endpoint came with beside its query: the frame the app sent it in. */
+export type GraphqlArrival = {
+    accept: string | undefined;
+    contentType: string | undefined;
+    method: string | undefined;
+    operationName: string | undefined;
+};
+
+/** The endpoint of the small schema: it answers what it is asked and notes the query and its frame. */
 export async function serveGraphql(
     request: IncomingMessage,
     response: ServerResponse,
     seen: string[],
+    arrivals: GraphqlArrival[],
 ): Promise<void> {
     const sent = JSON.parse(await bodyOf(request)) as {
         operationName?: string;
@@ -35,6 +44,12 @@ export async function serveGraphql(
     };
 
     seen.push(sent.query);
+    arrivals.push({
+        accept: request.headers.accept,
+        contentType: request.headers['content-type'],
+        method: request.method,
+        operationName: sent.operationName,
+    });
     response.setHeader('Content-Type', 'application/json');
     response.end(
         JSON.stringify(

@@ -387,7 +387,7 @@ contains apps/cli/skill/mandor/SKILL.md "create_graphql_request"
 **Cierre.** `npm run ci:test -- packages/schema apps/sync apps/cli`, `npm run ci:check` sobre lo
 tocado, `npm run plans`.
 
-### [ ] Fase 6: Un e2e recorre el request GraphQL de punta a punta
+### [x] Fase 6: Un e2e recorre el request GraphQL de punta a punta
 
 **Objetivo.** Lo de las fases anteriores se prueba en la app empaquetada contra un servidor
 GraphQL real.
