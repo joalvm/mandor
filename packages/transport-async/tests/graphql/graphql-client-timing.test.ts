@@ -1,0 +1,146 @@
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { startScriptedServer, type ScriptedServer } from '../support/graphql-scripted-server.js';
+import { watchGraphqlClient, type GraphqlClientWatch } from '../support/graphql-client-watch.js';
+import { waitFor } from '../support/wait-for.js';
+
+let scripted: ScriptedServer | undefined;
+let watched: GraphqlClientWatch | undefined;
+
+afterEach(async () => {
+    watched?.client.dispose();
+    await scripted?.close();
+    scripted = undefined;
+    watched = undefined;
+});
+
+/** A modern server that greets back and then says what the test tells it to. */
+async function modernServer(
+    afterAck: (send: (text: string) => void) => void,
+): Promise<ScriptedServer> {
+    return startScriptedServer('graphql-transport-ws', (socket) => {
+        socket.once('message', () => {
+            socket.send('{"type":"connection_ack"}');
+            afterAck((text) => {
+                socket.send(text);
+            });
+        });
+    });
+}
+
+describe('the greeting of a GraphQL socket', () => {
+    /** The time the server has to acknowledge is the only clock here, so it is the subject. */
+    it('closes with the acknowledgement timeout when the server never acknowledges', async () => {
+        scripted = await startScriptedServer('graphql-transport-ws', () => undefined);
+        watched = watchGraphqlClient(scripted.url, { ackTimeoutMs: 50 }); // timing-policy: the ack deadline is the rule under test
+        watched.client.open();
+
+        await waitFor(() => {
+            expect(watched?.closes).toEqual([
+                { code: 4504, reason: 'Connection acknowledgement timeout' },
+            ]);
+        });
+
+        expect(watched.states).toEqual(['connecting', 'closing', 'closed']);
+    });
+
+    it('does not close a socket that was acknowledged in time', async () => {
+        scripted = await modernServer(() => undefined);
+        watched = watchGraphqlClient(scripted.url, { ackTimeoutMs: 100 }); // timing-policy: the ack deadline is the rule under test
+        watched.client.open();
+        await waitFor(() => {
+            expect(watched?.client.state).toBe('open');
+        });
+
+        await new Promise((resolve) => setTimeout(resolve, 200)); // timing-policy: past the deadline, nothing must have closed it
+
+        expect(watched.closes).toEqual([]);
+    });
+});
+
+describe('the pings of a GraphQL socket', () => {
+    it('answers the ping of the server with a pong at once', async () => {
+        scripted = await modernServer((send) => {
+            send('{"type":"ping"}');
+        });
+        watched = watchGraphqlClient(scripted.url);
+        watched.client.open();
+
+        await waitFor(() => {
+            expect(scripted?.received()).toContain('{"type":"pong"}');
+        });
+
+        expect(watched.sent.map((frame) => frame.graphql.kind)).toEqual(['init', 'pong']);
+    });
+
+    /** The ping of a server can land after the close was asked for: the answer has nowhere to go. */
+    it('says nothing to a ping that arrives once it is closing', async () => {
+        scripted = await startScriptedServer('graphql-transport-ws', (socket) => {
+            socket.on('message', (data: Buffer) => {
+                const text = data.toString('utf8');
+
+                socket.send(
+                    text.includes('connection_init')
+                        ? '{"type":"connection_ack"}'
+                        : '{"type":"ping"}',
+                );
+            });
+        });
+        watched = watchGraphqlClient(scripted.url);
+        watched.client.open();
+        await waitFor(() => {
+            expect(watched?.client.state).toBe('open');
+        });
+
+        watched.client.send('ping me');
+        watched.client.close();
+        await waitFor(() => {
+            expect(watched?.closes).toHaveLength(1);
+        });
+
+        expect(
+            watched.messages.map((frame) => frame.kind === 'text' && frame.graphql?.kind),
+        ).toEqual(['ack', 'ping']);
+        expect(watched.sent.map((frame) => frame.graphql.kind)).toEqual(['init']);
+        expect(watched.errors).toEqual([]);
+    });
+
+    it('pings by itself when asked to, and stops once closed', async () => {
+        scripted = await modernServer(() => undefined);
+        watched = watchGraphqlClient(scripted.url, { pingIntervalMs: 20 }); // timing-policy: the ping period is the rule under test
+        watched.client.open();
+
+        await waitFor(() => {
+            expect(
+                scripted?.received().filter((frame) => frame === '{"type":"ping"}'),
+            ).toHaveLength(2);
+        });
+
+        watched.client.close();
+        await waitFor(() => {
+            expect(watched?.states.at(-1)).toBe('closed');
+        });
+
+        const seen = scripted.received().length;
+
+        await new Promise((resolve) => setTimeout(resolve, 80)); // timing-policy: a ping after the close would arrive within a few periods
+
+        expect(scripted.received()).toHaveLength(seen);
+    });
+
+    it('never pings on its own unless it was asked to', async () => {
+        scripted = await modernServer(() => undefined);
+        watched = watchGraphqlClient(scripted.url);
+        watched.client.open();
+        await waitFor(() => {
+            expect(watched?.client.state).toBe('open');
+        });
+
+        watched.client.close();
+        await waitFor(() => {
+            expect(watched?.states.at(-1)).toBe('closed');
+        });
+
+        expect(scripted.received()).toEqual(['{"type":"connection_init"}']);
+    });
+});

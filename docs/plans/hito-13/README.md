@@ -4,11 +4,11 @@ Abierto el 2026-12-09. Request gana el request GraphQL como tipo propio, con su 
 gana el transporte GraphQL sobre WebSocket, con operaciones y suscripciones. Lo común —leer un
 esquema, su documentación y el editor— se escribe una vez.
 
-| Plan                         | Entrega                                                                                   | Prerequisitos | Estado    |
-| ---------------------------- | ----------------------------------------------------------------------------------------- | ------------- | --------- |
-| [01](01-nucleo-graphql.md)   | El esquema, la documentación y el editor GraphQL viven en paquetes y Request ya los monta | ninguno       | hecho     |
-| [02](02-request-graphql.md)  | Request crea, edita, guarda y envía requests GraphQL como tipo propio                     | 01            | hecho     |
-| [03](03-realtime-graphql.md) | Realtime abre conexiones GraphQL y envía operaciones y suscripciones por ellas            | 02            | pendiente |
+| Plan                         | Entrega                                                                                   | Prerequisitos | Estado   |
+| ---------------------------- | ----------------------------------------------------------------------------------------- | ------------- | -------- |
+| [01](01-nucleo-graphql.md)   | El esquema, la documentación y el editor GraphQL viven en paquetes y Request ya los monta | ninguno       | hecho    |
+| [02](02-request-graphql.md)  | Request crea, edita, guarda y envía requests GraphQL como tipo propio                     | 01            | hecho    |
+| [03](03-realtime-graphql.md) | Realtime abre conexiones GraphQL y envía operaciones y suscripciones por ellas            | 02            | en curso |
 
 En orden: 03 usa el selector de esquema y el glifo que trae 02. Un plan = una rama, apilada sobre
 la del plan anterior; un commit por fase; el hito sale en un solo PR al final.

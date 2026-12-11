@@ -1,0 +1,118 @@
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { WsClientError } from '../../src/client/ws-client-error.js';
+import {
+    endGraphqlSessions,
+    FAST_RECONNECT,
+    openGraphqlManager,
+    timelineOf,
+} from '../support/graphql-manager.js';
+import { waitFor } from '../support/wait-for.js';
+
+afterEach(endGraphqlSessions);
+
+describe('an operation sent while the socket is down', () => {
+    it('is refused while the socket is down, and the person is told so', async () => {
+        const { server, watch } = await openGraphqlManager({
+            reconnect: {
+                baseMs: 500,
+                ceilingMs: 500,
+                maxAttempts: Number.POSITIVE_INFINITY,
+                spread: 0,
+            },
+        });
+
+        server.closeClients(1012, 'restart');
+        await waitFor(() => {
+            expect(watch.states.at(-1)?.state).toBe('reconnecting');
+        });
+
+        await expect(
+            watch.manager.startOperation({
+                connectionId: 'api',
+                operationId: 'op-1',
+                payload: { query: '{ hello }' },
+            }),
+        ).rejects.toBeInstanceOf(WsClientError);
+    });
+});
+
+describe('the operations a socket lost', () => {
+    /** A subscription is the person's wish to keep listening: the new socket asks again, under the same name. */
+    it('asks again for a live subscription, under the same name, once the socket is back', async () => {
+        const { server, watch } = await openGraphqlManager({ reconnect: FAST_RECONNECT });
+
+        await watch.manager.startOperation({
+            connectionId: 'api',
+            operationId: 'sub-2',
+            payload: { query: 'subscription { ticks }' },
+            origin: 'Pulso',
+        });
+        await waitFor(() => {
+            expect(server.started()).toBe(1);
+        });
+        server.closeClients(1012, 'restart');
+        await waitFor(() => {
+            expect(server.started()).toBe(2);
+            expect(
+                watch.records.filter((record) => record.graphql?.message === 'start'),
+            ).toHaveLength(2);
+        });
+
+        const starts = watch.records.filter((record) => record.graphql?.message === 'start');
+
+        expect(starts.map((record) => record.graphql?.operationId)).toEqual(['sub-2', 'sub-2']);
+        expect(starts.map((record) => record.origin)).toEqual(['Pulso', 'Pulso']);
+    });
+
+    it('does not ask again for an operation that already finished', async () => {
+        const { server, watch } = await openGraphqlManager({ reconnect: FAST_RECONNECT });
+
+        await watch.manager.startOperation({
+            connectionId: 'api',
+            operationId: 'done-1',
+            payload: { query: '{ hello }' },
+        });
+        await waitFor(() => {
+            expect(timelineOf(watch)).toContain('in complete done-1');
+        });
+        server.closeClients(1012, 'restart');
+        await waitFor(() => {
+            expect(watch.states.filter((push) => push.state === 'open')).toHaveLength(2);
+        });
+
+        expect(timelineOf(watch).filter((line) => line === 'out start done-1')).toHaveLength(1);
+    });
+
+    /** The person stopped it while the socket was down: there is no one to tell, and nothing to ask again. */
+    it('forgets an operation stopped while the socket is down, and does not ask for it again', async () => {
+        const { server, watch } = await openGraphqlManager({
+            reconnect: {
+                baseMs: 150,
+                ceilingMs: 150,
+                maxAttempts: Number.POSITIVE_INFINITY,
+                spread: 0,
+            },
+        });
+
+        await watch.manager.startOperation({
+            connectionId: 'api',
+            operationId: 'sub-3',
+            payload: { query: 'subscription { ticks }' },
+        });
+        await waitFor(() => {
+            expect(server.started()).toBe(1);
+        });
+        server.closeClients(1012, 'restart');
+        await waitFor(() => {
+            expect(watch.states.at(-1)?.state).toBe('reconnecting');
+        });
+        await watch.manager.stopOperation({ connectionId: 'api', operationId: 'sub-3' });
+        await waitFor(() => {
+            expect(watch.states.filter((push) => push.state === 'open')).toHaveLength(2);
+        });
+
+        expect(server.started()).toBe(1);
+        expect(timelineOf(watch).filter((line) => line.includes('stop'))).toEqual([]);
+    });
+});

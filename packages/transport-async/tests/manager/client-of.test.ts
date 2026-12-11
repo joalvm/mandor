@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
+import { GraphqlClient } from '../../src/graphql/graphql-client.js';
 import { SocketIoClient } from '../../src/client/socketio-client.js';
 import type { WsClientState } from '../../src/client/ws-client-state.js';
 import { WsClient } from '../../src/client/ws-client.js';
 import { clientOf } from '../../src/manager/client-of.js';
+import { startGraphqlServer } from '../support/graphql-server.js';
 import { startSocketIoServer } from '../support/socketio-server.js';
 import { waitFor } from '../support/wait-for.js';
 
@@ -18,11 +20,44 @@ describe('the client a connection dials with', () => {
     it.each([
         ['websocket', 'ws://localhost:1', WsClient],
         ['socketio', 'http://localhost:1', SocketIoClient],
+        ['graphql', 'ws://localhost:1', GraphqlClient],
     ] as const)('gives a %s connection the client of its transport', (transport, url, kind) => {
         const client = clientOf({ connectionId: 'c', transport, url }, EVENTS);
 
         expect(client).toBeInstanceOf(kind);
         client.dispose();
+    });
+
+    /** What the person chose for a GraphQL socket is what its client greets and speaks with. */
+    it('gives a graphql connection the protocol, the params and the waits of its request', async () => {
+        const server = await startGraphqlServer();
+        const states: WsClientState[] = [];
+        const client = clientOf(
+            {
+                connectionId: 'c',
+                transport: 'graphql',
+                url: server.url,
+                graphqlProtocol: 'graphql-transport-ws',
+                connectionParams: { token: 'abc' },
+                ackTimeoutMs: 2000,
+                pingIntervalMs: 0,
+            },
+            {
+                ...EVENTS,
+                onState: (state) => {
+                    states.push(state);
+                },
+            },
+        );
+
+        client.open();
+        await waitFor(() => {
+            expect(states.at(-1)).toBe('open');
+        });
+
+        expect(server.params()).toEqual([{ token: 'abc' }]);
+        client.dispose();
+        await server.close();
     });
 
     /** The ceiling of the open request reaches Socket.IO the way it reaches a bare websocket. */

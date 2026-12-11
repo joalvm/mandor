@@ -12,6 +12,8 @@ const TO_SOCKET_IO: Record<string, string> = {
 
 /** The plain/secure pairs each transport rewrites, from the scheme found to the one it dials. */
 const SCHEMES_OF_TRANSPORT: Record<ConnectionTransport, Record<string, string>> = {
+    // A GraphQL socket is a websocket underneath: it dials the same schemes.
+    graphql: TO_WEBSOCKET,
     websocket: TO_WEBSOCKET,
     socketio: TO_SOCKET_IO,
 };

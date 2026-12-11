@@ -1,10 +1,11 @@
 import type { KeepaliveSettings } from '../client/keepalive-watchdog.js';
 import type { ClientProxy, ClientTls } from '../client/client-network.js';
 import type { EngineTransport, SocketIoVersion } from '../client/socketio-dial.js';
+import type { GraphqlPayload, GraphqlProtocol } from '../graphql/graphql-protocol.js';
 import type { ReconnectPolicy } from './reconnect-policy.js';
 
 /** The transports the manager holds. Mirrors the union the connection stores. */
-export type SocketTransport = 'websocket' | 'socketio';
+export type SocketTransport = 'websocket' | 'socketio' | 'graphql';
 
 /**
  * What opening a connection needs. Mirrors the `WsOpenRequest` of `@mandor/ipc` field for
@@ -37,6 +38,14 @@ export type OpenConnectionRequest = {
     proxy?: ClientProxy | undefined;
     /** The protocol a Socket.IO server speaks. Absent: v4, which v3 servers speak too. */
     socketioVersion?: SocketIoVersion | undefined;
+    /** The protocol a GraphQL socket speaks. Absent or `auto`: both are offered, the server picks. */
+    graphqlProtocol?: 'auto' | GraphqlProtocol | undefined;
+    /** What the greeting of a GraphQL socket carries, already resolved. */
+    connectionParams?: Record<string, unknown> | undefined;
+    /** How long a GraphQL server may take to acknowledge the greeting. Absent: ten seconds. */
+    ackTimeoutMs?: number | undefined;
+    /** How often a GraphQL socket pings the server. Absent or zero: never. */
+    pingIntervalMs?: number | undefined;
 };
 
 /**
@@ -53,6 +62,26 @@ export type SendConnectionRequest = {
     expectAck?: { timeoutMs: number } | undefined;
     /** The caller read the frame against a schema and found it wanting. */
     schemaUnmet?: boolean | undefined;
+};
+
+/**
+ * An operation to open on a GraphQL connection, the document already resolved. A silent one
+ * answers its caller and leaves no trace on the timeline: the app asking, not the person.
+ */
+export type StartOperationRequest = {
+    connectionId: string;
+    /** The name the server knows the operation by, and the person will stop it with. */
+    operationId: string;
+    payload: GraphqlPayload;
+    /** What the operation was sent from, when the caller named it. */
+    origin?: string | undefined;
+    silent?: boolean | undefined;
+};
+
+/** The operation to stop, by the name it was started with. */
+export type StopOperationRequest = {
+    connectionId: string;
+    operationId: string;
 };
 
 /** Mirrors the `WsCloseRequest` of `@mandor/ipc` field for field. */

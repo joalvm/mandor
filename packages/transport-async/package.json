@@ -11,6 +11,7 @@
         "typecheck": "tsc --noEmit -p tsconfig.json"
     },
     "dependencies": {
+        "graphql-ws": "6.5.0",
         "https-proxy-agent": "9.1.0",
         "socket.io-client": "4.8.4",
         "socket.io-client-v2": "npm:socket.io-client@2.5.0",
@@ -20,6 +21,7 @@
     "devDependencies": {
         "@types/node": "26.6.11",
         "@types/ws": "8.18.2",
+        "graphql": "17.1.0",
         "socket.io": "4.8.4"
     }
 }

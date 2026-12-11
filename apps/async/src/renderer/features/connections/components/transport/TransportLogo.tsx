@@ -1,3 +1,4 @@
+import { GraphqlIcon } from '@mandor/icons';
 import type { ComponentType } from 'react';
 import type { ConnectionTransport } from '@mandor/schema';
 
@@ -10,11 +11,13 @@ type TransportLogoProps = {
 
 /** The logo of each transport, drawn by its own house, and the hue it wears in this window. */
 const LOGOS: Record<ConnectionTransport, ComponentType<{ className?: string }>> = {
+    graphql: GraphqlIcon,
     socketio: SocketIoLogo,
     websocket: WebsocketLogo,
 };
 
 const HUES: Record<ConnectionTransport, string> = {
+    graphql: 'text-text-pink',
     socketio: 'text-text-pink',
     websocket: 'text-text-iris',
 };

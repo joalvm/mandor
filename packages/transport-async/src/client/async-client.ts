@@ -1,3 +1,4 @@
+import type { GraphqlEvent, GraphqlPayload } from '../graphql/graphql-protocol.js';
 import type { WsClientState } from './ws-client-state.js';
 import type { WsMessage } from './ws-message.js';
 
@@ -13,6 +14,14 @@ export type AsyncClient = {
     send(data: string, send?: AsyncClientSend): void;
     close(): void;
     dispose(): void;
+    /** What only a GraphQL socket has: the way to open and stop the operations it carries. */
+    readonly operations?: OperationsChannel | undefined;
+};
+
+/** The operations of a GraphQL socket; each answers the frame it wrote, for the timeline. */
+export type OperationsChannel = {
+    start(id: string, payload: GraphqlPayload): string;
+    stop(id: string): string;
 };
 
 /** What one emission carries besides the payload. The transports without names ignore it. */
@@ -28,4 +37,9 @@ export type AsyncClientEvents = {
     onMessage: (message: WsMessage) => void;
     onClose: (code: number, reason: string) => void;
     onError: (error: Error) => void;
+    /** A frame the client wrote on its own account — a greeting, a pong — for the timeline. */
+    onSent?: ((frame: SentFrame) => void) | undefined;
 };
+
+/** A frame a GraphQL client wrote by itself: its text, and what it said. */
+export type SentFrame = { data: string; graphql: GraphqlEvent };

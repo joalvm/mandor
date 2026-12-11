@@ -27,6 +27,11 @@ export class WsClient {
         return this.current;
     }
 
+    /** The subprotocol the server chose in the handshake; none before the socket exists. */
+    get protocol(): string {
+        return this.socket?.protocol ?? '';
+    }
+
     open(): void {
         const url = assertSocketUrl('websocket', this.url);
 

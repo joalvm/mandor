@@ -100,7 +100,7 @@ GraphQL es un transporte con operaciones sin destino; en Request, un request con
 
 Ningún paquete nuevo. `@mandor/graphql-editor` gana aquí su segundo consumidor.
 
-### [ ] Fase 1: El transporte GraphQL habla los dos protocolos sobre el WebSocket de siempre
+### [x] Fase 1: El transporte GraphQL habla los dos protocolos sobre el WebSocket de siempre
 
 **Objetivo.** El gestor abre una conexión GraphQL, negocia el protocolo, inicia y detiene
 operaciones y las recupera al reconectar, con cada marco en la actividad.
@@ -177,6 +177,11 @@ contains packages/ipc/src/ws/ws-activity.ts "operationId"
   suscripción con varios `next` y `complete`; `stop`; error de una operación; ping → pong; `ka`
   marcado como keepalive; reconexión que reenvía con los mismos ids; mensaje crudo; cierre 4403
   del servidor con su código y motivo; marco basura. Cobertura 100 %.
+
+- `apps/async` e `interop-core`: cada tabla por transporte (etiqueta, logo y tono, secciones y filas
+  de ajustes, opciones de apertura, esquema por defecto, evento de envío, `DIALABLE`, tipo de
+  esquema del esquema de salida) gana su entrada, que el tipo exige para compilar. `DIALABLE` queda
+  en `false` hasta la fase 2, y las filas de ajustes y el tono del logo se rehacen en la fase 3.
 
 **No hacer.** Ni main, ni IPC de operaciones, ni interfaz.
 

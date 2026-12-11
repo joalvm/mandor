@@ -1,5 +1,6 @@
 import type { AsyncClient, AsyncClientEvents } from '../client/async-client.js';
 import type { WsClientOptions } from '../client/dial-options-of.js';
+import { GraphqlClient, type GraphqlClientOptions } from '../graphql/graphql-client.js';
 import { SocketIoClient, type SocketIoClientOptions } from '../client/socketio-client.js';
 import { WsClient } from '../client/ws-client.js';
 import type { OpenConnectionRequest, SocketTransport } from './connection-requests.js';
@@ -11,7 +12,19 @@ const CLIENTS: Record<SocketTransport, ClientFactory> = {
     socketio: (request, events) =>
         new SocketIoClient(request.url, events, socketIoOptionsOf(request)),
     websocket: (request, events) => new WsClient(request.url, events, toClientOptions(request)),
+    graphql: (request, events) => new GraphqlClient(request.url, events, graphqlOptionsOf(request)),
 };
+
+/** The options a GraphQL client dials with: those of a websocket, and how it greets. */
+function graphqlOptionsOf(request: OpenConnectionRequest): GraphqlClientOptions {
+    return {
+        ...toClientOptions(request),
+        protocol: request.graphqlProtocol,
+        connectionParams: request.connectionParams,
+        ackTimeoutMs: request.ackTimeoutMs,
+        pingIntervalMs: request.pingIntervalMs,
+    };
+}
 
 /** The options a Socket.IO client dials with, read off the open request. */
 function socketIoOptionsOf(request: OpenConnectionRequest): SocketIoClientOptions {

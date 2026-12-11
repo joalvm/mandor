@@ -15,6 +15,15 @@ describe('urlForTransport', () => {
         expect(urlForTransport('https://example.com', 'websocket')).toBe('wss://example.com');
     });
 
+    it('moves a url to ws for graphql as it does for a websocket, which is what it dials', () => {
+        expect(urlForTransport('https://example.com/graphql', 'graphql')).toBe(
+            'wss://example.com/graphql',
+        );
+        expect(urlForTransport('ws://localhost:4000/graphql', 'graphql')).toBe(
+            'ws://localhost:4000/graphql',
+        );
+    });
+
     it('leaves a url that already speaks the transport scheme alone', () => {
         expect(urlForTransport('ws://localhost:3000', 'websocket')).toBe('ws://localhost:3000');
         expect(urlForTransport('https://example.com', 'socketio')).toBe('https://example.com');

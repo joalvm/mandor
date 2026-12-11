@@ -68,6 +68,38 @@ describe('ws:activity push', () => {
         expect(wsActivityPushSchema.parse(push)).toEqual(push);
     });
 
+    /** A GraphQL socket reads its frames: the timeline groups them by the operation they belong to. */
+    it('carries what a GraphQL socket made of a frame, and the operation it belongs to', () => {
+        const push = {
+            connectionId: 'gateway',
+            environmentId: 'local',
+            records: [
+                { direction: 'out', data: '{}', at: 1, graphql: { message: 'init' } },
+                {
+                    direction: 'in',
+                    data: '{}',
+                    at: 2,
+                    graphql: { message: 'next', operationId: 'op-1' },
+                },
+            ],
+        };
+
+        expect(wsActivityPushSchema.parse(push)).toEqual(push);
+    });
+
+    it('rejects a frame kind the GraphQL protocols do not have, and an operation without a name', () => {
+        const record = { direction: 'in', data: '{}', at: 1 };
+        const parse = (graphql: unknown) =>
+            wsActivityPushSchema.safeParse({
+                connectionId: 'gateway',
+                environmentId: null,
+                records: [{ ...record, graphql }],
+            }).success;
+
+        expect(parse({ message: 'subscribe-all' })).toBe(false);
+        expect(parse({ message: 'next', operationId: '' })).toBe(false);
+    });
+
     it('rejects a record with a negative timestamp', () => {
         const result = wsActivityPushSchema.safeParse({
             connectionId: 'gateway',

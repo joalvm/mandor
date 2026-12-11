@@ -9,8 +9,8 @@ import type {
 } from '../../src/manager/connection-requests.js';
 
 describe('the requests the connection manager accepts', () => {
-    it('holds two transports, and only those', () => {
-        expectTypeOf<SocketTransport>().toEqualTypeOf<'websocket' | 'socketio'>();
+    it('holds three transports, and only those', () => {
+        expectTypeOf<SocketTransport>().toEqualTypeOf<'websocket' | 'socketio' | 'graphql'>();
     });
 
     it('needs an id, a transport and an address to open a connection', () => {
@@ -24,6 +24,17 @@ describe('the requests the connection manager accepts', () => {
         expectTypeOf<OpenConnectionRequest['verifyCertificate']>().toEqualTypeOf<
             boolean | undefined
         >();
+    });
+
+    it('lets a graphql opening say how it speaks and greets', () => {
+        expectTypeOf<OpenConnectionRequest['graphqlProtocol']>().toEqualTypeOf<
+            'auto' | 'graphql-transport-ws' | 'graphql-ws' | undefined
+        >();
+        expectTypeOf<OpenConnectionRequest['connectionParams']>().toEqualTypeOf<
+            Record<string, unknown> | undefined
+        >();
+        expectTypeOf<OpenConnectionRequest['ackTimeoutMs']>().toEqualTypeOf<number | undefined>();
+        expectTypeOf<OpenConnectionRequest['pingIntervalMs']>().toEqualTypeOf<number | undefined>();
     });
 
     it('needs an id and the resolved frame to send, and lets an answer be awaited', () => {

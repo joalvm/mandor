@@ -1,8 +1,6 @@
-import { recordOf } from '../activity/activity-record.js';
-import { armAck, cancelAcks, recordReply } from './ack-waiting.js';
+import { armAck, cancelAcks } from './ack-waiting.js';
 import type { WsClientState } from '../client/ws-client-state.js';
 import { WsClientError } from '../client/ws-client-error.js';
-import type { WsMessage } from '../client/ws-message.js';
 import { socketFailureReasonOf } from '../client/socket-failure-reason.js';
 import { ConnectionManagerError } from './connection-manager-error.js';
 import type { ConnectionManagerEvents } from './connection-manager-events.js';
@@ -11,6 +9,8 @@ import type {
     OpenConnectionRequest,
     RetryNowConnectionRequest,
     SendConnectionRequest,
+    StartOperationRequest,
+    StopOperationRequest,
 } from './connection-requests.js';
 import {
     buildLiveConnection,
@@ -21,6 +21,9 @@ import {
     type LiveConnectionHandlers,
     type LiveConnectionSizing,
 } from './live-connection.js';
+import { recordIncoming, recordSent } from './frame-records.js';
+import { forgetOperations, rejectAnswers } from './operation-book.js';
+import { resendOperations, startOperation, stopOperation } from './operations.js';
 import {
     cancelRetry,
     DEFAULT_RECONNECT_POLICY,
@@ -66,7 +69,8 @@ export class ConnectionManager {
         this.reconnect = options.reconnect ?? DEFAULT_RECONNECT_POLICY;
         this.handlers = {
             onState: this.handleState.bind(this),
-            onMessage: this.handleMessage.bind(this),
+            onMessage: recordIncoming,
+            onSent: recordSent,
             onClosed: this.handleClosed.bind(this),
             onActivity: (connectionId, records) => {
                 this.events.onActivity({ connectionId, records });
@@ -111,6 +115,26 @@ export class ConnectionManager {
         return Promise.resolve();
     }
 
+    /**
+     * Opens an operation on a GraphQL connection. The promise of a silent one settles with what
+     * the server answers; any other settles once the operation left, and its answers reach the
+     * timeline. A throw while writing it is the rejection.
+     */
+    startOperation(request: StartOperationRequest): Promise<unknown> {
+        return new Promise((resolve) => {
+            const connection = this.held(request.connectionId, 'start an operation');
+
+            resolve(startOperation(connection, request));
+        });
+    }
+
+    stopOperation(request: StopOperationRequest): Promise<void> {
+        return new Promise((resolve) => {
+            stopOperation(this.held(request.connectionId, 'stop an operation'), request);
+            resolve();
+        });
+    }
+
     close(request: CloseConnectionRequest): Promise<void> {
         const connection = this.connections.get(request.connectionId);
 
@@ -121,6 +145,7 @@ export class ConnectionManager {
         connection.userClosed = true;
         cancelRetry(connection);
         cancelAcks(connection);
+        forgetOperations(connection.operations);
         connection.batcher.flush();
         this.connections.delete(request.connectionId);
         connection.client.close();
@@ -141,6 +166,7 @@ export class ConnectionManager {
             connection.userClosed = true;
             cancelRetry(connection);
             cancelAcks(connection);
+            forgetOperations(connection.operations);
             connection.batcher.dispose();
             connection.client.dispose();
         }
@@ -152,6 +178,8 @@ export class ConnectionManager {
         this.events.onState({ connectionId: connection.request.connectionId, state });
 
         if (state === 'open') {
+            const reopened = connection.openedOnce;
+
             connection.openedOnce = true;
             connection.openedAt = Date.now();
 
@@ -159,15 +187,22 @@ export class ConnectionManager {
                 connection.pendingOpen.resolve();
                 connection.pendingOpen = undefined;
             }
+
+            if (reopened) {
+                resendOperations(connection);
+            }
         }
     }
 
-    private handleMessage(connection: LiveConnection, message: WsMessage): void {
-        connection.batcher.record(
-            message.replyTo === undefined
-                ? recordOf('in', message.data, undefined, message.event)
-                : recordReply(connection, message),
-        );
+    /** The connection a request names; one the manager does not hold is the caller's mistake. */
+    private held(connectionId: string, operation: 'start an operation' | 'stop an operation') {
+        const connection = this.connections.get(connectionId);
+
+        if (connection === undefined) {
+            throw new ConnectionManagerError(operation, connectionId);
+        }
+
+        return connection;
     }
 
     /**
@@ -178,6 +213,8 @@ export class ConnectionManager {
     private handleClosed(connection: LiveConnection): void {
         const dropped = endOpen(connection, Date.now());
         const reason = socketFailureReasonOf(connection.lastError);
+
+        rejectAnswers(connection.operations);
 
         if (connection.pendingOpen !== undefined) {
             connection.pendingOpen.reject(new SocketOpenError(reason, connection.lastError));
@@ -209,6 +246,7 @@ export class ConnectionManager {
         const { connectionId } = connection.request;
 
         cancelAcks(connection);
+        forgetOperations(connection.operations);
         connection.batcher.dispose();
         connection.client.dispose();
 

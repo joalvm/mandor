@@ -1,0 +1,32 @@
+import { recordOf, withGraphql } from '../activity/activity-record.js';
+import type { SentFrame } from '../client/async-client.js';
+import type { WsMessage } from '../client/ws-message.js';
+import { recordReply } from './ack-waiting.js';
+import type { LiveConnection } from './live-connection.js';
+import { answerOperation } from './operations.js';
+
+/**
+ * Puts what a socket delivered on the timeline. What the server answered to an operation that
+ * asked for its answer goes to whoever asked, and stays off it.
+ */
+export function recordIncoming(connection: LiveConnection, message: WsMessage): void {
+    const event = message.graphql;
+
+    if (event !== undefined && answerOperation(connection, event)) {
+        return;
+    }
+
+    const record =
+        message.replyTo === undefined
+            ? recordOf('in', message.data, undefined, message.event)
+            : recordReply(connection, message);
+
+    connection.batcher.record(withGraphql(record, event));
+}
+
+/** What the client wrote on its own account — a greeting, a pong — shows on the timeline too. */
+export function recordSent(connection: LiveConnection, frame: SentFrame): void {
+    connection.batcher.record(
+        withGraphql(recordOf('out', frame.data, undefined, undefined), frame.graphql),
+    );
+}

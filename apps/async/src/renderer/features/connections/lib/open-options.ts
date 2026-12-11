@@ -27,6 +27,7 @@ type TransportOptions = (
 
 /** The dial options each transport adds, keyed by the transport that owns them. */
 const TRANSPORT_OPTIONS: Record<ConnectionTransport, TransportOptions> = {
+    graphql: websocketOptionsOf,
     socketio: socketioOptionsOf,
     websocket: websocketOptionsOf,
 };

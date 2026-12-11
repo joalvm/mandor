@@ -134,6 +134,7 @@
     "transportHelp": "Which protocol this connection speaks. Changing it starts from that transport's defaults, URL included.",
     "transportPendingDetail": "This transport is saved with the connection. Dialing for it is on its way.",
     "transportPendingTitle": "Transport not dialled yet",
+    "transportGraphql": "GraphQL",
     "transportSocketio": "Socket.IO",
     "transportWebsocket": "WebSocket",
     "unitKib": "KiB",

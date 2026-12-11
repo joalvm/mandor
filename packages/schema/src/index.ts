@@ -92,6 +92,13 @@ export { connectionUrlSchema, urlMatchesTransport } from './connection/connectio
 export { urlForTransport } from './connection/url-for-transport.js';
 export { connectionTransportSchema } from './connection/connection-transport-schema.js';
 export {
+    DEFAULT_GRAPHQL_OPTIONS,
+    GRAPHQL_PROTOCOL_CHOICES,
+    graphqlOptionsSchema,
+    type GraphqlOptions,
+    type GraphqlProtocolChoice,
+} from './connection/graphql-options.js';
+export {
     DEFAULT_HANDSHAKE_OPTIONS,
     handshakeOptionsSchema,
 } from './connection/handshake-options.js';

@@ -28,6 +28,7 @@ type TransportSettingsRowsProps = SettingsConnectionSectionProps;
  * one is on screen, and the record refuses to leave a transport without rows.
  */
 const TRANSPORT_SETTINGS: Record<ConnectionTransport, ComponentType<TransportSettingsRowsProps>> = {
+    graphql: WebsocketSettingsRows,
     socketio: SocketIoSettingsRows,
     websocket: WebsocketSettingsRows,
 };

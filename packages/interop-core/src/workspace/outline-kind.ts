@@ -61,6 +61,7 @@ export type UnwrittenKinds = Readonly<Partial<Record<OutlineKind, OutlineLoss>>>
  * for Socket.IO, which has an event protocol of its own.
  */
 const CONNECTION_KINDS: Record<ConnectionTransport, OutlineKind> = {
+    graphql: 'connection',
     socketio: 'socketio',
     websocket: 'connection',
 };

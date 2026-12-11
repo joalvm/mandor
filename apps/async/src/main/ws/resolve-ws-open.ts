@@ -49,7 +49,11 @@ export type ResolvedWsOpen = {
 };
 
 /** The scheme a url typed without one is dialed with, by the transport that dials it. */
-const DEFAULT_SCHEME: Record<ConnectionTransport, string> = { websocket: 'ws', socketio: 'http' };
+const DEFAULT_SCHEME: Record<ConnectionTransport, string> = {
+    graphql: 'ws',
+    websocket: 'ws',
+    socketio: 'http',
+};
 
 /** The scheme gate of one transport: websocket and Socket.IO are asserted apart. */
 export type AssertSocketUrl = (transport: ConnectionTransport, value: string) => URL;

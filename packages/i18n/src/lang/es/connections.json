@@ -134,6 +134,7 @@
     "transportHelp": "Qué protocolo habla esta conexión. Cambiarlo parte de los defaults de ese transporte, URL incluida.",
     "transportPendingDetail": "Este transporte se guarda con la conexión. Poder marcarlo está en camino.",
     "transportPendingTitle": "Transporte sin marcar todavía",
+    "transportGraphql": "GraphQL",
     "transportSocketio": "Socket.IO",
     "transportWebsocket": "WebSocket",
     "unitKib": "KiB",

@@ -1,0 +1,148 @@
+import {
+    execute,
+    GraphQLInt,
+    GraphQLObjectType,
+    GraphQLSchema,
+    GraphQLString,
+    subscribe,
+} from 'graphql';
+import { useServer } from 'graphql-ws/use/ws';
+import { WebSocketServer } from 'ws';
+
+/** Three counts, each on a tick of its own: a subscription answers when the server has something to say. */
+async function* counts(): AsyncGenerator<{ count: number }> {
+    for (const count of [1, 2, 3]) {
+        await Promise.resolve();
+        yield { count };
+    }
+}
+
+export type GraphqlServer = {
+    /** ws:// URL on an ephemeral loopback port. */
+    readonly url: string;
+    /** The greeting params each client sent, in order. */
+    params(): unknown[];
+    /** The subscriptions the server ended because the client stopped them. */
+    stopped(): number;
+    /** The long subscriptions the server started, a reconnection that asks again included. */
+    started(): number;
+    /** Closes every client with the code and the reason, the way a server that refuses one does. */
+    closeClients(code: number, reason: string): void;
+    close(): Promise<void>;
+};
+
+/** A subscription that says one thing and then waits for ever, until its client stops it. */
+function waiting(onStop: () => void): AsyncIterableIterator<{ ticks: number }> {
+    let said = false;
+    const iterator: AsyncIterableIterator<{ ticks: number }> = {
+        [Symbol.asyncIterator]: () => iterator,
+        next: () => {
+            if (said) {
+                return new Promise<never>(() => undefined);
+            }
+
+            said = true;
+
+            return Promise.resolve({ done: false, value: { ticks: 1 } });
+        },
+        return: () => {
+            onStop();
+
+            return Promise.resolve({ done: true, value: undefined });
+        },
+    };
+
+    return iterator;
+}
+
+/**
+ * A real graphql-ws server over `ws`, the library the modern protocol comes from: what the
+ * client under test talks to is what a person's server runs. Loopback only, ephemeral port.
+ */
+export async function startGraphqlServer(): Promise<GraphqlServer> {
+    const sockets = new WebSocketServer({ host: '127.0.0.1', port: 0 });
+    const params: unknown[] = [];
+    let stops = 0;
+    let starts = 0;
+    const schema = new GraphQLSchema({
+        query: new GraphQLObjectType({
+            name: 'Query',
+            fields: {
+                hello: { type: GraphQLString, resolve: () => 'world' },
+                boom: {
+                    type: GraphQLString,
+                    resolve: () => {
+                        throw new Error('it broke');
+                    },
+                },
+            },
+        }),
+        subscription: new GraphQLObjectType({
+            name: 'Subscription',
+            fields: {
+                count: {
+                    type: GraphQLInt,
+                    subscribe: counts,
+                },
+                ticks: {
+                    type: GraphQLInt,
+                    subscribe: () => {
+                        starts += 1;
+
+                        return waiting(() => {
+                            stops += 1;
+                        });
+                    },
+                },
+            },
+        }),
+    });
+    const served = useServer(
+        {
+            schema,
+            execute,
+            subscribe,
+            onConnect: (context) => {
+                params.push(context.connectionParams);
+
+                return true;
+            },
+        },
+        sockets,
+    );
+
+    await new Promise<void>((resolve) => {
+        sockets.on('listening', resolve);
+    });
+
+    const address = sockets.address();
+
+    if (address === null || typeof address === 'string') {
+        throw new Error('the test server listens on a port');
+    }
+
+    return {
+        url: `ws://127.0.0.1:${String(address.port)}`,
+        params: () => params,
+        stopped: () => stops,
+        started: () => starts,
+        closeClients: (code, reason) => {
+            for (const client of sockets.clients) {
+                client.close(code, reason);
+            }
+        },
+        close: async () => {
+            await served.dispose();
+
+            for (const client of sockets.clients) {
+                client.terminate();
+            }
+
+            await new Promise<void>((resolve) => {
+                sockets.close(() => {
+                    resolve();
+                });
+            });
+        },
+    };
+}
