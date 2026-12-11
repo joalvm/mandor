@@ -135,10 +135,23 @@ describe('the editor of the body: its RequestBodyBand, and the RequestBodyView o
     });
 
     it('a graphql body draws the query and its variables, one editor each', async () => {
-        draw({ query: '{ a }', type: 'graphql', variables: '' });
+        draw({ query: '{ a }', type: 'graphql', variables: '{ "id": 1 }' });
 
         await waitFor(() => {
             expect(document.querySelectorAll(EDITORS)).toHaveLength(2);
         });
+    });
+
+    /** Nothing written in the variables: they fold into a band under the query, as in Postman. */
+    it('a graphql body with no variables draws the query alone, the variables folded', async () => {
+        draw({ query: '{ a }', type: 'graphql', variables: '' });
+
+        await waitFor(() => {
+            expect(document.querySelectorAll(EDITORS)).toHaveLength(1);
+        });
+        expect(screen.getByRole('button', { name: 'Variables' })).toHaveAttribute(
+            'aria-expanded',
+            'false',
+        );
     });
 });

@@ -14,6 +14,7 @@ import { routeNativeEdits } from './native-edits.js';
 import { runCommand, type EditorCommandId } from './run-command.js';
 import { releaseModel, retainModel, type EditorDocument } from './shared-models.js';
 import { typingElsewhere } from './typing-elsewhere.js';
+import { watchCaret, type EditorCaret } from './watch-caret.js';
 
 /** Where an editor stands: how it is set up, and the document it shows, by key and first text. */
 export type EditorTarget = EditorSetup & { modelKey: string; value: string };
@@ -45,6 +46,8 @@ export type MountedEditor = {
     topLine: () => number;
     update: (next: EditorTarget) => void;
     view: () => EditorView;
+    /** Says where the person put the caret, and hands back the way to stop listening. */
+    watchCaret: (listener: (caret: EditorCaret) => void) => () => void;
     /** Says when the view moved, whoever moved it, and hands back the way to stop listening. */
     watchScroll: (listener: () => void) => () => void;
 };
@@ -226,6 +229,7 @@ export function mountEditor(
                 width: layout.contentWidth,
             };
         },
+        watchCaret: (listener) => watchCaret(shown, listener),
         watchScroll: (listener) => {
             const heard = shown.onDidScrollChange(() => {
                 listener();

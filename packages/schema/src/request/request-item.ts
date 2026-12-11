@@ -35,3 +35,6 @@ export type RequestItem = {
     /** The scripts of this request, one per event: written here or brought by an import, not yet approved. */
     scripts?: RequestScripts | undefined;
 };
+
+/** What every item that leaves over HTTP holds, whatever its kind: all but how it says what it sends. */
+export type SendableBase = Omit<RequestItem, 'method' | 'body' | 'bodySchema'>;

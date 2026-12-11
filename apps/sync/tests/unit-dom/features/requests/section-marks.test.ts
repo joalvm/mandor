@@ -1,7 +1,7 @@
-import { createRequestItem } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
 import { marksOf } from '../../../../src/renderer/features/requests/lib/section-marks.js';
+import { httpItem } from '../../support/http-item.js';
 
 function line(key: string, enabled: boolean) {
     return { enabled, key, value: '' };
@@ -10,20 +10,20 @@ function line(key: string, enabled: boolean) {
 describe('what the strip says about each section', () => {
     it('a dot when the lines that go out exist, whatever their count', () => {
         const request = {
-            ...createRequestItem({ name: 'counted' }),
+            ...httpItem({ name: 'counted' }),
             headers: [line('a', true), line('b', false), line('c', true)],
             query: [line('q', true)],
         };
 
         expect(marksOf(request, 'headers')).toEqual({ filled: true });
         expect(marksOf(request, 'params')).toEqual({ filled: true });
-        expect(marksOf({ ...createRequestItem({ name: 'bare' }) }, 'headers')).toEqual({
+        expect(marksOf({ ...httpItem({ name: 'bare' }) }, 'headers')).toEqual({
             filled: false,
         });
     });
 
     it('marks a body, an auth and a description only when they hold something', () => {
-        const empty = createRequestItem({ name: 'empty' });
+        const empty = httpItem({ name: 'empty' });
         const full = {
             ...empty,
             auth: { token: 't', type: 'bearer' as const },
@@ -42,7 +42,7 @@ describe('what the strip says about each section', () => {
 
     it('scripts hold a dot only with scripts of their own', () => {
         const request = {
-            ...createRequestItem({ name: 'rich' }),
+            ...httpItem({ name: 'rich' }),
             examples: [{ body: '{}', contentType: 'application/json', name: '', status: '200' }],
         };
 
@@ -52,7 +52,7 @@ describe('what the strip says about each section', () => {
     });
 
     it('scripts hold a dot too with a script the person wrote, and not with an empty map', () => {
-        const request = createRequestItem({ name: 'own' });
+        const request = httpItem({ name: 'own' });
 
         expect(
             marksOf({ ...request, scripts: { onResponse: { source: 'a()' } } }, 'scripts'),
@@ -66,7 +66,7 @@ describe('what the strip says about each section', () => {
     /** A script brought in from another tool often speaks its words: the dot turns red. */
     it('marks the scripts broken, not green, once one of them stopped on the last send', () => {
         const written = {
-            ...createRequestItem({ name: 'own' }),
+            ...httpItem({ name: 'own' }),
             scripts: { onResponse: { source: 'pm.response.to.have.status(200)' } },
         };
 
@@ -74,7 +74,7 @@ describe('what the strip says about each section', () => {
     });
 
     it('nothing about the file travels in a section: the draft is the tab of the request to say', () => {
-        const before = createRequestItem({ name: 'pedido' });
+        const before = httpItem({ name: 'pedido' });
         const draft = { ...before, query: [line('q', true)], description: 'nueva' };
 
         expect(marksOf(draft, 'params')).toEqual({ filled: true });
@@ -83,11 +83,11 @@ describe('what the strip says about each section', () => {
 
     it('marks the schema green while the body keeps it, and broken once the body breaks it', () => {
         const written = {
-            ...createRequestItem({ name: 'schema' }),
+            ...httpItem({ name: 'schema' }),
             bodySchema: '{"type":"object"}',
         };
 
-        expect(marksOf(createRequestItem({ name: 'bare' }), 'schema')).toEqual({
+        expect(marksOf(httpItem({ name: 'bare' }), 'schema')).toEqual({
             broken: false,
             filled: false,
         });

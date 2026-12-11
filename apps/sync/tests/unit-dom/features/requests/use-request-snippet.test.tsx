@@ -1,16 +1,17 @@
 import { itemResource } from '@mandor/collections';
 import { envStore } from '@mandor/env';
 import { failure, success, type CodegenSnippet, type Result } from '@mandor/ipc';
-import { createRequestItem, type SnippetTarget } from '@mandor/schema';
+import type { SnippetTarget } from '@mandor/schema';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { syncBridge } from '../../../../src/renderer/app/sync-bridge.js';
 import { useRequestSnippet } from '../../../../src/renderer/features/requests/hooks/useRequestSnippet.js';
 import { requestsStore } from '../../../../src/renderer/features/requests/requests-store.js';
+import { httpItem } from '../../support/http-item.js';
 
 const RESOURCE = itemResource('Local', 'local', 'crear-pedido');
-const REQUEST = createRequestItem({ name: 'Orders' });
+const REQUEST = httpItem({ name: 'Orders' });
 
 type Props = { open: boolean; target: SnippetTarget };
 
@@ -73,7 +74,7 @@ describe('the request as code, as the dialog asks for it', () => {
         expect(snippet).toHaveBeenCalledWith({
             environmentId: 'env-1',
             itemPath: 'crear-pedido',
-            request: { kind: 'request', ...REQUEST },
+            request: { ...REQUEST },
             target: 'js-fetch',
             workspaceId: 'local',
         });

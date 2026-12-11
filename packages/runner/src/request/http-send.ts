@@ -1,5 +1,12 @@
 import type { RequestSendRequest } from '@mandor/ipc';
-import type { GraphqlBlock, RequestBody, RequestItem, SendableItem } from '@mandor/schema';
+import type {
+    GraphqlBlock,
+    RequestBody,
+    RequestItem,
+    SendableItem,
+    SendableKind,
+    SendableOf,
+} from '@mandor/schema';
 
 /** A body as it leaves over HTTP: one of a request, or the operation of a GraphQL request. */
 export type SendableBody = RequestBody | ({ type: 'graphql' } & GraphqlBlock);
@@ -12,10 +19,6 @@ export type HttpSend = Omit<RequestItem, 'body'> & { body: SendableBody };
 
 /** A send whose request is already the one that leaves. */
 export type HttpSendRequest = Omit<RequestSendRequest, 'request'> & { request: HttpSend };
-
-type SendableKind = SendableItem['kind'];
-
-type SendableOf<K extends SendableKind> = SendableItem & { kind: K };
 
 /** A copy of the item without the fields named: those that say how it is kept, not what leaves. */
 function without<T extends object, K extends keyof T>(item: T, keys: readonly K[]): Omit<T, K> {

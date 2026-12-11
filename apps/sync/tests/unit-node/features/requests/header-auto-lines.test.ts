@@ -1,4 +1,12 @@
-import type { AuthChainLevel, InheritedHeader, RequestItem, RequestLine } from '@mandor/schema';
+import {
+    GRAPHQL_RESPONSE_ACCEPT,
+    graphqlRequestItemSchema,
+    type AuthChainLevel,
+    type InheritedHeader,
+    type RequestItem,
+    type RequestLine,
+    type SendableItem,
+} from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
 import { headerAutoLinesOf } from '../../../../src/renderer/features/requests/lib/header-auto-lines.js';
@@ -7,8 +15,9 @@ function line(key: string, value = '', enabled = true): RequestLine {
     return { enabled, key, value };
 }
 
-function request(parts: Partial<RequestItem>): RequestItem {
+function request(parts: Partial<RequestItem>): SendableItem {
     return {
+        kind: 'request',
         body: { type: 'none' },
         examples: [],
         headers: [],
@@ -166,5 +175,28 @@ describe('the headers the request adds by itself', () => {
         );
 
         expect(accept?.overriddenBy).toBeUndefined();
+    });
+
+    it('a GraphQL request says the json its operation leaves as and the response it asks for', () => {
+        const graphql: SendableItem = {
+            kind: 'graphql',
+            ...graphqlRequestItemSchema.parse({ name: 'pedidos' }),
+        };
+        const lines = headerAutoLinesOf(graphql, []);
+
+        expect(lines.find((each) => each.id === 'content-type')).toEqual({
+            id: 'content-type',
+            kind: 'operation',
+            name: 'Content-Type',
+            value: 'application/json',
+        });
+        expect(lines.find((each) => each.id === 'accept')).toEqual({
+            id: 'accept',
+            kind: 'operation',
+            name: 'Accept',
+            value: GRAPHQL_RESPONSE_ACCEPT,
+        });
+        expect(idsOf(lines)).not.toContain('default:accept');
+        expect(idsOf(lines)).toContain('content-length');
     });
 });

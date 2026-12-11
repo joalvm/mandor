@@ -13,15 +13,28 @@ const SAID_BY_NAME: Readonly<Record<string, string>> = {
     'user-agent': 'headerAutoUserAgent',
 };
 
+/** The tab a deep link from a row lands on. */
+export type HeaderAutoSection = 'auth' | 'body' | 'query';
+
 /** A row a tab decides: the words it is said with, and the tab its deep link lands on. */
-type Decided = { description: string; follow: string; section: 'auth' | 'body' };
+type Decided = { description: string; follow: string; section: HeaderAutoSection };
 
 const DECIDED_BY_KIND: Readonly<Partial<Record<HeaderAutoLine['kind'], Decided>>> = {
     auth: { description: 'headerAutoAuth', follow: 'headerAutoAuthFollow', section: 'auth' },
+    bodyAccept: {
+        description: 'headerAutoBodyAccept',
+        follow: 'headerAutoBodyFollow',
+        section: 'body',
+    },
     contentType: {
         description: 'headerAutoContentType',
         follow: 'headerAutoBodyFollow',
         section: 'body',
+    },
+    operation: {
+        description: 'headerAutoOperation',
+        follow: 'headerAutoQueryFollow',
+        section: 'query',
     },
 };
 
@@ -56,7 +69,7 @@ export function headerAutoRowOf(
 export function headerAutoSectionOf(
     lines: readonly HeaderAutoLine[],
     id: string,
-): 'auth' | 'body' | undefined {
+): HeaderAutoSection | undefined {
     const line = lines.find((each) => each.id === id);
 
     return line === undefined ? undefined : DECIDED_BY_KIND[line.kind]?.section;

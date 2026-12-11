@@ -4,7 +4,7 @@ import {
     authChainOf,
     type Environment,
     itemParentOf,
-    type RequestItem,
+    type SendableBase,
     type Variable,
 } from '@mandor/schema';
 import { useShellStore } from '@mandor/shell';
@@ -15,10 +15,10 @@ import { inheritedAuth } from '../../lib/inherited-auth.js';
 type RequestAuthProps = {
     environment: Environment | undefined;
     /** What changed in the request, as a patch: the owner decides how and when it is written. */
-    onChange: (changes: Partial<RequestItem>) => void;
+    onChange: (changes: Partial<SendableBase>) => void;
     /** The variables the auth names and nobody declared, handed over to be declared. */
     onVariablesChange: (variables: readonly Variable[]) => void;
-    request: RequestItem;
+    request: SendableBase;
     resource: string;
 };
 

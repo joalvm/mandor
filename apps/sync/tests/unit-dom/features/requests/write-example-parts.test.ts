@@ -4,7 +4,7 @@ import {
     formatResourceUri,
     REQUEST_ITEM_KIND,
     type RequestExample,
-    type RequestItem,
+    type SendableOf,
 } from '@mandor/schema';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -26,7 +26,8 @@ const MISSING: RequestExample = {
     status: '404',
 };
 
-const REQUEST: RequestItem = {
+const REQUEST: SendableOf<'request'> = {
+    kind: REQUEST_ITEM_KIND,
     body: { type: 'none' },
     examples: [CREATED],
     headers: [],

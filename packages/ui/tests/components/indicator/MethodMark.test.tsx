@@ -32,4 +32,10 @@ describe('the verb of a request (MethodMark)', () => {
         expect(screen.getByText('OPT')).toHaveClass('text-text-method-options');
         expect(screen.getByText('GET')).toHaveClass('text-text-method-get');
     });
+
+    it('wears the hue of GraphQL on the mark of a GraphQL request', () => {
+        render(<MethodMark compact method="GQL" />);
+
+        expect(screen.getByText('GQL')).toHaveClass('text-text-method-graphql');
+    });
 });

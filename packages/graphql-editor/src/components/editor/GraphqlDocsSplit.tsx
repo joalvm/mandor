@@ -9,8 +9,9 @@ import { useGraphqlEditor } from '../../hooks/useGraphqlEditor.js';
 const DOCS_SPLIT = 35;
 
 /**
- * The editors and, beside them, the documentation of the schema. Closed, the editors take the
- * whole width and stay where they were in the tree, so they are not drawn anew.
+ * The editors and, beside them, the documentation of the schema. Folded, the editors take the
+ * width left by the edge the documentation folds into, and stay where they were in the tree, so
+ * they are not drawn anew.
  */
 export function GraphqlDocsSplit({ children }: PropsWithChildren) {
     const labels = useMessages('graphql');
@@ -19,7 +20,7 @@ export function GraphqlDocsSplit({ children }: PropsWithChildren) {
 
     return (
         <SplitPane
-            className="h-full min-h-0 flex-1"
+            className="h-full min-h-0 min-w-0 flex-1"
             collapsed={!docs.open}
             direction="fit"
             initial={DOCS_SPLIT}

@@ -1,6 +1,6 @@
 import { collectionStore, itemResource } from '@mandor/collections';
 import { failure, leavesOf, ROOT_GROUP_ID, success } from '@mandor/ipc';
-import { createRequestItem, REQUEST_ITEM_KIND, type CollectionNode } from '@mandor/schema';
+import { REQUEST_ITEM_KIND, type CollectionNode } from '@mandor/schema';
 import { shellStore } from '@mandor/shell';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -10,6 +10,7 @@ import { makePlace } from '../../../../src/renderer/features/requests/lib/make-p
 import { openLooseRequest } from '../../../../src/renderer/features/requests/lib/open-loose-request.js';
 import { saveLooseRequest } from '../../../../src/renderer/features/requests/lib/save-loose-request.js';
 import { requestsStore } from '../../../../src/renderer/features/requests/requests-store.js';
+import { httpItem } from '../../support/http-item.js';
 
 const NODES: CollectionNode[] = [
     {
@@ -132,7 +133,7 @@ describe('the tab of a request that was just saved (loose-becomes-item)', () => 
     it('goes on as the item, and the loose tab leaves', () => {
         const resource = looseEdited();
 
-        requestsStore.getState().setRequest(resource, createRequestItem({ name: 'Listar' }));
+        requestsStore.getState().setRequest(resource, httpItem({ name: 'Listar' }));
         looseBecomesItem(resource, 'pedidos/listar');
 
         expect(openTabs().map((tab) => tab.resource)).toEqual([

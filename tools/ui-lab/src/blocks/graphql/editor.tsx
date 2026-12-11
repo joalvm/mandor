@@ -2,14 +2,9 @@ import {
     GraphqlDocsHalf,
     GraphqlDocsSplit,
     GraphqlEditor,
-    GraphqlEditorEnd,
-    GraphqlEditorHeader,
     GraphqlQueryEditors,
-    GraphqlSchemaStatus,
-    GraphqlSyntaxNotice,
-    OperationSelect,
     SchemaDocs,
-    SchemaDocsToggle,
+    SchemaDocsRail,
 } from '@mandor/graphql-editor';
 import { MessagesProvider } from '@mandor/i18n';
 import { graphqlSchemaCacheSchema, type GraphqlBlock } from '@mandor/schema';
@@ -59,13 +54,15 @@ const FACTS = {
     }),
     error: null,
     loading: false,
-};
+    source: 'introspection',
+    version: 'lab',
+} as const;
 
 const NO_VARIABLES = { variablesOf: () => [] };
 
 /**
  * El body GraphQL de Request, tal como lo pinta la pestaña: la documentación a la izquierda,
- * abierta desde la cabecera, y la query y las variables a la derecha.
+ * plegada en su riel cuando hay schema, y la query y las variables a la derecha.
  */
 export function GraphqlEditorDemo(): ReactNode {
     const [block, setBlock] = useState<GraphqlBlock>({
@@ -82,14 +79,7 @@ export function GraphqlEditorDemo(): ReactNode {
                     onChange={setBlock}
                     schema={{ facts: FACTS, refresh: () => undefined }}
                 >
-                    <GraphqlEditorHeader>
-                        <OperationSelect />
-                        <GraphqlEditorEnd>
-                            <GraphqlSchemaStatus />
-                            <SchemaDocsToggle />
-                        </GraphqlEditorEnd>
-                    </GraphqlEditorHeader>
-                    <GraphqlSyntaxNotice />
+                    <SchemaDocsRail />
                     <GraphqlDocsSplit>
                         <GraphqlDocsHalf>
                             <SchemaDocs />

@@ -1,6 +1,6 @@
 import { ownScriptsOrNothing } from '../script/own-scripts.js';
 import type { RequestBody } from './request-body.js';
-import type { RequestItem } from './request-item.js';
+import type { RequestItem, SendableBase } from './request-item.js';
 
 /** The lines somebody sends, named only: a row half typed is not a line of the file yet. */
 function named<T extends { key: string }>(lines: readonly T[]): T[] {
@@ -32,6 +32,28 @@ function bodyOf(body: RequestBody): RequestBody | undefined {
     return body;
 }
 
+/** The keys of the file that say where any sendable item goes, before what it sends. */
+export function addressBody(item: SendableBase): Record<string, unknown> {
+    return {
+        url: item.url === '' ? undefined : item.url,
+        query: namedOrNothing(item.query),
+        headers: namedOrNothing(item.headers),
+        pathParams: namedOrNothing(item.pathParams),
+    };
+}
+
+/** The keys of the file any sendable item writes after what it sends. */
+export function closingBody(item: SendableBase): Record<string, unknown> {
+    const { examples, settings, description } = item;
+
+    return {
+        examples: examples.length === 0 ? undefined : examples,
+        settings,
+        description,
+        scripts: ownScriptsOrNothing(item.scripts),
+    };
+}
+
 /**
  * The keys a request writes beside the envelope of the collection. All of them are named every
  * time, with nothing behind the ones the request does not have: that is what tells the writer
@@ -40,19 +62,13 @@ function bodyOf(body: RequestBody): RequestBody | undefined {
  * file: the file receives the named ones only.
  */
 export function requestItemBody(request: RequestItem): Record<string, unknown> {
-    const { method, url, body, bodySchema, examples, settings, description } = request;
+    const { method, body, bodySchema } = request;
 
     return {
         method,
-        url: url === '' ? undefined : url,
-        query: namedOrNothing(request.query),
-        headers: namedOrNothing(request.headers),
-        pathParams: namedOrNothing(request.pathParams),
+        ...addressBody(request),
         body: bodyOf(body),
         bodySchema,
-        examples: examples.length === 0 ? undefined : examples,
-        settings,
-        description,
-        scripts: ownScriptsOrNothing(request.scripts),
+        ...closingBody(request),
     };
 }

@@ -67,4 +67,13 @@ describe('the view of the code editor', () => {
 
         expect(onScroll).toHaveBeenCalled();
     });
+
+    it('tells whoever holds it where the person put the caret, with the text it stands in', async () => {
+        const onCaretMove = vi.fn();
+
+        render(editorOf({ language: 'plaintext', onCaretMove, value: 'abc' }));
+        (await editorAt(0)).click(2);
+
+        expect(onCaretMove).toHaveBeenLastCalledWith({ offset: 2, value: 'abc' });
+    });
 });

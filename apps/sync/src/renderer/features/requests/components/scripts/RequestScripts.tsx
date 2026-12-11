@@ -1,15 +1,15 @@
 import { ScriptsByEvent } from '@mandor/collections';
-import { REQUEST_SCRIPT_EVENTS, type RequestItem } from '@mandor/schema';
+import { REQUEST_SCRIPT_EVENTS, type SendableBase } from '@mandor/schema';
 
 import { useRequestScriptContext } from '../../hooks/useRequestScriptContext.js';
 import { requestPartsOf } from '../../lib/request-parts.js';
 
 type RequestScriptsProps = {
-    request: RequestItem;
+    request: SendableBase;
     /** Who owns the texts: two views of one request share their documents. */
     resource: string;
     /** What changed in the request, as a patch: the owner decides how and when it is written. */
-    onChange: (changes: Partial<RequestItem>) => void;
+    onChange: (changes: Partial<SendableBase>) => void;
 };
 
 /**

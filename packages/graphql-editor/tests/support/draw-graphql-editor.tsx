@@ -1,24 +1,35 @@
 import { MessagesProvider } from '@mandor/i18n';
-import type { GraphqlBlock } from '@mandor/schema';
+import type { GraphqlBlock, GraphqlSchemaCache } from '@mandor/schema';
 import { SplitHalf, TooltipProvider, type EditorVariables } from '@mandor/ui';
 import { render } from '@testing-library/react';
 import { useState } from 'react';
 
 import { SchemaDocs } from '../../src/components/docs/SchemaDocs.js';
-import { SchemaDocsToggle } from '../../src/components/docs/SchemaDocsToggle.js';
+import { SchemaDocsRail } from '../../src/components/docs/SchemaDocsRail.js';
 import { GraphqlDocsHalf } from '../../src/components/editor/GraphqlDocsHalf.js';
 import { GraphqlDocsSplit } from '../../src/components/editor/GraphqlDocsSplit.js';
 import { GraphqlEditor } from '../../src/components/editor/GraphqlEditor.js';
-import { GraphqlEditorEnd } from '../../src/components/editor/GraphqlEditorEnd.js';
-import { GraphqlEditorHeader } from '../../src/components/editor/GraphqlEditorHeader.js';
 import { GraphqlQueryEditors } from '../../src/components/editor/GraphqlQueryEditors.js';
-import { GraphqlSchemaStatus } from '../../src/components/editor/GraphqlSchemaStatus.js';
-import { GraphqlSyntaxNotice } from '../../src/components/editor/GraphqlSyntaxNotice.js';
-import { OperationSelect } from '../../src/components/editor/OperationSelect.js';
 import type { GraphqlSchemaFacts } from '../../src/lib/graphql-schema-view.js';
 
 /** Nothing kept and nothing asked: a server that was never looked at. */
-export const NO_FACTS: GraphqlSchemaFacts = { cache: null, error: null, loading: false };
+export const NO_FACTS = {
+    cache: null,
+    error: null,
+    loading: false,
+    source: 'introspection',
+    version: 'none',
+} satisfies GraphqlSchemaFacts;
+
+/** How many answers the tests made up: each is a version no other test reads. */
+let answers = 0;
+
+/** What a server that answered with `cache` comes to, at a version of its own. */
+export function answeredFacts(cache: GraphqlSchemaCache): GraphqlSchemaFacts {
+    answers += 1;
+
+    return { ...NO_FACTS, cache, version: `answered-${String(answers)}` };
+}
 
 const NO_VARIABLES: EditorVariables = { variablesOf: () => [] };
 
@@ -54,14 +65,7 @@ function LiveEditor({ block, options }: { block: GraphqlBlock; options: DrawOpti
             }}
             schema={{ facts, refresh }}
         >
-            <GraphqlEditorHeader>
-                <OperationSelect />
-                <GraphqlEditorEnd>
-                    <GraphqlSchemaStatus />
-                    <SchemaDocsToggle />
-                </GraphqlEditorEnd>
-            </GraphqlEditorHeader>
-            <GraphqlSyntaxNotice />
+            <SchemaDocsRail />
             <GraphqlDocsSplit>
                 <GraphqlDocsHalf>
                     <SchemaDocs />

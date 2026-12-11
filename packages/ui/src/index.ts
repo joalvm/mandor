@@ -82,6 +82,7 @@ export {
     reachInto,
     splitAxisOf,
 } from './components/split/split-axis.js';
+export { PaneRail } from './components/split/PaneRail.js';
 export { SplitHalf } from './components/split/SplitHalf.js';
 export { SplitPane } from './components/split/SplitPane.js';
 export { StatusBar } from './components/layout/StatusBar.js';

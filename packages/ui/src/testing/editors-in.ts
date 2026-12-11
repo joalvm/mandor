@@ -10,6 +10,8 @@ import { setTextZoom } from '../lib/text-zoom.js';
 
 /** One editor of the page, read and typed into the way a test needs, and nothing more. */
 export type TestEditor = {
+    /** Puts the caret at a place of the text the way a click of the mouse does. */
+    click: (offset: number) => void;
     /** How large the text is drawn, in pixels, which the reader of the window gets to change. */
     fontSize: () => number;
     language: () => string;
@@ -68,8 +70,21 @@ function typeOver(shown: Shown, text: string): void {
     });
 }
 
+function click(shown: Shown, offset: number): void {
+    act(() => {
+        const position = shown.getModel()?.getPositionAt(offset);
+
+        if (position !== undefined) {
+            shown.setPosition(position, 'mouse');
+        }
+    });
+}
+
 function testEditorOf(api: typeof Monaco, shown: Shown): TestEditor {
     return {
+        click: (offset) => {
+            click(shown, offset);
+        },
         fontSize: () => shown.getOption(api.editor.EditorOption.fontSize),
         language: () => shown.getModel()?.getLanguageId() ?? '',
         marks: () => marksOf(api, shown),

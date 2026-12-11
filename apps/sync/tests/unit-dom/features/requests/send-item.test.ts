@@ -1,7 +1,7 @@
 import { collectionStore, itemResource } from '@mandor/collections';
 import { envStore } from '@mandor/env';
 import { failure, success } from '@mandor/ipc';
-import { DEFAULT_REQUEST_SETTINGS, parseCollectionItem, parseRequestItem } from '@mandor/schema';
+import { DEFAULT_REQUEST_SETTINGS, parseCollectionItem } from '@mandor/schema';
 import { createPendingWrites } from '@mandor/shell';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -10,11 +10,12 @@ import { cancelItem } from '../../../../src/renderer/features/requests/lib/cance
 import { sendItem } from '../../../../src/renderer/features/requests/lib/send-item.js';
 import { scriptOutputStore } from '../../../../src/renderer/features/requests/lib/script-output-store.js';
 import { requestsStore } from '../../../../src/renderer/features/requests/requests-store.js';
+import { httpItemFrom } from '../../support/http-item.js';
 
 const RESOURCE = itemResource('Local', 'local', 'crear-pedido');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-const REQUEST = parseRequestItem(
+const REQUEST = httpItemFrom(
     parseCollectionItem({
         kind: 'request',
         method: 'POST',
@@ -60,7 +61,7 @@ describe('sending the item of a resource', () => {
         expect(send).toHaveBeenCalledWith({
             environmentId: 'env-1',
             itemPath: 'crear-pedido',
-            request: { kind: 'request', ...REQUEST, settings: DEFAULT_REQUEST_SETTINGS },
+            request: { ...REQUEST, settings: DEFAULT_REQUEST_SETTINGS },
             sendId: expect.stringMatching(UUID) as string,
             workspaceId: 'local',
         });

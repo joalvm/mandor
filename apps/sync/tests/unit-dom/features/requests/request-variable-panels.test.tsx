@@ -1,6 +1,6 @@
 import { itemResource } from '@mandor/collections';
 import { success } from '@mandor/ipc';
-import { createEnvironment, parseCollectionItem, parseRequestItem } from '@mandor/schema';
+import { createEnvironment, parseCollectionItem } from '@mandor/schema';
 import { bridge, shellStore } from '@mandor/shell';
 import { Tabs } from '@mandor/ui';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -9,10 +9,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RequestVariablePanels } from '../../../../src/renderer/features/requests/components/panel/RequestVariablePanels.js';
 import { AppProviders } from '../../support/app-providers.js';
 import { restOn, settled, UNDECLARED_BODY } from '../../support/undeclared-variables.js';
+import { httpItemFrom } from '../../support/http-item.js';
 
 const RESOURCE = itemResource('Local', 'local', 'crear-pedido');
 const IN_FORCE = createEnvironment({ id: 'local', name: 'Local' });
-const REQUEST = parseRequestItem(parseCollectionItem(UNDECLARED_BODY));
+const REQUEST = httpItemFrom(parseCollectionItem(UNDECLARED_BODY));
 
 const PLACES = [
     { name: 'inQuery', place: 'the query', section: 'params' },

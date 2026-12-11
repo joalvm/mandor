@@ -1,6 +1,6 @@
 import { examplePartsOf, exampleItemOf } from '@mandor/collections';
 import type { ErrorCode } from '@mandor/ipc';
-import { exampleKeys, type RequestExample, type RequestItem } from '@mandor/schema';
+import { exampleKeys, type RequestExample, type SendableBase } from '@mandor/schema';
 
 import { requestsStore } from '../requests-store.js';
 
@@ -9,7 +9,7 @@ import { writeExampleParts } from './write-example-parts.js';
 
 /** The example a key names in a request, or nothing for a request not read or a key it lost. */
 export function exampleAt(
-    request: RequestItem | undefined,
+    request: SendableBase | undefined,
     key: string,
 ): RequestExample | undefined {
     if (request === undefined) {

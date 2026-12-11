@@ -12,6 +12,15 @@ export type SendableItem =
     | ({ kind: typeof REQUEST_ITEM_KIND } & RequestItem)
     | ({ kind: typeof GRAPHQL_REQUEST_ITEM_KIND } & GraphqlRequestItem);
 
+/** The kinds of item that leave over HTTP. */
+export type SendableKind = SendableItem['kind'];
+
+/**
+ * The sendable item of one kind: what a table keyed by kind hands to its entry. An intersection,
+ * so a generic over the kind still narrows to the one item.
+ */
+export type SendableOf<K extends SendableKind> = SendableItem & { kind: K };
+
 /** Reads a sendable item by its kind, as the file says it: nobody guesses it from the fields. */
 export const sendableItemSchema = z.discriminatedUnion('kind', [
     requestItemFields.extend({ kind: z.literal(REQUEST_ITEM_KIND) }).transform(withExampleSchemas),

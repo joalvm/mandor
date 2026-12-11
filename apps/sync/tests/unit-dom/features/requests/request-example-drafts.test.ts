@@ -1,6 +1,6 @@
 import { exampleResource, itemResource } from '@mandor/collections';
 import { success } from '@mandor/ipc';
-import { REQUEST_ITEM_KIND, type RequestExample, type RequestItem } from '@mandor/schema';
+import { REQUEST_ITEM_KIND, type RequestExample, type SendableOf } from '@mandor/schema';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { editExampleSchema } from '../../../../src/renderer/features/requests/lib/example-draft-write.js';
@@ -20,7 +20,8 @@ const LIST: RequestExample = {
     status: '200',
 };
 const PAGED: RequestExample = { ...LIST, name: 'Paginado' };
-const REQUEST: RequestItem = {
+const REQUEST: SendableOf<'request'> = {
+    kind: REQUEST_ITEM_KIND,
     body: { type: 'none' },
     examples: [LIST, PAGED],
     headers: [],

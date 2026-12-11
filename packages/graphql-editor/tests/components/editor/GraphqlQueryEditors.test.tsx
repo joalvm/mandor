@@ -1,0 +1,122 @@
+import type { GraphqlBlock } from '@mandor/schema';
+import { editorAt } from '@mandor/ui/testing/editors-in';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { drawGraphqlEditor } from '../../support/draw-graphql-editor.js';
+
+afterEach(cleanup);
+
+const TWO = 'query List { a }\nmutation Create { b }';
+
+function editorCount(): number {
+    return document.querySelectorAll('[data-part="graphql-editor"] [data-part="code-editor"]')
+        .length;
+}
+
+function variablesBand(): HTMLElement {
+    return screen.getByRole('button', { name: 'Variables' });
+}
+
+/** No list of operations to pick from: the one the caret stands in runs, as in GraphiQL. */
+describe('the operation of a graphql document, chosen by the caret', () => {
+    it('hands the block with the operation the person put the caret in', async () => {
+        const onChange = vi.fn<(block: GraphqlBlock) => void>();
+
+        drawGraphqlEditor({ operationName: 'List', query: TWO, variables: '{}' }, { onChange });
+        (await editorAt(0)).click(TWO.indexOf('b }'));
+
+        expect(onChange).toHaveBeenLastCalledWith({
+            operationName: 'Create',
+            query: TWO,
+            variables: '{}',
+        });
+    });
+
+    it('writes nothing while the caret moves inside the operation already chosen', async () => {
+        const onChange = vi.fn<(block: GraphqlBlock) => void>();
+
+        drawGraphqlEditor({ operationName: 'List', query: TWO, variables: '{}' }, { onChange });
+        (await editorAt(0)).click(3);
+
+        expect(onChange).not.toHaveBeenCalled();
+    });
+});
+
+/** GraphqlVariablesHalf: the band under the query, folded while nothing is written in it. */
+describe('the variables under the query', () => {
+    it('stay folded in their band while empty, and open from it into their own editor', async () => {
+        drawGraphqlEditor({ query: '{ a }', variables: '' });
+
+        expect(variablesBand()).toHaveAttribute('aria-expanded', 'false');
+        await waitFor(() => {
+            expect(editorCount()).toBe(1);
+        });
+
+        fireEvent.click(variablesBand());
+
+        expect(variablesBand()).toHaveAttribute('aria-expanded', 'true');
+        await waitFor(() => {
+            expect(editorCount()).toBe(2);
+        });
+        expect(
+            screen.getByRole('separator', { name: 'Resize the query and the variables' }),
+        ).toBeVisible();
+    });
+
+    it('start open where values were already written', async () => {
+        drawGraphqlEditor({ query: '{ a }', variables: '{ "id": 1 }' });
+
+        expect(variablesBand()).toHaveAttribute('aria-expanded', 'true');
+        await waitFor(() => {
+            expect(editorCount()).toBe(2);
+        });
+    });
+
+    it('fold back into their band, keeping what was written', () => {
+        const onChange = vi.fn<(block: GraphqlBlock) => void>();
+
+        drawGraphqlEditor({ query: '{ a }', variables: '{ "id": 1 }' }, { onChange });
+        fireEvent.click(variablesBand());
+
+        expect(variablesBand()).toHaveAttribute('aria-expanded', 'false');
+        expect(onChange).not.toHaveBeenCalled();
+    });
+});
+
+/** QueryBeautify: the button over the corner of the query, laying it out as GraphiQL does. */
+describe('laying the query out', () => {
+    function beautify(): void {
+        fireEvent.click(screen.getByRole('button', { name: 'Beautify' }));
+    }
+
+    it('prints the query anew, one field to a line', () => {
+        const onChange = vi.fn<(block: GraphqlBlock) => void>();
+
+        drawGraphqlEditor({ query: '{a b{c}}', variables: '' }, { onChange });
+        beautify();
+
+        expect(onChange).toHaveBeenLastCalledWith({
+            query: '{\n  a\n  b {\n    c\n  }\n}',
+            variables: '',
+        });
+    });
+
+    it('leaves a query that does not parse as its author wrote it', () => {
+        const onChange = vi.fn<(block: GraphqlBlock) => void>();
+
+        drawGraphqlEditor({ query: '{ a', variables: '' }, { onChange });
+        beautify();
+
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('writes nothing for a query already laid out', () => {
+        const onChange = vi.fn<(block: GraphqlBlock) => void>();
+
+        drawGraphqlEditor({ query: '{\n  a\n}', variables: '' }, { onChange });
+        beautify();
+
+        expect(onChange).not.toHaveBeenCalled();
+    });
+});

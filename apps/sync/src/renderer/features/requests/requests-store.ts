@@ -1,4 +1,4 @@
-import type { RequestItem } from '@mandor/schema';
+import type { SendableItem } from '@mandor/schema';
 import { scopeToOrigin } from '@mandor/shell';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 
@@ -13,7 +13,7 @@ type RequestsActions = {
     clearPending: (resource: string) => void;
     /** Lets go of the answer of the last send: the resource reads as never sent. */
     clearSend: (resource: string) => void;
-    finishRead: (resource: string, request: RequestItem | null) => void;
+    finishRead: (resource: string, request: SendableItem | null) => void;
     finishSend: (resource: string, sendId: string, outcome: SendOutcome) => void;
     /** Lets go of a request once its last view is gone; a read or a send still in flight finds nothing to fill. */
     forget: (resource: string) => void;
@@ -22,7 +22,7 @@ type RequestsActions = {
     reset: () => void;
     setExampleDraft: (resource: string, draft: ExampleDraft) => void;
     setPending: (resource: string, pending: PendingRequest) => void;
-    setRequest: (resource: string, request: RequestItem) => void;
+    setRequest: (resource: string, request: SendableItem) => void;
 };
 
 type RequestsStore = RequestsActions & RequestsSlice & ResponsesSlice & ExamplesSlice;

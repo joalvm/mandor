@@ -1,9 +1,20 @@
 import { useMessages } from '@mandor/i18n';
-import { HttpIcon } from '@mandor/icons';
-import { Breadcrumbs } from '@mandor/ui';
+import { GraphqlIcon, HttpIcon } from '@mandor/icons';
+import { GRAPHQL_REQUEST_ITEM_KIND, REQUEST_ITEM_KIND, type SendableItem } from '@mandor/schema';
+import { Breadcrumbs, cn } from '@mandor/ui';
 import type { PropsWithChildren } from 'react';
 
+type SendableKind = SendableItem['kind'];
+
+/** Each protocol in its own hue: HTTP in the tone of information, GraphQL in its own. */
+const PROTOCOL_TONE: Record<SendableKind, string> = {
+    graphql: 'text-text-method-graphql',
+    request: 'text-text-info',
+};
+
 type RequestBreadcrumbProps = PropsWithChildren<{
+    /** The kind of the request: the protocol it speaks leads the trail. */
+    kind: SendableKind;
     /** What the request is called; the last step, and the one that is current. */
     name: string;
     /** The collection and the folders above the request, outermost first. */
@@ -17,7 +28,7 @@ type RequestBreadcrumbProps = PropsWithChildren<{
  * row, lower than a band, and gives the url bar below it nothing to compete with; what is done
  * with the request as a whole closes the row.
  */
-export function RequestBreadcrumb({ children, name, trail }: RequestBreadcrumbProps) {
+export function RequestBreadcrumb({ children, kind, name, trail }: RequestBreadcrumbProps) {
     const labels = useMessages('requests');
 
     return (
@@ -26,8 +37,9 @@ export function RequestBreadcrumb({ children, name, trail }: RequestBreadcrumbPr
             data-part="request-breadcrumb"
         >
             <Breadcrumbs label={labels('breadcrumb')} parts={[...trail, name]}>
-                <span className="flex items-center text-text-info">
-                    <HttpIcon />
+                <span className={cn('flex items-center', PROTOCOL_TONE[kind])}>
+                    <HttpGlyph kind={kind} />
+                    <GraphqlGlyph kind={kind} />
                 </span>
             </Breadcrumbs>
             <span className="flex shrink-0 items-center gap-gap-tight" data-part="request-actions">
@@ -35,4 +47,24 @@ export function RequestBreadcrumb({ children, name, trail }: RequestBreadcrumbPr
             </span>
         </div>
     );
+}
+
+type ProtocolGlyphProps = { kind: SendableKind };
+
+/** The glyph of HTTP, for a request of HTTP. */
+function HttpGlyph({ kind }: ProtocolGlyphProps) {
+    if (kind !== REQUEST_ITEM_KIND) {
+        return null;
+    }
+
+    return <HttpIcon />;
+}
+
+/** The glyph of GraphQL, for a GraphQL request. */
+function GraphqlGlyph({ kind }: ProtocolGlyphProps) {
+    if (kind !== GRAPHQL_REQUEST_ITEM_KIND) {
+        return null;
+    }
+
+    return <GraphqlIcon />;
 }

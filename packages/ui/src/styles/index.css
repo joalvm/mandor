@@ -99,6 +99,7 @@
     --color-text-method-delete: var(--text-method-delete);
     --color-text-method-head: var(--text-method-head);
     --color-text-method-options: var(--text-method-options);
+    --color-text-method-graphql: var(--text-method-graphql);
     --color-text-on-solid-accent: var(--text-on-solid-accent);
     --color-text-on-solid-status: var(--text-on-solid-status);
     --color-text-on-window-close: var(--text-on-window-close);
@@ -217,6 +218,11 @@
    on it too. */
 @utility veil {
     background-image: linear-gradient(var(--surface-veil), var(--surface-veil));
+}
+
+/* Text that reads up a narrow column, as the name of a half folded to its edge. */
+@utility writing-sideways {
+    writing-mode: sideways-lr;
 }
 
 @utility duration-fast {

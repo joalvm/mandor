@@ -1,5 +1,5 @@
 import { exampleResource, itemResource } from '@mandor/collections';
-import type { RequestExample, RequestItem } from '@mandor/schema';
+import { REQUEST_ITEM_KIND, type RequestExample, type SendableOf } from '@mandor/schema';
 import { shellStore } from '@mandor/shell';
 import { act, cleanup, renderHook, screen } from '@testing-library/react';
 import type { PropsWithChildren } from 'react';
@@ -26,7 +26,8 @@ const PAGED: RequestExample = {
     schema: '{"type":"object","properties":{"items":{"type":"array"}}}',
 };
 const MISSING: RequestExample = { ...LIST, name: 'Nada', schema: '{}', status: '404' };
-const REQUEST: RequestItem = {
+const REQUEST: SendableOf<'request'> = {
+    kind: REQUEST_ITEM_KIND,
     body: { type: 'none' },
     examples: [LIST, PAGED, MISSING],
     headers: [],

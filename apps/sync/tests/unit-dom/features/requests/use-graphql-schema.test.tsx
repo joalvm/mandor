@@ -1,5 +1,5 @@
 import { envStore } from '@mandor/env';
-import { success } from '@mandor/ipc';
+import { failure, success } from '@mandor/ipc';
 import { formatResourceUri } from '@mandor/schema';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -59,6 +59,46 @@ describe('the schema kept for a graphql request', () => {
             request: GRAPHQL_REQUEST_SENT,
             workspaceId: 'alpha',
         });
+    });
+
+    /** Whoever waits on the first answer must not take "not read yet" for "nothing kept". */
+    it('says it is reading the schema kept until the read comes back', async () => {
+        let kept: (value: Awaited<ReturnType<typeof syncBridge.graphql.readSchema>>) => void = () =>
+            undefined;
+
+        vi.spyOn(syncBridge.graphql, 'readSchema').mockReturnValue(
+            new Promise((resolve) => {
+                kept = resolve;
+            }),
+        );
+
+        const { result } = renderHook(() =>
+            useGraphqlSchema(GRAPHQL_RESOURCE, GRAPHQL_REQUEST, true),
+        );
+
+        expect(result.current.facts).toMatchObject({ cache: null, loading: true });
+
+        await act(async () => {
+            kept(success(GRAPHQL_CACHE));
+            await Promise.resolve();
+        });
+
+        expect(result.current.facts).toMatchObject({ cache: GRAPHQL_CACHE, loading: false });
+    });
+
+    it('takes a kept schema that cannot be read for none, and stops reading', async () => {
+        vi.spyOn(syncBridge.graphql, 'readSchema').mockResolvedValue(
+            failure('unknown', 'The kept schema could not be read'),
+        );
+
+        const { result } = renderHook(() =>
+            useGraphqlSchema(GRAPHQL_RESOURCE, GRAPHQL_REQUEST, true),
+        );
+
+        await waitFor(() => {
+            expect(result.current.facts.loading).toBe(false);
+        });
+        expect(result.current.facts.cache).toBeNull();
     });
 
     it('reads nothing for a request that is not graphql', () => {

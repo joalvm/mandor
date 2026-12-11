@@ -1,4 +1,4 @@
-import { requestItemSchema, type RequestItem } from '@mandor/schema';
+import { REQUEST_ITEM_KIND, sendableItemSchema, type SendableItem } from '@mandor/schema';
 import { shellStore } from '@mandor/shell';
 import { z } from 'zod';
 
@@ -8,9 +8,18 @@ import { loosePartsOf, looseTabId } from './loose-resource.js';
 import { editRequest } from './pending-request-write.js';
 
 /** A request saved nowhere as the session carries it: as it stands, and as it was before its edit. */
+/** A loose request laid down before requests had kinds is one of HTTP: that was the only kind. */
+const looseItemSchema = z.preprocess(
+    (value) =>
+        typeof value === 'object' && value !== null && !('kind' in value)
+            ? { ...value, kind: REQUEST_ITEM_KIND }
+            : value,
+    sendableItemSchema,
+);
+
 const looseSchema = z.object({
-    before: requestItemSchema.nullable(),
-    request: requestItemSchema,
+    before: looseItemSchema.nullable(),
+    request: looseItemSchema,
     resource: z.string(),
 });
 
@@ -109,7 +118,7 @@ function sameBag(
 
 /** The bag the session carries: one entry per request saved nowhere, under the id of its tab. */
 function looseBagOf(
-    requests: Record<string, RequestItem>,
+    requests: Record<string, SendableItem>,
     pendings: Record<string, PendingRequest | undefined>,
 ): Record<string, LooseOnSession> {
     return Object.fromEntries(

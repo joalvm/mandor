@@ -1,5 +1,5 @@
 import { useItemFromDisk } from '@mandor/collections';
-import type { RequestItem } from '@mandor/schema';
+import type { SendableItem } from '@mandor/schema';
 import { useStore } from 'zustand';
 
 import { loadRequest } from '../lib/load-request.js';
@@ -11,7 +11,7 @@ import { requestsStore } from '../requests-store.js';
  * item share the entry, so what one of them saves the other one sees. The file changing on
  * disk without the window reads it again.
  */
-export function useRequest(resource: string): RequestItem | undefined {
+export function useRequest(resource: string): SendableItem | undefined {
     useItemFromDisk(resource, { load: loadRequest, reload: reloadRequest });
 
     return useStore(requestsStore, (state) => state.requests[resource]);

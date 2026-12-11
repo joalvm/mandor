@@ -1,11 +1,9 @@
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { cleanup, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { drawGraphqlEditor } from '../../support/draw-graphql-editor.js';
 
 afterEach(cleanup);
-
-const TWO = 'query A { a } query B { b }';
 
 function editorCount(): number {
     return document.querySelectorAll('[data-part="graphql-editor"] [data-part="code-editor"]')
@@ -13,35 +11,21 @@ function editorCount(): number {
 }
 
 describe('the editor of a graphql operation', () => {
-    it('writes the query and its variables in two editors of the app, split in two', async () => {
+    it('writes the query in an editor of the app, with no line above it', async () => {
         drawGraphqlEditor({ query: '{ a }', variables: '' });
 
         await waitFor(() => {
-            expect(editorCount()).toBe(2);
+            expect(editorCount()).toBe(1);
         });
-        expect(
-            screen.getByRole('separator', { name: 'Resize the query and the variables' }),
-        ).toBeVisible();
+        expect(document.querySelector('[data-part="graphql-editor-header"]')).toBeNull();
     });
 
-    it('says the syntax error above the editors and keeps them alive', async () => {
+    /** The error is marked inside the editor, where it breaks; nothing above it repeats it. */
+    it('keeps the editor alive on a query that does not parse', async () => {
         drawGraphqlEditor({ query: 'query {', variables: '' });
 
-        expect(screen.getByText(/Syntax Error/)).toBeVisible();
         await waitFor(() => {
-            expect(editorCount()).toBe(2);
+            expect(editorCount()).toBe(1);
         });
-    });
-
-    it('says nothing about syntax while there is no query yet', () => {
-        drawGraphqlEditor({ query: '', variables: '' });
-
-        expect(screen.queryByText(/Syntax Error/)).toBeNull();
-    });
-
-    it('offers no operation to choose while the query does not parse', () => {
-        drawGraphqlEditor({ query: `${TWO} query {`, variables: '' });
-
-        expect(screen.queryByRole('combobox', { name: 'Operation' })).toBeNull();
     });
 });

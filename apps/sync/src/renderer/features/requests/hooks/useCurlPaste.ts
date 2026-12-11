@@ -1,4 +1,5 @@
 import { useMessages } from '@mandor/i18n';
+import { REQUEST_ITEM_KIND, type SendableItem } from '@mandor/schema';
 import { useToast } from '@mandor/ui';
 import { useCallback } from 'react';
 
@@ -20,14 +21,15 @@ export function useCurlPaste(resource: string): (text: string) => boolean {
 
     return useCallback(
         (text) => {
-            if (!looksLikeCurl(text)) {
+            // A curl command says how an HTTP request goes out: a GraphQL one takes it as text.
+            if (!looksLikeCurl(text) || !isHttp(requestsStore.getState().requests[resource])) {
                 return false;
             }
 
             read(text, (parse) => {
                 const previous = requestsStore.getState().requests[resource];
 
-                if (previous === undefined) {
+                if (!isHttp(previous)) {
                     return;
                 }
 
@@ -49,4 +51,11 @@ export function useCurlPaste(resource: string): (text: string) => boolean {
         },
         [labels, noticesOf, notify, read, resource],
     );
+}
+
+/** An item of HTTP: the only kind a curl command describes. */
+function isHttp(
+    item: SendableItem | undefined,
+): item is SendableItem & { kind: typeof REQUEST_ITEM_KIND } {
+    return item?.kind === REQUEST_ITEM_KIND;
 }

@@ -142,6 +142,7 @@ describe('keeping a response as an example', () => {
             request: {
                 body: { type: 'none' },
                 examples: [],
+                kind: REQUEST_ITEM_KIND,
                 headers: [],
                 method: 'POST',
                 name: 'otro nombre',

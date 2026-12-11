@@ -1,5 +1,5 @@
 import type { RequestExample, RequestExampleOverrides } from './request-example.js';
-import type { RequestItem } from './request-item.js';
+import type { SendableBase } from './request-item.js';
 
 /** The fields of a request an example may change. Name, method and url are not among them. */
 export const EXAMPLE_OVERRIDE_KEYS = [
@@ -7,13 +7,20 @@ export const EXAMPLE_OVERRIDE_KEYS = [
     'headers',
     'pathParams',
     'body',
+    'graphql',
     'auth',
     'settings',
     'description',
 ] as const;
 
+/**
+ * A request an example can hang from, whatever its kind: an HTTP one says what it sends in its
+ * body, a GraphQL one in its query and variables, and each leaves the other one absent.
+ */
+type ExampleParent = SendableBase & Pick<RequestExampleOverrides, 'body' | 'graphql'>;
+
 /** The request an example sends: the parent as it is now, with what the example changed on top. */
-export function exampleRequest(parent: RequestItem, example: RequestExample): RequestItem {
+export function exampleRequest<T extends ExampleParent>(parent: T, example: RequestExample): T {
     const changed = Object.entries(example.request ?? {}).filter(
         ([, value]) => value !== undefined,
     );
@@ -30,8 +37,8 @@ const PINNED_KEYS: readonly (typeof EXAMPLE_OVERRIDE_KEYS)[number][] = ['query']
  * example already pins in `kept` stays, whatever it reads like.
  */
 export function exampleOverrides(
-    parent: RequestItem,
-    edited: RequestItem,
+    parent: ExampleParent,
+    edited: ExampleParent,
     kept?: RequestExampleOverrides,
 ): RequestExampleOverrides | undefined {
     const differing = EXAMPLE_OVERRIDE_KEYS.filter(

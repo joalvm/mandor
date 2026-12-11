@@ -1,14 +1,14 @@
 import { itemPartsOf } from '@mandor/collections';
 import type { ErrorCode } from '@mandor/ipc';
-import { parseCollectionItem, parseRequestItem, type RequestItem } from '@mandor/schema';
+import { parseCollectionItem, parseSendableItem, type SendableItem } from '@mandor/schema';
 import { bridge } from '@mandor/shell';
 
 import { requestsStore } from '../requests-store.js';
 
 /** A body Mandor cannot read is a file fault, not a crash: the tab says so and stays open. */
-export function requestOf(fields: unknown): RequestItem | null {
+export function requestOf(fields: unknown): SendableItem | null {
     try {
-        return parseRequestItem(parseCollectionItem(fields));
+        return parseSendableItem(parseCollectionItem(fields));
     } catch {
         return null;
     }

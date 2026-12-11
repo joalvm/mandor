@@ -173,7 +173,7 @@ contains packages/runner/src/collection/run-targets.ts "GRAPHQL_REQUEST_ITEM_KIN
 **Cierre.** `npm run ci:test -- packages/schema packages/runner packages/ipc apps/sync/tests/unit-node apps/cli`,
 `npm run ci:check` sobre lo tocado, `npm run plans`.
 
-### [ ] Fase 2: La pestaña de un request GraphQL edita query, variables y esquema, y el resto de partes
+### [x] Fase 2: La pestaña de un request GraphQL edita query, variables y esquema, y el resto de partes
 
 **Objetivo.** Un item GraphQL abre su propia pestaña: query con su documentación,
 selector de esquema, y las mismas partes de HTTP que le sirven.
@@ -183,19 +183,19 @@ file apps/sync/src/renderer/features/requests/GraphqlItemKind.tsx
 tested apps/sync/src/renderer/features/requests/GraphqlItemKind.tsx
 contains apps/sync/src/renderer/app/SyncTabKinds.tsx "GraphqlItemKind"
 contains apps/sync/src/renderer/features/requests/lib/request-section.ts "GRAPHQL_REQUEST_SECTIONS"
-file packages/graphql-editor/src/components/schema/SchemaSourcePicker.tsx
-tested packages/graphql-editor/src/components/schema/SchemaSourcePicker.tsx
+file packages/graphql-editor/src/components/source/SchemaSourcePicker.tsx
+tested packages/graphql-editor/src/components/source/SchemaSourcePicker.tsx
 exports @mandor/graphql-editor SchemaSourcePicker
 file packages/graphql-editor/src/lib/schema-memo.ts
 tested packages/graphql-editor/src/lib/schema-memo.ts
-matches packages/icons/src/glyph /graphql/
+file packages/icons/src/graphql.tsx
 contains packages/ui/src/styles/index.css "text-method-graphql"
 contains packages/i18n/src/lang/es/requests.json "newGraphqlRequest"
 ```
 
 **Cambios.**
 
-- Glifo `graphql` (skill `iconography`; Codicons no tiene) en `packages/icons/src/glyph/`,
+- Glifo `graphql` (skill `iconography`; Codicons no tiene) en `packages/icons/authoring/`,
   `npm run icons`. Tono `text-method-graphql` de la rampa `pink` de Radix junto a los
   `text-method-*`, con su alias en el `@theme` de `index.css`, `npm run tokens`.
 - `GraphqlItemKind.tsx`, montado en `SyncTabKinds.tsx` junto a `RequestItemKind`: glifo, `newLabel`
@@ -209,15 +209,20 @@ contains packages/i18n/src/lang/es/requests.json "newGraphqlRequest"
   ruta; `sectionsOf` y `openSectionOf` reciben el tipo. En GraphQL, `schema` es el esquema GraphQL
   (texto i18n propio), no el JSON Schema.
 - Sección `query`: `GraphqlEditor` con la query y sus variables y `SchemaDocs`,
-  como el body del plan 01. La barra de un request GraphQL no tiene control de método.
+  como el body del plan 01. La barra de un request GraphQL no tiene control de método. Como en
+  GraphiQL, la operación que se envía es la del cursor, sin selector. Como en Postman, la
+  documentación arranca abierta con un vacío («Fetch schema», «Importar schema…») si no hay
+  esquema y plegada en un riel si lo hay; la hora y el refresh van al pie. Variables plegables al
+  pie del editor, abiertas si tienen texto; botón «Formatear» (`print(parse())`) sin atajo.
 - `SchemaSourcePicker` (parte de `@mandor/graphql-editor`, la usará Realtime): «Introspección del
   servidor» (por defecto) con la hora de la última y «Actualizar»; los esquemas del workspace
   (`bridge.savedGraphqlSchemas.list`, pedida al abrir la lista); «Importar archivo…». Con uno
   guardado elegido: «Reemplazar desde archivo…», «Renombrar» (campo de renombrar, blanco) y
   «Borrar» (diálogo de confirmación sin glifo: los requests que lo usan dirán que ya no está). Su
   valor es el `schema` del item.
-- `apps/sync/src/renderer/features/requests/hooks/useGraphqlSchema.ts` elige la fuente por tabla:
-  guardado → `savedGraphqlSchemas.read` + `schemaFromText`; introspección → la caché como hoy. Un id
+- `apps/sync/src/renderer/features/requests/hooks/useGraphqlItemSchema.ts` elige la fuente:
+  guardado → `useSavedGraphqlSchema` (`savedGraphqlSchemas.read`); introspección →
+  `useGraphqlSchema`, la caché como hoy, que entonces no lee ni pregunta nada. Un id
   que ya no existe → estado `graphql-schema-missing` con la acción «Usar introspección» (quita el
   `schema` del item).
 - `schema-memo.ts`: un `GraphQLSchema` por fuente y versión (caché: `fetchedAt`; guardado: cada

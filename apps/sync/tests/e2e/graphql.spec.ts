@@ -88,7 +88,7 @@ test('the schema fetched by hand is offered as suggestions while the query is wr
     await page.getByRole('option', { name: 'GraphQL' }).click();
     await aim(page, 'POST', '/graphql');
 
-    await expect(page.getByText('No schema')).toBeVisible();
+    await expect(page.getByText('Explore the schema')).toBeVisible();
     expect(introspections()).toBe(0);
 
     await page.getByRole('button', { name: 'Fetch schema' }).click();
@@ -104,16 +104,15 @@ test('the schema fetched by hand is offered as suggestions while the query is wr
 });
 
 /**
- * The documentation opens left of the editor and finds a field from the root, as GraphiQL does: the
- * field's page sits right under the root, and each step of the path goes back to its page.
+ * The documentation waits left of the editor, open since there was no schema, and finds a field
+ * from the root, as GraphiQL does: the field's page sits right under the root, and each step of the
+ * path goes back to its page. Folded, it leaves its rail at the edge.
  */
 test('the documentation of the fetched schema opens beside the query and is walked by search and path', async () => {
-    const toggle = page.getByRole('button', { name: 'Documentation' });
+    const rail = page.getByRole('button', { name: 'Documentation', exact: true });
     const docs = page.getByRole('region', { name: 'Documentation' });
     const trail = docs.getByRole('list', { name: 'Documentation path' });
     const here = trail.getByRole('listitem').last();
-
-    await toggle.click();
 
     await expect(docs.getByRole('region', { name: 'Root types' })).toContainText(/query:\s*Query/);
 
@@ -136,17 +135,21 @@ test('the documentation of the fetched schema opens beside the query and is walk
     await expect(trail).toHaveCount(0);
     await expect(docs.getByRole('region', { name: 'All schema types' })).toContainText('User');
 
-    await toggle.click();
+    await docs.getByRole('button', { name: 'Hide documentation' }).click();
 
     await expect(docs).toHaveCount(0);
+    await expect(rail).toBeVisible();
 });
 
-test('a document with two operations sends the one that was picked, with its variables', async () => {
+/** As in GraphiQL: the operation the caret was last in runs, not the first of the document. */
+test('a document with two operations sends the one the caret was in, with its variables', async () => {
     await writeQuery(
-        'query GetUser($id: ID!) { user(id: $id) { name } } query Other { user(id: "9") { id } }',
+        'query Other { user(id: "9") { id } } query GetUser($id: ID!) { user(id: $id) { name } }',
     );
-    await page.getByRole('combobox', { name: 'Operation' }).click();
-    await page.getByRole('option', { name: 'GetUser' }).click();
+    await page
+        .locator('[data-part="graphql-editor"]')
+        .getByRole('button', { name: 'Variables', exact: true })
+        .click();
     await editorLines(page, 'graphql-editor').last().click();
     await page.keyboard.insertText('{"id": "1"}');
     await page.getByRole('button', { name: 'Send' }).click();
@@ -180,6 +183,8 @@ test('the schema is still there after the app is closed and opened again, with n
     await expect(page.getByRole('heading', { name: 'History', level: 1 })).toBeVisible();
     await page.getByRole('tab', { name: 'crear pedido' }).click();
     await openBody();
+    // A schema is kept, so the documentation starts folded to its rail.
+    await page.getByRole('button', { name: 'Documentation', exact: true }).click();
 
     await expect(page.getByText(/^Schema from/)).toBeVisible();
     expect(introspections()).toBe(1);

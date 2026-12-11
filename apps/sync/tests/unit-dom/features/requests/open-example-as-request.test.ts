@@ -1,5 +1,5 @@
 import { exampleResource, itemResource } from '@mandor/collections';
-import type { RequestItem } from '@mandor/schema';
+import { REQUEST_ITEM_KIND, type SendableItem, type SendableOf } from '@mandor/schema';
 import { shellStore } from '@mandor/shell';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -9,7 +9,8 @@ import { requestsStore } from '../../../../src/renderer/features/requests/reques
 const ITEM = itemResource('Local', 'local', 'crear-pedido');
 const CREATED = exampleResource('Local', 'local', 'crear-pedido', 'Creado');
 
-const REQUEST: RequestItem = {
+const REQUEST: SendableOf<'request'> = {
+    kind: REQUEST_ITEM_KIND,
     body: { type: 'none' },
     examples: [
         {
@@ -29,7 +30,7 @@ const REQUEST: RequestItem = {
     url: '/pedidos',
 };
 
-function looseRequests(): RequestItem[] {
+function looseRequests(): SendableItem[] {
     return Object.entries(requestsStore.getState().requests)
         .filter(([resource]) => resource.includes('/loose/'))
         .map(([, request]) => request);

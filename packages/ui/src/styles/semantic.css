@@ -48,6 +48,7 @@
     --text-method-delete: var(--primitive-red-light-11);
     --text-method-head: var(--primitive-green-light-11);
     --text-method-options: var(--primitive-pink-light-11);
+    --text-method-graphql: var(--primitive-pink-light-11);
     --text-on-solid-accent: var(--primitive-neutral-light-1);
     --text-on-solid-status: var(--primitive-neutral-dark-1);
     --text-on-window-close: var(--primitive-neutral-light-1);

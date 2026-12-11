@@ -161,7 +161,13 @@ export { REQUEST_ITEM_KIND } from './request/request-item-kind.js';
 export { GRAPHQL_REQUEST_ITEM_KIND } from './request/graphql-request-item-kind.js';
 export type { GraphqlRequestItem } from './request/graphql-request-item.js';
 export { graphqlRequestItemSchema } from './request/graphql-request-item-schema.js';
-export { sendableItemSchema, type SendableItem } from './request/sendable-item.js';
+export {
+    sendableItemSchema,
+    type SendableItem,
+    type SendableKind,
+    type SendableOf,
+} from './request/sendable-item.js';
+export { sendableItemBody } from './request/sendable-item-body.js';
 export { parseSendableItem } from './request/parse-sendable-item.js';
 export { GRAPHQL_MARK, sendableItemMark } from './request/sendable-item-mark.js';
 export { curlCommandFrom } from './request/curl-command.js';
@@ -182,7 +188,7 @@ export {
     requestLineSchema,
     requestSettingsSchema,
 } from './request/request-item-schema.js';
-export type { RequestItem } from './request/request-item.js';
+export type { RequestItem, SendableBase } from './request/request-item.js';
 export type { RequestBody, RequestBodyOf, RequestFormField } from './request/request-body.js';
 export { bodyContentType } from './request/body-content-type.js';
 export { bodyAccept, GRAPHQL_RESPONSE_ACCEPT } from './request/body-accept.js';

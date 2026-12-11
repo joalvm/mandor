@@ -101,6 +101,7 @@ const requestExampleOverridesSchema = z.object({
     headers: z.array(requestLineSchema).optional(),
     pathParams: z.array(requestLineSchema).optional(),
     body: requestBodySchema.optional(),
+    graphql: graphqlBlockSchema.optional(),
     auth: authConfigSchema.optional(),
     settings: requestSettingsSchema.optional(),
     description: z.string().optional(),

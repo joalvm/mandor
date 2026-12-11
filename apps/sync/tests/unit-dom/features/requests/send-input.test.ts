@@ -1,6 +1,6 @@
 import { collectionStore, itemResource } from '@mandor/collections';
 import { envStore } from '@mandor/env';
-import { createRequestItem, DEFAULT_REQUEST_SETTINGS, formatResourceUri } from '@mandor/schema';
+import { DEFAULT_REQUEST_SETTINGS, formatResourceUri } from '@mandor/schema';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
@@ -9,9 +9,10 @@ import {
 } from '../../../../src/renderer/features/requests/lib/send-input.js';
 import { requestDefaultsStore } from '../../../../src/renderer/features/requests/request-defaults-store.js';
 import { requestsStore } from '../../../../src/renderer/features/requests/requests-store.js';
+import { httpItem } from '../../support/http-item.js';
 
 const RESOURCE = itemResource('Local', 'local', 'crear-pedido');
-const REQUEST = createRequestItem({ name: 'crear pedido' });
+const REQUEST = httpItem({ name: 'crear pedido' });
 
 describe('what a send takes from a resource', () => {
     beforeEach(() => {
@@ -33,7 +34,7 @@ describe('what a send takes from a resource', () => {
         expect(sendInputOf(RESOURCE)).toEqual({
             environmentId: 'env-1',
             itemPath: 'crear-pedido',
-            request: { kind: 'request', ...REQUEST, settings: DEFAULT_REQUEST_SETTINGS },
+            request: { ...REQUEST, settings: DEFAULT_REQUEST_SETTINGS },
             workspaceId: 'local',
         });
     });

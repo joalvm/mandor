@@ -1,5 +1,5 @@
 import { exampleResource, itemResource } from '@mandor/collections';
-import type { RequestItem } from '@mandor/schema';
+import { REQUEST_ITEM_KIND, type SendableOf } from '@mandor/schema';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { exampleTabTitle } from '../../../../src/renderer/features/requests/lib/example-tab-title.js';
@@ -8,7 +8,8 @@ import { requestsStore } from '../../../../src/renderer/features/requests/reques
 const ITEM = itemResource('Local', 'local', 'crear-pedido');
 const CREATED = exampleResource('Local', 'local', 'crear-pedido', 'Creado');
 
-const REQUEST: RequestItem = {
+const REQUEST: SendableOf<'request'> = {
+    kind: REQUEST_ITEM_KIND,
     body: { type: 'none' },
     examples: [{ body: '', contentType: '', name: 'Creado', status: '201' }],
     headers: [],

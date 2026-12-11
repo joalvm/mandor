@@ -1,24 +1,40 @@
-import { createRequestItem } from '@mandor/schema';
+import {
+    createRequestItem,
+    GRAPHQL_REQUEST_ITEM_KIND,
+    graphqlRequestItemSchema,
+    REQUEST_ITEM_KIND,
+    type SendableItem,
+} from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
 import {
     DEFAULT_REQUEST_SECTION,
+    defaultSectionOf,
+    GRAPHQL_REQUEST_SECTIONS,
     openSectionOf,
     REQUEST_SECTIONS,
     sectionsOf,
 } from '../../../../src/renderer/features/requests/lib/request-section.js';
 
-const PLAIN = createRequestItem({ name: 'plain' });
+function http(name: string): SendableItem & { kind: typeof REQUEST_ITEM_KIND } {
+    return { kind: REQUEST_ITEM_KIND, ...createRequestItem({ name }) };
+}
+
+const PLAIN = http('plain');
+const GRAPHQL: SendableItem = {
+    kind: GRAPHQL_REQUEST_ITEM_KIND,
+    ...graphqlRequestItemSchema.parse({ name: 'graphql' }),
+};
 const WITH_PATH = {
-    ...createRequestItem({ name: 'with path' }),
+    ...http('with path'),
     pathParams: [{ enabled: true, key: 'petId', value: '' }],
 };
 const WITH_EXAMPLES = {
-    ...createRequestItem({ name: 'with examples' }),
+    ...http('with examples'),
     examples: [{ body: '{}', contentType: 'application/json', name: '', status: '200' }],
 };
 const WITH_SCRIPTS = {
-    ...createRequestItem({ name: 'with scripts' }),
+    ...http('with scripts'),
     scripts: { onResponse: { source: 'a()' } },
 };
 
@@ -75,8 +91,41 @@ describe('the sections of a request', () => {
     });
 
     it('draws the remembered section, or the first one when it is gone', () => {
-        expect(openSectionOf('headers', sectionsOf(PLAIN))).toBe('headers');
-        expect(openSectionOf('path', sectionsOf(PLAIN))).toBe('params');
-        expect(openSectionOf('nonsense', sectionsOf(PLAIN))).toBe('params');
+        expect(openSectionOf('headers', PLAIN)).toBe('headers');
+        expect(openSectionOf('path', PLAIN)).toBe('params');
+        expect(openSectionOf('nonsense', PLAIN)).toBe('params');
+    });
+});
+
+describe('the sections of a GraphQL request', () => {
+    it('has the operation and the schema it is checked against, and no body', () => {
+        expect(GRAPHQL_REQUEST_SECTIONS).toEqual([
+            'doc',
+            'query',
+            'params',
+            'path',
+            'auth',
+            'headers',
+            'schema',
+            'scripts',
+            'settings',
+        ]);
+        expect(sectionsOf(GRAPHQL)).toEqual([
+            'doc',
+            'query',
+            'params',
+            'auth',
+            'headers',
+            'schema',
+            'scripts',
+            'settings',
+        ]);
+    });
+
+    it('opens on the operation, where the work is', () => {
+        expect(defaultSectionOf(GRAPHQL)).toBe('query');
+        expect(defaultSectionOf(PLAIN)).toBe('params');
+        expect(openSectionOf('body', GRAPHQL)).toBe('query');
+        expect(openSectionOf('schema', GRAPHQL)).toBe('schema');
     });
 });

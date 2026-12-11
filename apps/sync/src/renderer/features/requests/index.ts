@@ -12,4 +12,5 @@ export { RequestExampleRowActions } from './components/examples/RequestExampleRo
 export { requestsStore } from './requests-store.js';
 export { RequestDefaultsSettings } from './RequestDefaultsSettings.js';
 export { RequestExampleTabKind } from './RequestExampleTabKind.js';
+export { GraphqlItemKind } from './GraphqlItemKind.js';
 export { RequestItemKind } from './RequestItemKind.js';

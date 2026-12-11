@@ -1,16 +1,12 @@
-import {
-    createRequestItem,
-    requestItemSchema,
-    type CurlRequest,
-    type RequestItem,
-} from '@mandor/schema';
+import { requestItemSchema, type CurlRequest, type SendableOf } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
 import { applyCurl } from '../../../../src/renderer/features/requests/lib/apply-curl.js';
+import { httpItem } from '../../support/http-item.js';
 
-const BLANK = createRequestItem({ name: 'Orders' });
+const BLANK = httpItem({ name: 'Orders' });
 
-const CURRENT: RequestItem = {
+const CURRENT: SendableOf<'request'> = {
     ...BLANK,
     description: 'What this is for',
     method: 'DELETE',

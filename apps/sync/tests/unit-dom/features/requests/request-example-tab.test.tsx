@@ -1,6 +1,6 @@
 import { exampleResource, itemResource } from '@mandor/collections';
 import { success } from '@mandor/ipc';
-import type { RequestItem } from '@mandor/schema';
+import { REQUEST_ITEM_KIND, type SendableOf } from '@mandor/schema';
 import { shellStore, tabKindOf } from '@mandor/shell';
 import { translatorIn } from '@mandor/shell/testing/tab-kind';
 import { TabOf } from '@mandor/shell/testing/tab-strip';
@@ -19,7 +19,8 @@ const ITEM = itemResource('Local', 'local', 'crear-pedido');
 const RESOURCE = exampleResource('Local', 'local', 'crear-pedido', 'Creado');
 
 const SAVED = { body: '{}', contentType: 'application/json', name: 'Creado', status: '201' };
-const REQUEST: RequestItem = {
+const REQUEST: SendableOf<'request'> = {
+    kind: REQUEST_ITEM_KIND,
     body: { type: 'none' },
     examples: [SAVED],
     headers: [],

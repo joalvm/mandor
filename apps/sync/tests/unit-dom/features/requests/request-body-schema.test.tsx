@@ -1,5 +1,5 @@
 import { itemResource } from '@mandor/collections';
-import { createRequestItem, type RequestItem } from '@mandor/schema';
+import type { SendableItem, SendableOf } from '@mandor/schema';
 import { shellStore } from '@mandor/shell';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,20 +7,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RequestBodySchema } from '../../../../src/renderer/features/requests/components/body/RequestBodySchema.js';
 import { RequestSections } from '../../../../src/renderer/features/requests/components/panel/RequestSections.js';
 import { AppProviders } from '../../support/app-providers.js';
+import { httpItem } from '../../support/http-item.js';
 
 const RESOURCE = itemResource('Local', 'local', 'crear-pedido');
 
 const SCHEMA = '{"type":"object","properties":{"id":{"type":"integer"}}}';
 
-function json(content: string, bodySchema?: string): RequestItem {
+function json(content: string, bodySchema?: string): SendableOf<'request'> {
     return {
-        ...createRequestItem({ name: 'pedido' }),
+        ...httpItem({ name: 'pedido' }),
         body: { content, type: 'json' },
         bodySchema,
     };
 }
 
-function draw(request: RequestItem, onChange = vi.fn()): void {
+function draw(request: SendableItem, onChange = vi.fn()): void {
     render(
         <RequestSections
             environment={undefined}

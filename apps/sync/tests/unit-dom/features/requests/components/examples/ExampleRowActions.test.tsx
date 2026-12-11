@@ -1,5 +1,5 @@
 import { itemResource } from '@mandor/collections';
-import { REQUEST_ITEM_KIND, type CollectionNode, type RequestItem } from '@mandor/schema';
+import { type CollectionNode, REQUEST_ITEM_KIND, type SendableOf } from '@mandor/schema';
 import { shellStore } from '@mandor/shell';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -18,7 +18,8 @@ const NODE: CollectionNode = {
     tags: [],
 };
 
-const REQUEST: RequestItem = {
+const REQUEST: SendableOf<'request'> = {
+    kind: REQUEST_ITEM_KIND,
     body: { type: 'none' },
     examples: [{ body: '{}', contentType: 'application/json', name: 'Creado', status: '201' }],
     headers: [],

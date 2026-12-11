@@ -1,6 +1,6 @@
 import { itemResource, loadCollection } from '@mandor/collections';
 import { failure, success, type Result } from '@mandor/ipc';
-import { REQUEST_ITEM_KIND, requestItemBody } from '@mandor/schema';
+import { sendableItemBody } from '@mandor/schema';
 import { bridge, originName } from '@mandor/shell';
 
 import { requestsStore } from '../requests-store.js';
@@ -35,7 +35,7 @@ export async function saveLooseRequest({
     const typed = name.trim();
     const chosen = typed.length > 0 ? typed : request.name;
     const made = await bridge.collections.create({
-        itemKind: REQUEST_ITEM_KIND,
+        itemKind: request.kind,
         name: chosen,
         parent,
         workspaceId,
@@ -47,7 +47,7 @@ export async function saveLooseRequest({
 
     const kept = { ...request, name: chosen };
     const written = await bridge.collections.writeItem({
-        fields: { kind: REQUEST_ITEM_KIND, name: chosen, ...requestItemBody(kept) },
+        fields: { kind: kept.kind, name: chosen, ...sendableItemBody(kept) },
         path: made.value,
         workspaceId,
     });

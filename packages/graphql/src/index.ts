@@ -1,4 +1,6 @@
 export { operationsOf, type GraphqlOperation } from './document/operations-of.js';
+export { operationAt } from './document/operation-at.js';
+export { prettyQuery } from './document/pretty-query.js';
 export { GraphqlPayloadError } from './request/graphql-payload-error.js';
 export { graphqlPayload } from './request/graphql-payload.js';
 export { graphqlErrorsOf } from './response/graphql-errors-of.js';

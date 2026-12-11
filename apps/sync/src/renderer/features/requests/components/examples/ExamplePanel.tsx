@@ -2,8 +2,9 @@ import { useMessages } from '@mandor/i18n';
 import {
     exampleOverrides,
     exampleRequest,
+    sendableItemMark,
     type RequestExample,
-    type RequestItem,
+    type SendableItem,
     type Variable,
 } from '@mandor/schema';
 import {
@@ -51,7 +52,7 @@ export function ExamplePanel() {
     const request = exampleRequest(parent, example);
 
     /** An edit of the sections is kept as what differs from the request the example hangs from. */
-    function onChange(changes: Partial<RequestItem>): void {
+    function onChange(changes: Partial<SendableItem>): void {
         const edited = { ...request, ...withPathRows(request, changes) };
 
         // An edited example is no longer a look the next click replaces.
@@ -95,12 +96,13 @@ export function ExamplePanel() {
         >
             <Card aria-label={labels('targetLabel')} size="content">
                 <RequestBreadcrumb
+                    kind={parent.kind}
                     name={example.name}
                     trail={[...place.trail, place.name ?? parent.name]}
                 />
                 <ExampleBar
                     environment={environment}
-                    method={parent.method}
+                    method={sendableItemMark(parent)}
                     onCancel={cancel}
                     onSend={send}
                     requestName={place.name ?? parent.name}

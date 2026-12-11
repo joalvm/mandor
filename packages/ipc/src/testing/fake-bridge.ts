@@ -65,6 +65,9 @@ import { defaultRequest } from './default-request.js';
 import { defaultCodegen } from './default-codegen.js';
 import { defaultSavedGraphqlSchemas } from './default-saved-graphql-schemas.js';
 
+/** The schemas area seeded with what a test needs, for tests that put it on the window double. */
+export { defaultSavedGraphqlSchemas };
+
 /**
  * Every area a window of either app can reach: the core, and what each app adds to it. The
  * double answers them all, so one double serves the tests of both apps and of every package.

@@ -1,0 +1,39 @@
+import { useMessages } from '@mandor/i18n';
+import type { SendableItem } from '@mandor/schema';
+import { TabsList, TabsStrip, TabsTab } from '@mandor/ui';
+
+import { CookiesButton } from '../../../cookies/index.js';
+import type { RequestSection } from '../../lib/request-section.js';
+import { marksOf } from '../../lib/section-marks.js';
+
+type RequestSectionStripProps = {
+    request: SendableItem;
+    /** The sections the request has something to say in, in the order of the strip. */
+    sections: readonly RequestSection[];
+    /** The sections a check found broken: their mark says so. */
+    verdicts: Partial<Record<RequestSection, boolean>>;
+};
+
+/**
+ * The strip of the sections of a request, each tab with the mark of what it holds, and the jar
+ * of cookies at its end: the same for every kind of request, whatever its sections.
+ */
+export function RequestSectionStrip({ request, sections, verdicts }: RequestSectionStripProps) {
+    const labels = useMessages('requests');
+
+    return (
+        <TabsStrip>
+            <TabsList label={labels('sections')}>
+                {sections.map((each) => (
+                    <TabsTab
+                        key={each}
+                        label={labels(each)}
+                        value={each}
+                        {...marksOf(request, each, verdicts[each])}
+                    />
+                ))}
+            </TabsList>
+            <CookiesButton />
+        </TabsStrip>
+    );
+}

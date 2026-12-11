@@ -1,10 +1,10 @@
-import { createRequestItem } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
 import { withPathRows } from '../../../../src/renderer/features/requests/lib/with-path-rows.js';
+import { httpItem } from '../../support/http-item.js';
 
 const REQUEST = {
-    ...createRequestItem({ name: 'pet' }),
+    ...httpItem({ name: 'pet' }),
     pathParams: [{ enabled: true, key: 'petId', required: true, value: '7' }],
 };
 
@@ -21,7 +21,7 @@ describe('the path rows a url asks for', () => {
 
     it('leaves the changes alone when the url names nothing new, or is not what changed', () => {
         expect(withPathRows(REQUEST, { url: '/pets/{petId}' })).toEqual({ url: '/pets/{petId}' });
-        expect(withPathRows(REQUEST, { method: 'POST' })).toEqual({ method: 'POST' });
+        expect(withPathRows(REQUEST, { name: 'pets' })).toEqual({ name: 'pets' });
     });
 
     it('counts the rows that change brings along, not the ones the request had', () => {

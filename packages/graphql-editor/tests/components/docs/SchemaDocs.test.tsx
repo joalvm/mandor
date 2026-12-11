@@ -3,18 +3,24 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { GraphqlSchemaFacts } from '../../../src/lib/graphql-schema-view.js';
-import { drawGraphqlEditor, NO_FACTS } from '../../support/draw-graphql-editor.js';
+import { answeredFacts, drawGraphqlEditor } from '../../support/draw-graphql-editor.js';
 import { graphqlCacheOf, SAGA_CACHE } from '../../support/graphql-cache.js';
 
 beforeAll(preloadMarkdownRuntime);
 
 afterEach(cleanup);
 
-const SAGA: GraphqlSchemaFacts = { ...NO_FACTS, cache: SAGA_CACHE };
+const SAGA: GraphqlSchemaFacts = answeredFacts(SAGA_CACHE);
 const BLOCK = { query: '', variables: '' };
 
-function toggle(): HTMLElement {
+/** SchemaDocsRail: the documentation folded to its name at the edge of the editors. */
+function rail(): HTMLElement {
     return screen.getByRole('button', { name: 'Documentation' });
+}
+
+/** SchemaDocsHead: folds the documentation back to its rail. */
+function hide(): void {
+    fireEvent.click(docs().getByRole('button', { name: 'Hide documentation' }));
 }
 
 function docs() {
@@ -23,7 +29,7 @@ function docs() {
 
 function openDocs(facts = SAGA): void {
     drawGraphqlEditor(BLOCK, { facts });
-    fireEvent.click(toggle());
+    fireEvent.click(rail());
 }
 
 function press(name: string): void {
@@ -76,24 +82,25 @@ function type(value: string): void {
 }
 
 describe('the documentation of a schema beside the editor', () => {
-    /** GraphqlDocsHalf draws nothing while it is closed: the editors keep the one column. */
-    it('is not drawn until the button of the header asks for it', () => {
+    /** GraphqlDocsHalf draws nothing while it is folded: the editors take the width. */
+    it('starts folded to its rail where there is a schema, and opens from it', () => {
         drawGraphqlEditor(BLOCK, { facts: SAGA });
 
         expect(screen.queryByRole('region', { name: 'Documentation' })).toBeNull();
-        expect(toggle()).toHaveAttribute('aria-pressed', 'false');
+        expect(rail()).toHaveAttribute('aria-expanded', 'false');
 
-        fireEvent.click(toggle());
+        fireEvent.click(rail());
 
-        expect(toggle()).toHaveAttribute('aria-pressed', 'true');
         expect(screen.getByRole('region', { name: 'Documentation' })).toBeVisible();
+        expect(screen.queryByRole('button', { name: 'Documentation' })).toBeNull();
     });
 
-    it('says how to get a schema while there is none', () => {
-        openDocs(NO_FACTS);
+    it('folds back to its rail from its own head', () => {
+        openDocs();
+        hide();
 
-        expect(docs().getByRole('button', { name: 'Fetch schema' })).toBeVisible();
-        expect(docs().queryByRole('searchbox')).toBeNull();
+        expect(screen.queryByRole('region', { name: 'Documentation' })).toBeNull();
+        expect(rail()).toBeVisible();
     });
 
     /** DocsRoot: the description GraphiQL gives a schema that has none, and its roots. */
@@ -208,8 +215,8 @@ describe('the documentation of a schema beside the editor', () => {
     it('opens again on the page it was closed on', () => {
         openDocs();
         fireEvent.click(docs().getByRole('option', { name: 'Droid' }));
-        fireEvent.click(toggle());
-        fireEvent.click(toggle());
+        hide();
+        fireEvent.click(rail());
 
         expect(here()).toBe('Droid');
     });
@@ -312,10 +319,7 @@ describe('the documentation of a large schema', () => {
     it('does not draw a row for each of 5 000 types', () => {
         const sdl = Array.from({ length: 5000 }, (_, index) => `type T${String(index)} { a: Int }`);
 
-        openDocs({
-            ...NO_FACTS,
-            cache: graphqlCacheOf(`type Query { a: Int }\n${sdl.join('\n')}`),
-        });
+        openDocs(answeredFacts(graphqlCacheOf(`type Query { a: Int }\n${sdl.join('\n')}`)));
 
         const types = within(docs().getByRole('region', { name: 'All schema types' }));
 

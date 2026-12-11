@@ -1,32 +1,33 @@
 import { useLanguage, useMessages } from '@mandor/i18n';
-import { Button, cn } from '@mandor/ui';
+import { cn, IconButton } from '@mandor/ui';
 
 import { useGraphqlEditor } from '../../hooks/useGraphqlEditor.js';
 import { formatSchemaTime } from '../../lib/format-schema-time.js';
 import type { GraphqlSchemaState } from '../../lib/graphql-schema-view.js';
 
 /**
- * What the editor knows of the schema it checks against, and the one way to ask for it again.
- * The schema is asked for when the person says so: a request that fires on its own at every edit
- * of the url would reach servers nobody chose to reach.
+ * What the editor knows of the schema it reads, at the foot of the documentation: when it came,
+ * or which schema of the workspace it is, and the way to ask the server for it again. A schema of
+ * the workspace asks nobody: it is managed where the request chooses its schema.
  */
 export function GraphqlSchemaStatus() {
     const errors = useMessages('errors');
     const labels = useMessages('graphql');
     const language = useLanguage();
-    const { refresh, view } = useGraphqlEditor();
-    const { error, fetchedAt, state } = view;
+    const { view } = useGraphqlEditor();
+    const { error, fetchedAt, name, state } = view;
     const kept = fetchedAt === null ? null : formatSchemaTime(fetchedAt, language);
+    const ready = kept === null ? null : labels('schemaOf', { time: kept });
     const said: Readonly<Record<GraphqlSchemaState, string | null>> = {
         failed: error === null ? null : errors(error),
         loading: labels('schemaFetching'),
         none: labels('schemaNone'),
-        ready: kept === null ? null : labels('schemaOf', { time: kept }),
+        ready: name === null ? ready : labels('schemaSaved', { name }),
     };
 
     return (
         <div
-            className="flex min-w-0 items-center gap-gap-control"
+            className="flex min-w-0 flex-1 items-center justify-between gap-gap-control"
             data-part="graphql-schema-status"
             data-state={state}
         >
@@ -38,9 +39,28 @@ export function GraphqlSchemaStatus() {
             >
                 {said[state]}
             </span>
-            <Button loading={state === 'loading'} onClick={refresh} size="sm" variant="ghost">
-                {view.schema === null ? labels('schemaFetch') : labels('schemaRefresh')}
-            </Button>
+            <SchemaRefreshButton />
         </div>
+    );
+}
+
+/** Asks the server again; a schema of the workspace asks nobody. */
+function SchemaRefreshButton() {
+    const labels = useMessages('graphql');
+    const { refresh, view } = useGraphqlEditor();
+
+    if (view.source === 'saved') {
+        return null;
+    }
+
+    return (
+        <IconButton
+            disabled={view.state === 'loading'}
+            disabledReason={labels('schemaFetching')}
+            icon="refresh"
+            label={labels('schemaRefresh')}
+            onClick={refresh}
+            size="sm"
+        />
     );
 }

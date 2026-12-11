@@ -74,9 +74,22 @@ describe('graphqlPayload', () => {
         expect(JSON.parse(text)).toMatchObject({ operationName: 'A' });
     });
 
-    it('sends a document with several operations and none chosen, and leaves the choice to the server', () => {
-        const text = graphqlPayload({ query: QUERY, variables: '' });
+    /** A server refuses a document of several operations without a name: the first one runs. */
+    it('sends the first named operation of several when none is chosen', () => {
+        const text = graphqlPayload({ query: `{ c } ${QUERY}`, variables: '' });
 
-        expect(JSON.parse(text)).toEqual({ query: QUERY });
+        expect(JSON.parse(text)).toEqual({ query: `{ c } ${QUERY}`, operationName: 'A' });
+    });
+
+    it('sends anonymous operations without a name, since none of them has one', () => {
+        const text = graphqlPayload({ query: '{ a } { b }', variables: '' });
+
+        expect(JSON.parse(text)).toEqual({ query: '{ a } { b }' });
+    });
+
+    it('refuses a document whose first operation, run for lack of a choice, is a subscription', () => {
+        const query = 'subscription S { t } query A { a }';
+
+        expect(reasonOf(() => graphqlPayload({ query, variables: '' }))).toBe('subscription');
     });
 });

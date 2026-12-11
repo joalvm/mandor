@@ -1,6 +1,5 @@
 import { itemResource } from '@mandor/collections';
 import { ROOT_GROUP_ID } from '@mandor/ipc';
-import { createRequestItem } from '@mandor/schema';
 import { shellStore } from '@mandor/shell';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,9 +10,10 @@ import {
 import { registerLooseRequests } from '../../../../src/renderer/features/requests/lib/loose-requests-session.js';
 import { openLooseRequest } from '../../../../src/renderer/features/requests/lib/open-loose-request.js';
 import { requestsStore } from '../../../../src/renderer/features/requests/requests-store.js';
+import { httpItem } from '../../support/http-item.js';
 
 const RESOURCE = looseResource('Local', 'local', 'a1b2');
-const BLANK = createRequestItem({ name: 'New request' });
+const BLANK = httpItem({ name: 'New request' });
 const EDITED = { ...BLANK, url: 'http://api.test/orders' };
 
 let stop: () => void = () => undefined;

@@ -1,7 +1,8 @@
 import { MessagesProvider } from '@mandor/i18n';
 import type { RequestBody, RequestBodyOf } from '@mandor/schema';
 import { TooltipProvider } from '@mandor/ui';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { editorAt } from '@mandor/ui/testing/editors-in';
+import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { GraphqlRequestBody } from '../../../../src/renderer/features/requests/components/body/GraphqlRequestBody.js';
@@ -28,17 +29,13 @@ function draw(body: RequestBodyOf<'graphql'>, onChange: (body: RequestBody) => v
 }
 
 describe('the graphql body of a request', () => {
-    it('takes back what the editor writes as a graphql body', () => {
+    it('takes back what the editor writes as a graphql body', async () => {
         const onChange = vi.fn<(body: RequestBody) => void>();
 
         draw({ operationName: 'A', query: TWO, type: 'graphql', variables: '{}' }, onChange);
-        fireEvent.keyDown(screen.getByRole('combobox', { name: 'Operation' }), {
-            code: 'ArrowDown',
-            key: 'ArrowDown',
-        });
-        fireEvent.click(screen.getByRole('option', { name: 'B' }));
+        (await editorAt(0)).click(TWO.indexOf('b }'));
 
-        expect(onChange).toHaveBeenCalledWith({
+        expect(onChange).toHaveBeenLastCalledWith({
             operationName: 'B',
             query: TWO,
             type: 'graphql',

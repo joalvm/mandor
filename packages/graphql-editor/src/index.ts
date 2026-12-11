@@ -1,12 +1,10 @@
 export { SchemaDocs } from './components/docs/SchemaDocs.js';
-export { SchemaDocsToggle } from './components/docs/SchemaDocsToggle.js';
+export { SchemaDocsRail } from './components/docs/SchemaDocsRail.js';
 export { GraphqlEditor } from './components/editor/GraphqlEditor.js';
 export { GraphqlDocsHalf } from './components/editor/GraphqlDocsHalf.js';
 export { GraphqlDocsSplit } from './components/editor/GraphqlDocsSplit.js';
-export { GraphqlEditorEnd } from './components/editor/GraphqlEditorEnd.js';
-export { GraphqlEditorHeader } from './components/editor/GraphqlEditorHeader.js';
 export { GraphqlQueryEditors } from './components/editor/GraphqlQueryEditors.js';
-export { GraphqlSchemaStatus } from './components/editor/GraphqlSchemaStatus.js';
-export { GraphqlSyntaxNotice } from './components/editor/GraphqlSyntaxNotice.js';
-export { OperationSelect } from './components/editor/OperationSelect.js';
+export { SchemaImportButton } from './components/source/SchemaImportButton.js';
+export { SchemaSourcePicker } from './components/source/SchemaSourcePicker.js';
+export { useSavedGraphqlSchema } from './hooks/useSavedGraphqlSchema.js';
 export type { GraphqlSchemaAsk, GraphqlSchemaFacts } from './lib/graphql-schema-view.js';

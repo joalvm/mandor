@@ -1,7 +1,7 @@
 import { exampleResource, itemResource } from '@mandor/collections';
 import { envStore } from '@mandor/env';
 import { success } from '@mandor/ipc';
-import { DEFAULT_REQUEST_SETTINGS, parseCollectionItem, parseRequestItem } from '@mandor/schema';
+import { DEFAULT_REQUEST_SETTINGS, parseCollectionItem } from '@mandor/schema';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { syncBridge } from '../../../../src/renderer/app/sync-bridge.js';
@@ -11,11 +11,12 @@ import {
 } from '../../../../src/renderer/features/requests/lib/send-example.js';
 import { requestsStore } from '../../../../src/renderer/features/requests/requests-store.js';
 import { httpResponseWith } from '../../support/http-response.js';
+import { httpItemFrom } from '../../support/http-item.js';
 
 const ITEM = itemResource('Local', 'local', 'crear-pedido');
 const RESOURCE = exampleResource('Local', 'local', 'crear-pedido', 'Creado');
 
-const REQUEST = parseRequestItem(
+const REQUEST = httpItemFrom(
     parseCollectionItem({
         examples: [
             {

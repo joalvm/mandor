@@ -1,7 +1,7 @@
 import { itemTitle } from '@mandor/collections';
 import { envStore } from '@mandor/env';
 import type { RequestSendRequest } from '@mandor/ipc';
-import { effectiveRequestSettings, REQUEST_ITEM_KIND, type RequestItem } from '@mandor/schema';
+import { effectiveRequestSettings, type SendableBase, type SendableItem } from '@mandor/schema';
 
 import { requestDefaultsStore } from '../request-defaults-store.js';
 import { requestsStore } from '../requests-store.js';
@@ -11,7 +11,7 @@ import { requestPartsOf } from './request-parts.js';
  * The request as it goes out: what it kept of its own settings, over the defaults of the app.
  * Main fills nothing from the defaults, which live here; it only reads what arrives.
  */
-export function withRequestDefaults(request: RequestItem): RequestItem {
+export function withRequestDefaults<T extends SendableBase>(request: T): T {
     return {
         ...request,
         settings: effectiveRequestSettings(
@@ -47,7 +47,7 @@ export function snippetInputOf(resource: string): SendInput | null {
  * tree and the file, not the draft read before. Main names the request with it where a script of
  * it breaks, and the console heads the send with it. One the tree does not hold keeps its own.
  */
-function named(resource: string, request: RequestItem): RequestItem {
+function named<T extends SendableBase>(resource: string, request: T): T {
     const shown = itemTitle(resource);
 
     return shown === '' ? request : { ...request, name: shown };
@@ -55,7 +55,7 @@ function named(resource: string, request: RequestItem): RequestItem {
 
 function inputOf(
     resource: string,
-    settled: (request: RequestItem) => RequestItem,
+    settled: (request: SendableItem) => SendableItem,
 ): SendInput | null {
     const parts = requestPartsOf(resource);
     const request = requestsStore.getState().requests[resource];
@@ -67,7 +67,7 @@ function inputOf(
     return {
         environmentId: envStore.getState().activeEnvironmentIds[parts.workspaceId] ?? null,
         itemPath: parts.path,
-        request: { kind: REQUEST_ITEM_KIND, ...named(resource, settled(request)) },
+        request: named(resource, settled(request)),
         workspaceId: parts.workspaceId,
     };
 }

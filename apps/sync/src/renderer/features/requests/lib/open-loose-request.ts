@@ -1,4 +1,4 @@
-import { createRequestItem, freeName, type RequestItem } from '@mandor/schema';
+import { createRequestItem, freeName, REQUEST_ITEM_KIND, type SendableItem } from '@mandor/schema';
 import { originName, shellStore } from '@mandor/shell';
 
 import { requestsStore } from '../requests-store.js';
@@ -26,7 +26,7 @@ function looseNames(): string[] {
 export function openLooseRequest(
     groupId: string,
     word: string,
-    filled?: (blank: RequestItem) => RequestItem,
+    filled?: (blank: SendableItem) => SendableItem,
 ): void {
     const shell = shellStore.getState();
     const workspaceId = shell.activeWorkspaceId;
@@ -37,7 +37,10 @@ export function openLooseRequest(
 
     const id = crypto.randomUUID();
     const resource = looseResource(originName(), workspaceId, id);
-    const blank = createRequestItem({ name: freeName(word, looseNames()) });
+    const blank: SendableItem = {
+        kind: REQUEST_ITEM_KIND,
+        ...createRequestItem({ name: freeName(word, looseNames()) }),
+    };
 
     requestsStore.getState().setRequest(resource, blank);
 

@@ -38,12 +38,32 @@ describe('loadRequest', () => {
             body: { type: 'none' },
             examples: [],
             headers: [],
+            kind: 'request',
             method: 'POST',
             name: 'crear pedido',
             pathParams: [],
             query: [],
             settings: {},
             url: '{{baseUrl}}/pedidos',
+        });
+    });
+
+    /** A GraphQL item keeps its kind: the tab it opens and how it is sent hang on it. */
+    it('files a GraphQL item as one, with its operation', async () => {
+        vi.spyOn(window.mandor.collections, 'readItem').mockResolvedValue(
+            success({
+                graphql: { query: '{ pedidos { id } }', variables: '' },
+                kind: 'graphql',
+                name: 'pedidos',
+                url: '{{baseUrl}}/graphql',
+            }),
+        );
+
+        expect(await loadRequest(RESOURCE)).toBeNull();
+        expect(store.getState().requests[RESOURCE]).toMatchObject({
+            graphql: { query: '{ pedidos { id } }', variables: '' },
+            kind: 'graphql',
+            url: '{{baseUrl}}/graphql',
         });
     });
 

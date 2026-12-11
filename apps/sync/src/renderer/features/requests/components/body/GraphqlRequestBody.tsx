@@ -1,19 +1,8 @@
-import {
-    GraphqlDocsHalf,
-    GraphqlDocsSplit,
-    GraphqlEditor,
-    GraphqlEditorEnd,
-    GraphqlEditorHeader,
-    GraphqlQueryEditors,
-    GraphqlSchemaStatus,
-    GraphqlSyntaxNotice,
-    OperationSelect,
-    SchemaDocs,
-    SchemaDocsToggle,
-    type GraphqlSchemaAsk,
-} from '@mandor/graphql-editor';
+import type { GraphqlSchemaAsk } from '@mandor/graphql-editor';
 import type { RequestBody, RequestBodyOf } from '@mandor/schema';
-import { SplitHalf, type EditorVariables } from '@mandor/ui';
+import type { EditorVariables } from '@mandor/ui';
+
+import { GraphqlOperation } from './GraphqlOperation.js';
 
 type GraphqlRequestBodyProps = {
     body: RequestBodyOf<'graphql'>;
@@ -36,30 +25,14 @@ export function GraphqlRequestBody({
     variables,
 }: GraphqlRequestBodyProps) {
     return (
-        <GraphqlEditor
+        <GraphqlOperation
             block={body}
             modelKey={modelKey}
             onChange={(block) => {
                 onChange({ ...block, type: 'graphql' });
             }}
             schema={schema}
-        >
-            <GraphqlEditorHeader>
-                <OperationSelect />
-                <GraphqlEditorEnd>
-                    <GraphqlSchemaStatus />
-                    <SchemaDocsToggle />
-                </GraphqlEditorEnd>
-            </GraphqlEditorHeader>
-            <GraphqlSyntaxNotice />
-            <GraphqlDocsSplit>
-                <GraphqlDocsHalf>
-                    <SchemaDocs />
-                </GraphqlDocsHalf>
-                <SplitHalf>
-                    <GraphqlQueryEditors variables={variables} />
-                </SplitHalf>
-            </GraphqlDocsSplit>
-        </GraphqlEditor>
+            variables={variables}
+        />
     );
 }

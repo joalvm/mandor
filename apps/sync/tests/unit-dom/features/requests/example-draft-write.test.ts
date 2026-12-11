@@ -1,6 +1,6 @@
 import { exampleResource, itemResource } from '@mandor/collections';
 import { success } from '@mandor/ipc';
-import { REQUEST_ITEM_KIND, type RequestExample, type RequestItem } from '@mandor/schema';
+import { REQUEST_ITEM_KIND, type RequestExample, type SendableOf } from '@mandor/schema';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -24,7 +24,8 @@ const MISSING: RequestExample = {
     name: 'Nada',
     status: '404',
 };
-const REQUEST: RequestItem = {
+const REQUEST: SendableOf<'request'> = {
+    kind: REQUEST_ITEM_KIND,
     body: { type: 'none' },
     examples: [CREATED, MISSING],
     headers: [],

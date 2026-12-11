@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 
+import type { GraphqlSchemaView } from '../lib/graphql-schema-view.js';
 import type { DocsPage } from '../lib/live-pages-of.js';
 
 /** The documentation beside the editor: whether it is open, and the pages read on the way. */
@@ -17,9 +18,10 @@ export type DocsTrail = {
     toggle: () => void;
 };
 
-type TrailState = { open: boolean; stack: readonly DocsPage[] };
+/** `open` is `null` until the first answer about the schema, or the person, decides it. */
+type TrailState = { open: boolean | null; stack: readonly DocsPage[] };
 
-const CLOSED: TrailState = { open: false, stack: [] };
+const UNDECIDED: TrailState = { open: null, stack: [] };
 
 /** The way with one more page at the end; the page already on screen is not read twice. */
 function pushed(stack: readonly DocsPage[], page: DocsPage): readonly DocsPage[] {
@@ -29,15 +31,23 @@ function pushed(stack: readonly DocsPage[], page: DocsPage): readonly DocsPage[]
 }
 
 /**
- * The documentation of one editor, closed until it is asked for. It is the editor's and dies with
- * it: the pages read belong to the query being written, not to the window.
+ * The documentation of one editor. It starts the way Postman starts its explorer: open where
+ * there is no schema yet, on the ways to one, and folded where there is a schema to write
+ * against. The first answer about the schema decides it once; from then on the person does. It
+ * is the editor's and dies with it: the pages read belong to the query being written, not to the
+ * window.
  */
-export function useDocsTrail(): DocsTrail {
-    const [trail, setTrail] = useState<TrailState>(CLOSED);
+export function useDocsTrail(view: Pick<GraphqlSchemaView, 'schema' | 'state'>): DocsTrail {
+    const [trail, setTrail] = useState<TrailState>(UNDECIDED);
+
+    if (trail.open === null && view.state !== 'loading') {
+        setTrail({ ...trail, open: view.schema === null });
+    }
 
     return useMemo(
         () => ({
-            ...trail,
+            open: trail.open ?? false,
+            stack: trail.stack,
             jump: (depth: number) => {
                 setTrail((now) => ({ ...now, stack: now.stack.slice(0, depth) }));
             },
@@ -48,7 +58,7 @@ export function useDocsTrail(): DocsTrail {
                 setTrail((now) => ({ open: true, stack: pushed(now.stack, { type }) }));
             },
             toggle: () => {
-                setTrail((now) => ({ ...now, open: !now.open }));
+                setTrail((now) => ({ ...now, open: now.open !== true }));
             },
         }),
         [trail],

@@ -41,6 +41,7 @@ export { FoldIcon } from './fold.js';
 export { FolderIcon } from './folder.js';
 export { FormatIcon } from './format.js';
 export { GlobeIcon } from './globe.js';
+export { GraphqlIcon } from './graphql.js';
 export { GripVerticalIcon } from './grip-vertical.js';
 export { HeadersIcon } from './headers.js';
 export { HistoryIcon } from './history.js';

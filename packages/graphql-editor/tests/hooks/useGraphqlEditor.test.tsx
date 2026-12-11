@@ -18,7 +18,6 @@ const EDITOR: GraphqlEditorValue = {
         toggle: () => undefined,
     },
     modelKey: 'r1',
-    parsed: { fragments: [], ok: true, operations: [] },
     refresh: () => undefined,
     view: graphqlSchemaViewOf(NO_FACTS),
     onChange: () => undefined,

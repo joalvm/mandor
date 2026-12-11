@@ -1,5 +1,4 @@
 import { leavesOf, ROOT_GROUP_ID } from '@mandor/ipc';
-import { createRequestItem } from '@mandor/schema';
 import { shellStore, tabKindOf } from '@mandor/shell';
 import { translatorIn } from '@mandor/shell/testing/tab-kind';
 import { TabStripOf } from '@mandor/shell/testing/tab-strip';
@@ -15,6 +14,7 @@ import {
 import { requestsStore } from '../../../../src/renderer/features/requests/requests-store.js';
 import { saveToQuestion } from '../../../../src/renderer/features/requests/save-to-question.js';
 import { AppProviders } from '../../support/app-providers.js';
+import { httpItem } from '../../support/http-item.js';
 
 const RESOURCE = looseResource('Local', 'local', 'a1b2');
 
@@ -43,14 +43,14 @@ describe('the tab of a request saved nowhere (loose-request-tab-kind)', () => {
 
         expect(kind.title(RESOURCE, translatorIn('en'))).toBe('New request');
 
-        requestsStore.getState().setRequest(RESOURCE, createRequestItem({ name: 'Orders' }));
+        requestsStore.getState().setRequest(RESOURCE, httpItem({ name: 'Orders' }));
 
         expect(kind.title(RESOURCE, translatorIn('en'))).toBe('Orders');
     });
 
     it('asks before closing only once edited, and never comes back once closed', () => {
         const kind = tabKindOf(LOOSE_REQUEST_TAB_KIND);
-        const blank = createRequestItem({ name: 'Orders' });
+        const blank = httpItem({ name: 'Orders' });
 
         requestsStore.getState().setRequest(RESOURCE, blank);
 
@@ -63,7 +63,7 @@ describe('the tab of a request saved nowhere (loose-request-tab-kind)', () => {
     });
 
     it('lets the request go with its tab', () => {
-        requestsStore.getState().setRequest(RESOURCE, createRequestItem({ name: 'Orders' }));
+        requestsStore.getState().setRequest(RESOURCE, httpItem({ name: 'Orders' }));
         tabKindOf(LOOSE_REQUEST_TAB_KIND).release?.('t', RESOURCE);
 
         expect(requestsStore.getState().requests[RESOURCE]).toBeUndefined();

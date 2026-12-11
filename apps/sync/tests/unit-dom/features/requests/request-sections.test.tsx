@@ -1,15 +1,16 @@
 import { itemResource } from '@mandor/collections';
-import { parseCollectionItem, parseRequestItem } from '@mandor/schema';
+import { parseCollectionItem } from '@mandor/schema';
 import { shellStore } from '@mandor/shell';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RequestSections } from '../../../../src/renderer/features/requests/components/panel/RequestSections.js';
 import { AppProviders } from '../../support/app-providers.js';
+import { httpItemFrom } from '../../support/http-item.js';
 
 const RESOURCE = itemResource('Local', 'local', 'crear-pedido');
 
-const REQUEST = parseRequestItem(
+const REQUEST = httpItemFrom(
     parseCollectionItem({
         kind: 'request',
         method: 'GET',
@@ -32,7 +33,7 @@ function draw(onChange = vi.fn()): void {
     );
 }
 
-describe('the sections of a request', () => {
+describe('the sections of a request of HTTP (HttpSections)', () => {
     beforeEach(() => {
         shellStore.getState().reset();
     });
@@ -107,7 +108,7 @@ describe('the sections of a request', () => {
     });
 
     it('shows the path a document brought, and only then, and never its examples', () => {
-        const brought = parseRequestItem(
+        const brought = httpItemFrom(
             parseCollectionItem({
                 examples: [
                     { body: '{}', contentType: 'application/json', name: '', status: '200' },
@@ -143,7 +144,7 @@ describe('the sections of a request', () => {
 
     it('keeps the contract of a path row while its value is edited', () => {
         const onChange = vi.fn();
-        const brought = parseRequestItem(
+        const brought = httpItemFrom(
             parseCollectionItem({
                 kind: 'request',
                 method: 'GET',

@@ -11,7 +11,21 @@ export type GraphqlPayloadInput = {
     operationName?: string | undefined;
 };
 
-/** The operation that will run: the chosen one, or the only one the document has. */
+/**
+ * The name that goes with the document: the chosen one, or the first named operation of several,
+ * since a server refuses several operations without a name. One operation needs none.
+ */
+function sentNameOf(operations: readonly GraphqlOperation[], chosen: string): string {
+    const [first] = operations.flatMap(({ name }) => (name === null ? [] : [name]));
+
+    if (chosen !== '' || operations.length < 2 || first === undefined) {
+        return chosen;
+    }
+
+    return first;
+}
+
+/** The operation that will run: the named one, or the only one the document has. */
 function chosenOf(
     operations: readonly GraphqlOperation[],
     name: string,
@@ -45,12 +59,13 @@ function variablesOf(text: string): Record<string, unknown> | undefined {
  */
 export function graphqlPayload(input: GraphqlPayloadInput): string {
     const { query, variables } = input;
-    const operationName = input.operationName ?? '';
     const parsed = operationsOf(query);
 
     if (!parsed.ok) {
         throw new GraphqlPayloadError('syntax', parsed.message);
     }
+
+    const operationName = sentNameOf(parsed.operations, input.operationName ?? '');
 
     if (chosenOf(parsed.operations, operationName)?.kind === 'subscription') {
         throw new GraphqlPayloadError('subscription', 'Subscriptions are not sent from Sync');

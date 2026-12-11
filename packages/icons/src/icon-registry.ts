@@ -42,6 +42,7 @@ import { FoldIcon } from './fold.js';
 import { FolderIcon } from './folder.js';
 import { FormatIcon } from './format.js';
 import { GlobeIcon } from './globe.js';
+import { GraphqlIcon } from './graphql.js';
 import { GripVerticalIcon } from './grip-vertical.js';
 import { HeadersIcon } from './headers.js';
 import { HistoryIcon } from './history.js';
@@ -138,6 +139,7 @@ export const ICONS = {
     folder: FolderIcon,
     format: FormatIcon,
     globe: GlobeIcon,
+    graphql: GraphqlIcon,
     'grip-vertical': GripVerticalIcon,
     headers: HeadersIcon,
     history: HistoryIcon,

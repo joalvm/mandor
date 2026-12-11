@@ -13,6 +13,8 @@ type MethodMarkProps = {
 const METHOD_TONES: Readonly<Record<string, string>> = {
     DELETE: 'text-text-method-delete',
     GET: 'text-text-method-get',
+    // A GraphQL request has no verb: it wears the mark of its kind in the hue of GraphQL.
+    GQL: 'text-text-method-graphql',
     HEAD: 'text-text-method-head',
     OPTIONS: 'text-text-method-options',
     PATCH: 'text-text-method-patch',
