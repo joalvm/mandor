@@ -51,7 +51,8 @@ export async function resolveWsSend(
     };
 }
 
-function resolverOf(scope: VariableScope, secretsOff: SecretsOff): Resolve {
+/** How text resolves for a socket: with its secrets as it lives with them. */
+export function resolverOf(scope: VariableScope, secretsOff: SecretsOff): Resolve {
     const options = secretsOff === null ? {} : ({ secrets: 'off' } as const);
 
     return (text) => resolveText(text, scope, options).text;

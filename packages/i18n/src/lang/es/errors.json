@@ -12,6 +12,7 @@
     "import-other-app": "Este archivo de workspace lo escribió la otra app de Mandor. Ábrelo allí.",
     "format-newer": "Esto lo guardó una versión más nueva de Mandor. Actualiza la app para abrirlo.",
     "import-cancelled": "La importación se canceló.",
+    "graphql-connection-params-invalid": "Los parámetros de conexión no son un objeto JSON una vez rellenadas las variables.",
     "graphql-introspection": "El servidor no entregó su schema. Comprueba que sirve GraphQL y permite la introspección.",
     "graphql-schema-empty": "El archivo está vacío: no tiene un schema GraphQL.",
     "graphql-schema-not-json": "El archivo empieza como JSON pero no es JSON válido.",

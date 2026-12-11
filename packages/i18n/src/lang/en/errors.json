@@ -12,6 +12,7 @@
     "import-other-app": "This workspace file was written by the other Mandor app. Open it there.",
     "format-newer": "This was saved by a newer version of Mandor. Update the app to open it.",
     "import-cancelled": "The import was cancelled.",
+    "graphql-connection-params-invalid": "The connection parameters are not a JSON object once the variables are filled in.",
     "graphql-introspection": "The server did not hand over its schema. Check that it serves GraphQL and allows introspection.",
     "graphql-schema-empty": "The file is empty: it holds no GraphQL schema.",
     "graphql-schema-not-json": "The file starts as JSON but is not valid JSON.",

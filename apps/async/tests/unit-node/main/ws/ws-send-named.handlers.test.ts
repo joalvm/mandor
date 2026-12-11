@@ -52,6 +52,8 @@ beforeEach(async () => {
             disposeAll: () => undefined,
             open: () => Promise.resolve(),
             retryNow: () => Promise.resolve(),
+            startOperation: () => Promise.resolve(undefined),
+            stopOperation: () => Promise.resolve(),
             send: (_request) => {
                 sent.push(_request);
 

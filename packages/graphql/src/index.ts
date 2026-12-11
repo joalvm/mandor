@@ -4,6 +4,16 @@ export { compactQuery } from './document/compact-query.js';
 export { prettyQuery } from './document/pretty-query.js';
 export { GraphqlPayloadError } from './request/graphql-payload-error.js';
 export { graphqlPayload } from './request/graphql-payload.js';
+export {
+    firstErrorMessage,
+    schemaOfAnswer,
+    type SchemaFound,
+    type GraphqlAnswer,
+} from './introspection/schema-of-answer.js';
+export {
+    graphqlOperationRequest,
+    type GraphqlOperationRequest,
+} from './request/graphql-operation-request.js';
 export { runOperationName } from './request/operation-to-run.js';
 export { graphqlErrorsOf } from './response/graphql-errors-of.js';
 export { INTROSPECTION_QUERY } from './introspection/introspection-query.js';

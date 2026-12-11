@@ -40,6 +40,8 @@ function port(refuse?: Error): SocketManager {
             return Promise.resolve();
         },
         retryNow: () => Promise.resolve(),
+        startOperation: () => Promise.resolve(undefined),
+        stopOperation: () => Promise.resolve(),
         send: () => Promise.resolve(),
     };
 }

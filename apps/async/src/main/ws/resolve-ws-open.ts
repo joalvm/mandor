@@ -22,6 +22,7 @@ import {
 
 import { wroteHandshake, writtenKeys, type ConnectionTemplate } from './connection-effects.js';
 import type { ConnectionGuard } from './before-connect.js';
+import { graphqlFieldsOf } from './graphql-fields.js';
 import type { SocketOpenRequest } from './socket-manager.js';
 import {
     definedOf,
@@ -210,6 +211,7 @@ export async function resolveWsOpen(
             ]),
             headers: headersWithAuth(handshakeHeaders(handshake.values), parts.headers),
             ...socketioFieldsOf(input.socketio),
+            ...graphqlFieldsOf(input, handshake.composed, handshake.secretsOff !== null),
             ...subprotocolsField(input, parts),
             ...definedOf(input, [
                 'maximumMessageSizeBytes',

@@ -3,6 +3,7 @@ import {
     connectionScriptsSchema,
     connectionTransportSchema,
     connectionUrlSchema,
+    graphqlOptionsSchema,
     socketIoOptionsSchema,
     slugSchema,
     urlMatchesTransport,
@@ -13,7 +14,9 @@ import { z } from 'zod';
 // checked once the environment has filled it in, right before the socket dials. The scheme the
 // template speaks is checked here as a pair with the transport — a websocket dials ws(s),
 // Socket.IO dials http(s) — because the renderer is the part of Mandor a stranger can reach.
-// The rest of what the connection dials with — the socketio group, subprotocols, frame ceiling,
+// The graphql group travels as the person wrote it: its `connectionParams` is a template main
+// resolves against the environment, like the url. The rest of what the connection dials with — the
+// socketio group, subprotocols, frame ceiling,
 // certificate, handshake wait, retry, keepalive — is configuration, not data, so it travels resolved and is
 // only checked here.
 export const wsOpenRequestSchema = z
@@ -31,6 +34,7 @@ export const wsOpenRequestSchema = z
             auth: authConfigSchema.optional(),
         }),
         socketio: socketIoOptionsSchema.optional(),
+        graphql: graphqlOptionsSchema.optional(),
         // The scripts of the connection as the tab holds them: main runs `onBeforeConnect` before
         // it dials, and keeps them for the life of the socket. Whether each may run is main's call.
         scripts: connectionScriptsSchema.optional(),

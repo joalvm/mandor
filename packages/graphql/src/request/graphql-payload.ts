@@ -1,31 +1,9 @@
-import { parse as parseJsonc, type ParseError } from 'jsonc-parser';
+import {
+    graphqlOperationRequest,
+    type GraphqlOperationInput,
+} from './graphql-operation-request.js';
 
-import { operationsOf } from '../document/operations-of.js';
-import { isRecord } from '../is-record.js';
-import { GraphqlPayloadError } from './graphql-payload-error.js';
-import { chosenOf, sentNameOf } from './operation-to-run.js';
-
-export type GraphqlPayloadInput = {
-    query: string;
-    /** Resolved text of the variables; blank means none. Comments and trailing commas allowed. */
-    variables: string;
-    operationName?: string | undefined;
-};
-
-function variablesOf(text: string): Record<string, unknown> | undefined {
-    const errors: ParseError[] = [];
-    const value: unknown = parseJsonc(text, errors, { allowTrailingComma: true });
-
-    if (text.trim() === '') {
-        return undefined;
-    }
-
-    if (errors.length > 0 || !isRecord(value)) {
-        throw new GraphqlPayloadError('variables', 'The variables are not a JSON object');
-    }
-
-    return value;
-}
+export type GraphqlPayloadInput = GraphqlOperationInput;
 
 /**
  * The JSON a GraphQL server takes over HTTP. Throws a `GraphqlPayloadError` for what must not
@@ -33,22 +11,5 @@ function variablesOf(text: string): Record<string, unknown> | undefined {
  * variables that are not an object.
  */
 export function graphqlPayload(input: GraphqlPayloadInput): string {
-    const { query, variables } = input;
-    const parsed = operationsOf(query);
-
-    if (!parsed.ok) {
-        throw new GraphqlPayloadError('syntax', parsed.message);
-    }
-
-    const operationName = sentNameOf(parsed.operations, input.operationName ?? '');
-
-    if (chosenOf(parsed.operations, operationName)?.kind === 'subscription') {
-        throw new GraphqlPayloadError('subscription', 'Subscriptions are not sent from Sync');
-    }
-
-    return JSON.stringify({
-        query,
-        variables: variablesOf(variables),
-        operationName: operationName === '' ? undefined : operationName,
-    });
+    return JSON.stringify(graphqlOperationRequest(input, { subscriptions: false }));
 }

@@ -8,11 +8,27 @@ import {
 } from '@mandor/ipc';
 
 import { failureOf } from '@mandor/host';
+import { GraphqlPayloadError } from '@mandor/graphql';
 import { AuthTokenError, NetworkFileError, UnsupportedProxyError } from '@mandor/runner';
-import { SocketOpenError } from '@mandor/transport-async';
+import { OperationError, SocketOpenError } from '@mandor/transport-async';
+
+import { GraphqlConnectionParamsError } from './graphql-connection-params-error.js';
 
 /** The failures with a code of their own: the interface says why, not just that. */
 const SAID_BY_HOST = [AuthTokenError, NetworkFileError, UnsupportedProxyError];
+
+type CodedBy = { error: abstract new (...args: never[]) => Error; code: ErrorCode };
+
+/**
+ * What a GraphQL connection refuses with a code of its own: parameters that are no object stop
+ * the open, and an operation the payload cannot be built for, or sent over a connection that
+ * speaks no GraphQL, is a bad request.
+ */
+const CODE_OF_CLASS: readonly CodedBy[] = [
+    { error: GraphqlConnectionParamsError, code: 'graphql-connection-params-invalid' },
+    { error: GraphqlPayloadError, code: 'bad-request' },
+    { error: OperationError, code: 'bad-request' },
+];
 
 /** The socket channels give nothing back, so only the refusal ever carries anything. */
 export async function socketAttempt(
@@ -29,6 +45,12 @@ export async function socketAttempt(
         // A socket that ended before it opened says why: the window words each reason apart.
         if (error instanceof SocketOpenError) {
             return failure(WS_FAILURE_CODE[error.reason], error.message);
+        }
+
+        const coded = CODE_OF_CLASS.find((entry) => error instanceof entry.error);
+
+        if (coded !== undefined) {
+            return failure(coded.code, error instanceof Error ? error.message : String(error));
         }
 
         return said ? failureOf(error) : failure(code, String(error));

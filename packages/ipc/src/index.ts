@@ -334,6 +334,18 @@ export { wsCloseRequestSchema, type WsCloseRequest } from './ws/ws-close.js';
 export { wsOpenRequestSchema, type WsOpenRequest } from './ws/ws-open.js';
 export { wsRetryNowRequestSchema, type WsRetryNowRequest } from './ws/ws-retry-now.js';
 export { wsSendRequestSchema, type WsSendRequest } from './ws/ws-send.js';
+export {
+    wsOperationStartRequestSchema,
+    type WsOperationStartRequest,
+} from './ws/ws-operation-start.js';
+export {
+    wsOperationStopRequestSchema,
+    type WsOperationStopRequest,
+} from './ws/ws-operation-stop.js';
+export {
+    wsGraphqlSchemaRequestSchema,
+    type WsGraphqlSchemaRequest,
+} from './ws/ws-graphql-schema.js';
 export { WS_FAILURE_CODE, type WsFailureReason } from './ws/ws-failure-reason.js';
 export { wsStatePushSchema, type WsState, type WsStatePush } from './ws/ws-state.js';
 export {

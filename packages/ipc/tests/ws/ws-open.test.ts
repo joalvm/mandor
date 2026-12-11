@@ -160,6 +160,34 @@ describe('ws:open payload', () => {
         expect(parsed.socketio).toEqual({ namespace: '/admin', engineTransport: 'websocket-only' });
     });
 
+    it('accepts a graphql open that dials a ws url with its own group', () => {
+        const parsed = wsOpenRequestSchema.parse({
+            connectionId: 'gateway',
+            workspaceId: 'payments',
+            environmentId: null,
+            graphql: { protocol: 'graphql-ws', connectionParams: '{"token": "{{token}}"}' },
+            transport: 'graphql',
+            template: { url: 'wss://{{host}}/graphql' },
+        });
+
+        expect(parsed.graphql).toEqual({
+            protocol: 'graphql-ws',
+            connectionParams: '{"token": "{{token}}"}',
+        });
+    });
+
+    it('refuses a graphql open whose template speaks the http scheme', () => {
+        const result = wsOpenRequestSchema.safeParse({
+            connectionId: 'gateway',
+            workspaceId: 'payments',
+            environmentId: null,
+            transport: 'graphql',
+            template: { url: 'https://echo.local/graphql' },
+        });
+
+        expect(result.success).toBe(false);
+    });
+
     it('refuses a socket.io open whose template speaks the websocket scheme', () => {
         const result = wsOpenRequestSchema.safeParse({
             connectionId: 'gateway',

@@ -8,7 +8,6 @@ import {
     type WsStatePush,
 } from '@mandor/ipc';
 
-import { activeRepo } from '@mandor/host';
 import type {
     ChainResult,
     DialNetwork,
@@ -28,6 +27,7 @@ import {
 import { noteOfChain, type EventNote } from './event-note.js';
 import { resolveWsOpen, type AssertSocketUrl, type SecretsOff } from './resolve-ws-open.js';
 import { socketAttempt } from './socket-attempt.js';
+import { socketRequestOf } from './socket-request.js';
 import type { SocketManager, SocketOpenRequest } from './socket-manager.js';
 
 /** What one live socket opened with; the send path reads it back instead of guessing. */
@@ -167,20 +167,13 @@ async function guardOf(
  * cancelled opens nothing.
  */
 export async function openSocket(deps: OpenDeps, raw: unknown): Promise<Result<Empty>> {
-    const request = wsOpenRequestSchema.safeParse(raw);
+    const request = socketRequestOf(wsOpenRequestSchema, raw, deps.readSecret);
 
-    if (!request.success) {
-        return failure('bad-request', request.error.message);
+    if (!request.ok) {
+        return request;
     }
 
-    const repo = activeRepo();
-
-    if (!repo.ok) {
-        return repo;
-    }
-
-    const place = { root: repo.value.root, repo: repo.value.id, readSecret: deps.readSecret };
-    const input = { ...request.data, place };
+    const input = { ...request.value.data, place: request.value.place };
     const run: OpenRun = {
         connecting: false,
         replaced: false,

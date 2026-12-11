@@ -188,7 +188,7 @@ contains packages/ipc/src/ws/ws-activity.ts "operationId"
 **Cierre.** `npm run ci:test -- packages/schema packages/transport-async packages/ipc`,
 `npm run ci:check` sobre lo tocado, `npm run plans`.
 
-### [ ] Fase 2: main abre conexiones GraphQL, resuelve sus parámetros, envía operaciones y pide el esquema por el socket
+### [x] Fase 2: main abre conexiones GraphQL, resuelve sus parámetros, envía operaciones y pide el esquema por el socket
 
 **Objetivo.** La ventana de Realtime abre una conexión GraphQL, inicia y detiene operaciones y
 pide la introspección, todo por su puente.
@@ -203,7 +203,10 @@ file packages/ipc/src/ws/ws-graphql-schema.ts
 tested packages/ipc/src/ws/ws-graphql-schema.ts
 file apps/async/src/main/ws/introspect-over-socket.ts
 tested apps/async/src/main/ws/introspect-over-socket.ts
-contains apps/async/src/main/ws/ws.handlers.ts "operationStart"
+contains apps/async/src/main/ws/ws.handlers.ts "registerWsGraphqlHandlers"
+file apps/async/src/main/ws/ws-graphql.handlers.ts
+tested apps/async/src/main/ws/ws-graphql.handlers.ts
+contains apps/async/src/main/ws/ws-graphql.handlers.ts "wsOperationStart"
 contains apps/async/src/preload/ws-bridge.ts "operationStart"
 ```
 
@@ -217,16 +220,17 @@ contains apps/async/src/preload/ws-bridge.ts "operationStart"
 - `resolve-ws-open.ts`: resuelve `connectionParams` contra el entorno de la conexión, con la misma
   función y la misma guarda de secretos que el payload de un mensaje; si no queda un objeto JSON →
   `graphql-connection-params-invalid`, con texto i18n, y no se abre.
-- `resolve-ws-send.ts`: resuelve las variables del bloque y arma el payload con `graphqlPayload`
-  de `@mandor/graphql`; si no se leen, el envío falla con el código que ya usa Request para
-  `GraphqlPayloadError`.
+- `resolve-ws-operation.ts`: resuelve solo las variables del bloque (la query va como se escribió,
+  igual que en Request) y arma el payload con `graphqlOperationRequest` de `@mandor/graphql`, que
+  deja pasar las suscripciones; si no se leen, el envío falla con `bad-request`, el código de
+  `GraphqlPayloadError` y de `OperationError`.
 - `introspect-over-socket.ts`: con la conexión abierta, inicia una operación silenciosa con
   `INTROSPECTION_QUERY`, espera su `next` (un marco de más de `MAX_SCHEMA_BYTES` es
   `graphql-schema-too-large`), lo convierte con `schemaOf` y lo guarda con
   `writeGraphqlSchemaCache` bajo `graphqlSchemaKey(urlResuelta, entorno)`. Sin conexión abierta →
-  `connection-not-open`. La url resuelta solo entra al hash.
-- `ws.handlers.ts` y `ws-bridge.ts`: `operationStart`, `operationStop`, `readGraphqlSchema`,
-  `introspectGraphqlSchema`.
+  `ws-send-failed`, el código de un socket que no está abierto. La url resuelta solo entra al hash.
+- `ws-graphql.handlers.ts` (lo registra `ws.handlers.ts`) y `ws-bridge.ts`: `operationStart`,
+  `operationStop`, `readGraphqlSchema`, `introspectGraphqlSchema`.
 - Tests node de los handlers contra el servidor real de la fase 1: un secreto de `connectionParams`
   llega al servidor y no aparece en ningún archivo ni en la caché; parámetros inválidos; la
   introspección deja la caché y no deja marcos en la actividad.

@@ -1,5 +1,6 @@
-import type { ConnectionTransport, SocketIoVersion } from '@mandor/schema';
+import type { ConnectionTransport, GraphqlProtocolChoice, SocketIoVersion } from '@mandor/schema';
 import type { ActivityRecord, WsCloseRequest, WsRetryNowRequest, WsStatePush } from '@mandor/ipc';
+import type { GraphqlPayload } from '@mandor/transport-async';
 
 /** The certificate material of one dial, read from disk by main; the passphrase unsealed. */
 type SocketTls = {
@@ -36,6 +37,14 @@ export type SocketOpenRequest = {
     engineTransport?: 'websocket-only' | 'polling-only' | 'polling-then-upgrade' | undefined;
     /** The entries the Socket.IO handshake carries as its `auth`. */
     auth?: Record<string, string> | undefined;
+    /** The protocol a GraphQL server speaks. Absent: both are offered and the server picks. */
+    graphqlProtocol?: GraphqlProtocolChoice | undefined;
+    /** What the greeting of a GraphQL socket carries, already resolved. */
+    connectionParams?: Record<string, unknown> | undefined;
+    /** How long a GraphQL server may take to confirm the greeting. Absent: the transport default. */
+    ackTimeoutMs?: number | undefined;
+    /** How often a GraphQL socket pings. Absent or zero: never. */
+    pingIntervalMs?: number | undefined;
     /** How the connection comes back when the server hangs up. Absent: the transport default. */
     reconnect?:
         | { baseMs: number; ceilingMs: number; maxAttempts: number; spread?: number | undefined }
@@ -55,6 +64,22 @@ export type SocketSendRequest = {
     expectAck?: { timeoutMs: number } | undefined;
     schemaUnmet?: boolean | undefined;
 };
+
+/**
+ * One GraphQL operation on its way out, already resolved: the payload is the JSON object the
+ * server takes, and the template it came from stayed in main.
+ */
+export type SocketStartOperation = {
+    connectionId: string;
+    operationId: string;
+    payload: GraphqlPayload;
+    /** The collection item it came from, so the timeline can name it. */
+    origin?: string | undefined;
+    /** A silent operation answers its caller and leaves no frame on the timeline. */
+    silent?: boolean | undefined;
+};
+
+type SocketStopOperation = { connectionId: string; operationId: string };
 
 type SocketActivityPush = {
     connectionId: string;
@@ -82,6 +107,9 @@ export type SocketManager = {
     close: (request: WsCloseRequest) => Promise<void>;
     /** Cancels the wait of a pending reconnect and opens again now. A no-op with none waiting. */
     retryNow: (request: WsRetryNowRequest) => Promise<void>;
+    /** Starts an operation; a silent one settles with what the server answered. */
+    startOperation: (request: SocketStartOperation) => Promise<unknown>;
+    stopOperation: (request: SocketStopOperation) => Promise<void>;
     /** Teardown answers nobody, so it does not hand back a promise for nobody to await. */
     disposeAll: () => void;
 };

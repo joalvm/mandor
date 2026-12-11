@@ -1,0 +1,167 @@
+import { randomUUID } from 'node:crypto';
+
+import {
+    firstErrorMessage,
+    INTROSPECTION_QUERY,
+    MAX_SCHEMA_BYTES,
+    schemaOfAnswer,
+} from '@mandor/graphql';
+import { failureOf } from '@mandor/host';
+import {
+    failure,
+    success,
+    wsGraphqlSchemaRequestSchema,
+    type Err,
+    type Result,
+    type WsGraphqlSchemaRequest,
+} from '@mandor/ipc';
+import { environmentScope, type ReadSecretValue, variableScopeOf } from '@mandor/runner';
+import { graphqlSchemaCacheSchema, type GraphqlSchemaCache } from '@mandor/schema';
+import {
+    graphqlSchemaKey,
+    readGraphqlSchemaCache,
+    writeGraphqlSchemaCache,
+} from '@mandor/store-fs';
+import { OperationError } from '@mandor/transport-async';
+import { resolveText, withDefaultScheme } from '@mandor/vars';
+
+import type { OpenedSocket } from './open-socket.js';
+import { socketRequestOf, type SocketRequest } from './socket-request.js';
+import type { SocketManager } from './socket-manager.js';
+
+export type SchemaDeps = {
+    manager: SocketManager;
+    opened: Map<string, OpenedSocket>;
+    readSecret: ReadSecretValue;
+};
+
+type Asked = SocketRequest<WsGraphqlSchemaRequest>;
+
+const BYTES_PER_MIB = 1_048_576;
+
+/** The introspection as the cache keeps it: loose, so what the server sent is written back whole. */
+const INTROSPECTION = graphqlSchemaCacheSchema.shape.introspection;
+
+/**
+ * Names the schema kept for what a connection dials: its url as the environment resolves it, the
+ * way a request does, so a request and a connection that dial the same server share what one of
+ * them fetched. The url is resolved here: the window never holds what a secret in it is.
+ */
+async function keyOf({ data: input, place }: Asked): Promise<string> {
+    const scope = await environmentScope(place, input.workspaceId, input.environmentId, null);
+    const url = withDefaultScheme(resolveText(input.url, variableScopeOf(scope)).text, 'ws');
+
+    return graphqlSchemaKey(url, input.environmentId);
+}
+
+/** The schema kept for what a connection dials, or nothing when none was ever fetched. */
+export async function readSocketSchema(
+    deps: SchemaDeps,
+    raw: unknown,
+): Promise<Result<GraphqlSchemaCache | null>> {
+    const asked = socketRequestOf(wsGraphqlSchemaRequestSchema, raw, deps.readSecret);
+
+    if (!asked.ok) {
+        return asked;
+    }
+
+    try {
+        const { data: input, place } = asked.value;
+        const key = await keyOf(asked.value);
+
+        return success(await readGraphqlSchemaCache(place.root, input.workspaceId, key));
+    } catch (error) {
+        return failureOf(error);
+    }
+}
+
+/** Why the socket gave no answer: the server refused the question, or there is no socket to ask. */
+function failureOfAsk(error: unknown): Err {
+    if (error instanceof OperationError && error.reason === 'rejected') {
+        const errors = Array.isArray(error.payload) ? error.payload : [error.payload];
+
+        return failure(
+            'graphql-introspection',
+            firstErrorMessage(errors) ?? 'The server refused the introspection query',
+        );
+    }
+
+    return failure('ws-send-failed', String(error));
+}
+
+/**
+ * Asks the open socket for its schema as an operation of its own: silent, so its frames stay off
+ * the timeline of the connection, which is for what the person sends and what comes back.
+ */
+async function askSocket(deps: SchemaDeps, connectionId: string): Promise<Result<unknown>> {
+    try {
+        return success(
+            await deps.manager.startOperation({
+                connectionId,
+                operationId: randomUUID(),
+                payload: { query: INTROSPECTION_QUERY },
+                silent: true,
+            }),
+        );
+    } catch (error) {
+        return failureOfAsk(error);
+    }
+}
+
+function introspectionOf(answer: unknown): Result<GraphqlSchemaCache['introspection']> {
+    if (Buffer.byteLength(JSON.stringify(answer)) > MAX_SCHEMA_BYTES) {
+        return failure(
+            'graphql-schema-too-large',
+            `The schema is bigger than ${String(MAX_SCHEMA_BYTES / BYTES_PER_MIB)} MiB`,
+        );
+    }
+
+    const found = schemaOfAnswer(typeof answer === 'object' && answer !== null ? answer : {});
+
+    // A schema was built from it, so it holds the `__schema` object the cache asks for.
+    return found.ok
+        ? success(INTROSPECTION.parse(found.data))
+        : failure('graphql-introspection', found.message);
+}
+
+/** Asks the open socket for its schema, keeps the answer under what the connection dials, returns it. */
+export async function introspectOverSocket(
+    deps: SchemaDeps,
+    raw: unknown,
+): Promise<Result<GraphqlSchemaCache>> {
+    const asked = socketRequestOf(wsGraphqlSchemaRequestSchema, raw, deps.readSecret);
+
+    if (!asked.ok) {
+        return asked;
+    }
+
+    const { data: input, place } = asked.value;
+
+    // A socket main does not hold has nobody to ask: what the window says is no answer.
+    if (!deps.opened.has(input.connectionId)) {
+        return failure('ws-send-failed', 'the socket is not open');
+    }
+
+    try {
+        const key = await keyOf(asked.value);
+        const answer = await askSocket(deps, input.connectionId);
+
+        if (!answer.ok) {
+            return answer;
+        }
+
+        const found = introspectionOf(answer.value);
+
+        if (!found.ok) {
+            return found;
+        }
+
+        const cache = { fetchedAt: new Date().toISOString(), introspection: found.value };
+
+        await writeGraphqlSchemaCache(place.root, input.workspaceId, key, cache);
+
+        return success(cache);
+    } catch (error) {
+        return failureOf(error);
+    }
+}

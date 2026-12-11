@@ -1,0 +1,132 @@
+import { CHANNELS, type Result } from '@mandor/ipc';
+import type { GraphqlSchemaCache } from '@mandor/schema';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+    startScriptedServer,
+    type ScriptedServer,
+} from '../../../../../../packages/transport-async/tests/support/graphql-scripted-server.js';
+
+import { startGraphqlSockets, type GraphqlSockets } from './support/graphql-sockets.js';
+import { startScriptSockets } from './support/script-sockets.js';
+
+let sockets: GraphqlSockets;
+
+beforeEach(async () => {
+    sockets = await startGraphqlSockets();
+});
+
+afterEach(async () => {
+    await sockets.close();
+    await sockets.stop();
+});
+
+function asked(url: string) {
+    return { connectionId: 'echo', workspaceId: 'payments', environmentId: 'local', url };
+}
+
+function introspect(url = sockets.server.url): Promise<Result<GraphqlSchemaCache>> {
+    return sockets.ipc.call(CHANNELS.wsGraphqlIntrospect, asked(url)) as Promise<
+        Result<GraphqlSchemaCache>
+    >;
+}
+
+function kept(url = sockets.server.url): Promise<Result<GraphqlSchemaCache | null>> {
+    return sockets.ipc.call(CHANNELS.wsGraphqlSchemaRead, asked(url)) as Promise<
+        Result<GraphqlSchemaCache | null>
+    >;
+}
+
+describe('asking an open GraphQL socket for its schema', () => {
+    it('has nothing to read until the schema was asked for', async () => {
+        await expect(kept()).resolves.toEqual({ ok: true, value: null });
+    });
+
+    it('keeps the schema under the server the connection dials, and returns it', async () => {
+        await sockets.openAndWait();
+
+        const answer = await introspect();
+
+        expect(answer).toMatchObject({ ok: true });
+        expect(JSON.stringify(answer)).toContain('"hello"');
+        await expect(kept()).resolves.toEqual(answer);
+    });
+
+    /** The question is the app's, not the person's: the timeline is for what they send and what comes back. */
+    it('leaves no frame on the timeline of the connection', async () => {
+        await sockets.openAndWait();
+
+        const before = sockets.frames().length;
+
+        await introspect();
+
+        expect(sockets.frames()).toHaveLength(before);
+        expect(JSON.stringify(sockets.window.sent)).not.toContain('__schema');
+    });
+
+    it('has nobody to ask when the socket is not open', async () => {
+        await expect(introspect()).resolves.toMatchObject({
+            ok: false,
+            error: { code: 'ws-send-failed' },
+        });
+        await expect(kept()).resolves.toEqual({ ok: true, value: null });
+    });
+});
+
+describe('a server that refuses the introspection query', () => {
+    let refusing: ScriptedServer;
+
+    beforeEach(async () => {
+        refusing = await startScriptedServer('graphql-transport-ws', (socket) => {
+            socket.on('message', (raw: Buffer) => {
+                const frame = JSON.parse(raw.toString('utf8')) as { type: string; id?: string };
+
+                if (frame.type === 'connection_init') {
+                    socket.send(JSON.stringify({ type: 'connection_ack' }));
+                }
+
+                if (frame.type === 'subscribe') {
+                    socket.send(
+                        JSON.stringify({
+                            type: 'error',
+                            id: frame.id,
+                            payload: [{ message: 'introspection is turned off' }],
+                        }),
+                    );
+                }
+            });
+        });
+    });
+
+    afterEach(async () => {
+        await refusing.close();
+    });
+
+    it('says what the server said, and keeps nothing', async () => {
+        const own = await startScriptSockets();
+
+        try {
+            await own.open({ transport: 'graphql', template: { url: refusing.url } });
+            await vi.waitFor(
+                () => {
+                    expect(own.states()).toContain('open');
+                },
+                { timeout: 5_000 },
+            );
+
+            await expect(
+                own.ipc.call(CHANNELS.wsGraphqlIntrospect, {
+                    ...asked(refusing.url),
+                }),
+            ).resolves.toMatchObject({
+                ok: false,
+                error: { code: 'graphql-introspection', message: 'introspection is turned off' },
+            });
+            await expect(
+                own.ipc.call(CHANNELS.wsGraphqlSchemaRead, asked(refusing.url)),
+            ).resolves.toEqual({ ok: true, value: null });
+        } finally {
+            await own.stop();
+        }
+    });
+});
