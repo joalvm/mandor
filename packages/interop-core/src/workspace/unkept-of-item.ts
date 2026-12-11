@@ -1,4 +1,13 @@
-import type { CollectionItem } from '@mandor/schema';
+import {
+    type CollectionItem,
+    currentItemOf,
+    GRAPHQL_REQUEST_ITEM_KIND,
+    httpSendOf,
+    MESSAGE_ITEM_KIND,
+    REQUEST_ITEM_KIND,
+    requestItemBody,
+    sendableItemOf,
+} from '@mandor/schema';
 import { z } from 'zod';
 
 import type { OutlineLoss } from './outline-kind.js';
@@ -70,8 +79,22 @@ function graphqlLossOf(
     return [unkept.request?.graphqlExamples];
 }
 
+/**
+ * The body a request leaves with: a GraphQL request, or an old request with a GraphQL body sent by
+ * POST, says what it loses as the POST it sends. Any other reads as the item holds it now.
+ */
+function sentBodyOf(item: CollectionItem): Record<string, unknown> {
+    const { kind, fields } = currentItemOf(item.kind, item.body);
+    const sendable =
+        kind === GRAPHQL_REQUEST_ITEM_KIND
+            ? sendableItemOf(kind, { ...fields, name: item.name })
+            : undefined;
+
+    return sendable === undefined ? fields : requestItemBody(httpSendOf(sendable));
+}
+
 function requestLossesOf(item: CollectionItem, unkept: UnkeptLevels): (OutlineLoss | undefined)[] {
-    const parts = requestPartsSchema.parse(item.body);
+    const parts = requestPartsSchema.parse(sentBodyOf(item));
     const { settings, scripts } = parts;
 
     return [
@@ -94,8 +117,9 @@ function messageLossesOf(item: CollectionItem, unkept: UnkeptLevels): (OutlineLo
 }
 
 const LOSSES = new Map([
-    ['request', requestLossesOf],
-    ['message', messageLossesOf],
+    [REQUEST_ITEM_KIND, requestLossesOf],
+    [GRAPHQL_REQUEST_ITEM_KIND, requestLossesOf],
+    [MESSAGE_ITEM_KIND, messageLossesOf],
 ]);
 
 /** What the format loses of this item, the row's to say; the item still leaves. */

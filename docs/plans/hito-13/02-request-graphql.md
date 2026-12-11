@@ -74,11 +74,11 @@
 
 ## Librerías antes que código
 
-| Pieza                    | Candidata                                         | Decisión                                                           |
-| ------------------------ | ------------------------------------------------- | ------------------------------------------------------------------ |
-| Payload GraphQL          | `graphqlPayload` de `@mandor/graphql` (ya existe) | Entra, sin cambios.                                                |
-| Injerto de las variables | `jsonc-parser` 3.3.1 (ya en el repo)              | Entra: da el offset del valor de `variables` (fase 4).             |
-| Snippets                 | `@readme/httpsnippet` (ya en el repo)             | Entra con `postData` JSON: no tiene modo GraphQL ni le hace falta. |
+| Pieza                    | Candidata                                         | Decisión                                                                                                                                            |
+| ------------------------ | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Payload GraphQL          | `graphqlPayload` de `@mandor/graphql` (ya existe) | Entra, sin cambios.                                                                                                                                 |
+| Injerto de las variables | `jsonc-parser` 3.3.1 (ya en el repo)              | No entra en `schema`: no puede depender de él. Se concatena el texto de las variables dentro del objeto, que es el único injerto del hito (fase 4). |
+| Snippets                 | `@readme/httpsnippet` (ya en el repo)             | Entra con `postData` JSON: no tiene modo GraphQL ni le hace falta.                                                                                  |
 
 No entra ninguna dependencia nueva.
 
@@ -87,7 +87,7 @@ No entra ninguna dependencia nueva.
 | Pieza                                                        | Dónde vive                                  | Quién la usa                |
 | ------------------------------------------------------------ | ------------------------------------------- | --------------------------- |
 | `GraphqlRequestItem`, `SendableItem`, conversión de lo viejo | `@mandor/schema`                            | Request, runner, CLI y MCP  |
-| `HttpSend` y `httpSendOf`                                    | `@mandor/runner`                            | main de Request, CLI        |
+| `HttpSend` y `httpSendOf`                                    | `@mandor/schema` (fase 4)                   | main de Request, CLI        |
 | Glifo `graphql` y tono `text-method-graphql`                 | `@mandor/icons`, `@mandor/ui`               | Request (02), Realtime (03) |
 | `SchemaSourcePicker`                                         | `@mandor/graphql-editor`                    | Request (02), Realtime (03) |
 | Pestaña, secciones, creación y cambio de tipo                | `apps/sync/src/renderer/features/requests/` | Request                     |
@@ -114,10 +114,10 @@ exports @mandor/schema GRAPHQL_REQUEST_ITEM_KIND
 exports @mandor/schema sendableItemSchema
 file packages/runner/src/request/http-send.ts
 tested packages/runner/src/request/http-send.ts
-exports @mandor/runner httpSendOf
+exports @mandor/schema httpSendOf
 contains packages/ipc/src/request/request-send.ts "sendableItemSchema"
 contains packages/schema/src/collection/collection-item-mark.ts "GRAPHQL_REQUEST_ITEM_KIND"
-contains packages/runner/src/collection/run-targets.ts "GRAPHQL_REQUEST_ITEM_KIND"
+contains packages/runner/src/collection/run-targets.ts "isSentOverHttp"
 ```
 
 **Cambios.**
@@ -136,7 +136,8 @@ contains packages/runner/src/collection/run-targets.ts "GRAPHQL_REQUEST_ITEM_KIN
 
 - `collection-item-mark.ts` y `collection-item-examples.ts` eligen por tabla de tipo: `request` →
   su método; `graphql` → `GQL`. Los ejemplos de respuesta valen igual para los dos tipos.
-- `packages/runner/src/request/http-send.ts`:
+- `httpSendOf` nace en `packages/runner/src/request/http-send.ts`; la fase 4 lo sube a
+  `packages/schema/src/request/http-send.ts`, porque los formatos lo leen y no dependen del runner:
 
     ```ts
     export type SendableBody = RequestBody | ({ type: 'graphql' } & GraphqlBlock);
@@ -274,7 +275,7 @@ contains apps/sync/src/renderer/features/requests/components/bar/RequestBreadcru
 `npm run plans`. Con `npm run dev:sync`: crear de las tres formas, cambiar de tipo y volver,
 guardar.
 
-### [ ] Fase 4: Un solo camino: lo guardado como body GraphQL se lee como request GraphQL y los formatos usan el tipo
+### [x] Fase 4: Un solo camino: lo guardado como body GraphQL se lee como request GraphQL y los formatos usan el tipo
 
 **Objetivo.** No queda body GraphQL en HTTP; todo lo viejo se abre, se envía, se exporta y se
 importa como request GraphQL, sin perder nada.
@@ -312,7 +313,7 @@ contains packages/interop-core/src/resource/storable-kind.ts "GRAPHQL_REQUEST_IT
     los campos HTTP que comparte y `graphql` sacado del body. Con otro método → item `request` con
     body `{ type: 'json', content }`, donde `content` es el payload que hoy se envía:
     `{ "query": …, "operationName": …, "variables": … }`, con query y nombre por `JSON.stringify` y
-    el texto de las variables injertado tal cual en el offset que da `jsonc-parser` para ese valor
+    el texto de las variables injertado tal cual como valor de su clave
     (es JSON con plantillas `{{var}}`; es el único injerto de texto que permite el hito). Sin
     variables, sin la clave. Cualquier otro item, por su tipo.
 
@@ -339,7 +340,9 @@ contains packages/interop-core/src/resource/storable-kind.ts "GRAPHQL_REQUEST_IT
 - Bundle de Mandor: al importar, el `schema` de cada item sigue al id nuevo que recibió su esquema
   (plan 01, fase 3).
 
-**No hacer.** Ningún cambio en la forma del IR ni en los exportadores de cada formato.
+**No hacer.** Ningún cambio en la forma del IR ni en los exportadores de cada formato. Los
+exportadores y los importadores solo cambian de tipo (`SendableBody`, `HttpSend`) y filtran con
+`isSentOverHttp`; leen con `parseHttpSend`. Eso es plomería de tipos, no un cambio de formato.
 
 **Cierre.** `npm run ci:test -- packages/schema packages/store-fs packages/runner packages/interop-core packages/interop-formats apps/sync apps/cli`,
 `npm run ci:check` sobre lo tocado, `npm run plans`. Con `npm run dev:sync` sobre un repo con un

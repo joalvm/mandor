@@ -1,6 +1,6 @@
 import { ownScriptsOrNothing } from '../script/own-scripts.js';
-import type { RequestBody } from './request-body.js';
 import type { RequestItem, SendableBase } from './request-item.js';
+import type { SendableBody } from './sendable-body.js';
 
 /** The lines somebody sends, named only: a row half typed is not a line of the file yet. */
 function named<T extends { key: string }>(lines: readonly T[]): T[] {
@@ -20,7 +20,7 @@ function withNamedFields<Body extends { fields: readonly { key: string }[] }>(bo
 }
 
 /** What the file keeps of the body. No body leaves the key out. */
-function bodyOf(body: RequestBody): RequestBody | undefined {
+function bodyOf(body: SendableBody): SendableBody | undefined {
     if (body.type === 'none') {
         return undefined;
     }
@@ -33,7 +33,9 @@ function bodyOf(body: RequestBody): RequestBody | undefined {
 }
 
 /** The keys of the file that say where any sendable item goes, before what it sends. */
-export function addressBody(item: SendableBase): Record<string, unknown> {
+export function addressBody(
+    item: Pick<SendableBase, 'url' | 'query' | 'headers' | 'pathParams'>,
+): Record<string, unknown> {
     return {
         url: item.url === '' ? undefined : item.url,
         query: namedOrNothing(item.query),
@@ -43,7 +45,9 @@ export function addressBody(item: SendableBase): Record<string, unknown> {
 }
 
 /** The keys of the file any sendable item writes after what it sends. */
-export function closingBody(item: SendableBase): Record<string, unknown> {
+export function closingBody<B extends SendableBody>(
+    item: Omit<RequestItem<B>, 'method' | 'body' | 'bodySchema'>,
+): Record<string, unknown> {
     const { examples, settings, description } = item;
 
     return {
@@ -59,9 +63,12 @@ export function closingBody(item: SendableBase): Record<string, unknown> {
  * time, with nothing behind the ones the request does not have: that is what tells the writer
  * the field is gone. The settings are written whole: a turned-off check has to show in the
  * diff of the repo. A line the user is still writing travels in the request but not in the
- * file: the file receives the named ones only.
+ * file: the file receives the named ones only. A request as it leaves writes the same way: an
+ * import that holds a GraphQL body writes it, then reads it in its current form (`currentItemOf`).
  */
-export function requestItemBody(request: RequestItem): Record<string, unknown> {
+export function requestItemBody<B extends SendableBody>(
+    request: RequestItem<B>,
+): Record<string, unknown> {
     const { method, body, bodySchema } = request;
 
     return {

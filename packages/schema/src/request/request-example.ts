@@ -10,11 +10,11 @@ import type { RequestSettingsOverrides } from './request-settings.js';
  * the parent are written; the rest is the parent's at the moment of reading. Name, method and
  * url are never here: they are edited in the request.
  */
-export type RequestExampleOverrides = {
+export type RequestExampleOverrides<B = RequestBody> = {
     query?: RequestLine[] | undefined;
     headers?: RequestLine[] | undefined;
     pathParams?: RequestLine[] | undefined;
-    body?: RequestBody | undefined;
+    body?: B | undefined;
     /** The query and variables of an example of a GraphQL request, which has no body of its own. */
     graphql?: GraphqlBlock | undefined;
     auth?: AuthConfig | undefined;
@@ -28,7 +28,7 @@ export type RequestExampleOverrides = {
  * overrides of the request that provoke it, and the shape every answer like it must keep. Two
  * examples of one status may answer to different shapes: the params they send tell them apart.
  */
-export type RequestExample = {
+export type RequestExample<B = RequestBody> = {
     name: string;
     status: string;
     contentType: string;
@@ -36,7 +36,7 @@ export type RequestExample = {
     /** The headers expected, in the shape of the headers of a received response. */
     headers?: [string, string][] | undefined;
     cookies?: ResponseCookie[] | undefined;
-    request?: RequestExampleOverrides | undefined;
+    request?: RequestExampleOverrides<B> | undefined;
     /** The JSON Schema of the answer, as text. Absent until somebody writes one. */
     schema?: string | undefined;
 };

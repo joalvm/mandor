@@ -13,7 +13,6 @@
     "bodyEmpty": "The server answered without a body.",
     "bodyEmptyTitle": "No body",
     "bodyForm": "Form",
-    "bodyGraphql": "GraphQL",
     "bodyJson": "JSON",
     "bodyLoading": "Reading the body…",
     "bodyNone": "None",

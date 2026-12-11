@@ -1,5 +1,4 @@
 import { useEditorVariables } from '@mandor/env';
-import type { GraphqlSchemaAsk } from '@mandor/graphql-editor';
 import { useEditorIssueMessage } from '@mandor/i18n';
 import {
     bodyFilePathSchema,
@@ -28,8 +27,6 @@ type RequestBodyEditorProps = {
     onGenerate?: (() => void) | undefined;
     /** The variables the body names and nobody declared, handed over to be declared. */
     onVariablesChange: (variables: readonly Variable[]) => void;
-    /** What is known of the server a graphql body asks; the other kinds ignore it. */
-    schema: GraphqlSchemaAsk;
 };
 
 /**
@@ -44,7 +41,6 @@ export function RequestBodyEditor({
     onChange,
     onGenerate,
     onVariablesChange,
-    schema,
 }: RequestBodyEditorProps) {
     // The schema is read on every check of the margin; one read per schema written keeps the identity.
     const schemaLint = useMemo(() => schemaLintOf(bodySchema), [bodySchema]);
@@ -106,9 +102,7 @@ export function RequestBodyEditor({
                 onFileChange={onFileChange}
                 onVariablesChange={onVariablesChange}
                 options={options}
-                schema={schema}
                 type={body.type}
-                variables={variables.editor}
             />
             {variables.popover}
         </div>

@@ -79,6 +79,25 @@ describe('reading the collection of a workspace', () => {
         expect(leaves[0]).toMatchObject({ itemKind: 'request', mark: 'POST' });
     });
 
+    /** A release before the GraphQL request kept one as a request of HTTP with a GraphQL body. */
+    it('lists an old request with a GraphQL body sent by POST as a GraphQL request', async () => {
+        await mountCollection(root, WORKSPACE, {
+            'acceso/collection.yaml': 'name: Acceso\norder:\n  - heroe\n  - lista\n',
+            'acceso/heroe.yaml':
+                'kind: request\nname: Heroe\nmethod: post\nbody:\n  type: graphql\n  query: "{ hero }"\n',
+            'acceso/lista.yaml':
+                'kind: request\nname: Lista\nmethod: GET\nbody:\n  type: graphql\n  query: "{ hero }"\n',
+        });
+
+        const { nodes } = await readCollectionTree(root, WORKSPACE);
+        const leaves = nodes.flatMap((node) => (node.kind === 'item' ? [node] : node.children));
+
+        expect(leaves).toMatchObject([
+            { itemKind: 'graphql', mark: 'GQL' },
+            { itemKind: 'request', mark: 'GET' },
+        ]);
+    });
+
     it('lists the examples of a request under it with the status as their mark', async () => {
         await mountCollection(root, WORKSPACE, {
             'acceso/collection.yaml': 'name: Acceso\norder:\n  - login\n',

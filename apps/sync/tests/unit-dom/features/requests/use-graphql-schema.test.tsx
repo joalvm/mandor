@@ -150,7 +150,7 @@ describe('the schema kept for a graphql request', () => {
         rerender({
             request: {
                 ...GRAPHQL_REQUEST,
-                body: { query: '{ b }', type: 'graphql', variables: '' },
+                graphql: { query: '{ b }', variables: '' },
             },
         });
 

@@ -3,6 +3,7 @@ import {
     type FormatDocument,
     type WorkspaceFolderNode,
 } from '@mandor/interop-core';
+import { isSentOverHttp } from '@mandor/schema';
 
 import { folderSettingsDocumentOf } from './folder-settings-document.js';
 import { requestDocumentOf } from './request-document.js';
@@ -38,7 +39,7 @@ export function levelDocumentsOf(
         folder: (folder) => folderDocumentsOf([folder], chain),
         item: (item) =>
             [item]
-                .filter(({ kind }) => kind === 'request')
+                .filter(({ kind }) => isSentOverHttp(kind))
                 .map((request) => requestDocumentOf(request, chain)),
     });
 }

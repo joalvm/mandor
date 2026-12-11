@@ -4,7 +4,7 @@ import {
     type FormatDocument,
     type KeyHandlers,
 } from '@mandor/interop-core';
-import type { RequestBody } from '@mandor/schema';
+import type { SendableBody } from '@mandor/schema';
 
 function textBody(mimeType: string): (body: { content: string }) => FormatDocument {
     return (body) => ({ mimeType, text: body.content });
@@ -26,7 +26,7 @@ const FIELD_VALUES = {
 };
 
 /** One handler per body type: a type added to the schema must add its row here. */
-const BODIES: KeyHandlers<'type', RequestBody, FormatDocument | undefined> = {
+const BODIES: KeyHandlers<'type', SendableBody, FormatDocument | undefined> = {
     none: () => undefined,
     json: textBody('application/json'),
     text: textBody('text/plain'),
@@ -57,6 +57,6 @@ const BODIES: KeyHandlers<'type', RequestBody, FormatDocument | undefined> = {
 };
 
 /** The `body` of a request of Insomnia, or nothing when the request sends none. */
-export function bodyDocumentOf(body: RequestBody): FormatDocument | undefined {
+export function bodyDocumentOf(body: SendableBody): FormatDocument | undefined {
     return chooseByKey(BODIES, body.type, body);
 }

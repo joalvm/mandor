@@ -2,11 +2,11 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { createEnvironment, createRequestItem } from '@mandor/schema';
+import { createEnvironment, createRequestItem, type HttpSend } from '@mandor/schema';
 import { createWorkspace, writeRepoTree, writeEnvironment } from '@mandor/store-fs';
 
 import type { OAuthAccess } from '../../../src/auth/oauth/token-for.js';
-import type { HttpSend, HttpSendRequest } from '../../../src/request/http-send.js';
+import type { HttpSendRequest } from '../../../src/request/http-send.js';
 import { memoryTokenStore } from '../../../src/auth/oauth/token-store.js';
 import type { NetworkFor } from '../../../src/network/network-for.js';
 

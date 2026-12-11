@@ -170,6 +170,15 @@ export {
 } from './request/sendable-item.js';
 export { sendableItemBody } from './request/sendable-item-body.js';
 export { parseSendableItem } from './request/parse-sendable-item.js';
+export {
+    currentItemOf,
+    droppedKeysOf,
+    effectiveItemKind,
+    sendableItemOf,
+    type CurrentItem,
+} from './request/legacy-graphql-body.js';
+export type { SendableBody, SendableBodyOf } from './request/sendable-body.js';
+export { httpSendOf, isSentOverHttp, parseHttpSend, type HttpSend } from './request/http-send.js';
 export { GRAPHQL_MARK, sendableItemMark } from './request/sendable-item-mark.js';
 export { curlCommandFrom } from './request/curl-command.js';
 export { type CurlInvalidReason, type CurlNotice } from './request/curl-notice.js';

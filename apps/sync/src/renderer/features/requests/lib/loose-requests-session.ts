@@ -1,4 +1,9 @@
-import { REQUEST_ITEM_KIND, sendableItemSchema, type SendableItem } from '@mandor/schema';
+import {
+    currentItemOf,
+    REQUEST_ITEM_KIND,
+    sendableItemSchema,
+    type SendableItem,
+} from '@mandor/schema';
 import { shellStore } from '@mandor/shell';
 import { z } from 'zod';
 
@@ -7,15 +12,23 @@ import type { PendingRequest } from '../requests.slice.js';
 import { loosePartsOf, looseTabId } from './loose-resource.js';
 import { editRequest } from './pending-request-write.js';
 
+/**
+ * A loose request laid down by an older release: before requests had kinds it is one of HTTP, and
+ * with a GraphQL body it reads as the GraphQL request it became, as a file of the same age does.
+ */
+function currentLoose(value: unknown): unknown {
+    if (typeof value !== 'object' || value === null) {
+        return value;
+    }
+
+    const { kind = REQUEST_ITEM_KIND, ...fields } = value as { kind?: string };
+    const current = currentItemOf(kind, fields);
+
+    return { ...current.fields, kind: current.kind };
+}
+
 /** A request saved nowhere as the session carries it: as it stands, and as it was before its edit. */
-/** A loose request laid down before requests had kinds is one of HTTP: that was the only kind. */
-const looseItemSchema = z.preprocess(
-    (value) =>
-        typeof value === 'object' && value !== null && !('kind' in value)
-            ? { ...value, kind: REQUEST_ITEM_KIND }
-            : value,
-    sendableItemSchema,
-);
+const looseItemSchema = z.preprocess(currentLoose, sendableItemSchema);
 
 const looseSchema = z.object({
     before: looseItemSchema.nullable(),

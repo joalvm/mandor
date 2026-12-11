@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { createRequestItem, graphqlRequestItemSchema } from '@mandor/schema';
-
+import { createRequestItem } from '../../src/request/create-request-item.js';
+import { graphqlRequestItemSchema } from '../../src/request/graphql-request-item-schema.js';
 import { httpSendOf } from '../../src/request/http-send.js';
+
+const ANSWER = { status: '200', contentType: 'application/json', body: '{}' };
 
 const GRAPHQL = {
     query: 'query Hero($id: ID!) { hero(id: $id) { name } }',
@@ -47,5 +49,30 @@ describe('the HTTP request an item of the collection leaves as', () => {
         const item = graphqlRequestItemSchema.parse({ name: 'Hero', schema: 'saga' });
 
         expect(httpSendOf({ kind: 'graphql', ...item })).not.toHaveProperty('schema');
+    });
+
+    /** The formats that keep GraphQL as a body read an example the way it leaves. */
+    it('turns the operation an example changes into the body that example leaves with', () => {
+        const item = graphqlRequestItemSchema.parse({
+            name: 'Hero',
+            graphql: GRAPHQL,
+            examples: [
+                {
+                    ...ANSWER,
+                    name: 'other hero',
+                    request: { graphql: { query: '{ hero }', variables: '' } },
+                },
+                { ...ANSWER, name: 'same hero', request: { description: 'again' } },
+                { ...ANSWER, name: 'as is', status: '404' },
+            ],
+        });
+
+        expect(
+            httpSendOf({ kind: 'graphql', ...item }).examples.map(({ request }) => request),
+        ).toEqual([
+            { body: { type: 'graphql', query: '{ hero }', variables: '' } },
+            { description: 'again' },
+            undefined,
+        ]);
     });
 });

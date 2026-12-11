@@ -3,7 +3,6 @@ import { TooltipProvider } from '@mandor/ui';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { NO_GRAPHQL_SCHEMA } from '../../support/no-graphql-schema.js';
 import { RequestBodyEditor } from '../../../../src/renderer/features/requests/components/body/RequestBodyEditor.js';
 import type { RequestBody } from '@mandor/schema';
 
@@ -19,7 +18,6 @@ function tree(body: RequestBody, onChange: (body: RequestBody) => void): React.R
                     modelKey="r1"
                     onChange={onChange}
                     onVariablesChange={() => undefined}
-                    schema={NO_GRAPHQL_SCHEMA}
                 />
             </TooltipProvider>
         </MessagesProvider>
@@ -122,36 +120,5 @@ describe('the editor of the body: its RequestBodyBand, and the RequestBodyView o
         rerender(tree({ file: 'files/b.png', type: 'binary' }, onChange));
 
         expect(screen.getByRole('textbox', { name: 'File' })).toHaveTextContent('files/b.png');
-    });
-
-    it('offers a graphql body, which starts with no query and no variables', () => {
-        const onChange = vi.fn();
-
-        draw({ type: 'none' }, onChange);
-        openKinds();
-        fireEvent.click(screen.getByRole('option', { name: 'GraphQL' }));
-
-        expect(onChange).toHaveBeenCalledWith({ query: '', type: 'graphql', variables: '' });
-    });
-
-    it('a graphql body draws the query and its variables, one editor each', async () => {
-        draw({ query: '{ a }', type: 'graphql', variables: '{ "id": 1 }' });
-
-        await waitFor(() => {
-            expect(document.querySelectorAll(EDITORS)).toHaveLength(2);
-        });
-    });
-
-    /** Nothing written in the variables: they fold into a band under the query, as in Postman. */
-    it('a graphql body with no variables draws the query alone, the variables folded', async () => {
-        draw({ query: '{ a }', type: 'graphql', variables: '' });
-
-        await waitFor(() => {
-            expect(document.querySelectorAll(EDITORS)).toHaveLength(1);
-        });
-        expect(screen.getByRole('button', { name: 'Variables' })).toHaveAttribute(
-            'aria-expanded',
-            'false',
-        );
     });
 });

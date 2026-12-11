@@ -107,6 +107,27 @@ describe('requests saved nowhere across a restart (loose-requests-session)', () 
         expect(requestsStore.getState().pendings[RESOURCE]).toBeUndefined();
     });
 
+    it('brings back as a GraphQL request one an older release laid down with a GraphQL body', () => {
+        const old = {
+            ...BLANK,
+            method: 'POST',
+            url: 'http://api.test/graphql',
+            body: { type: 'graphql', query: '{ a }', variables: '', operationName: 'A' },
+        };
+
+        shellStore.setState({
+            tabState: {
+                [looseTabId('a1b2')]: { before: null, request: old, resource: RESOURCE },
+            },
+        });
+
+        expect(requestsStore.getState().requests[RESOURCE]).toMatchObject({
+            kind: 'graphql',
+            url: 'http://api.test/graphql',
+            graphql: { query: '{ a }', operationName: 'A' },
+        });
+    });
+
     it('leaves alone one the window already holds', () => {
         requestsStore.getState().setRequest(RESOURCE, { ...BLANK, name: 'Mine' });
         shellStore.setState({

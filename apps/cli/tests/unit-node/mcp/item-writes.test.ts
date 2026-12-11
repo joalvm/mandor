@@ -130,4 +130,28 @@ describe('writing the items of a collection', () => {
 
         await expect(update).rejects.toThrow('"payments/orders/note" is a note, not a request.');
     });
+
+    /** An old file keeps GraphQL as a body of a request; every reader takes it for what it is now. */
+    it('reads a request an old file saved with a GraphQL body as the GraphQL request it is', async () => {
+        const old = [
+            'kind: request',
+            'name: Hero',
+            'url: http://api.test/graphql',
+            'method: POST',
+            'body:',
+            '  type: graphql',
+            "  query: '{ hero }'",
+            '',
+        ].join('\n');
+
+        await fixture.file('orders/hero.yaml', old);
+
+        const update = updateOfKind(context, REQUEST, {
+            id: 'payments/orders/hero',
+            expectedHash: await hashOf('orders/hero'),
+            url: 'x',
+        });
+
+        await expect(update).rejects.toThrow('"payments/orders/hero" is a graphql, not a request.');
+    });
 });

@@ -7,7 +7,7 @@ import {
     type InteropOperation,
     type InteropSecurityScheme,
 } from '@mandor/interop-core';
-import { type AuthConfig, type RequestItem, requestItemBody } from '@mandor/schema';
+import { type AuthConfig, type HttpSend, requestItemBody } from '@mandor/schema';
 
 import { authOfScheme, namedSecurity } from './auth-of-scheme.js';
 import { requestBodyTypeOf } from './request-body-of.js';
@@ -45,7 +45,7 @@ export function requestResourceOf(
     const rows = requestRowsOf(http.parameters);
     const { body, degradations } = requestBodyTypeOf(http.requestBody);
     const security = authOfOperation(http.security, context);
-    const request: RequestItem = {
+    const request: HttpSend = {
         name: operation.name,
         method: http.method,
         url: `${context.base}${http.path}`,

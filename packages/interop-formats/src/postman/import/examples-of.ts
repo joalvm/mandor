@@ -1,14 +1,19 @@
 import type { Degradation, InteropResponseExample } from '@mandor/interop-core';
-import { exampleOverrides, type RequestExample, type RequestItem } from '@mandor/schema';
+import {
+    exampleOverrides,
+    type HttpSend,
+    type RequestExample,
+    type SendableBody,
+} from '@mandor/schema';
 
 import { requestBodyOf } from './request-body-of.js';
 import { requestLinesOf } from './request-lines-of.js';
 
-type ExampleMapping = { example: RequestExample; degradations: Degradation[] };
+type ExampleMapping = { example: RequestExample<SendableBody>; degradations: Degradation[] };
 
 function exampleOf(
     { sentWith, ...example }: InteropResponseExample,
-    parent: RequestItem,
+    parent: HttpSend,
 ): ExampleMapping {
     if (sentWith === undefined) {
         return { example, degradations: [] };
@@ -35,8 +40,8 @@ function exampleOf(
  */
 export function examplesOf(
     responses: readonly InteropResponseExample[],
-    parent: RequestItem,
-): { examples: RequestExample[]; degradations: Degradation[] } {
+    parent: HttpSend,
+): { examples: RequestExample<SendableBody>[]; degradations: Degradation[] } {
     const mapped = responses.map((response) => exampleOf(response, parent));
 
     return {

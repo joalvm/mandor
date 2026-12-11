@@ -1,0 +1,168 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+    currentItemOf,
+    droppedKeysOf,
+    effectiveItemKind,
+    sendableItemOf,
+} from '../../src/request/legacy-graphql-body.js';
+import { parseSendableItem } from '../../src/request/parse-sendable-item.js';
+
+const OPERATION = {
+    type: 'graphql',
+    query: 'query Pets($id: ID!) { pets(id: $id) { id } }',
+    variables: '{ "id": "{{petId}}" }',
+    operationName: 'Pets',
+};
+
+/** A request of HTTP as a release before GraphQL had a kind of its own wrote it. */
+function oldRequest(method: string | undefined): Record<string, unknown> {
+    return {
+        name: 'Pets',
+        ...(method === undefined ? {} : { method }),
+        url: '{{api}}/graphql',
+        headers: [{ key: 'X-Trace', value: '1', enabled: true }],
+        body: OPERATION,
+        bodySchema: '{"type":"object"}',
+        'x-kept': 'by another app',
+        examples: [
+            {
+                name: 'one pet',
+                status: '200',
+                contentType: 'application/json',
+                body: '{}',
+                request: { body: { type: 'graphql', query: '{ pets { id } }', variables: '' } },
+            },
+        ],
+    };
+}
+
+describe('the kind an old request of HTTP with a GraphQL body is read as', () => {
+    it('is GraphQL when it leaves by POST, whatever the case of the method', () => {
+        expect(effectiveItemKind('request', oldRequest('POST'))).toBe('graphql');
+        expect(effectiveItemKind('request', oldRequest('post'))).toBe('graphql');
+    });
+
+    it('stays HTTP by any other method, or with none written, which reads as GET', () => {
+        expect(effectiveItemKind('request', oldRequest('GET'))).toBe('request');
+        expect(effectiveItemKind('request', oldRequest(undefined))).toBe('request');
+    });
+
+    it('is the kind of the file for anything else', () => {
+        expect(effectiveItemKind('request', { method: 'POST', body: { type: 'json' } })).toBe(
+            'request',
+        );
+        expect(effectiveItemKind('request', { method: 'POST', body: 'graphql' })).toBe('request');
+        expect(effectiveItemKind('message', { body: OPERATION, method: 'POST' })).toBe('message');
+        expect(effectiveItemKind('graphql', { graphql: OPERATION })).toBe('graphql');
+    });
+});
+
+describe('an old request with a GraphQL body sent by POST (legacy-graphql-body)', () => {
+    it('reads as a GraphQL request with all it shared, its operation and its examples moved over', () => {
+        expect(sendableItemOf('request', oldRequest('POST'))).toEqual({
+            kind: 'graphql',
+            name: 'Pets',
+            url: '{{api}}/graphql',
+            query: [],
+            headers: [{ key: 'X-Trace', value: '1', enabled: true }],
+            pathParams: [],
+            graphql: {
+                query: OPERATION.query,
+                variables: OPERATION.variables,
+                operationName: 'Pets',
+            },
+            examples: [
+                {
+                    name: 'one pet',
+                    status: '200',
+                    contentType: 'application/json',
+                    body: '{}',
+                    request: { graphql: { query: '{ pets { id } }', variables: '' } },
+                },
+            ],
+            settings: {},
+        });
+    });
+
+    it('keeps every key it does not own, and names the two the new form drops', () => {
+        const current = currentItemOf('request', oldRequest('POST'));
+
+        expect(current).toMatchObject({ kind: 'graphql', converted: true });
+        expect(current.fields).toMatchObject({
+            'x-kept': 'by another app',
+            bodySchema: '{"type":"object"}',
+        });
+        expect(current.fields).not.toHaveProperty('method');
+        expect(current.fields).not.toHaveProperty('body');
+        expect(droppedKeysOf('request', oldRequest('POST'))).toEqual(['method', 'body']);
+    });
+
+    it('is what the collection hands out when it reads the item', () => {
+        const { name, ...body } = oldRequest('POST');
+
+        expect(
+            parseSendableItem({ kind: 'request', name: String(name), tags: [], body }).kind,
+        ).toBe('graphql');
+    });
+});
+
+describe('an old request with a GraphQL body sent by another method', () => {
+    it('stays HTTP, with a JSON body that carries the operation as it was sent', () => {
+        const item = sendableItemOf('request', oldRequest('GET'));
+        const example = item?.examples[0];
+
+        expect(item?.kind).toBe('request');
+        expect(item).toMatchObject({
+            method: 'GET',
+            body: {
+                type: 'json',
+                content: [
+                    '{',
+                    `    "query": ${JSON.stringify(OPERATION.query)},`,
+                    '    "operationName": "Pets",',
+                    '    "variables": { "id": "{{petId}}" }',
+                    '}',
+                ].join('\n'),
+            },
+        });
+        expect(example?.request?.body).toEqual({
+            type: 'json',
+            content: '{\n    "query": "{ pets { id } }"\n}',
+        });
+        expect(droppedKeysOf('request', oldRequest('GET'))).toEqual([]);
+        expect(currentItemOf('request', oldRequest('GET')).converted).toBe(true);
+    });
+});
+
+describe('an item that is no old GraphQL request', () => {
+    it('reads by the kind of its file, untouched', () => {
+        const fields = { name: 'Orders', method: 'GET', body: { type: 'none' }, 'x-kept': 1 };
+
+        expect(currentItemOf('request', fields)).toEqual({
+            kind: 'request',
+            fields,
+            converted: false,
+        });
+        expect(sendableItemOf('graphql', { name: 'Pets', graphql: OPERATION })?.kind).toBe(
+            'graphql',
+        );
+        expect(droppedKeysOf('request', fields)).toEqual([]);
+    });
+
+    it('keeps examples it cannot read as they are', () => {
+        const fields = { ...oldRequest('POST'), examples: ['odd', { name: 'no request' }] };
+
+        expect(currentItemOf('request', fields).fields['examples']).toEqual([
+            'odd',
+            { name: 'no request' },
+        ]);
+    });
+
+    it('is nothing when its kind does not leave over HTTP or its fields do not read', () => {
+        expect(sendableItemOf('message', { name: 'ping' })).toBeUndefined();
+        expect(
+            sendableItemOf('request', { name: '', method: 'POST', body: OPERATION }),
+        ).toBeUndefined();
+    });
+});

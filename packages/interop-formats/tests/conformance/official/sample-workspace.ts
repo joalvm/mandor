@@ -23,7 +23,6 @@ const BODIES: readonly RequestBody[] = [
         ],
     },
     { type: 'binary', file: 'files/a.png' },
-    { type: 'graphql', query: '{ a }', variables: '{"b":1}', operationName: 'A' },
 ];
 
 const AUTHS: readonly AuthConfig[] = [
@@ -96,7 +95,19 @@ function requestOf(name: string, body: Record<string, unknown> = {}): Collection
     };
 }
 
-const BY_BODY = BODIES.map((body) => requestOf(`cuerpo ${body.type}`, { body }));
+const GRAPHQL: CollectionItem = {
+    kind: 'graphql',
+    name: 'cuerpo graphql',
+    tags: ['una'],
+    body: {
+        url: 'https://api.test/graphql',
+        graphql: { query: '{ a }', variables: '{"b":1}', operationName: 'A' },
+    },
+};
+const BY_BODY = [
+    ...BODIES.map((body) => requestOf(`cuerpo ${body.type}`, { body })),
+    GRAPHQL,
+];
 const BY_AUTH = AUTHS.map((auth, index) => requestOf(`auth ${String(index)}`, { auth }));
 
 const FULL = requestOf('completo', {

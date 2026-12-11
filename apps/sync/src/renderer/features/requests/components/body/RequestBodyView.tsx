@@ -1,4 +1,3 @@
-import type { GraphqlSchemaAsk } from '@mandor/graphql-editor';
 import { useMessages } from '@mandor/i18n';
 import {
     bodyFilePathSchema,
@@ -8,14 +7,8 @@ import {
     type RequestBodyType,
     type Variable,
 } from '@mandor/schema';
-import {
-    CodeEditor,
-    Input,
-    type CodeEditorHandle,
-    type EditorOptions,
-    type EditorVariables,
-} from '@mandor/ui';
-import { lazy, Suspense, type ComponentType, type ReactNode, type RefObject } from 'react';
+import { CodeEditor, Input, type CodeEditorHandle, type EditorOptions } from '@mandor/ui';
+import type { ComponentType, ReactNode, RefObject } from 'react';
 
 import { RequestPairs } from '../pairs/RequestPairs.js';
 import { LANGUAGE_OF_BODY } from './body-kinds.js';
@@ -33,8 +26,6 @@ export type BodyViewProps<T extends RequestBodyType> = {
     onFileChange: (next: string) => void;
     onVariablesChange: (variables: readonly Variable[]) => void;
     options: EditorOptions;
-    schema: GraphqlSchemaAsk;
-    variables: EditorVariables;
 };
 
 /**
@@ -132,24 +123,6 @@ function FormBody({ body, environment, onChange, onVariablesChange }: BodyViewPr
     );
 }
 
-/**
- * The GraphQL library and its language service weigh as much as the rest of a request together,
- * and most requests never speak GraphQL: the editor of a graphql body loads the first time one
- * is drawn, not with the window.
- */
-const GraphqlBodyLoaded = lazy(async () => ({
-    default: (await import('./GraphqlRequestBody.js')).GraphqlRequestBody,
-}));
-
-/** A graphql body, drawn once its editor has loaded; until then, nothing. */
-function GraphqlBody(props: BodyViewProps<'graphql'>) {
-    return (
-        <Suspense fallback={null}>
-            <GraphqlBodyLoaded {...props} />
-        </Suspense>
-    );
-}
-
 /** A request without a body has nothing to write. */
 function NoBody(): null {
     return null;
@@ -158,7 +131,6 @@ function NoBody(): null {
 const BODY_VIEWS: { readonly [T in RequestBodyType]: ComponentType<BodyViewProps<T>> } = {
     binary: BinaryBody,
     form: FormBody,
-    graphql: GraphqlBody,
     json: TextBody,
     none: NoBody,
     text: TextBody,

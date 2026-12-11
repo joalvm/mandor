@@ -1,5 +1,6 @@
 import { itemResource } from '@mandor/collections';
 import {
+    createSendableItem,
     DEFAULT_REQUEST_SETTINGS,
     graphqlSchemaCacheSchema,
     type SendableItem,
@@ -7,18 +8,21 @@ import {
 } from '@mandor/schema';
 import { buildSchema, introspectionFromSchema } from 'graphql';
 
-import { httpItem } from './http-item.js';
-
 /** The item the hook of the schema is mounted for. */
 export const GRAPHQL_RESOURCE = itemResource('Local', 'alpha', 'orders/list');
 
 /** A graphql request pointing at a local server. */
-export const GRAPHQL_REQUEST: SendableOf<'request'> = {
-    ...httpItem({ name: 'list' }),
-    body: { query: '{ a }', type: 'graphql', variables: '' },
-    method: 'POST',
-    url: 'http://localhost/graphql',
-};
+function graphqlRequest(): SendableOf<'graphql'> {
+    const item = createSendableItem({ kind: 'graphql', name: 'list' });
+
+    if (item.kind !== 'graphql') {
+        throw new Error('A graphql item was asked for and the schema made another');
+    }
+
+    return { ...item, graphql: { query: '{ a }', variables: '' }, url: 'http://localhost/graphql' };
+}
+
+export const GRAPHQL_REQUEST: SendableOf<'graphql'> = graphqlRequest();
 
 /** That request as it reaches main: with the defaults of the app under what it kept. */
 export const GRAPHQL_REQUEST_SENT: SendableItem = {

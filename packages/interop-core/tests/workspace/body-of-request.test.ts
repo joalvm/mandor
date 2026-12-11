@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type CollectionItem, parseRequestItem } from '@mandor/schema';
+import { type CollectionItem, type HttpSend, parseRequestItem } from '@mandor/schema';
 
 import { requestBodyOf } from '../../src/workspace/body-of-request.js';
 
@@ -59,23 +59,32 @@ describe('the body of a request as the content the document speaks', () => {
             '{\n  "a": "1",\n  "doc": "docs/a.pdf"\n}',
         ],
         ['binary', { type: 'binary', file: 'a.bin' }, 'application/octet-stream', ''],
-        [
-            'graphql',
-            {
-                type: 'graphql',
-                query: 'query { pets }',
-                variables: '{"x": 1}',
-                operationName: 'pets',
-            },
-            'application/json',
-            '{\n  "query": "query { pets }",\n  "variables": {\n    "x": 1\n  },\n  "operationName": "pets"\n}',
-        ],
     ] as const)(
         'writes a %s body as the content its type speaks',
         (_type, body, contentType, value) => {
             expect(bodyOf(body)).toMatchObject({ contentType, value, required: false });
         },
     );
+
+    it('writes the operation of a GraphQL request as the JSON it leaves as', () => {
+        const base = parseRequestItem(requestItem());
+        const graphql: HttpSend = {
+            ...base,
+            method: 'POST',
+            body: {
+                type: 'graphql',
+                query: 'query { pets }',
+                variables: '{"x": 1}',
+                operationName: 'pets',
+            },
+        };
+
+        expect(requestBodyOf(graphql)).toMatchObject({
+            contentType: 'application/json',
+            value: '{\n  "query": "query { pets }",\n  "variables": {\n    "x": 1\n  },\n  "operationName": "pets"\n}',
+            required: false,
+        });
+    });
 
     it('normalizes a json body that parses and keeps the rest as written', () => {
         expect(bodyOf({ type: 'json', content: '{"a":1}' })?.value).toBe('{\n  "a": 1\n}');

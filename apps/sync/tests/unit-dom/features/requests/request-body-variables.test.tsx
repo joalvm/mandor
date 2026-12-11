@@ -2,10 +2,9 @@ import { MessagesProvider } from '@mandor/i18n';
 import { createEnvironment, type Environment, type RequestBody } from '@mandor/schema';
 import { TooltipProvider } from '@mandor/ui';
 import { editorAt } from '@mandor/ui/testing/editors-in';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { NO_GRAPHQL_SCHEMA } from '../../support/no-graphql-schema.js';
 import { restOn, settled } from '../../support/undeclared-variables.js';
 import { RequestBodyEditor } from '../../../../src/renderer/features/requests/components/body/RequestBodyEditor.js';
 
@@ -37,7 +36,6 @@ function draw(
                     modelKey="r1"
                     onChange={() => undefined}
                     onVariablesChange={onVariablesChange}
-                    schema={NO_GRAPHQL_SCHEMA}
                 />
             </TooltipProvider>
         </MessagesProvider>,
@@ -54,15 +52,6 @@ async function paints(expected: readonly string[], root: ParentNode = document):
     await waitFor(() => {
         expect(editor.tones()).toEqual(expected);
     });
-}
-
-/** The pane of one editor of the body, once its editor has mounted in it. */
-async function mountedPane(name: string): Promise<HTMLElement> {
-    const pane = await screen.findByRole('group', { name });
-
-    await within(pane).findByRole('textbox');
-
-    return pane;
 }
 
 describe('the variables a body names', () => {
@@ -85,13 +74,6 @@ describe('the variables a body names', () => {
         draw({ content: '<a>{{email}}</a>', type }, LOCAL);
 
         await paints(['missing']);
-    });
-
-    it('are painted in the variables of a graphql body, and not in its query', async () => {
-        draw({ query: '{ a }', type: 'graphql', variables: '{"email": "{{email}}"}' }, LOCAL);
-
-        await paints(['missing'], await mountedPane('Variables'));
-        expect((await editorAt(0, await mountedPane('Query'))).tones()).toEqual([]);
     });
 
     it('are painted in the fields of an urlencoded body, which declare what they miss', async () => {

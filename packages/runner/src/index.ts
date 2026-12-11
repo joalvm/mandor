@@ -96,7 +96,7 @@ export { bodyHold, type BodyHold, removeUnheldBodies } from './request/body-hold
 export { diskBodySpill } from './request/disk-body-spill.js';
 export { type DispatchContext, dispatchItem } from './request/dispatch-item.js';
 export { failureOfSend } from './request/failure-of-send.js';
-export { type HttpSend, httpSendOf, type HttpSendRequest } from './request/http-send.js';
+export type { HttpSendRequest } from './request/http-send.js';
 export type { ResolvedBody, ResolvedBodyOf } from './request/request-templates.js';
 export { resolvedRequestOf, resolveRequest } from './request/resolve-request.js';
 export type { ResolvedRequest } from './request/resolved-request.js';

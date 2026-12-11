@@ -2,6 +2,7 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { CHANNELS } from '@mandor/ipc';
+import { createSendableItem } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
 import { payload, useGraphqlWorld } from './support/graphql-world.js';
@@ -42,13 +43,15 @@ describe('the channels of the schema of a server', () => {
     });
 
     it('is not asked to resolve the variables of a body it does not send', async () => {
-        const answered = await world.ipc.call(
-            CHANNELS.graphqlIntrospect,
-            payload('{{baseUrl}}/graphql', {
-                method: 'POST',
-                body: { type: 'graphql', query: '{ a }', variables: '{ "id": {{nobody}} }' },
-            }),
-        );
+        const asked = payload('{{baseUrl}}/graphql');
+        const answered = await world.ipc.call(CHANNELS.graphqlIntrospect, {
+            ...asked,
+            request: {
+                ...createSendableItem({ kind: 'graphql', name: 'Schema' }),
+                url: '{{baseUrl}}/graphql',
+                graphql: { query: '{ a }', variables: '{ "id": {{nobody}} }' },
+            },
+        });
 
         expect(answered).toMatchObject({ ok: true });
     });

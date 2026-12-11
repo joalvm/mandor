@@ -76,21 +76,16 @@ describe('the sections of a request of HTTP (HttpSections)', () => {
         });
     });
 
-    it('moves a GET to POST when the body becomes graphql, because a GET carries no body', () => {
-        const onChange = vi.fn();
-
-        draw(onChange);
+    it('does not offer GraphQL among the body types: a GraphQL request is a kind of its own', () => {
+        draw();
         fireEvent.mouseDown(screen.getByRole('tab', { name: 'Body' }));
         fireEvent.keyDown(screen.getByRole('combobox', { name: 'Body type' }), {
             code: 'ArrowDown',
             key: 'ArrowDown',
         });
-        fireEvent.click(screen.getByRole('option', { name: 'GraphQL' }));
 
-        expect(onChange).toHaveBeenCalledWith({
-            body: { query: '', type: 'graphql', variables: '' },
-            method: 'POST',
-        });
+        expect(screen.getByRole('option', { name: 'JSON' })).toBeTruthy();
+        expect(screen.queryByRole('option', { name: 'GraphQL' })).toBeNull();
     });
 
     it('leaves the method alone when a body of any other kind is picked', () => {

@@ -171,4 +171,30 @@ describe('the HTTP side of a workspace with requests', () => {
         expect(ir.operations[0]?.http?.tags).toEqual(['tienda']);
         expect(ir.operations[0]?.http?.security).toEqual(['apiKeyAuth']);
     });
+
+    /** An old file keeps GraphQL as the body of a request; a document speaks it as the POST it sends. */
+    it('speaks a request an old file saved with a GraphQL body as the POST that carries it', () => {
+        const old = requestItem({
+            method: 'POST',
+            body: { type: 'graphql', query: '{ hero }', variables: '' },
+        });
+        const ir = workspaceToIr(
+            workspace({
+                collections: [
+                    {
+                        name: 'tienda',
+                        settings: { variables: [], headers: [] },
+                        folders: [],
+                        items: [old],
+                    },
+                ],
+            }),
+        );
+
+        const sent = ir.operations[0]?.http;
+
+        expect(sent?.method).toBe('POST');
+        expect(sent?.requestBody?.contentType).toBe('application/json');
+        expect(sent?.requestBody?.value).toContain('"query": "{ hero }"');
+    });
 });

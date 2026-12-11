@@ -9,13 +9,11 @@ describe('RequestBody', () => {
             { content: '<a/>', type: 'xml' },
             { fields: [{ enabled: true, key: 'q', value: '1' }], type: 'urlencoded' },
             { file: 'files/a.png', type: 'binary' },
-            { query: '{ a }', type: 'graphql', variables: '' },
-            { operationName: 'A', query: 'query A { a }', type: 'graphql', variables: '{}' },
         ];
         const field: RequestFormField = { enabled: true, key: 'cv', kind: 'file', value: 'a.png' };
 
         bodies.push({ fields: [field], type: 'form' });
 
-        expect(bodies).toHaveLength(7);
+        expect(bodies).toHaveLength(5);
     });
 });

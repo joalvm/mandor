@@ -1,3 +1,4 @@
+import { GRAPHQL_REQUEST_ITEM_KIND } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
 import { requestDocumentOf } from '../../../src/bruno/export/request-document.js';
@@ -150,10 +151,10 @@ describe('requestDocumentOf: the auth', () => {
         const http = requestDocumentOf({ kind: 'request', name: 'A', tags: [], body }, 1);
         const graphql = requestDocumentOf(
             {
-                kind: 'request',
+                kind: GRAPHQL_REQUEST_ITEM_KIND,
                 name: 'B',
                 tags: [],
-                body: { ...body, body: { type: 'graphql', query: '{a}', variables: '' } },
+                body: { ...body, graphql: { query: '{a}', variables: '' } },
             },
             2,
         );

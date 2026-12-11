@@ -5,6 +5,7 @@ import type { ExistingResource } from '../resource/existing-resource.js';
 import type { ImportResource } from '../resource/import-resource.js';
 import type { ResourcePlace } from '../resource/resource-place.js';
 import { placeCollection } from './place-collection.js';
+import { currentItemResource } from './current-item-resource.js';
 import { placeGraphqlSchemas } from './place-graphql-schemas.js';
 
 /** The four differences a plan can state about one resource. They are closed: a fifth is a bug. */
@@ -53,7 +54,8 @@ export type ImportPlan = {
  * no longer carries is a removal. Nothing here resolves anything: deciding is the user's. The
  * collection the document arrives as is placed first, so the diff compares the routes it will
  * take; `mint` draws the id of a collection that is new to the workspace. A GraphQL schema whose
- * id a stranger holds is moved to an id of its own, never left as a conflict.
+ * id a stranger holds is moved to an id of its own, never left as a conflict, and the items that
+ * name it follow. Before all of it, each item is read in its current form.
  *
  * Each resource is compared against its own origin: the files of one drop may come from several
  * sources, a collection and an environment each with theirs, and none of them stands in the way
@@ -65,7 +67,8 @@ export function importPlan(
     mint: () => string,
 ): ImportPlan {
     const identity = resources[0]?.origin ?? null;
-    const placed = placeGraphqlSchemas(placeCollection(resources, existing, mint), existing);
+    const current = resources.map(currentItemResource);
+    const placed = placeGraphqlSchemas(placeCollection(current, existing, mint), existing);
     const planned = placed.map((resource) => entryOf(resource, existing));
 
     return { identity, entries: [...planned, ...removalsOf(placed, existing)] };

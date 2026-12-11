@@ -1,4 +1,9 @@
-import { type CollectionItem, inheritedHeaders, parseRequestItem } from '@mandor/schema';
+import {
+    type CollectionItem,
+    inheritedHeaders,
+    isSentOverHttp,
+    parseHttpSend,
+} from '@mandor/schema';
 
 import type {
     InteropDocument,
@@ -15,6 +20,7 @@ import {
     type RequestSecurity,
 } from './operation-of-request.js';
 import { channelNameOf, channelsOf, requestChannelsOf } from './channels-of-workspace.js';
+import { registerItemSchema } from './register-item-schema.js';
 import { defaultSecurityOf, ownAuthOf, schemesOf } from './security-of-auth.js';
 import { serverOfConnection } from './servers-of-connections.js';
 import { serversOfEnvironments } from './servers-of-environments.js';
@@ -74,7 +80,7 @@ type HttpPart = RequestSecurity & {
  * own scheme; an operation that answers nothing inherits it.
  */
 function httpOf(workspace: WorkspaceData): HttpPart | undefined {
-    const requests = itemsOf(workspace).filter((item) => item.kind === 'request');
+    const requests = itemsOf(workspace).filter((item) => isSentOverHttp(item.kind));
 
     if (requests.length === 0) {
         return undefined;
@@ -228,7 +234,7 @@ function operationOf(
     http: HttpPart | undefined,
     schemas: Record<string, InteropPayloadSchema>,
 ): InteropOperation {
-    if (item.kind === 'request') {
+    if (isSentOverHttp(item.kind)) {
         return operationOfRequest(
             withInheritedHeaders(item, folder.levels),
             folder,
@@ -236,7 +242,7 @@ function operationOf(
         );
     }
 
-    registerSchema(item, schemas);
+    registerItemSchema(item, schemas);
 
     return operationOfItem(item, channelNameOf(item), folder.name);
 }
@@ -249,20 +255,7 @@ function withInheritedHeaders(
     item: CollectionItem,
     levels: readonly WalkedLevel[],
 ): CollectionItem {
-    const { sent } = inheritedHeaders(levels, parseRequestItem(item).headers);
+    const { sent } = inheritedHeaders(levels, parseHttpSend(item).headers);
 
     return { ...item, body: { ...item.body, headers: sent } };
-}
-
-/** The schema the item embeds is registered under the name its message answers to. */
-function registerSchema(item: CollectionItem, schemas: Record<string, InteropPayloadSchema>): void {
-    const schema = item.body['schema'];
-    const name =
-        typeof item.body['messageName'] === 'string' ? item.body['messageName'] : item.name;
-
-    if (typeof schema !== 'string' || schema === '') {
-        return;
-    }
-
-    schemas[name] = { text: schema, extras: {} };
 }

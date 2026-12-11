@@ -1,4 +1,10 @@
-import type { CollectionItem, ConnectionTransport } from '@mandor/schema';
+import {
+    type CollectionItem,
+    type ConnectionTransport,
+    GRAPHQL_REQUEST_ITEM_KIND,
+    MESSAGE_ITEM_KIND,
+    REQUEST_ITEM_KIND,
+} from '@mandor/schema';
 
 export const OUTLINE_KINDS = [
     'collection',
@@ -62,10 +68,11 @@ const CONNECTION_KINDS: Record<ConnectionTransport, OutlineKind> = {
 /** The kind a format answers for when it names none for the one asked: Socket.IO is a connection. */
 const FALLBACK_KINDS: Partial<Record<OutlineKind, OutlineKind>> = { socketio: 'connection' };
 
-/** The kinds of item the outline tells apart; anything else is `other`. */
+/** The kinds of item the outline tells apart; anything else is `other`. A GraphQL request is one. */
 const ITEM_KINDS = new Map<string, OutlineKind>([
-    ['message', 'message'],
-    ['request', 'request'],
+    [MESSAGE_ITEM_KIND, 'message'],
+    [REQUEST_ITEM_KIND, 'request'],
+    [GRAPHQL_REQUEST_ITEM_KIND, 'request'],
 ]);
 
 /** The kind a connection of this transport is outlined as. */

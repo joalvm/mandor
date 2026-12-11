@@ -3,7 +3,6 @@ import { useResourceSection } from '@mandor/shell';
 import { Tabs, TabsPanel, useSchemaChecker, useSettledValue } from '@mandor/ui';
 import { useMemo } from 'react';
 
-import { changesOfBody } from '../../lib/body-change.js';
 import {
     defaultSectionOf,
     openSectionOf,
@@ -12,7 +11,6 @@ import {
 } from '../../lib/request-section.js';
 import { bodyVerdict } from '../../lib/request-verdict.js';
 import { useBodySchemaGeneration } from '../../hooks/useBodySchemaGeneration.js';
-import { useGraphqlSchema } from '../../hooks/useGraphqlSchema.js';
 import { useScriptsBroke } from '../../hooks/useScriptsBroke.js';
 import { RequestBodyEditor } from '../body/RequestBodyEditor.js';
 import { RequestBodySchema } from '../body/RequestBodySchema.js';
@@ -44,7 +42,6 @@ export function HttpSections({
 }: HttpSectionsProps) {
     const [remembered, setSection] = useResourceSection(resource, defaultSectionOf(request));
     const section = openSectionOf(remembered, request);
-    const schema = useGraphqlSchema(resource, request, request.body.type === 'graphql');
     const { body, bodySchema } = request;
     const checked = useSchemaChecker();
     const written = useMemo(() => ({ body, bodySchema }), [body, bodySchema]);
@@ -84,11 +81,10 @@ export function HttpSections({
                         environment={environment}
                         modelKey={resource}
                         onChange={(next) => {
-                            onChange(changesOfBody(request, next));
+                            onChange({ body: next });
                         }}
                         onGenerate={generation.generateBody}
                         onVariablesChange={onVariablesChange}
-                        schema={schema}
                     />
                 </RequestSectionBody>
             </TabsPanel>

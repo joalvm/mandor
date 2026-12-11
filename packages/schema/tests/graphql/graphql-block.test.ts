@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { graphqlBlockSchema } from '../../src/graphql/graphql-block.js';
+import { graphqlRequestItemSchema } from '../../src/request/graphql-request-item-schema.js';
 import { requestBodySchema } from '../../src/request/request-item-schema.js';
 
 describe('a GraphQL block', () => {
@@ -14,11 +15,16 @@ describe('a GraphQL block', () => {
         expect(graphqlBlockSchema.parse(block)).toEqual(block);
     });
 
-    it('is what the GraphQL body of a request holds, with its type first', () => {
-        const body = requestBodySchema.parse({ query: '{ a }', type: 'graphql' });
+    it('is what a request of GraphQL holds, under its own key', () => {
+        const item = graphqlRequestItemSchema.parse({ name: 'Hero', graphql: { query: '{ a }' } });
 
-        expect(body).toEqual({ type: 'graphql', query: '{ a }', variables: '' });
-        expect(Object.keys(body)).toEqual(['type', 'query', 'variables']);
+        expect(item.graphql).toEqual({ query: '{ a }', variables: '' });
+    });
+
+    it('is no body of a request of HTTP', () => {
+        expect(requestBodySchema.safeParse({ query: '{ a }', type: 'graphql' }).success).toBe(
+            false,
+        );
     });
 
     it('refuses a query that is not text', () => {

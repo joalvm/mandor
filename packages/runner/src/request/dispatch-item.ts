@@ -1,5 +1,5 @@
 import { success, type Result } from '@mandor/ipc';
-import { withSendDefaults } from '@mandor/schema';
+import { withSendDefaults, type SendableBody } from '@mandor/schema';
 import type {
     CookiePort,
     CrossOriginGuard,
@@ -7,7 +7,7 @@ import type {
     SyncResponse,
 } from '@mandor/transport-sync';
 
-import type { HttpSendRequest, SendableBody } from './http-send.js';
+import type { HttpSendRequest } from './http-send.js';
 import type { OAuthAccess } from '../auth/oauth/token-for.js';
 import type { DialNetwork, NetworkFor } from '../network/network-for.js';
 import type { EnvironmentPlace } from '../environment/environment-scope.js';

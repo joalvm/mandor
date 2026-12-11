@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { closeRepo } from '@mandor/host/testing';
 import { CHANNELS } from '@mandor/ipc';
-import { createRequestItem } from '@mandor/schema';
+import { createRequestItem, createSendableItem } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
 import { codeOf, payload, useCodegenHarness } from './support/codegen-harness.js';
@@ -127,13 +127,15 @@ describe('writing a request as code', () => {
     });
 
     it('refuses a GraphQL body a send would refuse', async () => {
-        const answer = await harness.ipc().call(
-            CHANNELS.codegenSnippet,
-            payload({
+        const graphql = createSendableItem({ kind: 'graphql', name: 'Orders' });
+        const answer = await harness.ipc().call(CHANNELS.codegenSnippet, {
+            ...payload({}),
+            request: {
+                ...graphql,
+                graphql: { query: 'subscription { a }', variables: '' },
                 url: 'http://api.test/',
-                body: { type: 'graphql', query: 'subscription { a }', variables: '' },
-            }),
-        );
+            },
+        });
 
         expect(answer).toMatchObject({ ok: false, error: { code: 'bad-request' } });
     });

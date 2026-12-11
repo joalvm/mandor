@@ -12,7 +12,7 @@ import { useGraphqlItemSchema } from '../../hooks/useGraphqlItemSchema.js';
 import { useScriptsBroke } from '../../hooks/useScriptsBroke.js';
 import { requestPartsOf } from '../../lib/request-parts.js';
 import { defaultSectionOf, openSectionOf, sectionsOf } from '../../lib/request-section.js';
-import { GraphqlOperation } from '../body/GraphqlOperation.js';
+import { GraphqlOperation } from './GraphqlOperation.js';
 import { RequestMetaPanels } from './RequestMetaPanels.js';
 import { RequestSectionBody } from './RequestSectionBody.js';
 import { RequestSectionStrip } from './RequestSectionStrip.js';

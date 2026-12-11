@@ -4,9 +4,9 @@ import {
     SEND_DEFAULT_HEADERS,
     type AuthChainLevel,
     type InheritedHeader,
-    type RequestBody,
     type RequestLine,
     type SendableItem,
+    type SendableBody,
     type SendableKind,
     type SendableOf,
 } from '@mandor/schema';
@@ -30,7 +30,7 @@ export type HeaderAutoLine = {
 type SentBody = {
     acceptBy: HeaderAutoKind;
     contentTypeBy: HeaderAutoKind;
-    type: RequestBody['type'];
+    type: SendableBody['type'];
 };
 
 /**

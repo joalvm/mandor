@@ -5,7 +5,7 @@ import {
     pathParamsOf,
     type ImportResource,
 } from '@mandor/interop-core';
-import { requestItemBody, type RequestItem } from '@mandor/schema';
+import { requestItemBody, type HttpSend } from '@mandor/schema';
 
 import type { BrunoRequest } from '../document/bruno-tree.js';
 import { authOf } from './auth-of.js';
@@ -33,7 +33,7 @@ export function requestResourceOf(
     const query = queryOfUrl(request.url, request.params);
     const path = pathParamsOf(query.url, request.pathParams);
     const settings = requestSettingsOf(request.settings);
-    const parent: RequestItem = {
+    const parent: HttpSend = {
         name: request.name,
         method: request.method,
         url: path.url,
@@ -48,7 +48,7 @@ export function requestResourceOf(
         scripts: request.scripts,
     };
     const examples = examplesOf(request.examples, parent);
-    const item: RequestItem = { ...parent, examples: examples.examples };
+    const item: HttpSend = { ...parent, examples: examples.examples };
     const tags = request.tags.filter((tag) => tag.trim() !== '');
     const fields = definedOnly({
         ...requestItemBody(item),

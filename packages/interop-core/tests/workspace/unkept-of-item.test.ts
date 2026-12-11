@@ -1,4 +1,4 @@
-import type { CollectionItem } from '@mandor/schema';
+import { type CollectionItem, GRAPHQL_REQUEST_ITEM_KIND } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
 import { itemNoteOf } from '../../src/workspace/unkept-of-item.js';
@@ -20,6 +20,10 @@ const NOTHING_KEPT_BACK: UnkeptLevels = { collection: {}, folder: {} };
 
 function request(body: Record<string, unknown>, tags: string[] = []): CollectionItem {
     return { kind: 'request', name: 'Pide', tags, body };
+}
+
+function graphqlRequest(body: Record<string, unknown>): CollectionItem {
+    return { kind: GRAPHQL_REQUEST_ITEM_KIND, name: 'Pide', tags: [], body };
 }
 
 function message(body: Record<string, unknown>): CollectionItem {
@@ -95,11 +99,12 @@ describe('what a format loses of an item', () => {
             ...NOTHING_KEPT_BACK,
             request: { graphqlExamples: 'examplesDropped' },
         };
-        const graphql = { body: { type: 'graphql' }, examples: [{}] };
+        const answer = { name: 'ok', status: '200', contentType: 'application/json', body: '{}' };
+        const graphql = { graphql: { query: '{ a }', variables: '' }, examples: [answer] };
 
-        expect(itemNoteOf(request(graphql), rules).unkept).toEqual(['examplesDropped']);
-        expect(itemNoteOf(request({ ...graphql, examples: [] }), rules)).toEqual({});
-        expect(itemNoteOf(request({ ...graphql, body: { type: 'none' } }), rules)).toEqual({});
+        expect(itemNoteOf(graphqlRequest(graphql), rules).unkept).toEqual(['examplesDropped']);
+        expect(itemNoteOf(graphqlRequest({ ...graphql, examples: [] }), rules)).toEqual({});
+        expect(itemNoteOf(request({ examples: [answer] }), rules)).toEqual({});
     });
 
     it('says the schemas of a request once, wherever it holds them', () => {

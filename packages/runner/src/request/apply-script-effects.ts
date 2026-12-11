@@ -1,6 +1,11 @@
-import { scriptNotice, type ChainLog, type RequestLine } from '@mandor/schema';
+import {
+    scriptNotice,
+    type ChainLog,
+    type HttpSend,
+    type RequestLine,
+    type SendableBody,
+} from '@mandor/schema';
 
-import type { HttpSend, SendableBody } from './http-send.js';
 import type { ChainResult } from '../script/chain-output.js';
 
 type ScriptEffect = ChainResult['effects'][number];

@@ -1,6 +1,11 @@
 import type { IconName } from '@mandor/icons';
 import type { Degradation, ImportPlan, ImportPlanEntry } from '@mandor/interop-core';
-import { collectionItemMark, MESSAGE_ITEM_KIND, REQUEST_ITEM_KIND } from '@mandor/schema';
+import {
+    collectionItemMark,
+    GRAPHQL_REQUEST_ITEM_KIND,
+    MESSAGE_ITEM_KIND,
+    REQUEST_ITEM_KIND,
+} from '@mandor/schema';
 
 import { pickableIds, type ChoiceNode } from '../../choice/lib/choice-state.js';
 
@@ -26,6 +31,7 @@ const PLACE_ICONS: Record<ImportPlanEntry['place'], IconName> = {
 // A Map, not an object: the kind is the document's text, and `constructor` must find no glyph.
 const ITEM_ICONS: ReadonlyMap<string, IconName> = new Map([
     [REQUEST_ITEM_KIND, 'http'],
+    [GRAPHQL_REQUEST_ITEM_KIND, 'graphql'],
     [MESSAGE_ITEM_KIND, 'message'],
 ]);
 

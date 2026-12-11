@@ -7,10 +7,11 @@ import {
 import {
     exampleRequest,
     inheritedHeaders,
-    parseRequestItem,
+    parseHttpSend,
     type CollectionItem,
     type RequestExample,
-    type RequestItem,
+    type SendableBody,
+    type HttpSend,
     type ResponseCookie,
 } from '@mandor/schema';
 
@@ -19,7 +20,7 @@ import { bodyDocumentOf, rowsOf } from './body-document.js';
 import { profileDocumentOf } from './profile-document.js';
 import { scriptEventsOf } from './script-events.js';
 
-function urlDocumentOf(request: RequestItem): FormatDocument {
+function urlDocumentOf(request: HttpSend): FormatDocument {
     const path = colonPathOf(request.url);
     const query = rowsOf(request.query);
     const sent = request.query
@@ -37,10 +38,7 @@ function urlDocumentOf(request: RequestItem): FormatDocument {
 }
 
 /** What goes out of a request: the same whether it is the request or the one of an example. */
-function requestPartOf(
-    request: RequestItem,
-    chain: readonly WorkspaceFolderNode[],
-): FormatDocument {
+function requestPartOf(request: HttpSend, chain: readonly WorkspaceFolderNode[]): FormatDocument {
     const auth = concreteAuthOf(request.auth);
     const body = bodyDocumentOf(request.body);
 
@@ -55,7 +53,10 @@ function requestPartOf(
 }
 
 /** The headers it answers with, with the type first when they do not say it themselves. */
-function answerHeadersOf({ contentType, headers = [] }: RequestExample): FormatDocument[] {
+function answerHeadersOf({
+    contentType,
+    headers = [],
+}: RequestExample<SendableBody>): FormatDocument[] {
     const says = headers.some(([key]) => key.toLowerCase() === 'content-type');
 
     return [
@@ -85,7 +86,7 @@ function cookieDocumentOf({
     };
 }
 
-function examplesOf(request: RequestItem, chain: readonly WorkspaceFolderNode[]): FormatDocument[] {
+function examplesOf(request: HttpSend, chain: readonly WorkspaceFolderNode[]): FormatDocument[] {
     return request.examples.map((example) => {
         const code = Number.parseInt(example.status, 10);
         const cookies = example.cookies ?? [];
@@ -110,7 +111,7 @@ export function requestDocumentOf(
     item: CollectionItem,
     chain: readonly WorkspaceFolderNode[] = [],
 ): FormatDocument {
-    const request = parseRequestItem(item);
+    const request = parseHttpSend(item);
     const events = scriptEventsOf(request.scripts);
 
     return {

@@ -1,4 +1,4 @@
-import type { RequestBody, RequestItem } from '@mandor/schema';
+import type { SendableBody, HttpSend } from '@mandor/schema';
 
 import { chooseByKey, type KeyHandlers } from '../choose/choose-by-key.js';
 import type { InteropRequestBody } from '../ir/interop-document.js';
@@ -7,7 +7,7 @@ import type { InteropRequestBody } from '../ir/interop-document.js';
 type Sample = { contentType: string; value: string; withSchema?: true };
 
 /** How each body type speaks, one handler per type: a type added to the schema must add its row. */
-const BODIES: KeyHandlers<'type', RequestBody, Sample | undefined> = {
+const BODIES: KeyHandlers<'type', SendableBody, Sample | undefined> = {
     none: () => undefined,
     json: (body) => ({
         contentType: 'application/json',
@@ -32,7 +32,7 @@ const BODIES: KeyHandlers<'type', RequestBody, Sample | undefined> = {
  * document gave one. The request never says the body is required, so the document does not
  * either.
  */
-export function requestBodyOf(request: RequestItem): InteropRequestBody | undefined {
+export function requestBodyOf(request: HttpSend): InteropRequestBody | undefined {
     const { body } = request;
     const sample = chooseByKey(BODIES, body.type, body);
 
@@ -69,7 +69,7 @@ function fieldsOf(fields: readonly { key: string; value: string }[]): string {
     );
 }
 
-function graphQlOf(body: Extract<RequestBody, { type: 'graphql' }>): string {
+function graphQlOf(body: Extract<SendableBody, { type: 'graphql' }>): string {
     return JSON.stringify(
         {
             query: body.query,

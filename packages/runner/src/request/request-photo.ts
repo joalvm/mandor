@@ -1,6 +1,11 @@
-import { inheritedHeaders, type FolderChainLevel, type RequestLine } from '@mandor/schema';
+import {
+    inheritedHeaders,
+    type FolderChainLevel,
+    type RequestLine,
+    type SendableBody,
+    type SendableBodyOf,
+} from '@mandor/schema';
 
-import type { SendableBody, SendableBodyOf } from './http-send.js';
 import type { ChainSnapshot } from '../script/run-chain.js';
 import type { AppliedEffects } from './apply-script-effects.js';
 
