@@ -1,65 +1,41 @@
 import {
-    authConfigSchema,
     parseRequestItem,
     REQUEST_BODY_TYPES,
     REQUEST_ITEM_KIND,
     type RequestItem,
     requestItemBody,
     requestItemSchema,
-    requestScriptsSchema,
 } from '@mandor/schema';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 
 import { createOfKind, updateOfKind, type WrittenKind } from './item-writes.js';
-import { LINES } from './line-schema.js';
 import type { McpContext } from './mcp-context.js';
+import { CREATE_PARENT, SENDABLE_FIELDS, UPDATE_TARGET } from './request-fields.js';
 import { jsonResult } from './tool-result.js';
 import { TOOL_HINTS } from './tool-hints.js';
 
-/**
- * What a request may say, every field optional: a create starts from a blank request, an update
- * changes only what it names and keeps the rest. A list sent is the whole list.
- */
+/** What a request of HTTP says beyond what every request does: its method and its body. */
 const REQUEST_FIELDS = {
+    ...SENDABLE_FIELDS,
     method: z.string().optional().describe('GET when a new request names none.'),
-    url: z.string().optional().describe('May hold variables: {{baseUrl}}/orders/{id}.'),
-    query: LINES,
-    headers: LINES,
-    pathParams: LINES.describe('The value of each {name} in the path of the url.'),
     body: z
         .object({ type: z.enum(REQUEST_BODY_TYPES) })
         .loose()
         .optional()
         .describe(
-            'json, text, xml: {type, content}. urlencoded, form: {type, fields: [{key, value}]}. graphql: {type, query, variables}. binary: {type, file} (a path in the repo). none: {type}.',
+            'json, text, xml: {type, content}. urlencoded, form: {type, fields: [{key, value}]}. binary: {type, file} (a path in the repo). none: {type}. For a GraphQL operation use create_graphql_request.',
         ),
-    auth: authConfigSchema
-        .optional()
-        .describe(
-            'Absent inherits from the folders and the workspace; {inherit: true} goes back to that.',
-        ),
-    scripts: requestScriptsSchema
-        .optional()
-        .describe(
-            'JavaScript run before the request and on its response. Mandor runs a script only once the person approves it.',
-        ),
-    description: z.string().optional().describe('What the request is for, in markdown.'),
-    tags: z
-        .array(z.string())
-        .optional()
-        .describe('Labels a run that filters by tags picks the request by.'),
 };
 
 const CREATE_INPUT = z.object({
-    parent: z.string().describe('The id of the collection or folder it goes in.'),
+    parent: CREATE_PARENT,
     name: z.string(),
     ...REQUEST_FIELDS,
 });
 
 const UPDATE_INPUT = z.object({
-    id: z.string(),
-    expectedHash: z.string().describe('The hash get_item or the last write answered.'),
+    ...UPDATE_TARGET,
     name: z.string().optional(),
     ...REQUEST_FIELDS,
 });
@@ -80,7 +56,7 @@ export function registerRequestTools(server: McpServer, context: McpContext): vo
         {
             title: 'Create a request',
             description:
-                'An HTTP or GraphQL request in a collection or folder of a Request workspace. Answers its id and hash.',
+                'A request of HTTP in a collection or folder of a Request workspace. Answers its id and hash. A GraphQL request is create_graphql_request.',
             inputSchema: CREATE_INPUT,
             annotations: TOOL_HINTS.write,
         },

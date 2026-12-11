@@ -40,6 +40,27 @@ describe('historyEntrySchema', () => {
         expect(historyEntrySchema.parse(parsed)).toEqual(parsed);
     });
 
+    it('reads the send of a GraphQL request with the operation it ran, and writes it back', () => {
+        const sent = {
+            ...entry,
+            request: { ...entry.request, graphql: { operationName: 'Hero' } },
+        };
+
+        expect(historyEntrySchema.parse(sent)).toEqual(sent);
+    });
+
+    it('reads a GraphQL send of an operation with no name as the block alone', () => {
+        const sent = { ...entry, request: { ...entry.request, graphql: {} } };
+
+        expect(historyEntrySchema.parse(sent)).toEqual(sent);
+    });
+
+    it('refuses what else a GraphQL block would hold, as every object of the file does', () => {
+        const sent = { ...entry, request: { ...entry.request, graphql: { query: '{ a }' } } };
+
+        expect(historyEntrySchema.safeParse(sent).success).toBe(false);
+    });
+
     it('reads the send of a request saved nowhere, which names no path', () => {
         const loose = { ...entry, itemPath: null };
 

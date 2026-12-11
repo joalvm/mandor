@@ -1,8 +1,9 @@
 import { parse as parseJsonc, type ParseError } from 'jsonc-parser';
 
-import { operationsOf, type GraphqlOperation } from '../document/operations-of.js';
+import { operationsOf } from '../document/operations-of.js';
 import { isRecord } from '../is-record.js';
 import { GraphqlPayloadError } from './graphql-payload-error.js';
+import { chosenOf, sentNameOf } from './operation-to-run.js';
 
 export type GraphqlPayloadInput = {
     query: string;
@@ -10,32 +11,6 @@ export type GraphqlPayloadInput = {
     variables: string;
     operationName?: string | undefined;
 };
-
-/**
- * The name that goes with the document: the chosen one, or the first named operation of several,
- * since a server refuses several operations without a name. One operation needs none.
- */
-function sentNameOf(operations: readonly GraphqlOperation[], chosen: string): string {
-    const [first] = operations.flatMap(({ name }) => (name === null ? [] : [name]));
-
-    if (chosen !== '' || operations.length < 2 || first === undefined) {
-        return chosen;
-    }
-
-    return first;
-}
-
-/** The operation that will run: the named one, or the only one the document has. */
-function chosenOf(
-    operations: readonly GraphqlOperation[],
-    name: string,
-): GraphqlOperation | undefined {
-    if (name !== '') {
-        return operations.find((operation) => operation.name === name);
-    }
-
-    return operations.length === 1 ? operations[0] : undefined;
-}
 
 function variablesOf(text: string): Record<string, unknown> | undefined {
     const errors: ParseError[] = [];

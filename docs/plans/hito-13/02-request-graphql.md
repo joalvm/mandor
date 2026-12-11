@@ -349,15 +349,16 @@ exportadores y los importadores solo cambian de tipo (`SendableBody`, `HttpSend`
 request viejo de body GraphQL: abre como GraphQL sin marca de cambio; al guardar, el diff del
 archivo es solo `kind`, `graphql`, `method` y `body`.
 
-### [ ] Fase 5: Snippets, historial, paleta, CLI y MCP conocen el request GraphQL
+### [x] Fase 5: Snippets, historial, paleta, CLI y MCP conocen el request GraphQL
 
 **Objetivo.** Todo lo que rodea a un request trata bien al GraphQL: lo que se copia es lo que se
 envía, el historial lo nombra y un agente lo crea.
 
 ```check
-contains apps/sync/src/main/codegen/snippet-request-of.ts "httpSendOf"
+contains apps/sync/src/main/codegen/codegen.handlers.ts "httpSendOf"
+contains apps/sync/src/main/codegen/snippet-request-of.ts "bodyAccept"
 contains packages/schema/src/history/history-entry-schema.ts "operationName"
-contains packages/schema/src/history/history-summary.ts "operationName"
+contains packages/schema/src/history/history-summary.ts "historyGraphqlSchema"
 matches apps/cli/src/mcp /create_graphql_request/
 matches apps/cli/src/mcp /update_graphql_request/
 contains apps/cli/skill/mandor/SKILL.md "create_graphql_request"
@@ -365,8 +366,9 @@ contains apps/cli/skill/mandor/SKILL.md "create_graphql_request"
 
 **Cambios.**
 
-- Snippets (`apps/sync/src/main/codegen/snippet-request-of.ts`): parten de `httpSendOf`: POST, JSON
-  y `Accept`, igual que el envío.
+- Snippets: `codegen.handlers.ts` ya parte de `httpSendOf` (POST y JSON); `snippet-request-of.ts`
+  añade el `Accept` que el body implica (`bodyAccept`), si el usuario no escribió uno, igual que
+  el envío.
 - Historial: la entrada gana `request.graphql?: { operationName?: string }` (objeto estricto,
   opcional), escrito al enviar un GraphQL; el resumen lo lleva; la fila pinta el glifo `graphql` en su tono y el
   nombre de la operación junto a la url. Las entradas viejas se leen como hoy. Se mira en el código
@@ -378,7 +380,7 @@ contains apps/cli/skill/mandor/SKILL.md "create_graphql_request"
   `run_collection` ya envían por el runner.
 - Skill `apps/cli/skill/mandor/SKILL.md`: la forma del archivo `kind: graphql` y las dos
   herramientas nuevas.
-- Paleta: los items GraphQL llevan su marca como en el árbol.
+- Paleta: no lista items; el comando «Nuevo request GraphQL» (fase 3) lleva el glifo `graphql`.
 
 **No hacer.** Nada de Realtime.
 

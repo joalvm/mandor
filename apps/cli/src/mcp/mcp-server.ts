@@ -4,6 +4,7 @@ import { registerConnectionTools } from './connection-tools.js';
 import { registerDeleteTool } from './delete-tool.js';
 import { registerExecuteTools } from './execute-tools.js';
 import { registerFolderTools } from './folder-tools.js';
+import { registerGraphqlRequestTools } from './graphql-request-tools.js';
 import { registerImportTool } from './import-tool.js';
 import { registerItemReadTools } from './item-read-tools.js';
 import type { McpContext } from './mcp-context.js';
@@ -50,6 +51,7 @@ export function mandorMcpServer(context: McpContext): McpServer {
     registerItemReadTools(server, context);
     registerFolderTools(server, context);
     registerRequestTools(server, context);
+    registerGraphqlRequestTools(server, context);
     registerMessageTools(server, context);
     registerConnectionTools(server, context);
     registerDeleteTool(server, context);

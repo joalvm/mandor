@@ -30,6 +30,8 @@ const KIND_OF: Record<string, keyof typeof TOOL_HINTS> = {
     create_folder: 'write',
     create_request: 'write',
     update_request: 'write',
+    create_graphql_request: 'write',
+    update_graphql_request: 'write',
     create_message: 'write',
     update_message: 'write',
     create_connection: 'write',

@@ -1,6 +1,6 @@
 import type { SnippetBody, SnippetRequest } from '@mandor/codegen';
 import { compactQuery, graphqlPayload } from '@mandor/graphql';
-import { bodyContentType } from '@mandor/schema';
+import { bodyAccept, bodyContentType } from '@mandor/schema';
 import { compactJson } from '@mandor/validate';
 import type { ResolvedBody, ResolvedBodyOf, ResolvedRequest } from '@mandor/runner';
 
@@ -74,6 +74,21 @@ function bodyOf(resolved: ResolvedRequest): SnippetBody {
     return snippetBodyIn(resolved.body.type, resolved.body, resolved);
 }
 
+/**
+ * The headers of the request and the answer type its body implies when the user wrote none, as a
+ * send adds it: a GraphQL snippet asks the server for the same answer the send does.
+ */
+function headersOf(resolved: ResolvedRequest): [string, string][] {
+    const accept = bodyAccept(resolved.body);
+    const written = resolved.headers.some(([name]) => name.toLowerCase() === 'accept');
+
+    if (accept === null || written) {
+        return [...resolved.headers];
+    }
+
+    return [...resolved.headers, ['Accept', accept]];
+}
+
 function leftOutFileOf(body: ResolvedBody): string | null {
     if (body.type !== 'binary') {
         return null;
@@ -91,10 +106,10 @@ export function snippetRequestOf(resolved: ResolvedRequest): {
     request: SnippetRequest;
     leftOutFile: string | null;
 } {
-    const { method, url, headers, body } = resolved;
+    const { method, url, body } = resolved;
 
     return {
-        request: { method, url, headers, body: bodyOf(resolved) },
+        request: { method, url, headers: headersOf(resolved), body: bodyOf(resolved) },
         leftOutFile: leftOutFileOf(body),
     };
 }

@@ -4,6 +4,7 @@ export { compactQuery } from './document/compact-query.js';
 export { prettyQuery } from './document/pretty-query.js';
 export { GraphqlPayloadError } from './request/graphql-payload-error.js';
 export { graphqlPayload } from './request/graphql-payload.js';
+export { runOperationName } from './request/operation-to-run.js';
 export { graphqlErrorsOf } from './response/graphql-errors-of.js';
 export { INTROSPECTION_QUERY } from './introspection/introspection-query.js';
 export { schemaOf } from './introspection/schema-of.js';

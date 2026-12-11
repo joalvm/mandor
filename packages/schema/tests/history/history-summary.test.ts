@@ -52,6 +52,27 @@ describe('historySummaryOf', () => {
         expect(historySummarySchema.parse(summary)).toEqual(summary);
     });
 
+    it('says a send was GraphQL, with the operation it ran, and nothing of the query', () => {
+        const entry = historyEntrySchema.parse({
+            ...base,
+            request: { ...base.request, graphql: { operationName: 'Hero' } },
+            outcome: { kind: 'response', response },
+        });
+        const summary = historySummaryOf(entry);
+
+        expect(summary.graphql).toEqual({ operationName: 'Hero' });
+        expect(historySummarySchema.parse(summary)).toEqual(summary);
+    });
+
+    it('leaves the block out of the row of a send that was not GraphQL', () => {
+        const entry = historyEntrySchema.parse({
+            ...base,
+            outcome: { kind: 'response', response },
+        });
+
+        expect('graphql' in historySummaryOf(entry)).toBe(false);
+    });
+
     it('counts the errors a graphql answer carried inside its 200', () => {
         const entry = historyEntrySchema.parse({
             ...base,

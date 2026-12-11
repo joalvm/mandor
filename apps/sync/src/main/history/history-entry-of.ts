@@ -10,6 +10,7 @@ import {
     type SentRequest,
 } from '@mandor/runner';
 
+import { historyGraphqlOf } from './history-graphql-of.js';
 import { HISTORY_INLINE_BYTES } from './history-limits.js';
 
 /** A send that left the machine: the only kind that has a request to remember. */
@@ -97,6 +98,7 @@ async function outcomeOf(store: BodyStore, event: RecordedSend): Promise<History
 export async function historyEntryOf(root: string, event: RecordedSend): Promise<HistoryEntry> {
     const { input, sent } = event;
     const store = { root, hold: event.hold };
+    const graphql = historyGraphqlOf(input.request);
 
     return {
         id: input.sendId,
@@ -109,6 +111,7 @@ export async function historyEntryOf(root: string, event: RecordedSend): Promise
             url: sent.url,
             headers: sent.headers,
             body: await requestBodyOf(store, sent),
+            ...(graphql === undefined ? {} : { graphql }),
         },
         outcome: await outcomeOf(store, event),
     };

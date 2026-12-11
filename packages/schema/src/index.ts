@@ -170,6 +170,7 @@ export {
 } from './request/sendable-item.js';
 export { sendableItemBody } from './request/sendable-item-body.js';
 export { parseSendableItem } from './request/parse-sendable-item.js';
+export { parseGraphqlRequestItem } from './request/parse-graphql-request-item.js';
 export {
     currentItemOf,
     droppedKeysOf,
@@ -248,7 +249,7 @@ export {
 } from './saved-graphql-schema/saved-graphql-schema.js';
 export { conflictRecordSchema, type ConflictRecord } from './conflict/conflict-record.js';
 export { historyEntrySchema } from './history/history-entry-schema.js';
-export type { HistoryEntry } from './history/history-entry.js';
+export type { HistoryEntry, HistoryGraphql } from './history/history-entry.js';
 export {
     historySummaryOf,
     historySummarySchema,

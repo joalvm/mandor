@@ -126,6 +126,26 @@ describe('writing a request as code', () => {
         expect(code).toContain('nowhere');
     });
 
+    it('writes a GraphQL request as the send leaves: a POST of JSON that accepts GraphQL', async () => {
+        const graphql = createSendableItem({ kind: 'graphql', name: 'Orders' });
+        const answer = await harness.ipc().call(CHANNELS.codegenSnippet, {
+            ...payload({}),
+            target: 'curl',
+            request: {
+                ...graphql,
+                graphql: { query: '{ orders {\n  id } }', variables: '' },
+                url: 'http://api.test/graphql',
+            },
+        });
+
+        expect(answer).toMatchObject({ ok: true });
+        // curl says POST by carrying a body: the operation travels as `--data-raw`.
+        expect(JSON.stringify(answer)).toContain('--data-raw');
+        expect(JSON.stringify(answer)).toContain('application/json');
+        expect(JSON.stringify(answer)).toContain('application/graphql-response+json');
+        expect(JSON.stringify(answer)).toContain('{orders{id}}');
+    });
+
     it('refuses a GraphQL body a send would refuse', async () => {
         const graphql = createSendableItem({ kind: 'graphql', name: 'Orders' });
         const answer = await harness.ipc().call(CHANNELS.codegenSnippet, {

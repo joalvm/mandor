@@ -91,6 +91,26 @@ describe('the request a snippet is written from', () => {
         });
     });
 
+    /** The send adds it when the user wrote none; a snippet that left it out would ask less. */
+    it('asks what a send asks of a GraphQL body: its answer type, unless the user wrote one', () => {
+        const body = { type: 'graphql', query: '{ a }', variables: '' } as const;
+        const asked = snippetRequestOf(resolved(body, [['X-A', '1']])).request.headers;
+        const written = snippetRequestOf(resolved(body, [['accept', 'text/plain']])).request
+            .headers;
+
+        expect(asked).toEqual([
+            ['X-A', '1'],
+            ['Accept', 'application/graphql-response+json, application/json;q=0.9'],
+        ]);
+        expect(written).toEqual([['accept', 'text/plain']]);
+    });
+
+    it('adds no Accept to a body that implies none', () => {
+        const { request } = snippetRequestOf(resolved({ type: 'json', content: '{}' }));
+
+        expect(request.headers).toEqual([]);
+    });
+
     it('refuses a GraphQL body a send would refuse', () => {
         expect(() =>
             snippetRequestOf(

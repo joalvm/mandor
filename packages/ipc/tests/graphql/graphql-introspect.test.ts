@@ -8,13 +8,11 @@ const INPUT = {
     itemPath: 'orders/list',
     environmentId: 'local',
     request: {
-        kind: 'request',
+        kind: 'graphql',
         name: 'orders',
-        method: 'POST',
         url: '{{host}}/graphql',
-        params: [],
         headers: [],
-        body: { type: 'graphql', query: '{ orders { id } }' },
+        graphql: { query: '{ orders { id } }', variables: '' },
         auth: { type: 'none' },
     },
 };
@@ -26,10 +24,10 @@ describe('the request of graphql:introspect', () => {
         expect(parsed.success).toBe(true);
     });
 
-    it('takes a GraphQL request: its url and headers are what the question goes with', () => {
+    it('takes a request of HTTP too: its url and headers are what the question goes with', () => {
         const parsed = graphqlIntrospectRequestSchema.safeParse({
             ...INPUT,
-            request: { kind: 'graphql', name: 'orders', url: '{{host}}/graphql' },
+            request: { kind: 'request', name: 'orders', url: '{{host}}/graphql' },
         });
 
         expect(parsed.success).toBe(true);
