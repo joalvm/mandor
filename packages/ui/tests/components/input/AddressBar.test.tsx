@@ -10,6 +10,11 @@ import {
     TooltipProvider,
 } from '../../../src/index.js';
 
+/** A part that only knows it has nothing to draw once it renders. */
+function Nothing() {
+    return null;
+}
+
 describe('the fused address bar (AddressBar)', () => {
     it('owns the one focus frame and draws a seam between two parts', () => {
         render(
@@ -36,6 +41,24 @@ describe('the fused address bar (AddressBar)', () => {
         );
 
         expect(document.querySelectorAll('[data-part="address-bar-seam"]')).toHaveLength(1);
+    });
+
+    /**
+     * A part that decides to draw nothing only once it renders still leaves its seam in the box:
+     * first in it, where the seam hides itself instead of drawing a line before the address.
+     */
+    it('hides the seam a part leaves at the head when it draws nothing', () => {
+        render(
+            <AddressBar>
+                <Nothing />
+                <Input label="URL" onValueChange={vi.fn()} value="" variant="bare" />
+            </AddressBar>,
+        );
+
+        const bar = document.querySelector('[data-part="address-bar"]');
+
+        expect(bar?.firstElementChild).toHaveAttribute('data-part', 'address-bar-seam');
+        expect(bar?.firstElementChild).toHaveClass('first:hidden');
     });
 
     /** The address and the verb beside it stand at one height, taller than a field. */
