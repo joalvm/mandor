@@ -98,6 +98,7 @@ export function ExamplePanel() {
                 <RequestBreadcrumb
                     kind={parent.kind}
                     name={example.name}
+                    resource={resource}
                     trail={[...place.trail, place.name ?? parent.name]}
                 />
                 <ExampleBar

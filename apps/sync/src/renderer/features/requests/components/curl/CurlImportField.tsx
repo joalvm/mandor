@@ -1,5 +1,6 @@
 import { useImportDialog } from '@mandor/exchange';
 import { useMessages } from '@mandor/i18n';
+import { REQUEST_ITEM_KIND } from '@mandor/schema';
 import { shellStore } from '@mandor/shell';
 import { Button, Textarea, useToast } from '@mandor/ui';
 import { useState } from 'react';
@@ -29,8 +30,11 @@ export function CurlImportField() {
         }
 
         read(text, (parse) => {
-            openLooseRequest(shellStore.getState().activeGroupId, labels('newRequest'), (blank) =>
-                applyCurl(blank, parse.request),
+            openLooseRequest(
+                shellStore.getState().activeGroupId,
+                REQUEST_ITEM_KIND,
+                labels('newRequest'),
+                (blank) => applyCurl(blank, parse.request),
             );
             notify({
                 detail: noticesOf(parse),

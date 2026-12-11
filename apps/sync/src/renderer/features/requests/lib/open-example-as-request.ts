@@ -23,6 +23,7 @@ export function openExampleAsRequest(resource: string): void {
 
     openLooseRequest(
         shellStore.getState().activeGroupId,
+        parent.kind,
         `${parent.name} — ${example.name}`,
         (blank) => ({
             ...blank,

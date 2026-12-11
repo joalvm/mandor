@@ -156,6 +156,7 @@ export { parseMessageItem } from './message/parse-message-item.js';
 
 export { bodyFilePathSchema } from './request/body-file-path-schema.js';
 export { createRequestItem } from './request/create-request-item.js';
+export { createSendableItem } from './request/create-sendable-item.js';
 export { requestItemBody } from './request/request-item-body.js';
 export { REQUEST_ITEM_KIND } from './request/request-item-kind.js';
 export { GRAPHQL_REQUEST_ITEM_KIND } from './request/graphql-request-item-kind.js';

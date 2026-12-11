@@ -3,7 +3,7 @@ import { GraphqlIcon } from '@mandor/icons';
 import { success } from '@mandor/ipc';
 import { GRAPHQL_REQUEST_ITEM_KIND, type CollectionNode } from '@mandor/schema';
 import { shellStore } from '@mandor/shell';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GraphqlItemKind } from '../../../../src/renderer/features/requests/GraphqlItemKind.js';
@@ -18,6 +18,11 @@ const NODES: CollectionNode[] = [
         path: 'pedidos',
         tags: [],
     },
+];
+
+/** A collection holding a GraphQL request: its menu makes items of the kinds the window declared. */
+const SHOP: CollectionNode[] = [
+    { children: NODES, kind: 'collection', name: 'Tienda', path: 'tienda' },
 ];
 
 describe('the GraphQL request leaf in the collection (GraphqlItemKind, RequestItemParts)', () => {
@@ -43,11 +48,31 @@ describe('the GraphQL request leaf in the collection (GraphqlItemKind, RequestIt
         shellStore.getState().reset();
     });
 
-    it('wears GQL where a request of HTTP wears its method', async () => {
+    it('wears the glyph of GraphQL where a request of HTTP wears its method', async () => {
         render(<CollectionSidebar />, { wrapper: AppProviders });
 
         expect(await screen.findByRole('treeitem', { name: 'pedidos' })).toBeInTheDocument();
-        expect(screen.getByText('GQL')).toHaveAttribute('data-method', 'GQL');
+        const mark = screen.getByText('GQL').closest('[data-part="method-mark"]');
+
+        expect(mark).toHaveAttribute('data-method', 'GQL');
+        expect(mark?.querySelector('svg')).not.toBeNull();
+    });
+
+    it('is offered in the menu of a collection as a new GraphQL request', async () => {
+        collectionStore.getState().setNodes(SHOP);
+        vi.spyOn(window.mandor.collections, 'tree').mockResolvedValue(success(SHOP));
+        render(<CollectionSidebar />, { wrapper: AppProviders });
+
+        const row = await screen.findByRole('treeitem', { name: 'Tienda' });
+        const [options] = within(row).getAllByRole('button', { name: 'Row options' });
+
+        if (options === undefined) {
+            throw new Error('the collection has no menu');
+        }
+
+        fireEvent.pointerDown(options, { button: 0, ctrlKey: false });
+
+        expect(await screen.findByRole('menuitem', { name: 'New GraphQL request' })).toBeVisible();
     });
 
     it('gives the kind the glyph of GraphQL and its own way to be created', () => {

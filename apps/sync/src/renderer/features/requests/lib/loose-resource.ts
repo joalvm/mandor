@@ -1,7 +1,21 @@
-import { formatResourceUri, parseResourceUri, slugify, type ResourceUri } from '@mandor/schema';
+import {
+    formatResourceUri,
+    GRAPHQL_REQUEST_ITEM_KIND,
+    parseResourceUri,
+    REQUEST_ITEM_KIND,
+    slugify,
+    type ResourceUri,
+    type SendableKind,
+} from '@mandor/schema';
 
 /** The kind of the tab of a request saved nowhere yet. */
 export const LOOSE_REQUEST_TAB_KIND = 'loose-request';
+
+/** The word a new request saved nowhere is named after, by the kind it speaks. */
+export const LOOSE_REQUEST_WORD: Record<SendableKind, 'newGraphqlRequest' | 'newRequest'> = {
+    [GRAPHQL_REQUEST_ITEM_KIND]: 'newGraphqlRequest',
+    [REQUEST_ITEM_KIND]: 'newRequest',
+};
 
 /**
  * A request of the workspace that belongs to no collection: it lives in the window until the

@@ -1,3 +1,4 @@
+import { itemResource } from '@mandor/collections';
 import { GraphqlIcon } from '@mandor/icons';
 import { IconButton } from '@mandor/ui';
 import { cleanup, render, screen } from '@testing-library/react';
@@ -6,12 +7,20 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { RequestBreadcrumb } from '../../../../src/renderer/features/requests/components/bar/RequestBreadcrumb.js';
 import { AppProviders } from '../../support/app-providers.js';
 
+/** A request of the collection: its kind is the one its file was made with. */
+const SAVED = itemResource('Local', 'local', 'tienda/login');
+
 afterEach(cleanup);
 
 describe('the trail over the url bar', () => {
     it('lists the collection and the folders, and marks the request as the current page', () => {
         render(
-            <RequestBreadcrumb kind="request" name="Crear pedido" trail={['Tienda', 'Pedidos']} />,
+            <RequestBreadcrumb
+                resource={SAVED}
+                kind="request"
+                name="Crear pedido"
+                trail={['Tienda', 'Pedidos']}
+            />,
             {
                 wrapper: AppProviders,
             },
@@ -24,9 +33,12 @@ describe('the trail over the url bar', () => {
     });
 
     it('leads with the protocol the request speaks', () => {
-        render(<RequestBreadcrumb kind="request" name="Login" trail={['Tienda']} />, {
-            wrapper: AppProviders,
-        });
+        render(
+            <RequestBreadcrumb resource={SAVED} kind="request" name="Login" trail={['Tienda']} />,
+            {
+                wrapper: AppProviders,
+            },
+        );
 
         const lead = document.querySelector('[data-part="breadcrumbs-lead"]');
 
@@ -37,9 +49,12 @@ describe('the trail over the url bar', () => {
         const glyph = render(<GraphqlIcon />).container.innerHTML;
 
         cleanup();
-        render(<RequestBreadcrumb kind="graphql" name="Pedidos" trail={['Tienda']} />, {
-            wrapper: AppProviders,
-        });
+        render(
+            <RequestBreadcrumb resource={SAVED} kind="graphql" name="Pedidos" trail={['Tienda']} />,
+            {
+                wrapper: AppProviders,
+            },
+        );
 
         const lead = document.querySelector('[data-part="breadcrumbs-lead"]');
 
@@ -47,7 +62,7 @@ describe('the trail over the url bar', () => {
     });
 
     it('is only the name when nothing is known above the request', () => {
-        render(<RequestBreadcrumb kind="request" name="Login" trail={[]} />, {
+        render(<RequestBreadcrumb resource={SAVED} kind="request" name="Login" trail={[]} />, {
             wrapper: AppProviders,
         });
 
@@ -58,7 +73,7 @@ describe('the trail over the url bar', () => {
 
     /** The row of the trail is lower than a band: the address below is what the eye looks for. */
     it('takes the height of a crumb row', () => {
-        render(<RequestBreadcrumb kind="request" name="Login" trail={[]} />, {
+        render(<RequestBreadcrumb resource={SAVED} kind="request" name="Login" trail={[]} />, {
             wrapper: AppProviders,
         });
 
@@ -67,7 +82,7 @@ describe('the trail over the url bar', () => {
 
     it('holds the actions of the request at its end', () => {
         render(
-            <RequestBreadcrumb kind="request" name="Login" trail={[]}>
+            <RequestBreadcrumb resource={SAVED} kind="request" name="Login" trail={[]}>
                 <IconButton icon="code" label="Code" />
             </RequestBreadcrumb>,
             { wrapper: AppProviders },

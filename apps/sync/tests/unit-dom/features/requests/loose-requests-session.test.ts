@@ -1,5 +1,6 @@
 import { itemResource } from '@mandor/collections';
 import { ROOT_GROUP_ID } from '@mandor/ipc';
+import { REQUEST_ITEM_KIND } from '@mandor/schema';
 import { shellStore } from '@mandor/shell';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -34,7 +35,7 @@ afterEach(() => {
 
 describe('requests saved nowhere across a restart (loose-requests-session)', () => {
     it('lays each one down on the session, under the id of its tab, with its edit', () => {
-        openLooseRequest(ROOT_GROUP_ID, 'New request', () => EDITED);
+        openLooseRequest(ROOT_GROUP_ID, REQUEST_ITEM_KIND, 'New request', () => EDITED);
 
         const [id, carried] = Object.entries(shellStore.getState().tabState)[0] ?? [];
 
@@ -44,7 +45,7 @@ describe('requests saved nowhere across a restart (loose-requests-session)', () 
 
     /** Spelling the bag out at every key cost 21 ms and 14 MB for a body of 5 MB. */
     it('reads no body to tell that an edit elsewhere leaves the bag as it was', () => {
-        openLooseRequest(ROOT_GROUP_ID, 'New request', () => EDITED);
+        openLooseRequest(ROOT_GROUP_ID, REQUEST_ITEM_KIND, 'New request', () => EDITED);
 
         const before = shellStore.getState().tabState;
         const spell = vi.spyOn(JSON, 'stringify');
@@ -56,7 +57,7 @@ describe('requests saved nowhere across a restart (loose-requests-session)', () 
     });
 
     it('lays an edit down again, and nothing at all for the same request handed over twice', () => {
-        openLooseRequest(ROOT_GROUP_ID, 'New request');
+        openLooseRequest(ROOT_GROUP_ID, REQUEST_ITEM_KIND, 'New request');
 
         const resource = Object.keys(requestsStore.getState().requests)[0] ?? '';
         const request = requestsStore.getState().requests[resource] ?? BLANK;
@@ -74,7 +75,7 @@ describe('requests saved nowhere across a restart (loose-requests-session)', () 
     });
 
     it('lets one go from the session once its tab let it go', () => {
-        openLooseRequest(ROOT_GROUP_ID, 'New request');
+        openLooseRequest(ROOT_GROUP_ID, REQUEST_ITEM_KIND, 'New request');
 
         const resource = Object.keys(requestsStore.getState().requests)[0] ?? '';
 

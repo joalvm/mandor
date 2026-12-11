@@ -7,6 +7,7 @@ import { RequestMethodMark } from './components/panel/RequestMethodMark.js';
 import { RequestPanel } from './components/panel/RequestPanel.js';
 import { SaveRequestDialog } from './components/save/SaveRequestDialog.js';
 import { NewLooseRequestAction } from './components/strip/NewLooseRequestAction.js';
+import { useNewRequestCommands } from './hooks/useNewRequestCommands.js';
 import { LOOSE_REQUEST_TAB_KIND } from './lib/loose-resource.js';
 import { askWhereToSave } from './lib/save-any-request.js';
 import { requestsStore } from './requests-store.js';
@@ -26,6 +27,8 @@ function AsRequest({ children }: PropsWithChildren) {
  * its tab lets it go, asking first only when it was edited. Gone, it cannot be reopened.
  */
 export function LooseRequestTabKind() {
+    useNewRequestCommands();
+
     return (
         <>
             <TabStripAction id="new-request">

@@ -1,7 +1,10 @@
-import { collectionStore, itemResource } from '@mandor/collections';
+import { collectionStore, ItemKind, itemResource } from '@mandor/collections';
 import { failure, leavesOf, ROOT_GROUP_ID, success } from '@mandor/ipc';
-import { REQUEST_ITEM_KIND, type CollectionNode } from '@mandor/schema';
+import { GraphqlIcon } from '@mandor/icons';
+import { GRAPHQL_REQUEST_ITEM_KIND, REQUEST_ITEM_KIND, type CollectionNode } from '@mandor/schema';
 import { shellStore } from '@mandor/shell';
+import { cleanup, render } from '@testing-library/react';
+import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { folderLines } from '../../../../src/renderer/features/requests/lib/folder-lines.js';
@@ -41,7 +44,10 @@ function openTabs() {
 
 /** A request saved nowhere, edited once: the draft the save puts on disk. */
 function looseEdited(): string {
-    openLooseRequest(ROOT_GROUP_ID, 'New request', (blank) => ({ ...blank, method: 'POST' }));
+    openLooseRequest(ROOT_GROUP_ID, REQUEST_ITEM_KIND, 'New request', (blank) => ({
+        ...blank,
+        method: 'POST',
+    }));
 
     return openTabs()[0]?.resource ?? '';
 }
@@ -58,6 +64,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    // The window goes first: resetting a store under a mounted tree is an update outside act.
+    cleanup();
     collectionStore.getState().reset();
     requestsStore.getState().reset();
     shellStore.getState().reset();
@@ -139,6 +147,58 @@ describe('the tab of a request that was just saved (loose-becomes-item)', () => 
         expect(openTabs().map((tab) => tab.resource)).toEqual([
             itemResource('Local', 'local', 'pedidos/listar'),
         ]);
+    });
+});
+
+describe('saving a GraphQL request saved nowhere', () => {
+    it('makes an item of its kind and writes its operation, with nothing of HTTP', async () => {
+        openLooseRequest(
+            ROOT_GROUP_ID,
+            GRAPHQL_REQUEST_ITEM_KIND,
+            'New GraphQL request',
+            (blank) => ({
+                ...blank,
+                url: 'http://api.test/graphql',
+            }),
+        );
+
+        const resource = openTabs()[0]?.resource ?? '';
+        const create = vi
+            .spyOn(window.mandor.collections, 'create')
+            .mockResolvedValue(success('pedidos/consultar'));
+        const writeItem = vi
+            .spyOn(window.mandor.collections, 'writeItem')
+            .mockResolvedValue(success({}));
+
+        await saveLooseRequest({ name: 'Consultar', parent: 'pedidos', resource });
+
+        const fields = writeItem.mock.calls[0]?.[0].fields;
+
+        expect(create.mock.calls[0]?.[0].itemKind).toBe(GRAPHQL_REQUEST_ITEM_KIND);
+        expect(fields).toMatchObject({
+            graphql: { query: '', variables: '' },
+            kind: GRAPHQL_REQUEST_ITEM_KIND,
+        });
+        expect(fields).not.toHaveProperty('method');
+        expect(fields).not.toHaveProperty('body');
+    });
+
+    /** The kind decides where the item opens: a kind that takes its items opens them itself. */
+    it('goes on as an item of its kind', () => {
+        const open = vi.fn(() => true);
+
+        render(
+            createElement(ItemKind, {
+                component: GraphqlIcon,
+                kind: GRAPHQL_REQUEST_ITEM_KIND,
+                newLabel: 'requests:newGraphqlRequest',
+                open,
+            }),
+        );
+        openLooseRequest(ROOT_GROUP_ID, GRAPHQL_REQUEST_ITEM_KIND, 'New GraphQL request');
+        looseBecomesItem(openTabs()[0]?.resource ?? '', 'pedidos/consultar');
+
+        expect(open).toHaveBeenCalledWith(itemResource('Local', 'local', 'pedidos/consultar'));
     });
 });
 

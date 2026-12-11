@@ -89,6 +89,7 @@ export function RequestPanel() {
                     <RequestBreadcrumb
                         kind={current.kind}
                         name={place.name ?? current.name}
+                        resource={resource}
                         trail={place.trail}
                     >
                         <RequestActions

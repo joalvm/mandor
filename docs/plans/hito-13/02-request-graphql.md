@@ -199,8 +199,8 @@ contains packages/i18n/src/lang/es/requests.json "newGraphqlRequest"
   `npm run icons`. Tono `text-method-graphql` de la rampa `pink` de Radix junto a los
   `text-method-*`, con su alias en el `@theme` de `index.css`, `npm run tokens`.
 - `GraphqlItemKind.tsx`, montado en `SyncTabKinds.tsx` junto a `RequestItemKind`: glifo, `newLabel`
-  `newGraphqlRequest` (es «Nuevo request GraphQL», en «New GraphQL request»), marca `GQL` en su
-  tono, cuerpo, estado de borrador, y `dirty`, `save`, `release` y `examples` con las mismas
+  `newGraphqlRequest` (es «Nuevo request GraphQL», en «New GraphQL request»), en el árbol y la
+  pestaña el glifo `graphql` en su tono donde un HTTP lleva el método (como Postman), cuerpo, estado de borrador, y `dirty`, `save`, `release` y `examples` con las mismas
   funciones que `RequestItemKind`. Si esa lógica vive hoy dentro de `RequestItemKind.tsx`, sale a
   `lib/` de la feature y los dos tipos la declaran desde allí: nada se copia.
 - El store de requests guarda `SendableItem`; lo que depende del tipo se elige por tabla.
@@ -237,7 +237,7 @@ contains packages/i18n/src/lang/es/requests.json "newGraphqlRequest"
 escrito a mano en el repo de pruebas: la pestaña abre en `query`, la documentación navega, se
 envía, se importa un esquema y se usa; claro y oscuro.
 
-### [ ] Fase 3: Un request GraphQL se crea desde el (+), el lateral y la paleta, y cambia de tipo mientras no se guarda
+### [x] Fase 3: Un request GraphQL se crea desde el (+), el lateral y la paleta, y cambia de tipo mientras no se guarda
 
 **Objetivo.** El usuario elige HTTP o GraphQL al crear, y un request suelto cambia de tipo sin
 perder lo que escribió.
@@ -260,8 +260,9 @@ contains apps/sync/src/renderer/features/requests/components/bar/RequestBreadcru
 - `RequestKindSwitch.tsx`, primero en `RequestBreadcrumb.tsx`: en un request suelto, el glifo del
   tipo es un `IconButton` con tooltip «Tipo de request» que abre el menú HTTP / GraphQL; en uno
   guardado, el glifo sin botón.
-- Cambiar de tipo conserva nombre, url, parámetros de query y de ruta, cabeceras, auth, ajustes,
-  scripts y descripción. Lo propio del tipo que se deja (HTTP: `method`, `body`, `bodySchema`;
+- Cambiar de tipo conserva el nombre que el usuario le dio (el de fábrica sigue al tipo: «Nuevo
+  request» ↔ «Nuevo request GraphQL», con su número), url, parámetros de query y de ruta,
+  cabeceras, auth, ajustes, scripts y descripción. Lo propio del tipo que se deja (HTTP: `method`, `body`, `bodySchema`;
   GraphQL: `graphql`, `schema`) queda apartado en el borrador, en memoria, y vuelve si se regresa
   al tipo. Lo apartado nunca llega a disco: «Guardar en…» escribe solo el tipo en curso.
 - Tests jsdom: menú del (+), cambio de ida y vuelta sin pérdida, guardado de cada tipo, glifo sin
@@ -364,7 +365,7 @@ contains apps/cli/skill/mandor/SKILL.md "create_graphql_request"
 - Snippets (`apps/sync/src/main/codegen/snippet-request-of.ts`): parten de `httpSendOf`: POST, JSON
   y `Accept`, igual que el envío.
 - Historial: la entrada gana `request.graphql?: { operationName?: string }` (objeto estricto,
-  opcional), escrito al enviar un GraphQL; el resumen lo lleva; la fila pinta `GQL` en su tono y el
+  opcional), escrito al enviar un GraphQL; el resumen lo lleva; la fila pinta el glifo `graphql` en su tono y el
   nombre de la operación junto a la url. Las entradas viejas se leen como hoy. Se mira en el código
   publicado qué hace la 0.1.x con una entrada que no valida (saltarla o borrarla) y se dice en el
   commit; si la borraría, se para y se pregunta.
@@ -401,7 +402,7 @@ GraphQL con `graphql` y anota lo que recibe, montado como los servidores de los 
   importación) y usarlo; el archivo del item en disco tiene la forma nueva.
 - Un repo con un request viejo de body GraphQL: abre como GraphQL y, al guardar, el archivo cambia
   solo lo que la fase 4 dice.
-- Cambiar de tipo un request suelto y volver; la fila del historial dice `GQL` y la operación.
+- Cambiar de tipo un request suelto y volver; la fila del historial lleva el glifo GraphQL y la operación.
 
 **No hacer.** Ninguna prueba de Realtime.
 

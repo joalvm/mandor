@@ -33,9 +33,15 @@ describe('the verb of a request (MethodMark)', () => {
         expect(screen.getByText('GET')).toHaveClass('text-text-method-get');
     });
 
-    it('wears the hue of GraphQL on the mark of a GraphQL request', () => {
+    /** GraphQL has no verb: its glyph stands where the verb would, and the word is only heard. */
+    it('draws the glyph of GraphQL, in its hue, where a GraphQL request has no verb', () => {
         render(<MethodMark compact method="GQL" />);
 
-        expect(screen.getByText('GQL')).toHaveClass('text-text-method-graphql');
+        const mark = document.querySelector('[data-part="method-mark"]');
+
+        expect(mark).toHaveClass('text-text-method-graphql');
+        expect(mark).toHaveAttribute('data-method', 'GQL');
+        expect(mark?.querySelector('svg')).not.toBeNull();
+        expect(screen.getByText('GQL')).toHaveClass('sr-only');
     });
 });

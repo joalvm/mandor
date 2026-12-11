@@ -1,4 +1,5 @@
 import { leavesOf, ROOT_GROUP_ID } from '@mandor/ipc';
+import { GRAPHQL_REQUEST_ITEM_KIND, REQUEST_ITEM_KIND } from '@mandor/schema';
 import { shellStore } from '@mandor/shell';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -27,8 +28,8 @@ afterEach(() => {
 
 describe('opening a request saved nowhere', () => {
     it('opens a blank one under the word, numbered when another one wears it', () => {
-        openLooseRequest(ROOT_GROUP_ID, 'New request');
-        openLooseRequest(ROOT_GROUP_ID, 'New request');
+        openLooseRequest(ROOT_GROUP_ID, REQUEST_ITEM_KIND, 'New request');
+        openLooseRequest(ROOT_GROUP_ID, REQUEST_ITEM_KIND, 'New request');
 
         expect(names()).toEqual(['New request', 'New request 2']);
         expect(openTabs().map((tab) => tab.kind)).toEqual(['loose-request', 'loose-request']);
@@ -36,7 +37,7 @@ describe('opening a request saved nowhere', () => {
     });
 
     it('fills it as an edit, so its tab asks before letting it go', () => {
-        openLooseRequest(ROOT_GROUP_ID, 'New request', (blank) => ({
+        openLooseRequest(ROOT_GROUP_ID, REQUEST_ITEM_KIND, 'New request', (blank) => ({
             ...blank,
             url: 'http://api.test/orders',
         }));
@@ -47,10 +48,23 @@ describe('opening a request saved nowhere', () => {
         expect(requestsStore.getState().pendings[resource]?.before?.url).toBe('');
     });
 
+    it('opens one of the kind asked, with nothing of the other kind in it', () => {
+        openLooseRequest(ROOT_GROUP_ID, GRAPHQL_REQUEST_ITEM_KIND, 'New GraphQL request');
+
+        const request = requestsStore.getState().requests[openTabs()[0]?.resource ?? ''];
+
+        expect(request).toMatchObject({
+            graphql: { query: '', variables: '' },
+            kind: GRAPHQL_REQUEST_ITEM_KIND,
+            name: 'New GraphQL request',
+        });
+        expect(request).not.toHaveProperty('method');
+    });
+
     it('opens nothing with no workspace to send from', () => {
         shellStore.setState({ activeWorkspaceId: null });
 
-        openLooseRequest(ROOT_GROUP_ID, 'New request');
+        openLooseRequest(ROOT_GROUP_ID, REQUEST_ITEM_KIND, 'New request');
 
         expect(openTabs()).toEqual([]);
         expect(names()).toEqual([]);

@@ -4,6 +4,11 @@ import { initialRequestsSlice } from '../../../../src/renderer/features/requests
 
 describe('initialRequestsSlice', () => {
     it('starts with an empty shelf and nothing in flight', () => {
-        expect(initialRequestsSlice()).toEqual({ pendings: {}, reading: [], requests: {} });
+        expect(initialRequestsSlice()).toEqual({
+            asides: {},
+            pendings: {},
+            reading: [],
+            requests: {},
+        });
     });
 });

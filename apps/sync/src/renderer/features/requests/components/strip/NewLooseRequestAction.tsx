@@ -1,24 +1,34 @@
 import { useMessages } from '@mandor/i18n';
+import { GRAPHQL_REQUEST_ITEM_KIND, REQUEST_ITEM_KIND, type SendableKind } from '@mandor/schema';
 import { useTabStrip } from '@mandor/shell';
-import { IconButton } from '@mandor/ui';
+import { IconButton, Menu, MenuContent, MenuTrigger } from '@mandor/ui';
 
+import { LOOSE_REQUEST_WORD } from '../../lib/loose-resource.js';
 import { openLooseRequest } from '../../lib/open-loose-request.js';
+import { RequestKindItem } from '../bar/RequestKindItem.js';
 
 /**
- * The add at the end of every strip: a new request that belongs to no collection yet, opened in
- * the group of the strip that asked. It works at once; where it goes is asked when it is saved.
+ * The add at the end of every strip: a new request that belongs to no collection yet, of HTTP or
+ * GraphQL, opened in the group of the strip that asked. It works at once; where it goes is asked
+ * when it is saved, and until then its kind can still change.
  */
 export function NewLooseRequestAction() {
     const { groupId } = useTabStrip();
     const messages = useMessages('requests');
 
+    function open(kind: SendableKind): void {
+        openLooseRequest(groupId, kind, messages(LOOSE_REQUEST_WORD[kind]));
+    }
+
     return (
-        <IconButton
-            icon="add"
-            label={messages('newRequest')}
-            onClick={() => {
-                openLooseRequest(groupId, messages('newRequest'));
-            }}
-        />
+        <Menu>
+            <MenuTrigger>
+                <IconButton icon="add" label={messages('newRequest')} />
+            </MenuTrigger>
+            <MenuContent>
+                <RequestKindItem kind={REQUEST_ITEM_KIND} onPick={open} />
+                <RequestKindItem kind={GRAPHQL_REQUEST_ITEM_KIND} onPick={open} />
+            </MenuContent>
+        </Menu>
     );
 }

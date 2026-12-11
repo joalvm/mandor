@@ -22,6 +22,8 @@ type RequestsActions = {
     reset: () => void;
     setExampleDraft: (resource: string, draft: ExampleDraft) => void;
     setPending: (resource: string, pending: PendingRequest) => void;
+    /** Keeps what a request held in the kind it leaves, for when it comes back. */
+    setAside: (resource: string, request: SendableItem) => void;
     setRequest: (resource: string, request: SendableItem) => void;
 };
 
@@ -77,6 +79,7 @@ function actionsFor(set: RequestsStoreApi['setState']): RequestsActions {
         },
         forget: (resource) => {
             set((state) => ({
+                asides: without(state.asides, resource),
                 exampleDrafts: without(state.exampleDrafts, resource),
                 pendings: without(state.pendings, resource),
                 reading: state.reading.filter((each) => each !== resource),
@@ -115,6 +118,14 @@ function actionsFor(set: RequestsStoreApi['setState']): RequestsActions {
                 },
                 true,
             );
+        },
+        setAside: (resource, request) => {
+            set((state) => ({
+                asides: {
+                    ...state.asides,
+                    [resource]: { ...state.asides[resource], [request.kind]: request },
+                },
+            }));
         },
         /** What the panel edited, in front of the write: two views of the item agree at once. */
         setRequest: (resource, request) => {
