@@ -1,4 +1,9 @@
-import { type CollectionItem, inheritedHeaders, parseRequestItem } from '@mandor/schema';
+import {
+    type CollectionItem,
+    inheritedHeaders,
+    isSentOverHttp,
+    parseHttpSend,
+} from '@mandor/schema';
 
 import type {
     InteropDocument,
@@ -74,7 +79,7 @@ type HttpPart = RequestSecurity & {
  * own scheme; an operation that answers nothing inherits it.
  */
 function httpOf(workspace: WorkspaceData): HttpPart | undefined {
-    const requests = itemsOf(workspace).filter((item) => item.kind === 'request');
+    const requests = itemsOf(workspace).filter((item) => isSentOverHttp(item.kind));
 
     if (requests.length === 0) {
         return undefined;
@@ -228,7 +233,7 @@ function operationOf(
     http: HttpPart | undefined,
     schemas: Record<string, InteropPayloadSchema>,
 ): InteropOperation {
-    if (item.kind === 'request') {
+    if (isSentOverHttp(item.kind)) {
         return operationOfRequest(
             withInheritedHeaders(item, folder.levels),
             folder,
@@ -249,7 +254,7 @@ function withInheritedHeaders(
     item: CollectionItem,
     levels: readonly WalkedLevel[],
 ): CollectionItem {
-    const { sent } = inheritedHeaders(levels, parseRequestItem(item).headers);
+    const { sent } = inheritedHeaders(levels, parseHttpSend(item).headers);
 
     return { ...item, body: { ...item.body, headers: sent } };
 }

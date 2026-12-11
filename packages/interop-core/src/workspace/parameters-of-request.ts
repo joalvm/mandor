@@ -1,4 +1,4 @@
-import type { RequestItem } from '@mandor/schema';
+import type { HttpSend } from '@mandor/schema';
 
 import type { InteropParameter } from '../ir/interop-document.js';
 
@@ -8,7 +8,7 @@ import type { InteropParameter } from '../ir/interop-document.js';
  * header is many of the document's. A row half typed is not a row, and a row switched off
  * still speaks: it is an optional the person documented.
  */
-export function parametersOf(request: RequestItem): InteropParameter[] {
+export function parametersOf(request: HttpSend): InteropParameter[] {
     const parameters: InteropParameter[] = [];
     const cookies: InteropParameter[] = [];
 

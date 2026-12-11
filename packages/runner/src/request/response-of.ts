@@ -1,9 +1,8 @@
 import { graphqlErrorsOf } from '@mandor/graphql';
-import type { HttpResponse, ResponseBody, ResponseCookie } from '@mandor/schema';
+import type { HttpResponse, ResponseBody, ResponseCookie, SendableBody } from '@mandor/schema';
 import type { SyncBody, SyncResponse } from '@mandor/transport-sync';
 import { Cookie, defaultPath } from 'tough-cookie';
 
-import type { SendableBody } from './http-send.js';
 import { sameSiteOf } from '../cookies/same-site-of.js';
 
 const STRICT_UTF8 = new TextDecoder('utf-8', { fatal: true });

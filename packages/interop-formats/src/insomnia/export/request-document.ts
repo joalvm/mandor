@@ -8,10 +8,10 @@ import {
 } from '@mandor/interop-core';
 import {
     inheritedHeaders,
-    parseRequestItem,
+    parseHttpSend,
     type CollectionItem,
     type ConcreteAuth,
-    type RequestItem,
+    type HttpSend,
 } from '@mandor/schema';
 
 import { authDocumentOf } from './auth-document.js';
@@ -21,7 +21,7 @@ import { withReferences } from './reference-of.js';
 import { requestSettingsDocumentOf } from './request-settings-document.js';
 import { scriptsDocumentOf } from './scripts-document.js';
 
-function pathParametersOf(request: RequestItem): FormatDocument[] {
+function pathParametersOf(request: HttpSend): FormatDocument[] {
     return request.pathParams
         .filter((line) => line.key !== '')
         .map((line) => ({ name: line.key, value: line.value }));
@@ -40,7 +40,7 @@ export function requestDocumentOf(
     inherited: ConcreteAuth | undefined,
     above: readonly WorkspaceFolderNode[] = [],
 ): FormatDocument {
-    const request = parseRequestItem(item);
+    const request = parseHttpSend(item);
     const auth = concreteAuthOf(request.auth) ?? inherited;
     const body = bodyDocumentOf(request.body);
     const content: FormatDocument = {

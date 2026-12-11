@@ -1,4 +1,4 @@
-import type { RequestLine } from '@mandor/schema';
+import type { HttpSend, RequestLine } from '@mandor/schema';
 import {
     answerSpellings,
     resolveTemplates,
@@ -7,7 +7,6 @@ import {
     type VariableScope,
 } from '@mandor/vars';
 
-import type { HttpSend } from './http-send.js';
 import { type EnvironmentScope, variableScopeOf } from '../environment/environment-scope.js';
 import { wroteAny, type AppliedEffects, type WrittenParts } from './apply-script-effects.js';
 import { resolvedText } from './request-templates.js';

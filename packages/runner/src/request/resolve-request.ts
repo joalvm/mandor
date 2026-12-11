@@ -1,5 +1,5 @@
 import { failure, success, type Result } from '@mandor/ipc';
-import { itemParentOf, type RequestLine } from '@mandor/schema';
+import { itemParentOf, type HttpSend, type RequestLine } from '@mandor/schema';
 import {
     assertSafeAuthority,
     resolveTemplates,
@@ -10,7 +10,7 @@ import {
     type VariableScope,
 } from '@mandor/vars';
 
-import type { HttpSend, HttpSendRequest } from './http-send.js';
+import type { HttpSendRequest } from './http-send.js';
 import {
     type EnvironmentPlace,
     type EnvironmentScope,

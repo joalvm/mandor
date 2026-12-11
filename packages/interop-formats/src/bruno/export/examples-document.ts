@@ -2,8 +2,9 @@ import type { FormatDocument } from '@mandor/interop-core';
 import {
     exampleRequest,
     type RequestExample,
-    type RequestItem,
+    type HttpSend,
     type ResponseCookie,
+    type SendableBody,
 } from '@mandor/schema';
 
 import { bodyDocumentOf } from './body-document.js';
@@ -35,7 +36,7 @@ function setCookieOf(cookie: ResponseCookie): string {
     return attributes.join('; ');
 }
 
-function answerHeadersOf({ contentType, headers = [], cookies = [] }: RequestExample) {
+function answerHeadersOf({ contentType, headers = [], cookies = [] }: RequestExample<SendableBody>) {
     const says = headers.some(([key]) => key.toLowerCase() === 'content-type');
 
     return [
@@ -46,7 +47,7 @@ function answerHeadersOf({ contentType, headers = [], cookies = [] }: RequestExa
 }
 
 /** The request an example was saved with, when it says one; an HTTP example has no query body. */
-function requestDocumentOf(request: RequestItem, example: RequestExample): FormatDocument {
+function requestDocumentOf(request: HttpSend, example: RequestExample<SendableBody>): FormatDocument {
     if (example.request === undefined) {
         return {};
     }
@@ -70,7 +71,7 @@ function requestDocumentOf(request: RequestItem, example: RequestExample): Forma
  * The examples of a request as OpenCollection keeps them. The schema an example answers to has no
  * place there, nor does a status that is not a number, which leaves the status unsaid.
  */
-export function examplesDocumentOf(request: RequestItem): FormatDocument {
+export function examplesDocumentOf(request: HttpSend): FormatDocument {
     if (request.examples.length === 0) {
         return {};
     }

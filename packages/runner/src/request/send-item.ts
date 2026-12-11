@@ -1,5 +1,5 @@
 import { type RequestSendRequest, type Result, success } from '@mandor/ipc';
-import type { HttpResponse } from '@mandor/schema';
+import { httpSendOf, type HttpResponse } from '@mandor/schema';
 
 import type { OAuthAccess } from '../auth/oauth/token-for.js';
 import type { CookieJars } from '../cookies/cookie-jars.js';
@@ -7,7 +7,7 @@ import type { EnvironmentPlace } from '../environment/environment-scope.js';
 import { bodyHold, type BodyHold } from './body-holds.js';
 import { dispatchItem } from './dispatch-item.js';
 import { failureOfSend } from './failure-of-send.js';
-import { httpSendOf, type HttpSendRequest } from './http-send.js';
+import type { HttpSendRequest } from './http-send.js';
 import type { SendGuard } from './guarded-resolution.js';
 import { scriptsBeforeSend, type SendScripts } from './request-scripts.js';
 import { httpResponseOf } from './response-of.js';

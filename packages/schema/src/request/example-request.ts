@@ -1,5 +1,7 @@
 import type { RequestExample, RequestExampleOverrides } from './request-example.js';
-import type { SendableBase } from './request-item.js';
+import type { RequestBody } from './request-body.js';
+import type { RequestItem } from './request-item.js';
+import type { SendableBody } from './sendable-body.js';
 
 /** The fields of a request an example may change. Name, method and url are not among them. */
 export const EXAMPLE_OVERRIDE_KEYS = [
@@ -15,12 +17,20 @@ export const EXAMPLE_OVERRIDE_KEYS = [
 
 /**
  * A request an example can hang from, whatever its kind: an HTTP one says what it sends in its
- * body, a GraphQL one in its query and variables, and each leaves the other one absent.
+ * body, a GraphQL one in its query and variables, and each leaves the other one absent. A request
+ * as it leaves (`HttpSend`) says it in its body, whatever its kind.
  */
-type ExampleParent = SendableBase & Pick<RequestExampleOverrides, 'body' | 'graphql'>;
+type ExampleParent<B extends SendableBody> = Omit<
+    RequestItem<B>,
+    'method' | 'body' | 'bodySchema'
+> &
+    Pick<RequestExampleOverrides<B>, 'body' | 'graphql'>;
 
 /** The request an example sends: the parent as it is now, with what the example changed on top. */
-export function exampleRequest<T extends ExampleParent>(parent: T, example: RequestExample): T {
+export function exampleRequest<T extends ExampleParent<B>, B extends SendableBody = RequestBody>(
+    parent: T,
+    example: RequestExample<B>,
+): T {
     const changed = Object.entries(example.request ?? {}).filter(
         ([, value]) => value !== undefined,
     );
@@ -36,11 +46,11 @@ const PINNED_KEYS: readonly (typeof EXAMPLE_OVERRIDE_KEYS)[number][] = ['query']
  * What `edited` changed of `parent`, by value; nothing at all when it changed none. A key the
  * example already pins in `kept` stays, whatever it reads like.
  */
-export function exampleOverrides(
-    parent: ExampleParent,
-    edited: ExampleParent,
-    kept?: RequestExampleOverrides,
-): RequestExampleOverrides | undefined {
+export function exampleOverrides<B extends SendableBody = RequestBody>(
+    parent: ExampleParent<B>,
+    edited: ExampleParent<B>,
+    kept?: RequestExampleOverrides<B>,
+): RequestExampleOverrides<B> | undefined {
     const differing = EXAMPLE_OVERRIDE_KEYS.filter(
         (key) =>
             JSON.stringify(edited[key]) !== JSON.stringify(parent[key]) ||

@@ -9,12 +9,11 @@ import {
     type GraphqlIntrospectRequest,
     type Result,
 } from '@mandor/ipc';
-import type { GraphqlSchemaCache } from '@mandor/schema';
+import { httpSendOf, type GraphqlSchemaCache } from '@mandor/schema';
 import {
     dispatchItem,
     type DispatchContext,
     failureOfSend,
-    httpSendOf,
     type HttpSendRequest,
     resolveRequest,
 } from '@mandor/runner';

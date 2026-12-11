@@ -9,12 +9,13 @@ import {
     itemParentOf,
     scriptNotice,
     type FolderChainLevel,
+    type HttpSend,
     type RequestScriptEvent,
     type ScriptEntry,
 } from '@mandor/schema';
 import { SCRIPT_LIMITS } from '@mandor/script';
 
-import type { HttpSend, HttpSendRequest } from './http-send.js';
+import type { HttpSendRequest } from './http-send.js';
 import type { ChainEntry } from '../script/chain-entries.js';
 import { chainFailure } from '../script/chain-failure.js';
 import type { ChainResult } from '../script/chain-output.js';

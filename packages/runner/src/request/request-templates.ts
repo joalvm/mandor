@@ -1,7 +1,5 @@
-import type { RequestLine } from '@mandor/schema';
+import type { HttpSend, RequestLine, SendableBody, SendableBodyOf } from '@mandor/schema';
 import { wireJson } from '@mandor/validate';
-
-import type { HttpSend, SendableBody, SendableBodyOf } from './http-send.js';
 
 /** What a send resolves of the body: texts and names already final, files still to be read. */
 export type ResolvedBody =

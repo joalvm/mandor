@@ -1,6 +1,7 @@
 import { SEGMENT } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
+import { fingerprintOf } from '../../src/plan/fingerprint-of.js';
 import { importPlan } from '../../src/plan/import-plan.js';
 import { placeGraphqlSchemas } from '../../src/plan/place-graphql-schemas.js';
 import type { ExistingResource } from '../../src/resource/existing-resource.js';
@@ -88,6 +89,34 @@ describe('where the GraphQL schemas of an import land', () => {
 
         expect(drawnFor('saga')).not.toBe(drawnFor('ventas'));
         expect(fromOther[0]?.route).not.toBe(drawnFor('saga'));
+    });
+
+    it('moves the items of its source that name it to its new id, hashing what they write', () => {
+        const fields = { url: '{{api}}/graphql', graphql: { query: '{ a }' }, schema: 'saga' };
+        const item: ImportResource = {
+            place: 'item',
+            itemKind: 'graphql',
+            route: 'tienda/heroe',
+            name: 'Heroe',
+            fields,
+            origin: { ...origin, fingerprint: fingerprintOf({ name: 'Heroe', ...fields }) },
+            degradations: [],
+        };
+        const stranger: ImportResource = {
+            ...item,
+            route: 'tienda/otro',
+            origin: { kind: 'mandor', sourceId: 'otra' },
+        };
+        const [, moved, untouched] = placeGraphqlSchemas(
+            [schema('saga'), item, stranger],
+            [held('saga')],
+        );
+        const written = { ...fields, schema: drawnFor('saga') };
+
+        expect(moved?.fields).toEqual(written);
+        expect(moved?.origin.fingerprint).toBe(fingerprintOf({ name: 'Heroe', ...written }));
+        expect(untouched).toBe(stranger);
+        expect(placeGraphqlSchemas([schema('saga'), item], [])[1]).toBe(item);
     });
 
     it('reads only schemas in the way, and leaves every other resource alone', () => {

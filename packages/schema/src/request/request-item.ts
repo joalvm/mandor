@@ -8,9 +8,10 @@ import type { RequestSettingsOverrides } from './request-settings.js';
 /**
  * One request of the collection of Sync. Unlike the message of Async, it carries its destination
  * inside: the URL is what gets sent, and it takes a template —`{{baseUrl}}/pedidos`— kept as
- * written, `{{var}}` resolving on the way out.
+ * written, `{{var}}` resolving on the way out. Its body is one of a request of HTTP; the request
+ * as it leaves (`HttpSend`) may carry a GraphQL operation instead.
  */
-export type RequestItem = {
+export type RequestItem<B = RequestBody> = {
     name: string;
     method: string;
     url: string;
@@ -18,11 +19,11 @@ export type RequestItem = {
     headers: RequestLine[];
     /** The value of each `{name}` in the path of the url: single braces, `{{var}}` is a variable. */
     pathParams: RequestLine[];
-    body: RequestBody;
+    body: B;
     /** The JSON Schema the body promises, as text, copied whole from the document it came from. */
     bodySchema?: string | undefined;
     /** The responses the document shows for this request, each with the schema of its answer. */
-    examples: RequestExample[];
+    examples: RequestExample<B>[];
     /** What this request decided for its send; the rest follows the defaults of the app. */
     settings: RequestSettingsOverrides;
     /**

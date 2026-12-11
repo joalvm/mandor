@@ -4,7 +4,6 @@ import {
     type ReadSecretValue,
     redactMessage,
     failureOfSend,
-    httpSendOf,
     resolvedRequestOf,
 } from '@mandor/runner';
 import {
@@ -16,7 +15,7 @@ import {
     type CodegenSnippetRequest,
     type Result,
 } from '@mandor/ipc';
-import type { CurlParse } from '@mandor/schema';
+import { httpSendOf, type CurlParse } from '@mandor/schema';
 
 import { snippetRequestOf } from './snippet-request-of.js';
 

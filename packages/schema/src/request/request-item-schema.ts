@@ -92,7 +92,6 @@ export const requestBodySchema = z.discriminatedUnion('type', [
         ),
     }),
     z.object({ type: z.literal('binary'), file: bodyFilePathSchema }),
-    z.object({ type: z.literal('graphql'), ...graphqlBlockSchema.shape }),
 ]);
 
 /** What an example changes of its request: absent is inherited, so nothing here has a default. */

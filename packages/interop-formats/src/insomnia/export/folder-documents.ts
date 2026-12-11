@@ -5,7 +5,7 @@ import {
     type FormatDocument,
     type WorkspaceFolderNode,
 } from '@mandor/interop-core';
-import type { CollectionItem, ConcreteAuth } from '@mandor/schema';
+import { type CollectionItem, type ConcreteAuth, isSentOverHttp } from '@mandor/schema';
 
 import { authDocumentOf } from './auth-document.js';
 import { dataOf } from './environment-document.js';
@@ -16,7 +16,7 @@ import { scriptsDocumentOf } from './scripts-document.js';
 
 function requestsOf(items: readonly CollectionItem[], where: readonly string[]): FormatDocument[] {
     return items
-        .filter((item) => item.kind === 'request')
+        .filter((item) => isSentOverHttp(item.kind))
         .map((item) => requestDocumentOf(item, where, undefined));
 }
 
