@@ -62,11 +62,19 @@ describe('a request copied as curl for bash', () => {
         expect(curlCommandOf(postJson, 'bash', PLAIN)).not.toContain('-X');
     });
 
-    it("quotes in $'…' a word with a quote, a ! or a line break", () => {
+    /** After an escaped quote, history no longer sees the word as quoted: its `!` goes by code. */
+    it("quotes in $'…' a word with a quote or a line break, its ! by code", () => {
         const text = "it's\nnew!";
         const code = curlCommandOf(posting(text), 'bash', PLAIN);
 
         expect(code).toContain(String.raw`--data-raw $'it\'s\nnew\u0021'`);
+    });
+
+    /** Bash reads history only outside quotes, and a quoted word stays on its line. */
+    it('keeps a ! in plain single quotes, the way Postman writes it', () => {
+        const code = curlCommandOf(posting('{"query":"query A($id:ID!){a}"}'), 'bash', PLAIN);
+
+        expect(code).toContain(`--data-raw '{"query":"query A($id:ID!){a}"}'`);
     });
 
     it('writes a form field by field: a text as is, a file by its path, and no boundary', () => {

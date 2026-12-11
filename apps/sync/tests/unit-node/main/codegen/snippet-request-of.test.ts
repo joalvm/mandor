@@ -71,15 +71,23 @@ describe('the request a snippet is written from', () => {
         });
     });
 
-    it('writes a GraphQL body as the payload a send would put on the wire', () => {
+    /** The query reaches the server with the same meaning: only what it ignores is left out. */
+    it('writes a GraphQL body as the payload of a send, its query on one line', () => {
         const { request } = snippetRequestOf(
-            resolved({ type: 'graphql', query: '{ pets { id } }', variables: '' }),
+            resolved({
+                type: 'graphql',
+                query: 'query Pets($id: ID!) {\n  pets(id: $id) {\n    id\n  }\n}\n',
+                variables: '{ "id": "1" }',
+            }),
         );
 
         expect(request.body).toEqual({
             type: 'text',
             contentType: 'application/json',
-            text: JSON.stringify({ query: '{ pets { id } }' }),
+            text: JSON.stringify({
+                query: 'query Pets($id:ID!){pets(id:$id){id}}',
+                variables: { id: '1' },
+            }),
         });
     });
 

@@ -15,10 +15,17 @@ const CMD_UNSAFE = /[^a-zA-Z0-9\s_\-:=+~'/.,?;*`]/g;
 /** A percent that cmd would read as the start of a variable. */
 const CMD_VARIABLE = /%(?=[a-zA-Z0-9_])/g;
 
-/** A `!` is history in an interactive bash, and a control character breaks the line it is on. */
-const NEEDS_ANSI_C = /['!\p{Cc}]/u;
+/**
+ * What single quotes cannot hold: a quote of their own, and a control character, which breaks the
+ * line it is on. A `!` they hold as typed, the way Postman writes it: an interactive bash reads
+ * history only outside quotes, and a quoted word never spans a line.
+ */
+const NEEDS_ANSI_C = /['\p{Cc}]/u;
 
-/** What changes inside `$'…'`: the backslash, the quote, `!` and every control character. */
+/**
+ * What changes inside `$'…'`: the backslash, the quote and every control character, and `!`
+ * too — after an escaped quote, history expansion no longer sees the word as quoted.
+ */
 const ANSI_C_CHANGED = /[\\'!\p{Cc}]/gu;
 
 function ansiCOf(char: string): string {
@@ -26,8 +33,8 @@ function ansiCOf(char: string): string {
 }
 
 /**
- * A word for bash, the way DevTools quotes it: single quotes keep everything as typed, and a
- * word they cannot hold — a quote of their own, a `!`, a control character — goes in `$'…'`.
+ * A word for bash: single quotes keep everything as typed, and a word they cannot hold — a quote
+ * of their own, a control character — goes in `$'…'`, the way DevTools quotes it.
  */
 function quoteBash(text: string): string {
     if (!NEEDS_ANSI_C.test(text)) {

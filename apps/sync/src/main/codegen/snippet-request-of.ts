@@ -1,5 +1,5 @@
 import type { SnippetBody, SnippetRequest } from '@mandor/codegen';
-import { graphqlPayload } from '@mandor/graphql';
+import { compactQuery, graphqlPayload } from '@mandor/graphql';
 import { bodyContentType } from '@mandor/schema';
 import { compactJson } from '@mandor/validate';
 import type { ResolvedBody, ResolvedBodyOf, ResolvedRequest } from '@mandor/runner';
@@ -30,6 +30,18 @@ function jsonSnippet(body: ResolvedBodyOf<'json'>, resolved: ResolvedRequest): S
     return { type: 'text', contentType: contentTypeOf(resolved), text: compactJson(body.content) };
 }
 
+/**
+ * A GraphQL body as a send puts it on the wire, its query on one line the way a JSON body is: the
+ * breaks and indents of the editor are nothing the server reads.
+ */
+function graphqlSnippet(body: ResolvedBodyOf<'graphql'>, resolved: ResolvedRequest): SnippetBody {
+    return {
+        type: 'text',
+        contentType: contentTypeOf(resolved),
+        text: graphqlPayload({ ...body, query: compactQuery(body.query) }),
+    };
+}
+
 /** Each type of body as the library writes it. A file sent whole does not travel in a snippet. */
 const SNIPPET_BODY_OF_TYPE: {
     [T in ResolvedBody['type']]: (
@@ -42,11 +54,7 @@ const SNIPPET_BODY_OF_TYPE: {
         type: 'form',
         fields: body.fields.map(({ key, value, kind }) => ({ name: key, value, kind })),
     }),
-    graphql: (body, resolved) => ({
-        type: 'text',
-        contentType: contentTypeOf(resolved),
-        text: graphqlPayload(body),
-    }),
+    graphql: graphqlSnippet,
     json: jsonSnippet,
     none: noSnippetBody,
     text: contentSnippet,
