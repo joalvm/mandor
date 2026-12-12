@@ -30,9 +30,13 @@ function scripts(dir) {
     });
 }
 
-/** The names a file takes out of `name`: `{ a, b }` destructured, imported, or read off its binding. */
+/**
+ * The names a file takes out of `name`: `{ a, b }` destructured, imported, or read off its binding.
+ * A package loads a module through `require` or, for one that is an ES module, `dynamicImport`.
+ */
 function namesRead(source, name) {
-    const from = `require\\(\\s*['"]${escaped(name)}['"]\\s*\\)`;
+    const quoted = `['"]${escaped(name)}['"]`;
+    const from = `(?:require\\(\\s*${quoted}\\s*\\)|await\\s*\\(0,\\s*[\\w$]+\\.dynamicImport\\)\\(\\s*${quoted}\\s*\\))`;
     const listed = [
         ...source.matchAll(new RegExp(`\\{([^}]*)\\}\\s*=\\s*${from}`, 'gu')),
         ...source.matchAll(
@@ -43,9 +47,11 @@ function namesRead(source, name) {
         ...source.matchAll(new RegExp(`(\\w+)\\s*=\\s*(?:[\\w.]*__import\\w*\\()?${from}`, 'gu')),
     ];
     const read = bindings.flatMap(([, binding]) =>
-        [...source.matchAll(new RegExp(`(?<![\\w$.])${binding}\\.([A-Za-z_$][\\w$]*)`, 'gu'))].map(
-            ([, key]) => key,
-        ),
+        [
+            ...source.matchAll(
+                new RegExp(`(?<![\\w$.'"/-])${binding}\\.([A-Za-z_$][\\w$]*)`, 'gu'),
+            ),
+        ].map(([, key]) => key),
     );
 
     return new Set([...listed, ...read].filter((key) => key !== '' && key !== 'default'));
@@ -97,6 +103,34 @@ describe('tar', () => {
     );
 });
 
+describe('@electron/asar', () => {
+    it('keeps every name electron-builder, @electron/universal and electron-winstaller read', () => {
+        expect(missingFor('@electron/asar')).toEqual([]);
+    });
+
+    // asar 4 is an ES module. electron-builder 26 loads it that way for the app it packs and for
+    // the file it checks, which is all it reads; the two that `require` it are never reached.
+    it('is read by app-builder-lib only through its dynamic import', () => {
+        expect(readersOf('app-builder-lib', '@electron/asar').toSorted()).toEqual([
+            'out/asar/asarFileChecker.js',
+            'out/asar/asarUtil.js',
+        ]);
+    });
+
+    // @electron/universal merges the x64 and arm64 apps of one mac build, and electron-winstaller
+    // makes the Squirrel installer. The apps build one app per mac architecture, and NSIS.
+    it.each(['apps/async/electron-builder.yml', 'apps/sync/electron-builder.yml'])(
+        'never reaches what only `require`s it, since %s builds no universal app and no Squirrel',
+        (path) => {
+            const { mac, win } = parse(readFileSync(join(ROOT, path), 'utf8'));
+            const targets = [...mac.target, ...win.target];
+
+            expect(targets.flatMap(({ arch }) => arch)).not.toContain('universal');
+            expect(targets.map(({ target }) => target)).not.toContain('squirrel');
+        },
+    );
+});
+
 describe('minimatch@^9.0.3', () => {
     it('keeps every name @electron/universal reads from it', () => {
         expect(missingFor('minimatch@^9.0.3')).toEqual([]);
@@ -117,4 +151,22 @@ describe('js-beautify > glob', () => {
     it('is read only by the command line of js-beautify, which the app never loads', () => {
         expect(readersOf('js-beautify', 'glob')).toEqual(['js/lib/cli.js', 'js/src/cli.js']);
     });
+});
+
+describe('temp > rimraf', () => {
+    it('keeps every name temp reads from it', () => {
+        expect(missingFor('temp > rimraf')).toEqual([]);
+    });
+
+    // rimraf 4 dropped the callback: temp passes one to clean up what it made, and a call that
+    // never answers is the whole difference. temp is reached only by electron-winstaller, which
+    // makes the Squirrel installer, and neither app builds one.
+    it.each(['apps/async/electron-builder.yml', 'apps/sync/electron-builder.yml'])(
+        'never reaches temp, since %s has no Squirrel target',
+        (path) => {
+            const { win } = parse(readFileSync(join(ROOT, path), 'utf8'));
+
+            expect(win.target.map(({ target }) => target)).not.toContain('squirrel');
+        },
+    );
 });
