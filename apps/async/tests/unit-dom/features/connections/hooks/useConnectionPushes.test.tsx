@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, renderHook, screen } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { asyncBridge } from '../../../../../src/renderer/app/async-bridge.js';
+import { activityStore } from '../../../../../src/renderer/activity/activity-store.js';
 import { connectionsStore } from '../../../../../src/renderer/features/connections/connections-store.js';
 import { useConnectionPushes } from '../../../../../src/renderer/features/connections/hooks/useConnectionPushes.js';
 import { AppProviders } from '../../../support/app-providers.js';
@@ -85,6 +86,58 @@ describe('what main pushes about connections', () => {
         pushes.push({ connectionId: 'alpha', state: 'open' });
 
         expect(connectionsStore.getState().states['alpha']).toBe('open');
+    });
+});
+
+describe('a GraphQL connection that the server closed with a code', () => {
+    function faultsOf(connectionId: string) {
+        return Object.entries(activityStore.getState().entries)
+            .filter(([resource]) => resource.endsWith(`/${connectionId}`))
+            .flatMap(([, entries]) => entries)
+            .filter((entry) => entry.kind === 'connection-fault')
+            .map((entry) => entry.detail);
+    }
+
+    it('writes the text the code explains, on the timeline of its tab', () => {
+        connectionsStore.getState().upsertConnection({
+            id: 'gql',
+            name: 'Subscriptions',
+            transport: 'graphql',
+            url: 'wss://example.test/graphql',
+            headers: [],
+            environmentId: null,
+        });
+        shellStore.getState().openTab(ROOT_GROUP_ID, tab('gql'));
+
+        const pushes = follow();
+
+        pushes.push({
+            attempt: 1,
+            closure: { code: 4403, reason: 'Forbidden' },
+            connectionId: 'gql',
+            state: 'reconnecting',
+        });
+
+        expect(faultsOf('gql')).toMatchObject([
+            { code: 'graphql-closed-forbidden', message: '4403 Forbidden' },
+        ]);
+    });
+
+    it('ignores the code of a socket that is not GraphQL', () => {
+        shellStore.getState().openTab(ROOT_GROUP_ID, tab('alpha'));
+
+        const pushes = follow();
+
+        pushes.push({
+            attempt: 1,
+            closure: { code: 4403, reason: 'Forbidden' },
+            connectionId: 'alpha',
+            state: 'reconnecting',
+        });
+
+        expect(faultsOf('alpha')).toEqual([
+            expect.objectContaining({ code: 'ws-connection-lost' }),
+        ]);
     });
 });
 

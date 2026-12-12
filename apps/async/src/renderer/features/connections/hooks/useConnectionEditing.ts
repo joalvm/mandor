@@ -1,8 +1,10 @@
 import { envStore } from '@mandor/env';
 import {
     type Connection,
+    type ConnectionTransport,
     effectiveEnvironment,
     type Environment,
+    urlForTransport,
     type Variable,
 } from '@mandor/schema';
 import { fireAndForget } from '@mandor/shell';
@@ -62,6 +64,15 @@ export function useConnectionEditing({
         fireAndForget(updateConnectionEnvironment(scope, connection, environmentId));
     }
 
+    /** The url moves with the transport, so a switch never leaves one the new transport cannot dial. */
+    function onTransportChange(transport: ConnectionTransport): void {
+        if (connection === undefined || connection.transport === transport) {
+            return;
+        }
+
+        edit({ transport, url: urlForTransport(connection.url, transport) });
+    }
+
     function onUrlChange(url: string): void {
         if (connection === undefined || connection.url === url) {
             return;
@@ -103,6 +114,7 @@ export function useConnectionEditing({
         environment,
         onDescriptionChange,
         onEnvironmentChange,
+        onTransportChange,
         onUrlChange,
         onVariablesChange,
     };

@@ -2,9 +2,14 @@ import type { ActivityRecord } from '../activity/activity-record.js';
 import type { SocketFailureReason } from '../client/socket-failure-reason.js';
 import type { WsClientState } from '../client/ws-client-state.js';
 
+/** How a socket ended, as the server or the client said it: the close code and its words. */
+export type SocketClosure = { code: number; reason: string };
+
 /** Mirrors the `WsStatePush` of `@mandor/ipc` field for field. */
 export type ConnectionStatePush = {
     attempt?: number;
+    /** How the socket the retry push follows ended. Only a retry push says it. */
+    closure?: SocketClosure;
     connectionId: string;
     /** Why the attempt a retry push follows could not open. Absent: a live socket dropped. */
     reason?: SocketFailureReason;

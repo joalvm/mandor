@@ -17,9 +17,19 @@ const wsStateSchema = z.enum([
     'reconnecting',
 ]) satisfies z.ZodType<WsState>;
 
+/** How a socket ended, as the server or the client said it: the close code and its words. */
+type WsClosure = { code: number; reason: string };
+
+const wsClosureSchema = z.object({
+    code: z.number().int(),
+    reason: z.string(),
+}) satisfies z.ZodType<WsClosure>;
+
 /** Main pushes one of these every time a socket changes state; `attempt` marks a retry push. */
 export type WsStatePush = {
     attempt?: number | undefined;
+    /** How the socket the retry push follows ended: its close code and the reason it came with. */
+    closure?: WsClosure | undefined;
     connectionId: string;
     /** Why the attempt a retry push follows could not open. Absent: a live socket dropped. */
     reason?: WsFailureReason | undefined;
@@ -28,6 +38,7 @@ export type WsStatePush = {
 
 export const wsStatePushSchema = z.object({
     attempt: z.number().optional(),
+    closure: wsClosureSchema.optional(),
     connectionId: slugSchema,
     reason: wsFailureReasonSchema.optional(),
     state: wsStateSchema,

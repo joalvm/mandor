@@ -3,7 +3,7 @@ import type { WsClientState } from '../client/ws-client-state.js';
 import { WsClientError } from '../client/ws-client-error.js';
 import { socketFailureReasonOf } from '../client/socket-failure-reason.js';
 import { ConnectionManagerError } from './connection-manager-error.js';
-import type { ConnectionManagerEvents } from './connection-manager-events.js';
+import type { ConnectionManagerEvents, SocketClosure } from './connection-manager-events.js';
 import type {
     CloseConnectionRequest,
     OpenConnectionRequest,
@@ -210,7 +210,7 @@ export class ConnectionManager {
      * dropping. Attempts go back to zero only after a socket that stayed open a while, so a
      * server that keeps hanging up at once runs out of them.
      */
-    private handleClosed(connection: LiveConnection): void {
+    private handleClosed(connection: LiveConnection, closure: SocketClosure): void {
         const dropped = endOpen(connection, Date.now());
         const reason = socketFailureReasonOf(connection.lastError);
 
@@ -229,7 +229,7 @@ export class ConnectionManager {
         const push = retryStatePush(connection.request.connectionId, connection, outcome);
 
         if (push !== undefined) {
-            this.events.onState(dropped ? push : { ...push, reason });
+            this.events.onState({ ...push, closure, ...(dropped ? {} : { reason }) });
         }
 
         if (outcome !== 'scheduled') {

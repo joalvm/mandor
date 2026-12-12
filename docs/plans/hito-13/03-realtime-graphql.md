@@ -240,7 +240,7 @@ contains apps/async/src/preload/ws-bridge.ts "operationStart"
 **Cierre.** `npm run ci:test -- packages/ipc apps/async/tests/unit-node`, `npm run ci:check` sobre
 lo tocado, `npm run plans`.
 
-### [ ] Fase 3: Una conexión elige su transporte junto a la url y se crea de cualquiera de los tres
+### [x] Fase 3: Una conexión elige su transporte junto a la url y se crea de cualquiera de los tres
 
 **Objetivo.** El transporte se ve y se cambia en la barra de la conexión, una conexión GraphQL se
 configura en su grupo de ajustes, y «Nueva conexión» ofrece los tres.

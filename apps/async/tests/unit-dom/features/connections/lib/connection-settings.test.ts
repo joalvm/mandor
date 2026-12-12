@@ -5,6 +5,7 @@ import { parseConnection, type Connection } from '@mandor/schema';
 import {
     FACTORY_CONNECTION_DEFAULTS,
     namespaceOf,
+    resolvedGraphql,
     resolvedKeepalive,
     resolvedRetry,
     resolvedSocketio,
@@ -141,5 +142,30 @@ describe('the defaults of the app under what a connection saved', () => {
             resolvedSocketio(connectionOf({ socketio: { maximumMessageSizeKiB: 8 } }), DEFAULTS)
                 .maximumMessageSizeKiB,
         ).toBe(8);
+    });
+});
+
+describe('resolvedGraphql', () => {
+    it('answers the defaults of the domain when the file saved nothing', () => {
+        expect(resolvedGraphql(connectionOf({ transport: 'graphql' }))).toEqual({
+            ackTimeoutMs: 10_000,
+            connectionParams: '',
+            pingIntervalMs: 0,
+            protocol: 'auto',
+        });
+    });
+
+    it('answers what the file saved over the default, and leaves the saved schema out', () => {
+        const connection = connectionOf({
+            graphql: { ackTimeoutMs: 3000, protocol: 'graphql-ws', schema: 'orders' },
+            transport: 'graphql',
+        });
+
+        expect(resolvedGraphql(connection)).toEqual({
+            ackTimeoutMs: 3000,
+            connectionParams: '',
+            pingIntervalMs: 0,
+            protocol: 'graphql-ws',
+        });
     });
 });

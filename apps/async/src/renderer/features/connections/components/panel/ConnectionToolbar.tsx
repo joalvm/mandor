@@ -2,12 +2,13 @@ import { AddressField, EnvironmentSelect } from '@mandor/env';
 import { ConnectIcon, DisconnectIcon } from '@mandor/icons';
 import { useMessages } from '@mandor/i18n';
 import type { WsState } from '@mandor/ipc';
-import type { Environment, Variable } from '@mandor/schema';
+import type { ConnectionTransport, Environment, Variable } from '@mandor/schema';
 import { AddressBar, AddressEnd, Badge, Button } from '@mandor/ui';
 
 import { useElapsedSince } from '../../hooks/useElapsedSince.js';
 import { dotStateFor, type DotState } from '../../lib/dot-state.js';
 import { formatElapsed } from '../../lib/format-elapsed.js';
+import { TransportSelect } from './TransportSelect.js';
 
 type ConnectionToolbarProps = {
     /** The environment the URL resolves its variables against. */
@@ -19,11 +20,13 @@ type ConnectionToolbarProps = {
     live: boolean;
     onEnvironmentChange: (environmentId: string) => void;
     onToggle: () => void;
+    onTransportChange: (transport: ConnectionTransport) => void;
     onUrlChange: (url: string) => void;
     onVariablesChange: (variables: readonly Variable[]) => void;
     /** When the socket opened; nothing while it is not open. */
     openedAt: number | undefined;
     pending: boolean;
+    transport: ConnectionTransport;
     url: string;
     wsState: WsState;
     /** The namespace a Socket.IO connection joins; the root one is not worth a chip. */
@@ -31,11 +34,10 @@ type ConnectionToolbarProps = {
 };
 
 /**
- * Address bar of the connection: the environment it resolves against, the namespace it joins and
- * the URL it dials, fused the way an address bar is, closed from inside by the state of the
- * socket and the time it has been connected; then the toggle. The recording heads the activity it
- * records. The transport is not here: a connection is made for one, so it is set in its settings
- * and its logo marks the tab.
+ * Address bar of the connection: the transport it speaks, the environment it resolves against,
+ * the namespace it joins and the URL it dials, fused the way an address bar is, closed from
+ * inside by the state of the socket and the time it has been connected; then the toggle. The
+ * recording heads the activity it records.
  */
 export function ConnectionToolbar({
     environment,
@@ -44,10 +46,12 @@ export function ConnectionToolbar({
     live,
     onEnvironmentChange,
     onToggle,
+    onTransportChange,
     onUrlChange,
     onVariablesChange,
     openedAt,
     pending,
+    transport,
     url,
     wsState,
     namespace,
@@ -62,6 +66,7 @@ export function ConnectionToolbar({
             data-part="connection-toolbar"
         >
             <AddressBar className="flex-1">
+                <TransportSelect onChange={onTransportChange} value={transport} />
                 <EnvironmentSelect
                     onChange={onEnvironmentChange}
                     options={environments}

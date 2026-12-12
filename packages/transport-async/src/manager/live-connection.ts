@@ -4,6 +4,7 @@ import type { AsyncClient, AsyncClientEvents, SentFrame } from '../client/async-
 import type { WsClientState } from '../client/ws-client-state.js';
 import type { WsMessage } from '../client/ws-message.js';
 import { clientOf } from './client-of.js';
+import type { SocketClosure } from './connection-manager-events.js';
 import type { OpenConnectionRequest } from './connection-requests.js';
 import { forgetOperations, type OperationBook } from './operation-book.js';
 import { cancelRetry, type ReconnectPolicy } from './reconnect-policy.js';
@@ -38,7 +39,7 @@ export type LiveConnectionHandlers = {
     onState: (connection: LiveConnection, state: WsClientState) => void;
     onMessage: (connection: LiveConnection, message: WsMessage) => void;
     onSent: (connection: LiveConnection, frame: SentFrame) => void;
-    onClosed: (connection: LiveConnection) => void;
+    onClosed: (connection: LiveConnection, closure: SocketClosure) => void;
     onActivity: (connectionId: string, records: ActivityRecord[]) => void;
 };
 
@@ -156,8 +157,8 @@ function eventsOf(
         onSent: (frame) => {
             handlers.onSent(connection(), frame);
         },
-        onClose: () => {
-            handlers.onClosed(connection());
+        onClose: (code, reason) => {
+            handlers.onClosed(connection(), { code, reason });
         },
         // The state push already reports the error; the close that follows says why with it.
         onError: (error) => {

@@ -1,5 +1,6 @@
 import { useMessages } from '@mandor/i18n';
 import type { WsState, WsStatePush } from '@mandor/ipc';
+import type { ConnectionTransport } from '@mandor/schema';
 import { selectTabShown, shellStore } from '@mandor/shell';
 import { useToast } from '@mandor/ui';
 import { useEffect, useEffectEvent } from 'react';
@@ -22,10 +23,11 @@ import { useWorkspaceScope } from './useWorkspaceScope.js';
 /**
  * The line a state push writes on the timeline: a retry says why the attempt before it failed,
  * any other push says whether the socket came up or went down — or nothing, on the way there.
+ * Only a GraphQL socket explains itself by the code it closed with.
  */
 function lineOfPush(push: WsStatePush, previous: WsState): NewActivityEntry | undefined {
     if (push.attempt !== undefined) {
-        return connectionFaultEntry(push.reason);
+        return connectionFaultEntry(push.reason, Date.now(), closureOf(push));
     }
 
     return connectionStatusEntry(previous, push.state);
@@ -36,6 +38,25 @@ function lineOfPush(push: WsStatePush, previous: WsState): NewActivityEntry | un
  * goes through `closing` first, so it never reads as a fall.
  */
 const FALLEN: ReadonlySet<WsState> = new Set<WsState>(['closed', 'error', 'reconnecting']);
+
+/** Whether the code a socket closed with says why: only the GraphQL protocols give theirs meaning. */
+const CLOSE_CODE_TELLS_WHY: Readonly<Record<ConnectionTransport, boolean>> = {
+    graphql: true,
+    socketio: false,
+    websocket: false,
+};
+
+function closureOf(push: WsStatePush): WsStatePush['closure'] {
+    const connection = selectConnections(connectionsStore.getState()).find(
+        (each) => each.id === push.connectionId,
+    );
+
+    if (connection === undefined || !CLOSE_CODE_TELLS_WHY[connection.transport]) {
+        return undefined;
+    }
+
+    return push.closure;
+}
 
 function followSocketStates(onFallen: (connectionId: string) => void): () => void {
     return asyncBridge.ws.onState((push) => {

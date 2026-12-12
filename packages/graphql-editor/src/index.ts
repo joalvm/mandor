@@ -6,5 +6,6 @@ export { GraphqlDocsSplit } from './components/editor/GraphqlDocsSplit.js';
 export { GraphqlQueryEditors } from './components/editor/GraphqlQueryEditors.js';
 export { SchemaImportButton } from './components/source/SchemaImportButton.js';
 export { SchemaSourcePicker } from './components/source/SchemaSourcePicker.js';
+export { useIntrospectedSchema } from './hooks/useIntrospectedSchema.js';
 export { useSavedGraphqlSchema } from './hooks/useSavedGraphqlSchema.js';
 export type { GraphqlSchemaAsk, GraphqlSchemaFacts } from './lib/graphql-schema-view.js';

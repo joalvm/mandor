@@ -16,9 +16,13 @@ const LOGOS: Record<ConnectionTransport, ComponentType<{ className?: string }>> 
     websocket: WebsocketLogo,
 };
 
+/**
+ * GraphQL wears the pink it has in the other app, where its method and its tab are drawn; Socket.IO
+ * is the neutral one, as black as its own mark, so no two transports share a hue.
+ */
 const HUES: Record<ConnectionTransport, string> = {
-    graphql: 'text-text-pink',
-    socketio: 'text-text-pink',
+    graphql: 'text-text-method-graphql',
+    socketio: 'text-text-secondary',
     websocket: 'text-text-iris',
 };
 

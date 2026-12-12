@@ -1,10 +1,12 @@
 import {
     type Connection,
+    DEFAULT_GRAPHQL_OPTIONS,
     DEFAULT_HANDSHAKE_OPTIONS,
     DEFAULT_KEEPALIVE_OPTIONS,
     DEFAULT_RETRY_OPTIONS,
     DEFAULT_SOCKETIO_OPTIONS,
     DEFAULT_WEBSOCKET_OPTIONS,
+    type GraphqlProtocolChoice,
     type SocketIoEngineTransport,
     type SocketIoVersion,
 } from '@mandor/schema';
@@ -47,6 +49,14 @@ export type ResolvedSocketio = {
     engineTransport: SocketIoEngineTransport;
     ackTimeoutMs: number;
     maximumMessageSizeKiB: number;
+};
+
+/** What a GraphQL connection dials with beside its url; the saved schema is no dial setting. */
+export type ResolvedGraphql = {
+    ackTimeoutMs: number;
+    connectionParams: string;
+    pingIntervalMs: number;
+    protocol: GraphqlProtocolChoice;
 };
 
 /** The websocket settings that are the app's to default: how big a frame, how much trust. */
@@ -156,6 +166,18 @@ export function resolvedSocketio(
     };
 
     return fieldsOver(connection.socketio, fallback);
+}
+
+/** The GraphQL settings this connection dials with, defaults included. */
+export function resolvedGraphql(connection: Pick<Connection, 'graphql'>): ResolvedGraphql {
+    const fallback: ResolvedGraphql = {
+        ackTimeoutMs: DEFAULT_GRAPHQL_OPTIONS.ackTimeoutMs,
+        connectionParams: DEFAULT_GRAPHQL_OPTIONS.connectionParams,
+        pingIntervalMs: DEFAULT_GRAPHQL_OPTIONS.pingIntervalMs,
+        protocol: DEFAULT_GRAPHQL_OPTIONS.protocol,
+    };
+
+    return fieldsOver(connection.graphql, fallback);
 }
 
 /** The namespace a Socket.IO connection joins; a websocket joins none. */

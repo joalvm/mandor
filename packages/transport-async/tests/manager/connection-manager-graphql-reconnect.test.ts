@@ -37,6 +37,25 @@ describe('an operation sent while the socket is down', () => {
     });
 });
 
+describe('how a GraphQL socket ended', () => {
+    /** The window explains a close by its code: the push carries what the server said, word for word. */
+    it('says the code and the reason of a socket the server closed on an open connection', async () => {
+        const { server, watch } = await openGraphqlManager({ reconnect: FAST_RECONNECT });
+
+        server.closeClients(4403, 'Forbidden');
+        await waitFor(() => {
+            expect(watch.states.some((push) => push.state === 'reconnecting')).toBe(true);
+        });
+
+        expect(watch.states.find((push) => push.state === 'reconnecting')).toEqual({
+            attempt: 1,
+            closure: { code: 4403, reason: 'Forbidden' },
+            connectionId: 'api',
+            state: 'reconnecting',
+        });
+    });
+});
+
 describe('the operations a socket lost', () => {
     /** A subscription is the person's wish to keep listening: the new socket asks again, under the same name. */
     it('asks again for a live subscription, under the same name, once the socket is back', async () => {

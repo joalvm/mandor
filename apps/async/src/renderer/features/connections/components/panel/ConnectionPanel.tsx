@@ -61,6 +61,7 @@ export function ConnectionPanel({ connectionId, resource }: ConnectionPanelProps
         environment,
         onDescriptionChange,
         onEnvironmentChange,
+        onTransportChange,
         onUrlChange,
         onVariablesChange,
     } = useConnectionEditing({ connection, environments, scope });
@@ -108,10 +109,12 @@ export function ConnectionPanel({ connectionId, resource }: ConnectionPanelProps
                     live={live}
                     onEnvironmentChange={onEnvironmentChange}
                     onToggle={onToggle}
+                    onTransportChange={onTransportChange}
                     onUrlChange={onUrlChange}
                     onVariablesChange={onVariablesChange}
                     openedAt={openedAt}
                     pending={wsState === 'connecting' || wsState === 'closing'}
+                    transport={connection.transport}
                     url={connection.url}
                     wsState={wsState}
                     namespace={namespaceOf(connection)}

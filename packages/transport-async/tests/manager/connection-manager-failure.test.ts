@@ -7,6 +7,8 @@ import { watchManager } from '../support/manager-watch.js';
 import { waitFor } from '../support/wait-for.js';
 
 const WS_OPEN = { transport: 'websocket', connectionId: 'gateway' } as const;
+/** Whatever way the socket ended, the retry push says its code and its words. */
+const A_CLOSURE = { code: expect.any(Number) as number, reason: expect.any(String) as string };
 
 describe('why a connection could not open, as the manager tells it', () => {
     let server: EchoServer | undefined;
@@ -54,9 +56,21 @@ describe('why a connection could not open, as the manager tells it', () => {
         await watched.manager.retryNow({ connectionId: 'gateway' });
         await waitFor(() => {
             expect(watched.states.filter((push) => push.attempt !== undefined)).toEqual([
-                { attempt: 1, connectionId: 'gateway', state: 'reconnecting' },
-                { attempt: 2, connectionId: 'gateway', reason: 'refused', state: 'reconnecting' },
-                { attempt: 2, connectionId: 'gateway', reason: 'refused', state: 'error' },
+                { attempt: 1, closure: A_CLOSURE, connectionId: 'gateway', state: 'reconnecting' },
+                {
+                    attempt: 2,
+                    closure: A_CLOSURE,
+                    connectionId: 'gateway',
+                    reason: 'refused',
+                    state: 'reconnecting',
+                },
+                {
+                    attempt: 2,
+                    closure: A_CLOSURE,
+                    connectionId: 'gateway',
+                    reason: 'refused',
+                    state: 'error',
+                },
             ]);
         });
     });

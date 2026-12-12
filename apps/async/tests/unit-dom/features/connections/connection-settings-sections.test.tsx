@@ -37,16 +37,35 @@ function draw(ui: React.ReactElement): void {
 }
 
 describe('the sections of the settings dialog, one by one', () => {
-    it('the connection section offers the transport the connection dials with', () => {
+    it('the connection section offers the rows of the transport, and not the transport: the bar has it', () => {
         draw(
             <SettingsConnectionSection
                 connection={connectionOf({})}
+                environment={ENVIRONMENT}
                 onConnectionChange={vi.fn()}
+                onVariablesChange={() => undefined}
             />,
         );
 
-        expect(screen.getByRole('combobox', { name: 'Transporte' })).toBeVisible();
-        expect(screen.getByText('WebSocket')).toBeVisible();
+        expect(screen.getByRole('textbox', { name: 'Subprotocolos' })).toBeVisible();
+        expect(screen.queryByRole('combobox', { name: 'Transporte' })).toBeNull();
+    });
+
+    it('the connection section of a GraphQL connection offers its protocol and its params', () => {
+        draw(
+            <SettingsConnectionSection
+                connection={connectionOf({
+                    transport: 'graphql',
+                    url: 'ws://localhost:3000/graphql',
+                })}
+                environment={ENVIRONMENT}
+                onConnectionChange={vi.fn()}
+                onVariablesChange={() => undefined}
+            />,
+        );
+
+        expect(screen.getByRole('combobox', { name: 'Protocolo' })).toBeVisible();
+        expect(screen.getByText('Parámetros de conexión')).toBeVisible();
     });
 
     it('the headers section draws one line per header, each on or off', () => {
