@@ -59,22 +59,29 @@ describe('the protocol a GraphQL socket ends up speaking', () => {
         expect(watch.client.operations.stop('l1')).toBe('{"type":"stop","id":"l1"}');
     });
 
-    /** The old protocol has no ping to keep a line alive with: asking for one is asking for nothing. */
-    it('never pings in the old protocol, whatever it was asked', async () => {
-        scripted = await startScriptedServer('graphql-ws', speakLegacy);
-        const watch = watchGraphqlClient(scripted.url, { pingIntervalMs: 1 });
+    /** The old protocol has no ping message: the keepalive beats the line with websocket pings. */
+    it('beats the line with websocket pings in the old protocol, which has no ping message', async () => {
+        let beats = 0;
+
+        scripted = await startScriptedServer('graphql-ws', (socket) => {
+            socket.on('ping', () => {
+                beats += 1;
+            });
+            speakLegacy(socket);
+        });
+
+        const watch = watchGraphqlClient(scripted.url, {
+            keepalive: { intervalMs: 20, pongTimeoutMs: 1_000 }, // timing-policy: the beat period is the rule under test
+        });
 
         watched = watch;
         watch.client.open();
         await waitFor(() => {
-            expect(watch.client.state).toBe('open');
-        });
-        watch.client.operations.start('l2', { query: '{ n }' });
-        await waitFor(() => {
-            expect(kindsOf(watch)).toContain('complete');
+            expect(beats).toBeGreaterThanOrEqual(2);
         });
 
         expect(scripted.received().filter((frame) => frame.includes('ping'))).toEqual([]);
+        expect(watch.closes).toEqual([]);
     });
 
     it('ends the old protocol with a terminate before the socket closes', async () => {

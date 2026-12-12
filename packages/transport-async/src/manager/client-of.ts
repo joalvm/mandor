@@ -22,7 +22,6 @@ function graphqlOptionsOf(request: OpenConnectionRequest): GraphqlClientOptions 
         protocol: request.graphqlProtocol,
         connectionParams: request.connectionParams,
         ackTimeoutMs: request.ackTimeoutMs,
-        pingIntervalMs: request.pingIntervalMs,
     };
 }
 

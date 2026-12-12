@@ -105,8 +105,6 @@
     "graphqlConnectionParams": "Parámetros de conexión",
     "graphqlConnectionParamsEditor": "Parámetros de conexión, JSON",
     "graphqlConnectionParamsHelp": "Un objeto JSON que se envía al servidor al iniciar la conexión, normalmente su autenticación. Los valores aceptan {{variables}}.",
-    "graphqlPingInterval": "Intervalo de ping",
-    "graphqlPingIntervalHelp": "Cada cuánto se hace ping al servidor para mantener vivo el socket. 0 nunca hace ping. Solo graphql-transport-ws hace ping.",
     "graphqlProtocol": "Protocolo",
     "graphqlProtocolAuto": "Auto",
     "graphqlProtocolHelp": "El subprotocolo que se habla sobre el socket. Auto ofrece el moderno primero y cae al heredado que el servidor acepte.",

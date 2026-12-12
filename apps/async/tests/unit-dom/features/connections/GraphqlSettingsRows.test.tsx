@@ -45,7 +45,7 @@ afterEach(() => {
 });
 
 describe('the rows a GraphQL connection dials with', () => {
-    it('names the protocol, the params, the acknowledgement wait, the ping and the source of the schema', async () => {
+    it('names the protocol, the params, the acknowledgement wait and the source of the schema, and no ping of its own', async () => {
         draw(connectionOf());
         await flush();
 
@@ -54,7 +54,8 @@ describe('the rows a GraphQL connection dials with', () => {
         expect(screen.getByRole('textbox', { name: 'Acknowledgement wait' })).toHaveTextContent(
             '10000',
         );
-        expect(screen.getByRole('textbox', { name: 'Ping interval' })).toHaveTextContent('0');
+        // The ping that keeps the line alive is the Keepalive section's, not a row of its own.
+        expect(screen.queryByRole('textbox', { name: 'Ping interval' })).toBeNull();
         // The schema row is the same picker the requests carry.
         expect(screen.getByText('Schema')).toBeVisible();
     });
@@ -68,15 +69,15 @@ describe('the rows a GraphQL connection dials with', () => {
 
         await flush();
 
-        const field = screen.getByRole('textbox', { name: 'Ping interval' });
+        const field = screen.getByRole('textbox', { name: 'Acknowledgement wait' });
 
         field.textContent = '30000';
         fireEvent.input(field);
 
         expect(onConnectionChange).toHaveBeenLastCalledWith({
             graphql: {
+                ackTimeoutMs: 30_000,
                 connectionParams: '{"token":"a"}',
-                pingIntervalMs: 30_000,
                 protocol: 'graphql-ws',
             },
         });

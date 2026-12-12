@@ -20,17 +20,17 @@ function fieldsOf(connectionParams: string | undefined, secretsOff = false) {
 }
 
 describe('the GraphQL dial of a connection', () => {
-    it('hands the port the protocol and the timings the person chose', () => {
+    it('hands the port the protocol and the wait the person chose', () => {
         expect(
             graphqlFieldsOf(
                 {
                     transport: 'graphql',
-                    graphql: { protocol: 'graphql-ws', ackTimeoutMs: 800, pingIntervalMs: 5_000 },
+                    graphql: { protocol: 'graphql-ws', ackTimeoutMs: 800 },
                 },
                 SCOPE,
                 false,
             ),
-        ).toEqual({ graphqlProtocol: 'graphql-ws', ackTimeoutMs: 800, pingIntervalMs: 5_000 });
+        ).toEqual({ graphqlProtocol: 'graphql-ws', ackTimeoutMs: 800 });
     });
 
     it('resolves the variables of the connection parameters, secrets included', () => {

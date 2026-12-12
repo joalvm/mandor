@@ -43,8 +43,6 @@ export type SocketOpenRequest = {
     connectionParams?: Record<string, unknown> | undefined;
     /** How long a GraphQL server may take to confirm the greeting. Absent: the transport default. */
     ackTimeoutMs?: number | undefined;
-    /** How often a GraphQL socket pings. Absent or zero: never. */
-    pingIntervalMs?: number | undefined;
     /** How the connection comes back when the server hangs up. Absent: the transport default. */
     reconnect?:
         | { baseMs: number; ceilingMs: number; maxAttempts: number; spread?: number | undefined }

@@ -34,7 +34,6 @@ describe('the requests the connection manager accepts', () => {
             Record<string, unknown> | undefined
         >();
         expectTypeOf<OpenConnectionRequest['ackTimeoutMs']>().toEqualTypeOf<number | undefined>();
-        expectTypeOf<OpenConnectionRequest['pingIntervalMs']>().toEqualTypeOf<number | undefined>();
     });
 
     it('needs an id and the resolved frame to send, and lets an answer be awaited', () => {

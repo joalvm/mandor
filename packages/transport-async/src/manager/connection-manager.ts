@@ -4,6 +4,7 @@ import { WsClientError } from '../client/ws-client-error.js';
 import { socketFailureReasonOf } from '../client/socket-failure-reason.js';
 import { ConnectionManagerError } from './connection-manager-error.js';
 import type { ConnectionManagerEvents, SocketClosure } from './connection-manager-events.js';
+import { isFatalClosure } from './fatal-closure.js';
 import type {
     CloseConnectionRequest,
     OpenConnectionRequest,
@@ -28,6 +29,7 @@ import {
     cancelRetry,
     DEFAULT_RECONNECT_POLICY,
     endOpen,
+    NO_RETRIES,
     type ReconnectPolicy,
     retryConnectionNow,
     retryStatePush,
@@ -223,7 +225,8 @@ export class ConnectionManager {
 
         connection.batcher.flush();
 
-        const outcome = scheduleRetry(connection, connection.policy, () => {
+        const fatal = isFatalClosure(connection.request.transport, closure);
+        const outcome = scheduleRetry(connection, fatal ? NO_RETRIES : connection.policy, () => {
             this.retry(connection);
         });
         const push = retryStatePush(connection.request.connectionId, connection, outcome);

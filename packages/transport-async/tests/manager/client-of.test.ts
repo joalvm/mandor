@@ -40,7 +40,6 @@ describe('the client a connection dials with', () => {
                 graphqlProtocol: 'graphql-transport-ws',
                 connectionParams: { token: 'abc' },
                 ackTimeoutMs: 2000,
-                pingIntervalMs: 0,
             },
             {
                 ...EVENTS,

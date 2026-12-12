@@ -58,6 +58,5 @@ export function graphqlFieldsOf(
         ...(graphql.protocol === undefined ? {} : { graphqlProtocol: graphql.protocol }),
         ...(params === undefined ? {} : { connectionParams: params }),
         ...(graphql.ackTimeoutMs === undefined ? {} : { ackTimeoutMs: graphql.ackTimeoutMs }),
-        ...(graphql.pingIntervalMs === undefined ? {} : { pingIntervalMs: graphql.pingIntervalMs }),
     };
 }

@@ -150,7 +150,6 @@ describe('resolvedGraphql', () => {
         expect(resolvedGraphql(connectionOf({ transport: 'graphql' }))).toEqual({
             ackTimeoutMs: 10_000,
             connectionParams: '',
-            pingIntervalMs: 0,
             protocol: 'auto',
         });
     });
@@ -164,7 +163,6 @@ describe('resolvedGraphql', () => {
         expect(resolvedGraphql(connection)).toEqual({
             ackTimeoutMs: 3000,
             connectionParams: '',
-            pingIntervalMs: 0,
             protocol: 'graphql-ws',
         });
     });

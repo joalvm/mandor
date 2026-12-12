@@ -8,11 +8,10 @@ import {
 import { parseConnection } from '../../src/index.js';
 
 describe('DEFAULT_GRAPHQL_OPTIONS', () => {
-    it('lets the server pick the protocol, sends no params, waits ten seconds for the ack and pings never', () => {
+    it('lets the server pick the protocol, sends no params, and waits ten seconds for the ack', () => {
         expect(DEFAULT_GRAPHQL_OPTIONS).toEqual({
             ackTimeoutMs: 10_000,
             connectionParams: '',
-            pingIntervalMs: 0,
             protocol: 'auto',
         });
     });
@@ -33,22 +32,20 @@ describe('graphqlOptionsSchema', () => {
             graphqlOptionsSchema.parse({
                 ackTimeoutMs: 5_000,
                 connectionParams: '{"token":"{{token}}"}',
-                pingIntervalMs: 30_000,
                 protocol: 'graphql-transport-ws',
                 schema: 'orders',
             }),
         ).toEqual({
             ackTimeoutMs: 5_000,
             connectionParams: '{"token":"{{token}}"}',
-            pingIntervalMs: 30_000,
             protocol: 'graphql-transport-ws',
             schema: 'orders',
         });
     });
 
     it('takes a file that names one field and leaves the rest to the defaults', () => {
-        expect(graphqlOptionsSchema.parse({ pingIntervalMs: 1_000 })).toEqual({
-            pingIntervalMs: 1_000,
+        expect(graphqlOptionsSchema.parse({ ackTimeoutMs: 1_000 })).toEqual({
+            ackTimeoutMs: 1_000,
         });
     });
 
@@ -57,9 +54,9 @@ describe('graphqlOptionsSchema', () => {
         expect(graphqlOptionsSchema.safeParse({ ackTimeoutMs: 1.5 }).success).toBe(false);
     });
 
-    it('takes no ping interval below zero, and zero means none', () => {
-        expect(graphqlOptionsSchema.parse({ pingIntervalMs: 0 }).pingIntervalMs).toBe(0);
-        expect(graphqlOptionsSchema.safeParse({ pingIntervalMs: -1 }).success).toBe(false);
+    /** The ping is the Keepalive section's: a file from before it is read, and the key is let go. */
+    it('lets go of a ping interval an older file carried', () => {
+        expect(graphqlOptionsSchema.parse({ pingIntervalMs: 1_000 })).toEqual({});
     });
 
     it('refuses a schema that is not the id of a saved one', () => {

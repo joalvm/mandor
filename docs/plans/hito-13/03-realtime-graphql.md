@@ -64,7 +64,6 @@ export type GraphqlOptions = {
     protocol: GraphqlProtocolChoice; // 'auto'
     connectionParams: string; // ''
     ackTimeoutMs: number; // 10_000; entero > 0
-    pingIntervalMs: number; // 0 = sin ping; solo graphql-transport-ws
     schema?: string; // id de un esquema guardado; sin él, introspección
 };
 ```
@@ -143,8 +142,13 @@ contains packages/ipc/src/ws/ws-activity.ts "operationId"
     - Al abrir el socket manda `init` con los `connectionParams` ya resueltos y arranca la espera
       de `ackTimeoutMs`; sin ack a tiempo cierra con `CloseCode.ConnectionAcknowledgementTimeout`
       (4504) en los dos protocolos. Con ack, `state` pasa a `open`.
-    - `ping` del servidor → `pong` en el acto. Con `pingIntervalMs > 0` y protocolo moderno, `ping`
-      cada intervalo mientras está abierta.
+    - `ping` del servidor → `pong` en el acto. Con el Keepalive de la conexión encendido, el
+      protocolo moderno manda su `ping` cada intervalo y cierra la línea si el `pong` tarda más
+      que su espera; el protocolo viejo no tiene `ping` y vigila la línea con el ping del
+      WebSocket. Ninguna opción propia: es la sección Keepalive de siempre.
+    - Un cierre que el protocolo da por fatal (`4400`, `4401`, `4406`, `4409`, `4429`, `4500`, los
+      del cliente y los estándar que no dicen «el servidor se fue») no se reintenta; `4403` y los
+      tiempos de espera sí.
     - `send(data)` manda el texto tal cual.
     - `close()` manda `closing()` si el protocolo lo tiene y cierra con 1000.
 - Gestor: `clientOf` devuelve, por la tabla de transportes, el cliente y, solo para `graphql`, su

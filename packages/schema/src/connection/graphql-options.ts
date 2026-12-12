@@ -22,8 +22,6 @@ export type GraphqlOptions = {
     connectionParams?: string | undefined;
     /** How long the server may take to confirm the greeting before the socket is closed. */
     ackTimeoutMs?: number | undefined;
-    /** How often the client pings while open; zero is never. Only the modern protocol pings. */
-    pingIntervalMs?: number | undefined;
     /** The id of a schema saved in the workspace; absent asks the server by introspection. */
     schema?: string | undefined;
 };
@@ -32,7 +30,6 @@ export const graphqlOptionsSchema = z.object({
     protocol: z.enum(GRAPHQL_PROTOCOL_CHOICES).optional(),
     connectionParams: z.string().optional(),
     ackTimeoutMs: z.number().int().positive().max(3_600_000).optional(),
-    pingIntervalMs: z.number().int().min(0).max(3_600_000).optional(),
     schema: slugSchema.optional(),
 });
 
@@ -41,5 +38,4 @@ export const DEFAULT_GRAPHQL_OPTIONS = {
     protocol: 'auto',
     connectionParams: '',
     ackTimeoutMs: 10_000,
-    pingIntervalMs: 0,
 } satisfies GraphqlOptions;

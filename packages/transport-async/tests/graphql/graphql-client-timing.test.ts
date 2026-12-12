@@ -28,6 +28,23 @@ async function modernServer(
     });
 }
 
+/** A modern server that acknowledges the greeting and answers every ping, as the protocol asks. */
+async function answeringServer(): Promise<ScriptedServer> {
+    return startScriptedServer('graphql-transport-ws', (socket) => {
+        socket.on('message', (data: Buffer) => {
+            const text = data.toString('utf8');
+
+            if (text.includes('connection_init')) {
+                socket.send('{"type":"connection_ack"}');
+            }
+
+            if (text.includes('"ping"')) {
+                socket.send('{"type":"pong"}');
+            }
+        });
+    });
+}
+
 describe('the greeting of a GraphQL socket', () => {
     /** The time the server has to acknowledge is the only clock here, so it is the subject. */
     it('closes with the acknowledgement timeout when the server never acknowledges', async () => {
@@ -42,6 +59,26 @@ describe('the greeting of a GraphQL socket', () => {
         });
 
         expect(watched.states).toEqual(['connecting', 'closing', 'closed']);
+    });
+
+    /** The close was asked for between the greeting and its answer: the answer does not reopen it. */
+    it('stays closing when the acknowledgement lands after the close was asked for', async () => {
+        scripted = await modernServer(() => undefined);
+        watched = watchGraphqlClient(
+            scripted.url,
+            { keepalive: { intervalMs: 20, pongTimeoutMs: 1_000 } }, // timing-policy: a ping would show the socket was taken as open
+            (client) => {
+                client.close();
+            },
+        );
+        watched.client.open();
+
+        await waitFor(() => {
+            expect(watched?.states.at(-1)).toBe('closed');
+        });
+
+        expect(watched.states).toEqual(['connecting', 'closing', 'closed']);
+        expect(scripted.received()).toEqual(['{"type":"connection_init"}']);
     });
 
     it('does not close a socket that was acknowledged in time', async () => {
@@ -105,9 +142,11 @@ describe('the pings of a GraphQL socket', () => {
         expect(watched.errors).toEqual([]);
     });
 
-    it('pings by itself when asked to, and stops once closed', async () => {
-        scripted = await modernServer(() => undefined);
-        watched = watchGraphqlClient(scripted.url, { pingIntervalMs: 20 }); // timing-policy: the ping period is the rule under test
+    it('pings with the protocol when the keepalive is on, and stops once closed', async () => {
+        scripted = await answeringServer();
+        watched = watchGraphqlClient(scripted.url, {
+            keepalive: { intervalMs: 20, pongTimeoutMs: 1_000 }, // timing-policy: the ping period is the rule under test
+        });
         watched.client.open();
 
         await waitFor(() => {
@@ -115,6 +154,9 @@ describe('the pings of a GraphQL socket', () => {
                 scripted?.received().filter((frame) => frame === '{"type":"ping"}'),
             ).toHaveLength(2);
         });
+
+        expect(watched.closes).toEqual([]);
+        expect(watched.sent.map((frame) => frame.graphql.kind)).toContain('ping');
 
         watched.client.close();
         await waitFor(() => {
@@ -128,7 +170,22 @@ describe('the pings of a GraphQL socket', () => {
         expect(scripted.received()).toHaveLength(seen);
     });
 
-    it('never pings on its own unless it was asked to', async () => {
+    it('takes the line for dropped when a ping goes unanswered', async () => {
+        scripted = await modernServer(() => undefined);
+        watched = watchGraphqlClient(scripted.url, {
+            keepalive: { intervalMs: 20, pongTimeoutMs: 40 }, // timing-policy: the pong deadline is the rule under test
+        });
+        watched.client.open();
+
+        await waitFor(() => {
+            expect(watched?.closes).toHaveLength(1);
+        });
+
+        expect(watched.closes[0]?.code).toBe(1006);
+        expect(watched.states.at(-1)).toBe('closed');
+    });
+
+    it('never pings on its own unless the keepalive is on', async () => {
         scripted = await modernServer(() => undefined);
         watched = watchGraphqlClient(scripted.url);
         watched.client.open();

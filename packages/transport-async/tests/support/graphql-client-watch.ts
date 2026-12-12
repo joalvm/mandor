@@ -14,17 +14,21 @@ export type GraphqlClientWatch = {
     closes: { code: number; reason: string }[];
 };
 
-/** Wires the callbacks so the test awaits events instead of polling the clock. */
+/**
+ * Wires the callbacks so the test awaits events instead of polling the clock. `whenSent` runs
+ * as each frame leaves, for a test that must act between a frame and its answer.
+ */
 export function watchGraphqlClient(
     url: string,
     options: GraphqlClientOptions = {},
+    whenSent?: (client: GraphqlClient) => void,
 ): GraphqlClientWatch {
     const states: WsClientState[] = [];
     const messages: WsMessage[] = [];
     const sent: SentFrame[] = [];
     const errors: Error[] = [];
     const closes: { code: number; reason: string }[] = [];
-    const client = new GraphqlClient(
+    const client: GraphqlClient = new GraphqlClient(
         url,
         {
             onState: (state) => {
@@ -41,6 +45,7 @@ export function watchGraphqlClient(
             },
             onSent: (frame) => {
                 sent.push(frame);
+                whenSent?.(client);
             },
         },
         options,

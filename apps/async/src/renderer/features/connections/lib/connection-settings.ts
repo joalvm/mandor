@@ -55,7 +55,6 @@ export type ResolvedSocketio = {
 export type ResolvedGraphql = {
     ackTimeoutMs: number;
     connectionParams: string;
-    pingIntervalMs: number;
     protocol: GraphqlProtocolChoice;
 };
 
@@ -173,7 +172,6 @@ export function resolvedGraphql(connection: Pick<Connection, 'graphql'>): Resolv
     const fallback: ResolvedGraphql = {
         ackTimeoutMs: DEFAULT_GRAPHQL_OPTIONS.ackTimeoutMs,
         connectionParams: DEFAULT_GRAPHQL_OPTIONS.connectionParams,
-        pingIntervalMs: DEFAULT_GRAPHQL_OPTIONS.pingIntervalMs,
         protocol: DEFAULT_GRAPHQL_OPTIONS.protocol,
     };
 

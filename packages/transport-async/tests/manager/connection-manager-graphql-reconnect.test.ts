@@ -56,6 +56,27 @@ describe('how a GraphQL socket ended', () => {
     });
 });
 
+describe('a close the protocol calls fatal', () => {
+    /** A server that refuses the credentials again would only be asked the same five more times. */
+    it('ends the tries at once, with the code of the close on the error', async () => {
+        const { server, watch } = await openGraphqlManager({ reconnect: FAST_RECONNECT });
+
+        server.closeClients(4401, 'Unauthorized');
+        await waitFor(() => {
+            expect(watch.states.some((push) => push.state === 'error')).toBe(true);
+        });
+
+        expect(watch.states.find((push) => push.state === 'error')).toEqual({
+            attempt: 0,
+            closure: { code: 4401, reason: 'Unauthorized' },
+            connectionId: 'api',
+            state: 'error',
+        });
+        expect(watch.states.filter((push) => push.state === 'reconnecting')).toEqual([]);
+        expect(watch.states.filter((push) => push.state === 'open')).toHaveLength(1);
+    });
+});
+
 describe('the operations a socket lost', () => {
     /** A subscription is the person's wish to keep listening: the new socket asks again, under the same name. */
     it('asks again for a live subscription, under the same name, once the socket is back', async () => {

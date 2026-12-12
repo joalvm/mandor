@@ -87,3 +87,22 @@ test('takes a mute line for dropped, and the socket reports the close', async ()
     client.dispose();
     await mute.close();
 });
+
+/** A client that learns its pace after the socket opened has nothing to watch before there is one. */
+test('watches nothing when asked to beat before it has an open socket', () => {
+    const client = new WsClient(
+        'ws://127.0.0.1:1',
+        {
+            onState: () => undefined,
+            onMessage: () => undefined,
+            onClose: () => undefined,
+            onError: () => undefined,
+        },
+        {},
+    );
+
+    expect(() => {
+        client.beat({ intervalMs: 50, pongTimeoutMs: 100 });
+    }).not.toThrow();
+    expect(client.state).toBe('idle');
+});

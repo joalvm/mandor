@@ -44,8 +44,6 @@ export type OpenConnectionRequest = {
     connectionParams?: Record<string, unknown> | undefined;
     /** How long a GraphQL server may take to acknowledge the greeting. Absent: ten seconds. */
     ackTimeoutMs?: number | undefined;
-    /** How often a GraphQL socket pings the server. Absent or zero: never. */
-    pingIntervalMs?: number | undefined;
 };
 
 /**
