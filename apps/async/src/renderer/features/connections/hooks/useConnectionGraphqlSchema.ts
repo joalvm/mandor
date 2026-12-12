@@ -1,20 +1,22 @@
-import { useIntrospectedSchema } from '@mandor/graphql-editor';
+import {
+    useIntrospectedSchema,
+    useSavedGraphqlSchema,
+    type GraphqlSchemaAsk,
+} from '@mandor/graphql-editor';
 import type { Connection } from '@mandor/schema';
 
 import { asyncBridge } from '../../../app/async-bridge.js';
 import { useWorkspaceScope } from './useWorkspaceScope.js';
 
 /**
- * The schema the server of a GraphQL connection answers with: the one kept for what the
- * connection dials, read when it is first looked at and again whenever the url or the
- * environment change. The server is asked through the open socket, by hand; with the socket shut
- * the ask fails and says so, and what was kept stays. Off while the connection reads a schema
- * saved in the workspace instead, which then reads and asks nothing.
+ * The schema a GraphQL connection reads: the one of the workspace it chose, or else what its
+ * server answers. Only one of the two is read; the other stays quiet. The server is asked through
+ * the open socket, by hand, once what was kept for the url and the environment has been read;
+ * with the socket shut the ask fails and says so, and what was kept stays.
  */
-export function useConnectionGraphqlSchema(
-    connection: Connection,
-): ReturnType<typeof useIntrospectedSchema> {
+export function useConnectionGraphqlSchema(connection: Connection): GraphqlSchemaAsk {
     const workspaceId = useWorkspaceScope()?.workspaceId;
+    const chosen = connection.graphql?.schema;
     const environmentId = connection.environmentId ?? null;
     const place =
         workspaceId === undefined
@@ -26,11 +28,13 @@ export function useConnectionGraphqlSchema(
         url: connection.url,
         workspaceId: workspaceId ?? '',
     });
-
-    return useIntrospectedSchema({
-        asking: connection.graphql?.schema === undefined,
+    const introspected = useIntrospectedSchema({
+        asking: chosen === undefined,
         introspect: () => asyncBridge.ws.introspectGraphqlSchema(input()),
         place,
         read: () => asyncBridge.ws.readGraphqlSchema(input()),
     });
+    const saved = useSavedGraphqlSchema(workspaceId, chosen);
+
+    return chosen === undefined ? introspected : saved;
 }

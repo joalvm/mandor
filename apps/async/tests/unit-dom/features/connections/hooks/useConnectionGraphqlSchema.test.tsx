@@ -1,4 +1,6 @@
+import type { GraphqlSchemaAsk } from '@mandor/graphql-editor';
 import { success } from '@mandor/ipc';
+import { defaultSavedGraphqlSchemas, windowBridge } from '@mandor/ipc/testing';
 import { parseConnection, type Connection } from '@mandor/schema';
 import { shellStore } from '@mandor/shell';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
@@ -27,6 +29,11 @@ const ASKED = {
     url: 'wss://example.test/graphql',
     workspaceId: 'events',
 };
+
+/** What the server answered, when it did. */
+function cacheOf(ask: GraphqlSchemaAsk): unknown {
+    return ask.facts.source === 'introspection' ? ask.facts.cache : null;
+}
 
 beforeEach(() => {
     shellStore.getState().reset();
@@ -68,7 +75,7 @@ describe('the schema of the server of a GraphQL connection', () => {
             result.current.refresh();
         });
         await waitFor(() => {
-            expect(result.current.facts.cache).not.toBeNull();
+            expect(cacheOf(result.current)).not.toBeNull();
         });
 
         expect(introspect).toHaveBeenCalledWith(ASKED);
@@ -87,6 +94,27 @@ describe('the schema of the server of a GraphQL connection', () => {
         await flush();
 
         expect(read).not.toHaveBeenCalled();
+    });
+
+    it('answers with the schema of the workspace the connection chose, by name', async () => {
+        Object.assign(
+            windowBridge().savedGraphqlSchemas,
+            defaultSavedGraphqlSchemas([
+                { id: 'mine', name: 'Mine', sdl: 'type Query { mine: ID }' },
+            ]),
+        );
+
+        const { result } = renderHook(
+            () => useConnectionGraphqlSchema(connectionOf({ graphql: { schema: 'mine' } })),
+            { wrapper: AppProviders },
+        );
+
+        await waitFor(() => {
+            expect(result.current.facts).toMatchObject({
+                saved: { name: 'Mine', sdl: 'type Query { mine: ID }' },
+                source: 'saved',
+            });
+        });
     });
 
     it('has no place to read from while no workspace is open', async () => {
