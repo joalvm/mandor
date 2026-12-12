@@ -10,8 +10,9 @@ type SchemaSourceStatusProps = {
 };
 
 /**
- * What the source said last, under the menu: when the server answered, or why there is no
- * schema. A saved schema that is gone offers the way back to the server.
+ * What the source said last, beside the glyphs under the menu: when the server answered, or why
+ * there is no schema — an error says it whole, a time can be cut. A saved schema that is gone
+ * offers the way back to the server.
  */
 export function SchemaSourceStatus({ onChoose, view }: SchemaSourceStatusProps) {
     const errors = useMessages('errors');
@@ -27,11 +28,15 @@ export function SchemaSourceStatus({ onChoose, view }: SchemaSourceStatusProps) 
     }
 
     return (
-        <div className="flex min-w-0 items-center gap-gap-control" data-part="schema-source-status">
+        <div
+            className="flex min-w-0 flex-wrap items-center justify-end gap-gap-control"
+            data-part="schema-source-status"
+        >
             <span
                 className={cn(
-                    'truncate text-xs text-text-secondary',
-                    said !== null && 'text-text-error',
+                    'text-xs text-text-secondary',
+                    said === null && 'truncate',
+                    said !== null && 'text-end text-text-error',
                 )}
             >
                 {text}

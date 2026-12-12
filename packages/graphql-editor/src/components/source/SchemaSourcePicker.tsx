@@ -1,5 +1,5 @@
 import { useMessages } from '@mandor/i18n';
-import { Button, SettingRow } from '@mandor/ui';
+import { IconButton, SettingRow } from '@mandor/ui';
 import { useState } from 'react';
 
 import {
@@ -53,29 +53,42 @@ export function SchemaSourcePicker({
 
     return (
         <SettingRow help={labels('sourceHelp')} label={labels('source')}>
-            <div className="flex min-w-0 items-center gap-gap-control" data-part="schema-source">
-                <SchemaSourceRename
-                    chosen={renaming ? chosen : null}
-                    onDone={() => {
-                        setRenaming(false);
-                    }}
-                />
-                <SchemaSourceMenu chosen={renaming ? null : chosen} onChoose={onChoose} />
-                <SavedSchemaActions
-                    chosen={renaming || view.name === null ? null : chosen}
-                    onChoose={onChoose}
-                    onRename={() => {
-                        setRenaming(true);
-                    }}
-                />
-                <IntrospectionAsk ask={ask} view={view} />
+            <div className="flex w-full min-w-0 flex-col gap-gap-tight" data-part="schema-source">
+                <div
+                    className="flex min-w-0 items-center justify-end"
+                    data-part="schema-source-name"
+                >
+                    <SchemaSourceRename
+                        chosen={renaming ? chosen : null}
+                        onDone={() => {
+                            setRenaming(false);
+                        }}
+                    />
+                    <SchemaSourceMenu chosen={renaming ? null : chosen} onChoose={onChoose} />
+                </div>
+                <div
+                    className="flex min-w-0 flex-wrap items-center justify-end gap-gap-control"
+                    data-part="schema-source-bar"
+                >
+                    <SchemaSourceStatus onChoose={onChoose} view={view} />
+                    <SavedSchemaActions
+                        chosen={renaming || view.name === null ? null : chosen}
+                        onChoose={onChoose}
+                        onRename={() => {
+                            setRenaming(true);
+                        }}
+                    />
+                    <IntrospectionAsk ask={ask} view={view} />
+                </div>
             </div>
-            <SchemaSourceStatus onChoose={onChoose} view={view} />
         </SettingRow>
     );
 }
 
-/** The button that asks the server for its schema again; a saved schema asks nobody. */
+/**
+ * The glyph that asks the server for its schema, the same one the docs carry; a saved schema asks
+ * nobody. It names itself by what it does: fetch while there is nothing yet, refresh after.
+ */
 function IntrospectionAsk({ ask, view }: { ask: GraphqlSchemaAsk; view: GraphqlSchemaView }) {
     const labels = useMessages('graphql');
 
@@ -84,8 +97,13 @@ function IntrospectionAsk({ ask, view }: { ask: GraphqlSchemaAsk; view: GraphqlS
     }
 
     return (
-        <Button loading={view.state === 'loading'} onClick={ask.refresh} size="sm" variant="ghost">
-            {view.schema === null ? labels('schemaFetch') : labels('schemaRefresh')}
-        </Button>
+        <IconButton
+            disabled={view.state === 'loading'}
+            disabledReason={labels('schemaFetching')}
+            icon="refresh"
+            label={view.schema === null ? labels('schemaFetch') : labels('schemaRefresh')}
+            onClick={ask.refresh}
+            size="sm"
+        />
     );
 }

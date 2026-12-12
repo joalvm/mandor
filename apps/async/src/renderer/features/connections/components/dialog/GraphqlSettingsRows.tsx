@@ -30,10 +30,10 @@ const PROTOCOL_LABELS: Record<GraphqlProtocolChoice, string> = {
 
 /**
  * The rows a GraphQL connection dials with: the subprotocol its server speaks, what the socket
- * greets it with — its `{{variables}}` painted as anywhere else —, how long the server may take
- * to confirm, how often the client pings and where the types of the server come from. Every
- * change writes the graphql group as the file has it, so the entries it does not touch stay as
- * they were.
+ * greets it with — its `{{variables}}` painted as anywhere else —, where the types of the server
+ * come from, and then the waits, side by side with the handshake timeout that follows them: how
+ * long the server may take to confirm and how often the client pings. Every change writes the
+ * graphql group as the file has it, so the entries it does not touch stay as they were.
  */
 export function GraphqlSettingsRows({
     connection,
@@ -90,6 +90,12 @@ export function GraphqlSettingsRows({
                 </div>
                 {variables.popover}
             </SettingRow>
+            <GraphqlSchemaRow
+                connection={connection}
+                onChoose={(schema) => {
+                    write({ schema });
+                }}
+            />
             <SettingRow
                 help={messages('graphqlAckTimeoutHelp')}
                 label={messages('graphqlAckTimeout')}
@@ -117,12 +123,6 @@ export function GraphqlSettingsRows({
                     value={graphql.pingIntervalMs}
                 />
             </SettingRow>
-            <GraphqlSchemaRow
-                connection={connection}
-                onChoose={(schema) => {
-                    write({ schema });
-                }}
-            />
         </>
     );
 }
