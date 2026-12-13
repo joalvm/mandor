@@ -291,6 +291,7 @@ Decididos por el usuario. No se reabren; lo que choque con uno se pregunta.
 | Actividad de Realtime en ventana        | 500 entradas por defecto (ajustes: 200–2000), 2 MiB; main entrega hasta 2000                                       |
 | Grabación de Realtime                   | cola de 64 MiB; pasado, descarta y escribe una línea de hueco                                                      |
 | Socket.IO por polling                   | 16 MiB                                                                                                             |
+| Keepalive de Realtime                   | encendido por defecto: ping cada 30 s, caída si no hay pong en 10 s                                                |
 | Reconexión                              | 500 ms a 8 s, 5 intentos, cuenta a cero tras 5 s abierta                                                           |
 | `content-encoding` apilados             | 5                                                                                                                  |
 | Respuesta de token OAuth                | 1 MiB                                                                                                              |
