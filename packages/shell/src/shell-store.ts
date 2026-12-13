@@ -78,10 +78,15 @@ function actionsFor(
 
     const moveResource = moveResourceFor(relaid);
 
+    /** Forgets the sections of what is no longer open, once a tab has left the window. */
+    function pruneSections(): void {
+        set((state) => ({ sections: openSections(state.sections, state.resources) }));
+    }
+
     const actions: ShellActions = {
         ...closeRequestsFor(get),
         ...conflictsActionsFor(set),
-        ...groupActionsFor(get, set, relaid),
+        ...groupActionsFor(get, set, relaid, pruneSections),
         ...noticesActionsFor(set),
         ...originsActionsFor(set),
         ...tabActionsFor({
@@ -89,9 +94,7 @@ function actionsFor(
             opened: (openedTabId) => {
                 set({ openedTabId });
             },
-            pruneSections: () => {
-                set((state) => ({ sections: openSections(state.sections, state.resources) }));
-            },
+            pruneSections,
             relaid,
         }),
         ...tabHistoryActionsFor(get, set, relaid, (groupId, tabId) => {

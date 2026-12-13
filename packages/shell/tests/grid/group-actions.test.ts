@@ -1,11 +1,21 @@
 import { createFakeBridge } from '@mandor/ipc/testing';
 import { leavesOf, ROOT_GROUP_ID } from '@mandor/ipc';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Tab } from '../../src/index.js';
 import { createShellStore, type ShellStoreApi } from '../../src/shell-store.js';
+import { declareTabKindSpec } from '../../src/testing/tab-kind.js';
 
 const ONE = 'mandor://demo/payments/doc/one.md';
+const TWO = 'mandor://demo/payments/doc/two.md';
+
+const UNREGISTER: (() => void)[] = [];
+
+afterEach(() => {
+    for (const unregister of UNREGISTER.splice(0)) {
+        unregister();
+    }
+});
 
 function tab(id: string, resource: string): Tab {
     return { id, kind: 'doc', resource };
@@ -100,5 +110,40 @@ describe('the group actions of the shell store', () => {
         expect(groupIds(api)).toEqual([ROOT_GROUP_ID]);
         expect(tabIds(api, ROOT_GROUP_ID)).toEqual([]);
         expect(api.getState().activeGroupId).toBe(ROOT_GROUP_ID);
+    });
+
+    /** A connection of a closed group would stay open with nothing on screen to close it. */
+    it('lets go of what every tab of a closed group was holding, unless another tab still shows it', () => {
+        const release = vi.fn();
+        const api = store();
+
+        UNREGISTER.push(
+            declareTabKindSpec({
+                closable: true,
+                icon: 'file',
+                id: 'doc',
+                release,
+                title: () => '',
+            }),
+        );
+
+        const right = api.getState().splitGroup(ROOT_GROUP_ID, 'row');
+
+        api.getState().openTab(ROOT_GROUP_ID, tab('one-left', ONE));
+        api.getState().openTab(right, tab('one-right', ONE));
+        api.getState().openTab(right, tab('two', TWO));
+        api.getState().closeGroup(right);
+
+        expect(release).toHaveBeenCalledExactlyOnceWith('two', TWO);
+    });
+
+    it('forgets the sections of what the closed group showed', () => {
+        const api = store();
+
+        api.getState().openTab(ROOT_GROUP_ID, tab('one', ONE));
+        api.getState().setSection(ONE, 'body');
+        api.getState().closeGroup(ROOT_GROUP_ID);
+
+        expect(api.getState().sections).toEqual({});
     });
 });
