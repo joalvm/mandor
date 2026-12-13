@@ -1,6 +1,6 @@
 import { envStore } from '@mandor/env';
 import { useMessages } from '@mandor/i18n';
-import type { ResourceUri } from '@mandor/schema';
+import type { Connection, ResourceUri } from '@mandor/schema';
 import { useFailureToast, usePaneDirection, useResourceSection, useSplit } from '@mandor/shell';
 import { Card, SplitHalf, SplitPane, useToast } from '@mandor/ui';
 import type { ComponentProps, PropsWithChildren } from 'react';
@@ -17,11 +17,10 @@ import { namespaceOf } from '../../lib/connection-settings.js';
 import { connectionActions } from '../../lib/connection-actions.js';
 import { DEFAULT_CONNECTION_SECTION } from '../../lib/connection-section.js';
 
-import { ConnectionStrip } from '../strip/ConnectionStrip.js';
+import type { ConnectionStrip } from '../strip/ConnectionStrip.js';
 import { ConnectionActivity } from './ConnectionActivity.js';
-import { ConnectionCrumbs } from './ConnectionCrumbs.js';
 import { ConnectionToolbar } from './ConnectionToolbar.js';
-import { NoEventOpen } from './NoEventOpen.js';
+import { EventHalf } from './EventHalf.js';
 import { RecordButton } from './RecordButton.js';
 
 type ConnectionPanelProps = {
@@ -122,6 +121,7 @@ export function ConnectionPanel({ connectionId, resource }: ConnectionPanelProps
             </Card>
             <FaultActionsContext value={{ connectWithoutScripts: onConnectWithoutScripts }}>
                 <ComposerArea
+                    connection={connection}
                     connectionId={connectionId}
                     crumbs={crumbs}
                     description={connection.description ?? ''}
@@ -153,6 +153,7 @@ export function ConnectionPanel({ connectionId, resource }: ConnectionPanelProps
 
 type ComposerAreaProps = PropsWithChildren<
     Omit<ComponentProps<typeof ConnectionStrip>, 'payloadType'> & {
+        connection: Connection;
         crumbs: readonly string[];
         onClose: () => void;
         onSplitChange: (split: number) => void;
@@ -170,6 +171,7 @@ type ComposerAreaProps = PropsWithChildren<
  */
 function ComposerArea({
     children,
+    connection,
     crumbs,
     onClose,
     onSplitChange,
@@ -193,33 +195,23 @@ function ComposerArea({
         >
             <SplitHalf>
                 <Card aria-label={messages('message')}>
-                    <EventHalf crumbs={crumbs} onClose={onClose} {...strip} />
+                    <EventHalf
+                        connection={connection}
+                        crumbs={crumbs}
+                        onClose={onClose}
+                        {...strip}
+                    />
                 </Card>
             </SplitHalf>
             <SplitHalf>
-                <ConnectionActivity resource={resource} timeline={timeline}>
+                <ConnectionActivity
+                    connectionId={strip.connectionId}
+                    resource={resource}
+                    timeline={timeline}
+                >
                     {children}
                 </ConnectionActivity>
             </SplitHalf>
         </SplitPane>
-    );
-}
-
-type EventHalfProps = Omit<ComponentProps<typeof ConnectionStrip>, 'payloadType'> & {
-    crumbs: readonly string[];
-    onClose: () => void;
-};
-
-/** The event the connection holds, under the trail that names it, or the way to open one. */
-function EventHalf({ crumbs, onClose, ...strip }: EventHalfProps) {
-    if (strip.event === undefined) {
-        return <NoEventOpen />;
-    }
-
-    return (
-        <div className="flex h-full min-h-0 min-w-0 flex-col" data-part="connection-event">
-            <ConnectionCrumbs onClose={onClose} parts={crumbs} transport={strip.transport} />
-            <ConnectionStrip {...strip} payloadType={strip.event.payloadType} />
-        </div>
     );
 }

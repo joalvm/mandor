@@ -1,0 +1,38 @@
+import { itemPartsOf } from '@mandor/collections';
+import type { ErrorCode } from '@mandor/ipc';
+import type { CollectionItemFields } from '@mandor/schema';
+
+import { asyncBridge } from '../app/async-bridge.js';
+
+/**
+ * Reads the item of the collection a composer came from, lets `rewrite` change what the
+ * composer owns of it, and writes it back with everything else of the file exactly as it was.
+ * Says why it could not, or nothing when it did.
+ */
+export async function rewriteItem(
+    resource: string,
+    rewrite: (current: CollectionItemFields) => CollectionItemFields,
+): Promise<ErrorCode | null> {
+    const parts = itemPartsOf(resource);
+
+    if (parts === null) {
+        return 'fs-read';
+    }
+
+    const current = await asyncBridge.collections.readItem({
+        path: parts.path,
+        workspaceId: parts.workspaceId,
+    });
+
+    if (!current.ok) {
+        return current.error.code;
+    }
+
+    const result = await asyncBridge.collections.writeItem({
+        fields: rewrite(current.value),
+        path: parts.path,
+        workspaceId: parts.workspaceId,
+    });
+
+    return result.ok ? null : result.error.code;
+}

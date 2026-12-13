@@ -1,0 +1,37 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import { operationComposerStore } from '../../../src/renderer/operation-composer/operation-composer-store.js';
+import { operationComposerUnsaved } from '../../../src/renderer/operation-composer/operation-composer-unsaved.js';
+
+const BLOCK = { query: '{ a }', variables: '' };
+
+beforeEach(() => {
+    operationComposerStore.getState().reset();
+});
+
+describe('what closing a connection would lose (operation-composer-unsaved)', () => {
+    it('is an edit of a collection operation that no save put back', () => {
+        operationComposerStore.getState().select('alpha', {
+            graphql: BLOCK,
+            name: 'Tick',
+            resource: 'mandor://demo/events/item/operation/tick',
+        });
+
+        expect(operationComposerUnsaved('alpha')).toBe(false);
+
+        operationComposerStore.getState().setGraphql('alpha', { ...BLOCK, query: '{ b }' });
+
+        expect(operationComposerUnsaved('alpha')).toBe(true);
+
+        operationComposerStore.getState().markSaved('alpha');
+
+        expect(operationComposerUnsaved('alpha')).toBe(false);
+    });
+
+    it('is never free text, which has nowhere to be saved', () => {
+        operationComposerStore.getState().setGraphql('alpha', BLOCK);
+
+        expect(operationComposerUnsaved('alpha')).toBe(false);
+        expect(operationComposerUnsaved('nadie')).toBe(false);
+    });
+});

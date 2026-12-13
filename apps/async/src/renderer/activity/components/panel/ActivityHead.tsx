@@ -9,15 +9,19 @@ import {
     MenuTrigger,
     SearchInput,
 } from '@mandor/ui';
-import type { PropsWithChildren } from 'react';
+import { useMemo, type PropsWithChildren } from 'react';
 
+import { operationsIn } from '../../lib/operations-in.js';
 import {
-    RESTING_NARROWING,
+    isHeartbeat,
+    SHOW_ALL_NARROWING,
     type TimelineNarrowing,
     type TimelineSides,
 } from '../../lib/timeline-narrowing.js';
 import type { ActivityEntry } from '../../activity-entry.js';
 import { ActivityTally } from './ActivityTally.js';
+import { KeepaliveFilterItem } from './KeepaliveFilterItem.js';
+import { OperationFilterItems } from './OperationFilterItems.js';
 
 type ActivityHeadProps = PropsWithChildren<{
     /** What the timeline holds: counted beside the title, and nothing to act on while empty. */
@@ -48,9 +52,13 @@ export function ActivityHead({
     const messages = useMessages('connections');
     const sides = narrowing.sides;
     const exportable = entries.length > 0;
+    const heartbeat = entries.some(isHeartbeat);
+    const operations = useMemo(() => operationsIn(entries), [entries]);
     const nothingHidden =
         narrowing.query.trim() === '' &&
         !narrowing.schemaOnly &&
+        narrowing.operationId === null &&
+        (narrowing.keepalive || !heartbeat) &&
         sides.inbound &&
         sides.other &&
         sides.outbound;
@@ -63,6 +71,14 @@ export function ActivityHead({
 
     function toggleSchemaOnly(): void {
         onNarrowingChange({ ...narrowing, schemaOnly: !narrowing.schemaOnly });
+    }
+
+    function toggleKeepalive(): void {
+        onNarrowingChange({ ...narrowing, keepalive: !narrowing.keepalive });
+    }
+
+    function holdOperation(operationId: string | null): void {
+        onNarrowingChange({ ...narrowing, operationId });
     }
 
     return (
@@ -132,11 +148,21 @@ export function ActivityHead({
                             </span>
                             {messages('filterSchemaOnly')}
                         </MenuItem>
+                        <KeepaliveFilterItem
+                            checked={narrowing.keepalive}
+                            onToggle={toggleKeepalive}
+                            present={heartbeat}
+                        />
+                        <OperationFilterItems
+                            held={narrowing.operationId}
+                            onHold={holdOperation}
+                            operations={operations}
+                        />
                         <MenuSeparator />
                         <MenuItem
                             disabled={nothingHidden}
                             onSelect={() => {
-                                onNarrowingChange({ ...RESTING_NARROWING });
+                                onNarrowingChange({ ...SHOW_ALL_NARROWING });
                             }}
                         >
                             {messages('filterShowAll')}

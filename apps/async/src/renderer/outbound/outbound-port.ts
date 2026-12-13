@@ -1,3 +1,6 @@
+import type { ErrorCode } from '@mandor/ipc';
+import type { ConnectionTransport, GraphqlBlock } from '@mandor/schema';
+
 /** A connection a frame can leave through, as whoever wrote the frame needs to see it. */
 export type OutboundTarget = {
     id: string;
@@ -6,6 +9,8 @@ export type OutboundTarget = {
     live: boolean;
     /** What it resolves against: the environment of the connection, or none. */
     environmentId: string | null;
+    /** How it talks: only a GraphQL connection takes an operation, and any other a raw frame. */
+    transport: ConnectionTransport;
 };
 
 /** One frame on its way out: the template as it was written, and what it was written in. */
@@ -22,6 +27,16 @@ export type OutboundFrame = {
     schema?: string | undefined;
 };
 
+/** One GraphQL operation on its way out: the block as it was written, and what wrote it. */
+export type OutboundOperation = {
+    block: GraphqlBlock;
+    /** The collection item this came from, or none for an operation written in the composer. */
+    origin: string | null;
+    itemPath: string | null;
+    /** The name the server will know it by: the window picks it, so it can stop it later. */
+    operationId: string;
+};
+
 /**
  * How a frame reaches a socket without the feature that wrote it knowing what a socket is.
  * Connections registers the port and messages consumes it: two features of Async, and neither
@@ -35,4 +50,18 @@ export type OutboundPort = {
     subscribe: (listener: () => void) => () => void;
     /** Sends the frame, opening the connection first when it is not live. */
     send: (targetId: string, frame: OutboundFrame) => Promise<void>;
+    /**
+     * Starts the operation, opening the connection first when it is not live. Says whether it
+     * started: a refusal is already told on the connection.
+     */
+    startOperation: (targetId: string, operation: OutboundOperation) => Promise<boolean>;
+    /**
+     * Makes a connection of the transport, opened in the window the way the sidebar opens one.
+     * Answers nothing when it could not be made, after telling the code.
+     */
+    createTarget: (
+        transport: ConnectionTransport,
+        name: string,
+        notify: (code: ErrorCode) => void,
+    ) => Promise<OutboundTarget | null>;
 };

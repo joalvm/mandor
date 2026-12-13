@@ -403,7 +403,7 @@ exports @mandor/graphql schemaTypesOf
 file packages/graphql-editor/src/components/docs/SchemaDocs.tsx
 tested packages/graphql-editor/src/components/docs/SchemaDocs.tsx
 exports @mandor/graphql-editor SchemaDocs
-matches apps/sync/src/renderer/features/requests /SchemaDocs/
+matches apps/sync/src/renderer/features/requests /GraphqlOperation/
 no-match apps/sync/src/renderer/features/requests /FieldExplorer/
 ```
 

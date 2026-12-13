@@ -7,16 +7,17 @@ import type {
     OutboundTarget,
 } from '../../../../src/renderer/outbound/outbound-port.js';
 import { registerOutboundPort } from '../../../../src/renderer/outbound/outbound-registry.js';
+import { outboundPortOf } from '../../support/outbound-port-of.js';
 
 let targets: OutboundTarget[] = [];
 let heard: () => void = () => undefined;
 let offPort: () => void = () => undefined;
 
 function target(name: string, live: boolean): OutboundTarget {
-    return { environmentId: 'staging', id: name, live, name };
+    return { environmentId: 'staging', id: name, live, name, transport: 'websocket' };
 }
 
-const PORT: OutboundPort = {
+const PORT: OutboundPort = outboundPortOf({
     send: () => Promise.resolve(),
     subscribe: (listener) => {
         heard = listener;
@@ -26,7 +27,7 @@ const PORT: OutboundPort = {
         };
     },
     targets: () => targets,
-};
+});
 
 const NOWHERE = { environmentId: null, name: null };
 

@@ -2,11 +2,13 @@ import { MessagesProvider } from '@mandor/i18n';
 import type { ActivityRecord } from '@mandor/ipc';
 import type { ResourceUri } from '@mandor/schema';
 import { TooltipProvider } from '@mandor/ui';
+import { byPart } from '@mandor/ui/testing';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ActivityEntry } from '../../../src/renderer/activity/activity-entry.js';
 import { activityStore } from '../../../src/renderer/activity/activity-store.js';
+import { liveOperationsStore } from '../../../src/renderer/operation-composer/live-operations-store.js';
 import { ActivityPanel } from '../../../src/renderer/activity/components/panel/ActivityPanel.js';
 
 const RESOURCE = 'mandor://demo/payments/connection/alpha' as ResourceUri;
@@ -48,10 +50,12 @@ const ENTRIES = [
 ];
 
 function draw({
+    connectionId,
     entries = ENTRIES,
     onClear = vi.fn(),
     onExport = vi.fn(),
 }: {
+    connectionId?: string;
     entries?: ActivityEntry[];
     onClear?: () => void;
     onExport?: () => void;
@@ -63,6 +67,7 @@ function draw({
             <MessagesProvider preferences={{ language: 'es' }}>
                 <TooltipProvider>
                     <ActivityPanel
+                        connectionId={connectionId}
                         entries={entries}
                         label="Actividad"
                         onClear={onClear}
@@ -94,6 +99,7 @@ describe('the timeline of a resource', () => {
         cleanup();
 
         activityStore.getState().reset();
+        liveOperationsStore.getState().reset();
     });
 
     it('runs export and clean through the head the user acts on', () => {
@@ -187,5 +193,46 @@ describe('the timeline of a resource', () => {
         draw();
 
         expect(rows()).toHaveLength(2);
+    });
+
+    /** Pings arrive every few seconds: they bury what the operations said, so they wait to be asked for. */
+    it('hides the keepalive until «Show all» draws it, and says it hid them', () => {
+        draw({
+            entries: [
+                ...ENTRIES,
+                {
+                    at: 1,
+                    bytes: 4,
+                    detail: {
+                        at: 1,
+                        data: 'ping',
+                        direction: 'in',
+                        environmentId: null,
+                        graphql: { message: 'ping' },
+                    },
+                    id: 'ping',
+                    kind: 'connection-message',
+                },
+            ],
+        });
+
+        expect(rows()).toHaveLength(3);
+        expect(byPart('activity-foot')).toHaveTextContent('El filtro esconde 1');
+
+        fireEvent.click(
+            within(byPart('activity-foot')).getByRole('button', { name: 'Mostrar todo' }),
+        );
+
+        expect(rows()).toHaveLength(4);
+    });
+
+    it('stands the operations alive on its connection over the timeline', () => {
+        liveOperationsStore
+            .getState()
+            .begin('alpha', { name: 'Tick', operationId: 'op-1', startedAt: 1 });
+
+        draw({ connectionId: 'alpha' });
+
+        expect(within(byPart('live-operations')).getByText('Tick')).toBeVisible();
     });
 });

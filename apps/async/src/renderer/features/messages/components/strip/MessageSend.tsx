@@ -1,10 +1,10 @@
 import { useMessages } from '@mandor/i18n';
-import { Button, IconButton, Popover, PopoverPanel, PopoverTrigger } from '@mandor/ui';
+import { IconButton, Popover, PopoverPanel, PopoverTrigger } from '@mandor/ui';
 import { useState } from 'react';
 
+import { SendTargetButton } from '../../../../outbound/components/panel/SendTargetButton.js';
+import { onlyLiveTarget } from '../../../../outbound/only-live-target.js';
 import type { OutboundTarget } from '../../../../outbound/outbound-port.js';
-
-import { onlyLiveTarget } from '../../lib/only-live-target.js';
 
 type MessageSendProps = {
     onSend: (target: OutboundTarget) => void;
@@ -51,18 +51,14 @@ export function MessageSend({ onSend, targets }: MessageSendProps) {
                 <div className="flex flex-col" data-part="message-send">
                     <SendNowhere choices={choices} />
                     {(choices ?? []).map((each) => (
-                        <Button
-                            className="justify-start"
+                        <SendTargetButton
                             key={each.id}
-                            onClick={() => {
+                            onPick={(target) => {
                                 setChoices(null);
-                                onSend(each);
+                                onSend(target);
                             }}
-                            size="sm"
-                            variant="ghost"
-                        >
-                            {each.name}
-                        </Button>
+                            target={each}
+                        />
                     ))}
                 </div>
             </PopoverPanel>

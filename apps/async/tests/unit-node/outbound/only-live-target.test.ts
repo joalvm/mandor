@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { onlyLiveTarget } from '../../../../src/renderer/features/messages/lib/only-live-target.js';
-import type { OutboundTarget } from '../../../../src/renderer/outbound/outbound-port.js';
+import { onlyLiveTarget } from '../../../src/renderer/outbound/only-live-target.js';
+import type { OutboundTarget } from '../../../src/renderer/outbound/outbound-port.js';
 
 function target(id: string, live: boolean): OutboundTarget {
-    return { environmentId: null, id, live, name: id };
+    return { environmentId: null, id, live, name: id, transport: 'websocket' };
 }
 
 describe('the connection a send takes without asking', () => {

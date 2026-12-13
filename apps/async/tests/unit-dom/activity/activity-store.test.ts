@@ -172,6 +172,8 @@ describe('the narrowing of a timeline', () => {
         store.getState().setNarrowing(ALPHA, {
             query: 'alpha',
             schemaOnly: true,
+            keepalive: false,
+            operationId: null,
             sides: { inbound: false, other: true, outbound: true },
         });
 
@@ -187,6 +189,8 @@ describe('the narrowing of a timeline', () => {
         expect(resting).toEqual({
             query: '',
             schemaOnly: false,
+            keepalive: false,
+            operationId: null,
             sides: { inbound: true, other: true, outbound: true },
         });
         // A stable reference: a quiet resource must not redraw the panel on every batch.
@@ -200,6 +204,8 @@ describe('the narrowing of a timeline', () => {
         store.getState().setNarrowing(ALPHA, {
             query: 'alpha',
             schemaOnly: false,
+            keepalive: false,
+            operationId: null,
             sides: { inbound: true, other: true, outbound: false },
         });
         store.getState().appendActivity(ALPHA, batch(2));
@@ -214,6 +220,8 @@ describe('the narrowing of a timeline', () => {
         store.getState().setNarrowing(ALPHA, {
             query: 'alpha',
             schemaOnly: true,
+            keepalive: false,
+            operationId: null,
             sides: { inbound: true, other: false, outbound: true },
         });
         store.getState().reset();

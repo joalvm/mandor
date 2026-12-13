@@ -65,7 +65,9 @@ export const ConnectionMessageRow = memo(function ConnectionMessageRow({
     const language = useLanguage();
     const record = entry.detail;
     const inbound = record.direction === 'in';
-    const name = recordNameOf(record);
+    const name =
+        recordNameOf(record) ??
+        (record.graphql?.operationId === undefined ? null : messages('operationAnonymous'));
     const inboundIssues = useInboundVerdict(entry);
 
     if (record.timedOut === true) {

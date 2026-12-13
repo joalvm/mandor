@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
+import { onlyLiveTarget } from '../../../outbound/only-live-target.js';
 import { outboundPort, subscribeOutbound } from '../../../outbound/outbound-registry.js';
-import { onlyLiveTarget } from '../lib/only-live-target.js';
 
 function destinationName(): string | null {
     return onlyLiveTarget(outboundPort()?.targets() ?? [])?.name ?? null;

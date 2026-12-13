@@ -5,12 +5,15 @@ import { editorAt } from '@mandor/ui/testing/editors-in';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { GraphqlOperation } from '../../../../src/renderer/features/requests/components/panel/GraphqlOperation.js';
-import { NO_GRAPHQL_SCHEMA } from '../../support/no-graphql-schema.js';
+import { GraphqlOperation } from '../../../src/components/editor/GraphqlOperation.js';
+import { NO_FACTS } from '../../support/draw-graphql-editor.js';
 
 afterEach(cleanup);
 
 const TWO = 'query A { a } query B { b }';
+
+/** What an editor whose server has never been asked is handed. */
+const NO_GRAPHQL_SCHEMA = { facts: NO_FACTS, refresh: () => undefined };
 
 function draw(block: GraphqlBlock, onChange: (block: GraphqlBlock) => void): void {
     render(

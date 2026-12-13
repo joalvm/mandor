@@ -2,6 +2,11 @@ import { shellStore } from '@mandor/shell';
 import { MESSAGE_PAYLOAD_TYPES, parseMessagePayloadType } from '@mandor/schema';
 import { z } from 'zod';
 
+import { operationDraftOf } from '../operation-composer/operation-composer-draft.js';
+import {
+    operationComposerStore,
+    type ComposedOperation,
+} from '../operation-composer/operation-composer-store.js';
 import { composerEventsStore, type ComposerEvent } from './composer-events-store.js';
 
 /**
@@ -27,15 +32,26 @@ const draftSchema = z.object({
  * connection reopens with its composer empty, ready for the next event.
  *
  * The drafts travel on the session's `tabState`, keyed by connection id, which is the id of the
- * tab that holds the connection. This module is the only writer and the only reader of those
- * keys: it lays the composer down on every change and picks it back up when a session lands.
+ * tab that holds the connection. A connection holds an event, an operation or both, and its draft
+ * is the event with the operation beside it. This module is the only writer and the only reader
+ * of those keys: it lays the composers down on every change and picks them back up when a
+ * session lands.
  */
 export function registerComposerDrafts(): () => void {
     let carried: Record<string, unknown> | null = null;
 
-    const layDown = composerEventsStore.subscribe((state) => {
-        shellStore.getState().setTabState(draftsOf(state.byConnection));
-    });
+    const lay = (): void => {
+        shellStore
+            .getState()
+            .setTabState(
+                draftsOf(
+                    composerEventsStore.getState().byConnection,
+                    operationComposerStore.getState().byConnection,
+                ),
+            );
+    };
+
+    const layDown = [composerEventsStore.subscribe(lay), operationComposerStore.subscribe(lay)];
 
     const pickUp = shellStore.subscribe((state) => {
         // A session load replaces the bag whole; the drafts this module laid down come back as
@@ -47,31 +63,64 @@ export function registerComposerDrafts(): () => void {
         carried = state.tabState;
 
         for (const [connectionId, value] of Object.entries(state.tabState)) {
-            const draft = draftSchema.safeParse(value);
-
-            if (!draft.success) {
-                continue;
-            }
-
-            if (composerEventsStore.getState().byConnection[connectionId] === undefined) {
-                composerEventsStore.getState().restore(connectionId, draft.data);
-            }
+            restoreEvent(connectionId, value);
+            restoreOperation(connectionId, value);
         }
     });
 
     return () => {
-        layDown();
+        for (const stop of layDown) {
+            stop();
+        }
+
         pickUp();
     };
 }
 
-/** The bag the session carries: one plain draft per connection that is holding an event. */
+/** Puts back the event of a draft, unless the composer already holds one. */
+function restoreEvent(connectionId: string, value: unknown): void {
+    const draft = draftSchema.safeParse(value);
+
+    if (draft.success && composerEventsStore.getState().byConnection[connectionId] === undefined) {
+        composerEventsStore.getState().restore(connectionId, draft.data);
+    }
+}
+
+/** Puts back the operation of a draft, unless the composer already holds one. */
+function restoreOperation(connectionId: string, value: unknown): void {
+    const operation = operationDraftOf(value);
+
+    if (
+        operation !== null &&
+        operationComposerStore.getState().byConnection[connectionId] === undefined
+    ) {
+        operationComposerStore.getState().restore(connectionId, operation);
+    }
+}
+
+/** The bag the session carries: one plain draft per connection that is holding something. */
 function draftsOf(
-    byConnection: Record<string, ComposerEvent | undefined>,
+    events: Record<string, ComposerEvent | undefined>,
+    operations: Record<string, ComposedOperation | undefined>,
 ): Record<string, unknown> {
+    const connectionIds = new Set([...Object.keys(events), ...Object.keys(operations)]);
+
     return Object.fromEntries(
-        Object.entries(byConnection).flatMap(([connectionId, event]) =>
-            event === undefined ? [] : [[connectionId, { ...event }]],
-        ),
+        [...connectionIds].flatMap((connectionId) => {
+            const event = events[connectionId];
+            const operation = operations[connectionId];
+
+            return event === undefined && operation === undefined
+                ? []
+                : [
+                      [
+                          connectionId,
+                          {
+                              ...event,
+                              ...(operation === undefined ? {} : { operation: { ...operation } }),
+                          },
+                      ],
+                  ];
+        }),
     );
 }

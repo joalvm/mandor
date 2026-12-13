@@ -9,6 +9,9 @@ import type { NewActivityEntry } from '../../../activity/activity-entry.js';
 import { activityStore } from '../../../activity/activity-store.js';
 import { asyncBridge } from '../../../app/async-bridge.js';
 import { followComposerEventMoves } from '../../../events/follow-composer-event-moves.js';
+import { liveOperationsStore } from '../../../operation-composer/live-operations-store.js';
+import { followOperationMoves } from '../../../operation-composer/follow-operation-moves.js';
+import { trackOperationFrames } from '../../../operation-composer/track-operation-frames.js';
 import { registerOutboundPort } from '../../../outbound/outbound-registry.js';
 import { connectionsStore } from '../connections-store.js';
 import { selectConnections, selectConnectionStateFor } from '../selectors.js';
@@ -46,6 +49,12 @@ const CLOSE_CODE_TELLS_WHY: Readonly<Record<ConnectionTransport, boolean>> = {
     websocket: false,
 };
 
+/**
+ * The states that end the operations of a socket for good. A drop that retries is not one: main
+ * sends the live operations again once the socket is back, so the list keeps them meanwhile.
+ */
+const ENDS_OPERATIONS: ReadonlySet<WsState> = new Set<WsState>(['closing', 'error']);
+
 function closureOf(push: WsStatePush): WsStatePush['closure'] {
     const connection = selectConnections(connectionsStore.getState()).find(
         (each) => each.id === push.connectionId,
@@ -63,6 +72,10 @@ function followSocketStates(onFallen: (connectionId: string) => void): () => voi
         const previous = selectConnectionStateFor(push.connectionId)(connectionsStore.getState());
 
         connectionsStore.getState().setConnectionState(push.connectionId, push.state, push.attempt);
+
+        if (ENDS_OPERATIONS.has(push.state)) {
+            liveOperationsStore.getState().clear(push.connectionId);
+        }
 
         if (previous === 'open' && FALLEN.has(push.state)) {
             onFallen(push.connectionId);
@@ -97,7 +110,9 @@ function followActivity(): () => void {
 
         activityStore.getState().appendActivity(
             resource,
-            push.records.map((record) => messageEntry(record, push.environmentId)),
+            trackOperationFrames(push.connectionId, push.records).map((record) =>
+                messageEntry(record, push.environmentId),
+            ),
         );
     });
 }
@@ -147,6 +162,7 @@ export function useConnectionPushes(): void {
             followActivity(),
             // A composer holds a file of the collection: renaming it is a rename, never a close.
             followComposerEventMoves(),
+            followOperationMoves(),
             // What this app can send through: the collection writes frames and never learns sockets.
             registerOutboundPort(connectionOutbound()),
         ];

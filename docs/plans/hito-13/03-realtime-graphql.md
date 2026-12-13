@@ -286,7 +286,7 @@ contains apps/async/package.json "@mandor/graphql-editor"
 `npm run plans`. Con `npm run dev:async` contra un servidor `graphql-ws`: crear una conexión
 GraphQL desde el menú, conectar, ver el ack; cambiar de transporte en la barra; claro y oscuro.
 
-### [ ] Fase 4: Una operación GraphQL se guarda en la colección y sale por la conexión activa, con su actividad agrupada
+### [x] Fase 4: Una operación GraphQL se guarda en la colección y sale por la conexión activa, con su actividad agrupada
 
 **Objetivo.** El usuario escribe o arma una query, mutación o suscripción, la envía por una conexión
 GraphQL, ve sus respuestas juntas y la detiene.

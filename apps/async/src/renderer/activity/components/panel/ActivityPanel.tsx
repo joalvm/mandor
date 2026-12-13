@@ -10,12 +10,13 @@ import { DockCloseContext } from '../../dock-close.js';
 import { useActivityStore } from '../../hooks/useActivityStore.js';
 import { useSchemaOffenders } from '../../hooks/useSchemaOffenders.js';
 import { selectNarrowingFor } from '../../select-narrowing-for.js';
-import { narrowTimeline, RESTING_NARROWING } from '../../lib/timeline-narrowing.js';
+import { narrowTimeline, SHOW_ALL_NARROWING } from '../../lib/timeline-narrowing.js';
 import { ActivityDetail } from '../dock/ActivityDetail.js';
 
 import { ActivityFoot } from './ActivityFoot.js';
 import { ActivityHead } from './ActivityHead.js';
 import { ActivityLog } from './ActivityLog.js';
+import { LiveOperations } from './LiveOperations.js';
 
 /**
  * The dock is 208px of a panel that stands some six hundred tall, so the timeline keeps the
@@ -40,6 +41,8 @@ const DOCK_DIRECTION = {
 let dockShare = TIMELINE_SHARE;
 
 type ActivityPanelProps = PropsWithChildren<{
+    /** The connection whose live operations stand over the timeline; none when it has no such list. */
+    connectionId?: string | undefined;
     entries: readonly ActivityEntry[];
     /** Clears what the timeline holds, where the entries come from. */
     onClear: () => void;
@@ -60,6 +63,7 @@ type ActivityPanelProps = PropsWithChildren<{
  */
 export function ActivityPanel({
     children,
+    connectionId,
     entries,
     label,
     onClear,
@@ -92,9 +96,9 @@ export function ActivityPanel({
         setSplit(next);
     }
 
-    /** Lifting the filter is putting the head back at rest: a view never touched the buffer. */
+    /** Lifting the filter is drawing everything again: a view never touched the buffer. */
     function onShowAll(): void {
-        activityStore.getState().setNarrowing(resource, { ...RESTING_NARROWING });
+        activityStore.getState().setNarrowing(resource, { ...SHOW_ALL_NARROWING });
     }
 
     return (
@@ -121,6 +125,7 @@ export function ActivityPanel({
                         >
                             {children}
                         </ActivityHead>
+                        <LiveOperations connectionId={connectionId} />
                         <div className="min-h-0 flex-1" data-part="activity-body">
                             <ActivityLog
                                 entries={visible}

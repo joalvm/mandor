@@ -1,4 +1,4 @@
-import type { OutboundTarget } from '../../../outbound/outbound-port.js';
+import type { OutboundTarget } from './outbound-port.js';
 
 /** The connection a send takes without asking: the one that is up, when only one is. */
 export function onlyLiveTarget(targets: readonly OutboundTarget[]): OutboundTarget | undefined {

@@ -1,88 +1,14 @@
-import { MessagesProvider } from '@mandor/i18n';
-import { TooltipProvider } from '@mandor/ui';
 import { fireEvent, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { ActivityEntry } from '../../../src/renderer/activity/activity-entry.js';
-import type { TimelineNarrowing } from '../../../src/renderer/activity/lib/timeline-narrowing.js';
 import { ActivityHead } from '../../../src/renderer/activity/components/panel/ActivityHead.js';
-
-const ONE_ENTRY: ActivityEntry[] = [
-    {
-        at: 1,
-        bytes: 4,
-        detail: { at: 1, data: 'hola', direction: 'in', environmentId: null },
-        id: 'one',
-        kind: 'connection-message',
-    },
-];
-
-const ALL_SIDES: TimelineNarrowing = {
-    query: '',
-    schemaOnly: false,
-    sides: { inbound: true, other: true, outbound: true },
-};
-
-function Wrapper({ children }: { children: ReactNode }) {
-    return (
-        <MessagesProvider preferences={{ language: 'es' }}>
-            <TooltipProvider>{children}</TooltipProvider>
-        </MessagesProvider>
-    );
-}
-
-function draw(
-    narrowing: TimelineNarrowing = ALL_SIDES,
-    entries: ActivityEntry[] = ONE_ENTRY,
-): {
-    onClear: () => void;
-    onExport: () => void;
-    onNarrowingChange: (next: TimelineNarrowing) => void;
-    rerender: (narrowing: TimelineNarrowing) => void;
-} {
-    const onClear = vi.fn();
-    const onExport = vi.fn();
-    const onNarrowingChange = vi.fn();
-
-    const head = (
-        <ActivityHead
-            entries={entries}
-            narrowing={narrowing}
-            onClear={onClear}
-            onNarrowingChange={onNarrowingChange}
-            onExport={onExport}
-        />
-    );
-    const view = render(<Wrapper>{head}</Wrapper>);
-
-    return {
-        onClear,
-        onExport,
-        onNarrowingChange,
-        rerender: (next: TimelineNarrowing) => {
-            view.rerender(
-                <Wrapper>
-                    <ActivityHead
-                        entries={entries}
-                        narrowing={next}
-                        onClear={onClear}
-                        onNarrowingChange={onNarrowingChange}
-                        onExport={onExport}
-                    />
-                </Wrapper>,
-            );
-        },
-    };
-}
-
-/** Radix opens the menu on pointerdown of its trigger, and runs the line on click. */
-function openFilterMenu(): void {
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Filtrar' }), {
-        button: 0,
-        ctrlKey: false,
-    });
-}
+import {
+    ALL_SIDES,
+    draw,
+    ONE_ENTRY,
+    openFilterMenu,
+    Wrapper,
+} from '../support/draw-activity-head.js';
 
 describe('the head of the timeline', () => {
     it('offers the three sides of the traffic and keeps the way back out of reach while nothing is hidden', async () => {
@@ -112,6 +38,8 @@ describe('the head of the timeline', () => {
         expect(onNarrowingChange).toHaveBeenCalledWith({
             query: '',
             schemaOnly: false,
+            keepalive: false,
+            operationId: null,
             sides: { inbound: false, other: true, outbound: true },
         });
 
@@ -119,6 +47,8 @@ describe('the head of the timeline', () => {
         rerender({
             query: '',
             schemaOnly: false,
+            keepalive: false,
+            operationId: null,
             sides: { inbound: false, other: true, outbound: true },
         });
 
@@ -130,6 +60,8 @@ describe('the head of the timeline', () => {
         expect(onNarrowingChange).toHaveBeenLastCalledWith({
             query: '',
             schemaOnly: false,
+            keepalive: true,
+            operationId: null,
             sides: { inbound: true, other: true, outbound: true },
         });
     });
@@ -145,12 +77,16 @@ describe('the head of the timeline', () => {
         expect(onNarrowingChange).toHaveBeenCalledWith({
             query: '',
             schemaOnly: true,
+            keepalive: false,
+            operationId: null,
             sides: { inbound: true, other: true, outbound: true },
         });
 
         rerender({
             query: '',
             schemaOnly: true,
+            keepalive: false,
+            operationId: null,
             sides: { inbound: true, other: true, outbound: true },
         });
 
@@ -175,6 +111,8 @@ describe('the head of the timeline', () => {
         expect(onNarrowingChange).toHaveBeenCalledWith({
             query: 'pedido',
             schemaOnly: false,
+            keepalive: false,
+            operationId: null,
             sides: { inbound: true, other: true, outbound: true },
         });
     });

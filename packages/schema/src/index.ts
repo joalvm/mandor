@@ -160,6 +160,12 @@ export {
     type MessagePayloadType,
 } from './message/message-payload-type.js';
 export { parseMessageItem } from './message/parse-message-item.js';
+export { createOperationItem } from './operation/create-operation-item.js';
+export { operationItemBody } from './operation/operation-item-body.js';
+export { OPERATION_ITEM_KIND } from './operation/operation-item-kind.js';
+export { operationItemSchema } from './operation/operation-item-schema.js';
+export type { OperationItem } from './operation/operation-item.js';
+export { parseOperationItem } from './operation/parse-operation-item.js';
 
 export { bodyFilePathSchema } from './request/body-file-path-schema.js';
 export { createRequestItem } from './request/create-request-item.js';

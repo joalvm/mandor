@@ -10,16 +10,17 @@ import type {
 import { registerOutboundPort } from '../../../../src/renderer/outbound/outbound-registry.js';
 
 import { AppProviders } from '../../support/app-providers.js';
+import { outboundPortOf } from '../../support/outbound-port-of.js';
 
 let targets: OutboundTarget[] = [];
 let heard: (() => void) | null = null;
 let offPort: () => void = () => undefined;
 
 function target(id: string, name: string, live: boolean): OutboundTarget {
-    return { environmentId: 'staging', id, live, name };
+    return { environmentId: 'staging', id, live, name, transport: 'websocket' };
 }
 
-const PORT: OutboundPort = {
+const PORT: OutboundPort = outboundPortOf({
     send: () => Promise.resolve(),
     subscribe: (listener) => {
         heard = listener;
@@ -29,7 +30,7 @@ const PORT: OutboundPort = {
         };
     },
     targets: () => targets,
-};
+});
 
 function draw(): void {
     render(<MessageDestination />, { wrapper: AppProviders });

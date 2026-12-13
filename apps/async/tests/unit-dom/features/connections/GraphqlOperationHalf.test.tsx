@@ -1,0 +1,109 @@
+import { shellStore } from '@mandor/shell';
+import { byPart } from '@mandor/ui/testing';
+import { editorAt } from '@mandor/ui/testing/editors-in';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { connectionsStore } from '../../../../src/renderer/features/connections/index.js';
+import { composerEventsStore } from '../../../../src/renderer/events/composer-events-store.js';
+import { liveOperationsStore } from '../../../../src/renderer/operation-composer/live-operations-store.js';
+import { operationComposerStore } from '../../../../src/renderer/operation-composer/operation-composer-store.js';
+import type { OutboundOperation } from '../../../../src/renderer/outbound/outbound-port.js';
+import { registerOutboundPort } from '../../../../src/renderer/outbound/outbound-registry.js';
+import { mountConnectionPanel } from './support/mount-connection-panel.js';
+
+const QUERY = 'subscription Tick { tick }';
+
+const started: { operation: OutboundOperation; targetId: string }[] = [];
+let offPort: () => void = () => undefined;
+
+beforeEach(() => {
+    started.length = 0;
+    composerEventsStore.getState().reset();
+    operationComposerStore.getState().reset();
+    liveOperationsStore.getState().reset();
+    connectionsStore.getState().reset();
+    shellStore.getState().reset();
+    offPort = registerOutboundPort({
+        createTarget: () => Promise.resolve(null),
+        send: () => Promise.resolve(),
+        startOperation: (targetId, operation) => {
+            started.push({ operation, targetId });
+
+            return Promise.resolve(true);
+        },
+        subscribe: () => () => undefined,
+        targets: () => [],
+    });
+});
+
+afterEach(() => {
+    // The window goes first: resetting a store under a mounted panel is an update outside act.
+    cleanup();
+
+    offPort();
+    composerEventsStore.getState().reset();
+    operationComposerStore.getState().reset();
+    liveOperationsStore.getState().reset();
+    connectionsStore.getState().reset();
+    shellStore.getState().reset();
+});
+
+describe('the half of the operation of a GraphQL connection', () => {
+    /** A GraphQL connection is where an operation is written: there is nothing to open first. */
+    it('shows the editor of an operation while no event is open', async () => {
+        mountConnectionPanel('graphql');
+
+        expect(byPart('connection-operation')).toBeVisible();
+        expect(screen.queryByText('Select an event from the collections')).toBeNull();
+        expect((await editorAt(0)).text()).toBe('');
+    });
+
+    it('holds what is typed in the composer as free text with no file behind it', async () => {
+        mountConnectionPanel('graphql');
+
+        await act(async () => {
+            (await editorAt(0)).typeOver(QUERY);
+        });
+
+        const composed = operationComposerStore.getState().byConnection['alpha'];
+
+        expect(composed?.graphql.query).toBe(QUERY);
+        expect(composed?.dirty).toBe(true);
+        expect(composed?.resource).toBe('');
+    });
+
+    it('sends what it holds through this connection and keeps it on the live ones', async () => {
+        mountConnectionPanel('graphql');
+        await act(async () => {
+            (await editorAt(0)).typeOver(QUERY);
+        });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+        await waitFor(() => {
+            expect(started).toHaveLength(1);
+        });
+        expect(started[0]?.targetId).toBe('alpha');
+        expect(started[0]?.operation.block.query).toBe(QUERY);
+        expect(started[0]?.operation.itemPath).toBeNull();
+        expect(liveOperationsStore.getState().byConnection['alpha']).toHaveLength(1);
+    });
+
+    it('names the operation of the collection it holds, and lets it go from its band', async () => {
+        operationComposerStore.getState().select('alpha', {
+            graphql: { query: QUERY, variables: '' },
+            name: 'Tick',
+            resource: '',
+        });
+        mountConnectionPanel('graphql');
+
+        expect((await editorAt(0)).text()).toBe(QUERY);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Close the operation' }));
+
+        await waitFor(() => {
+            expect(operationComposerStore.getState().byConnection['alpha']).toBeUndefined();
+        });
+    });
+});
