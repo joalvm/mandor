@@ -46,13 +46,35 @@ export async function listening(server: net.Server): Promise<number> {
     return (server.address() as AddressInfo).port;
 }
 
-/** A server that takes the TCP connection and never says a word: the handshake hangs on it. */
-export async function startSilentServer(): Promise<Closable & { port: number }> {
-    const server = net.createServer(() => undefined);
+/**
+ * A server that takes the TCP connection and never says a word: the handshake hangs on it.
+ * It reads what it hears, so a client that hangs up is seen to go, and `held` counts the
+ * connections still open on it.
+ */
+export async function startSilentServer(): Promise<
+    Closable & { port: number; held: () => Promise<number> }
+> {
+    const server = net.createServer((socket) => {
+        socket.resume();
+    });
     const close = closer(server);
     const port = await listening(server);
 
-    return { port, close };
+    function held(): Promise<number> {
+        return new Promise((resolve, reject) => {
+            server.getConnections((error, count) => {
+                if (error) {
+                    reject(error);
+
+                    return;
+                }
+
+                resolve(count);
+            });
+        });
+    }
+
+    return { port, close, held };
 }
 
 /**

@@ -26,9 +26,12 @@ export type WsClientOptions = {
     proxy?: ClientProxy | undefined;
 };
 
-/** What `ws` dials with for these options: only what they set, over the defaults of `ws`. */
-export function dialOptionsOf(options: WsClientOptions): ClientOptions {
-    const agent = proxyAgentOf(options.proxy);
+/**
+ * What `ws` dials with for these options: only what they set, over the defaults of `ws`. The
+ * signal ends the attempt's tunnel to a proxy.
+ */
+export function dialOptionsOf(options: WsClientOptions, signal?: AbortSignal): ClientOptions {
+    const agent = proxyAgentOf(options.proxy, signal);
 
     return {
         handshakeTimeout: options.handshakeTimeoutMs ?? DEFAULT_HANDSHAKE_TIMEOUT_MS,

@@ -1,5 +1,6 @@
 import { WebSocket, type RawData } from 'ws';
 
+import { DEFAULT_HANDSHAKE_TIMEOUT_MS } from './client-network.js';
 import { dialOptionsOf, type WsClientOptions } from './dial-options-of.js';
 import { startKeepalive, type KeepaliveSettings } from './keepalive-watchdog.js';
 import { assertSocketUrl } from '../url/assert-socket-url.js';
@@ -41,15 +42,17 @@ export class WsClient {
 
         this.setState('connecting');
 
+        const attempt = new AbortController();
         const socket = new WebSocket(
             url,
             this.options.subprotocols ?? [],
-            dialOptionsOf(this.options),
+            dialOptionsOf(this.options, attempt.signal),
         );
 
         // Pin the default explicitly: `asBuffer` relies on frames arriving as Buffer.
         socket.binaryType = 'nodebuffer';
         this.socket = socket;
+        this.armDeadline(socket, attempt);
 
         socket.on('open', () => {
             this.setState('open');
@@ -116,6 +119,33 @@ export class WsClient {
         }
 
         this.current = 'closed';
+    }
+
+    /**
+     * The whole attempt answers to the handshake timeout, the tunnel to a proxy included: `ws`
+     * starts its own clock only once the request holds a socket, and a proxy that never opens the
+     * tunnel never hands one over. Past it, the attempt fails the way `ws` fails one of its own.
+     */
+    private armDeadline(socket: WebSocket, attempt: AbortController): void {
+        const timer = setTimeout(() => {
+            if (this.socket !== socket || this.current !== 'connecting') {
+                return;
+            }
+
+            // The error the abort itself raises would hide why the attempt ended.
+            socket.removeAllListeners('error');
+            socket.on('error', () => undefined);
+            this.handleError(new Error('Opening handshake has timed out'));
+            attempt.abort();
+            socket.terminate();
+        }, this.options.handshakeTimeoutMs ?? DEFAULT_HANDSHAKE_TIMEOUT_MS);
+
+        socket.once('open', () => {
+            clearTimeout(timer);
+        });
+        socket.once('close', () => {
+            clearTimeout(timer);
+        });
     }
 
     private setState(state: WsClientState): void {
