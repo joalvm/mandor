@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { documentRootOf } from '../../src/format/document-root.js';
 
@@ -22,5 +22,25 @@ describe('documentRootOf', () => {
 
     it('answers null for a text neither format can read', () => {
         expect(documentRootOf('a: [unclosed')).toBeNull();
+    });
+});
+
+describe('the same text asked for by every format in turn', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    /** Every format sniffs the file in turn: a recording of a hundred megabytes is read once. */
+    it('is read once while the formats ask, and let go once they are done', async () => {
+        const parse = vi.spyOn(JSON, 'parse');
+        const text = '{"log": {"entries": []}}';
+
+        expect(documentRootOf(text)).toBe(documentRootOf(text));
+        expect(parse).toHaveBeenCalledTimes(1);
+
+        await Promise.resolve();
+        documentRootOf(text);
+
+        expect(parse).toHaveBeenCalledTimes(2);
     });
 });
