@@ -114,8 +114,8 @@ describe('the section of the defaults in the settings of the app', () => {
 
         fireEvent.click(screen.getByRole('switch', { name: 'Send a periodic ping' }));
 
-        expect(connectionDefaultsStore.getState().defaults.keepalive.enabled).toBe(true);
-        expect(readConnectionDefaults().keepalive.enabled).toBe(true);
+        expect(connectionDefaultsStore.getState().defaults.keepalive.enabled).toBe(false);
+        expect(readConnectionDefaults().keepalive.enabled).toBe(false);
     });
 
     it('writes the handshake wait every connection that keeps none of its own dials with', () => {

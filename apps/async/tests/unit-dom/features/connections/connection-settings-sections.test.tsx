@@ -155,14 +155,14 @@ describe('the sections of the settings dialog, one by one', () => {
         expect(screen.getByText('5')).toBeVisible();
     });
 
-    it('the keepalive section shows a beat that is off until somebody asks for it', () => {
+    it('the keepalive section shows a beat that is on until somebody turns it off', () => {
         const connection = connectionOf({});
 
         draw(<SettingsKeepaliveSection connection={connection} onConnectionChange={vi.fn()} />);
 
         expect(screen.getByRole('switch', { name: 'Enviar un ping periódico' })).toHaveAttribute(
             'aria-checked',
-            'false',
+            'true',
         );
     });
 
@@ -178,7 +178,7 @@ describe('the sections of the settings dialog, one by one', () => {
 
         fireEvent.click(screen.getByRole('switch', { name: 'Enviar un ping periódico' }));
 
-        expect(onConnectionChange).toHaveBeenCalledWith({ keepalive: { enabled: true } });
+        expect(onConnectionChange).toHaveBeenCalledWith({ keepalive: { enabled: false } });
     });
 
     it('a row the connection keeps hands it back, and the rest say where they come from', () => {

@@ -130,6 +130,7 @@ describe('the connection panel', () => {
             maximumMessageSizeBytes: 104_857_600,
             handshakeTimeoutMs: 20_000,
             reconnect: { baseMs: 500, ceilingMs: 8_000, maxAttempts: 5, spread: 0.2 },
+            keepalive: { intervalMs: 30_000, pongTimeoutMs: 10_000 },
             verifyCertificate: true,
             template: {
                 headers: { Authorization: 'Bearer token' },
