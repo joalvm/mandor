@@ -4,3 +4,4 @@
 export type { Decision } from './value/merge-conflict.js';
 export { resolveFile } from './choice/resolve-file.js';
 export { mergeFile } from './file/merge-file.js';
+export { parseYaml } from './yaml/parse-yaml.js';

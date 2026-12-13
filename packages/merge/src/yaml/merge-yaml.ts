@@ -1,8 +1,9 @@
-import { parseDocument, type Document } from 'yaml';
+import type { Document } from 'yaml';
 
 import { askAboutFile, type FileMerge } from '../file/file-conflict.js';
 import type { Decide } from '../value/merge-conflict.js';
 import { mergeNode } from '../value/merge-values.js';
+import { parseYaml } from './parse-yaml.js';
 import { sameValue } from '../value/same-value.js';
 import { writeValues } from './write-values.js';
 
@@ -20,7 +21,7 @@ type ReadSide = { document: Document; value: unknown };
  * values could mean, which a few lines can ask for: that side cannot be read either.
  */
 function readable(text: string): ReadSide | undefined {
-    const document = parseDocument(text);
+    const document = parseYaml(text);
 
     if (document.errors.length > 0) {
         return undefined;
