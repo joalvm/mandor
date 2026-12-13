@@ -13,7 +13,7 @@
     "dependencies": {
         "@mandor/schema": "0.0.0",
         "@mandor/vars": "0.0.0",
-        "@readme/httpsnippet": "11.4.1",
+        "@readme/httpsnippet": "11.6.0",
         "shell-quote": "1.12.0"
     },
     "devDependencies": {
