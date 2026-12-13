@@ -28,20 +28,26 @@ export type TemplateStretch = {
 /**
  * Reads a template the way the field shows it: every closed `{{name}}` with the tone its
  * declaration earns, and a tail still open after the last unwritten `{{`. It scans the same
- * grammar the resolver accepts, so what the field paints is exactly what would resolve.
+ * grammar the resolver accepts, so what the field paints is exactly what would resolve. Only the
+ * tail is being written: an opening left before it is text the scanner reads, read once, so a
+ * field of thousands of `{{` paints as fast as any other.
  */
 export function templateStretches(template: string, scope: VariableScope): TemplateStretch[] {
     const query = openVariable(template);
 
-    if (query !== null) {
-        const start = template.lastIndexOf('{{');
-
-        return [
-            ...templateStretches(template.slice(0, start), scope),
-            { text: template.slice(start), tone: 'open', name: query },
-        ];
+    if (query === null) {
+        return scanned(template, scope);
     }
 
+    const start = template.lastIndexOf('{{');
+
+    return [
+        ...scanned(template.slice(0, start), scope),
+        { text: template.slice(start), tone: 'open', name: query },
+    ];
+}
+
+function scanned(template: string, scope: VariableScope): TemplateStretch[] {
     return scanTemplate(template).map((segment) => stretchOf(segment, scope));
 }
 

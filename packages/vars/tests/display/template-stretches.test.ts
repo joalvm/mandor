@@ -105,6 +105,23 @@ describe('stretching a template into tones', () => {
         ]);
     });
 
+    /** Only the tail is being written: an opening left before it reads as the scanner reads it. */
+    it('paints only the last of many openings as open', () => {
+        expect(templateStretches('{{a {{b', SCOPE)).toEqual([
+            { text: '{{a ', tone: 'plain' },
+            { text: '{{b', tone: 'open', name: 'b' },
+        ]);
+    });
+
+    /** A field comes down from an origin like any file: its openings must not stop the window. */
+    it('paints a field of fifty thousand openings at once', () => {
+        const started = performance.now();
+        const stretches = templateStretches('{{a'.repeat(50_000), SCOPE);
+
+        expect(stretches.at(-1)).toEqual({ text: '{{a', tone: 'open', name: 'a' });
+        expect(performance.now() - started).toBeLessThan(5_000);
+    });
+
     it('paints the text as plain when the open name holds a brace', () => {
         expect(templateStretches('{{ho{st', SCOPE)).toEqual([{ text: '{{ho{st', tone: 'plain' }]);
     });
