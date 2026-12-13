@@ -6,16 +6,15 @@ export type RequestFormField = RequestLine & { kind: 'text' | 'file' };
 /**
  * What gets sent, one shape per type. A `json`, `text` or `xml` body keeps its content as
  * written, `{{var}}` included; a `urlencoded` or `form` body is lines; a `binary` body names one
- * file of the repo, relative to its root. A `graphql` body keeps the query as written and the
- * variables as JSON text, `{{var}}` included, like the `json` body: both are written in an editor.
+ * file of the repo, relative to its root. A GraphQL operation is no body of a request of HTTP: it
+ * is a kind of request of its own, and only leaves as a body (`SendableBody`).
  */
 export type RequestBody =
     | { type: 'none' }
     | { type: 'json' | 'text' | 'xml'; content: string }
     | { type: 'urlencoded'; fields: RequestLine[] }
     | { type: 'form'; fields: RequestFormField[] }
-    | { type: 'binary'; file: string }
-    | { type: 'graphql'; query: string; variables: string; operationName?: string | undefined };
+    | { type: 'binary'; file: string };
 
 /**
  * The body of one type. An intersection, not an `Extract`: `json`, `text` and `xml` share one

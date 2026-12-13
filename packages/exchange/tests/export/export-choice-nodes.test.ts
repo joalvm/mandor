@@ -72,6 +72,16 @@ describe('the nodes of an export outline', () => {
         expect(nodes[2]?.children[0]?.children[0]?.icon).toBe('http');
     });
 
+    it('wear the glyph of GraphQL on an operation and the one of a connection on its socket', () => {
+        const nodes = exportChoiceNodes(
+            [node('graphql', 'a'), node('operation', 'b')],
+            NO_WORDS,
+            lossWords,
+        );
+
+        expect(nodes.map((each) => each.icon)).toEqual(['connection', 'graphql']);
+    });
+
     it('carry the mark main sent, which only a request wears', () => {
         const nodes = exportChoiceNodes(
             [{ ...node('request', 'a'), mark: 'GET' }, node('message', 'b')],

@@ -6,7 +6,7 @@ import {
     type WorkspaceData,
     type WorkspaceFolderNode,
 } from '@mandor/interop-core';
-import { inheritedHeaders } from '@mandor/schema';
+import { inheritedHeaders, isSentOverHttp } from '@mandor/schema';
 
 import { environmentsDocumentOf } from './environment-document.js';
 import { folderDocumentsOf } from './folder-documents.js';
@@ -47,7 +47,7 @@ export function collectionDocumentOf(
             folderDocumentsOf([withHeadersOf(collection, folder)], [collection.name], above),
         item: (item) =>
             [item]
-                .filter(({ kind }) => kind === 'request')
+                .filter(({ kind }) => isSentOverHttp(kind))
                 .map((request) =>
                     requestDocumentOf(request, [collection.name], above, [collection]),
                 ),

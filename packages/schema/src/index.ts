@@ -92,6 +92,13 @@ export { connectionUrlSchema, urlMatchesTransport } from './connection/connectio
 export { urlForTransport } from './connection/url-for-transport.js';
 export { connectionTransportSchema } from './connection/connection-transport-schema.js';
 export {
+    DEFAULT_GRAPHQL_OPTIONS,
+    GRAPHQL_PROTOCOL_CHOICES,
+    graphqlOptionsSchema,
+    type GraphqlOptions,
+    type GraphqlProtocolChoice,
+} from './connection/graphql-options.js';
+export {
     DEFAULT_HANDSHAKE_OPTIONS,
     handshakeOptionsSchema,
 } from './connection/handshake-options.js';
@@ -153,11 +160,40 @@ export {
     type MessagePayloadType,
 } from './message/message-payload-type.js';
 export { parseMessageItem } from './message/parse-message-item.js';
+export { createOperationItem } from './operation/create-operation-item.js';
+export { operationItemBody } from './operation/operation-item-body.js';
+export { OPERATION_ITEM_KIND } from './operation/operation-item-kind.js';
+export { operationItemSchema } from './operation/operation-item-schema.js';
+export type { OperationItem } from './operation/operation-item.js';
+export { parseOperationItem } from './operation/parse-operation-item.js';
 
 export { bodyFilePathSchema } from './request/body-file-path-schema.js';
 export { createRequestItem } from './request/create-request-item.js';
+export { createSendableItem } from './request/create-sendable-item.js';
 export { requestItemBody } from './request/request-item-body.js';
 export { REQUEST_ITEM_KIND } from './request/request-item-kind.js';
+export { GRAPHQL_REQUEST_ITEM_KIND } from './request/graphql-request-item-kind.js';
+export type { GraphqlRequestItem } from './request/graphql-request-item.js';
+export { graphqlRequestItemSchema } from './request/graphql-request-item-schema.js';
+export {
+    sendableItemSchema,
+    type SendableItem,
+    type SendableKind,
+    type SendableOf,
+} from './request/sendable-item.js';
+export { sendableItemBody } from './request/sendable-item-body.js';
+export { parseSendableItem } from './request/parse-sendable-item.js';
+export { parseGraphqlRequestItem } from './request/parse-graphql-request-item.js';
+export {
+    currentItemOf,
+    droppedKeysOf,
+    effectiveItemKind,
+    sendableItemOf,
+    type CurrentItem,
+} from './request/legacy-graphql-body.js';
+export type { SendableBody, SendableBodyOf } from './request/sendable-body.js';
+export { httpSendOf, isSentOverHttp, parseHttpSend, type HttpSend } from './request/http-send.js';
+export { GRAPHQL_MARK, sendableItemMark } from './request/sendable-item-mark.js';
 export { curlCommandFrom } from './request/curl-command.js';
 export { type CurlInvalidReason, type CurlNotice } from './request/curl-notice.js';
 export {
@@ -176,9 +212,10 @@ export {
     requestLineSchema,
     requestSettingsSchema,
 } from './request/request-item-schema.js';
-export type { RequestItem } from './request/request-item.js';
+export type { RequestItem, SendableBase } from './request/request-item.js';
 export type { RequestBody, RequestBodyOf, RequestFormField } from './request/request-body.js';
 export { bodyContentType } from './request/body-content-type.js';
+export { bodyAccept, GRAPHQL_RESPONSE_ACCEPT } from './request/body-accept.js';
 export { SEND_DEFAULT_HEADERS, withSendDefaults } from './request/send-default-headers.js';
 export { REQUEST_BODY_TYPES, type RequestBodyType } from './request/request-body-type.js';
 export { METHOD_PATTERN, STANDARD_METHODS } from './request/request-methods.js';
@@ -214,9 +251,18 @@ export {
     graphqlSchemaCacheSchema,
     type GraphqlSchemaCache,
 } from './graphql/graphql-schema-cache.js';
+export { graphqlBlockSchema, type GraphqlBlock } from './graphql/graphql-block.js';
+export {
+    savedGraphqlSchemaEntrySchema,
+    savedGraphqlSchemaFileSchema,
+    savedGraphqlSchemaSchema,
+    type SavedGraphqlSchema,
+    type SavedGraphqlSchemaEntry,
+    type SavedGraphqlSchemaFile,
+} from './saved-graphql-schema/saved-graphql-schema.js';
 export { conflictRecordSchema, type ConflictRecord } from './conflict/conflict-record.js';
 export { historyEntrySchema } from './history/history-entry-schema.js';
-export type { HistoryEntry } from './history/history-entry.js';
+export type { HistoryEntry, HistoryGraphql } from './history/history-entry.js';
 export {
     historySummaryOf,
     historySummarySchema,

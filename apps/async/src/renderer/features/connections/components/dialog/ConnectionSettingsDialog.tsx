@@ -85,19 +85,23 @@ const CONNECTION_AUTH: SettingsSectionSpec = {
     labelKey: 'sectionConnectionAuth',
 };
 
+/** A GraphQL socket is dialed like a WebSocket one: it asks for the same sections. */
+const WEBSOCKET_SECTIONS: readonly SettingsSectionSpec[] = [
+    { icon: 'connection', id: 'connection', labelKey: 'sectionConnection' },
+    CONNECTION_AUTH,
+    ...SHARED_SECTIONS,
+];
+
 /** The sections of the settings dialog, keyed by the transport that asks for them. */
 const SECTIONS: Record<ConnectionTransport, readonly SettingsSectionSpec[]> = {
+    graphql: WEBSOCKET_SECTIONS,
     socketio: [
         { icon: 'connection', id: 'connection', labelKey: 'sectionConnection' },
         { icon: 'key', id: 'auth', labelKey: 'sectionAuth' },
         CONNECTION_AUTH,
         ...SHARED_SECTIONS,
     ],
-    websocket: [
-        { icon: 'connection', id: 'connection', labelKey: 'sectionConnection' },
-        CONNECTION_AUTH,
-        ...SHARED_SECTIONS,
-    ],
+    websocket: WEBSOCKET_SECTIONS,
 };
 
 /** The states of a socket a change made now does not reach: it dialed with what it had. */

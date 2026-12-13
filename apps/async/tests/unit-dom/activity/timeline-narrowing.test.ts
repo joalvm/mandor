@@ -26,7 +26,14 @@ function sidesWith(partial: Partial<TimelineSides>): TimelineSides {
 }
 
 function narrowingWith(partial: Partial<TimelineNarrowing> = {}): TimelineNarrowing {
-    return { query: '', schemaOnly: false, sides: sidesWith({}), ...partial };
+    return {
+        keepalive: false,
+        operationId: null,
+        query: '',
+        schemaOnly: false,
+        sides: sidesWith({}),
+        ...partial,
+    };
 }
 
 describe('narrowing the timeline', () => {
@@ -97,6 +104,82 @@ describe('narrowing the timeline', () => {
         expect(
             narrowTimeline(entries, narrowingWith({ query: 'payload' })).map((entry) => entry.id),
         ).toEqual(['a']);
+    });
+
+    describe('the frames of the protocol', () => {
+        function protocolFrame(id: string, message: 'ping' | 'pong' | 'keepalive'): ActivityEntry {
+            return messageEntryOf({ graphql: { message }, data: message }, id);
+        }
+
+        /** A keepalive every few seconds buries what the operations said: it is off until asked for. */
+        it('hides the keepalive frames while they are not asked for', () => {
+            const entries = [
+                frame('a', 'in'),
+                protocolFrame('b', 'ping'),
+                protocolFrame('c', 'pong'),
+                protocolFrame('d', 'keepalive'),
+            ];
+
+            expect(narrowTimeline(entries, narrowingWith()).map((entry) => entry.id)).toEqual([
+                'a',
+            ]);
+        });
+
+        it('draws them once they are asked for, and nothing else changes', () => {
+            const entries = [frame('a', 'in'), protocolFrame('b', 'ping')];
+
+            expect(narrowTimeline(entries, narrowingWith({ keepalive: true }))).toEqual(entries);
+        });
+
+        it('keeps the frames that open and close the protocol, which are no keepalive', () => {
+            const entries = [
+                messageEntryOf({ graphql: { message: 'init' } }, 'a'),
+                messageEntryOf({ graphql: { message: 'ack' } }, 'b'),
+            ];
+
+            expect(narrowTimeline(entries, narrowingWith())).toEqual(entries);
+        });
+    });
+
+    describe('one operation', () => {
+        function operationFrame(id: string, operationId: string): ActivityEntry {
+            return messageEntryOf({ graphql: { message: 'next', operationId } }, id);
+        }
+
+        it('keeps only the frames of the operation asked for', () => {
+            const entries = [operationFrame('a', 'one'), operationFrame('b', 'two')];
+
+            expect(
+                narrowTimeline(entries, narrowingWith({ operationId: 'two' })).map(
+                    (entry) => entry.id,
+                ),
+            ).toEqual(['b']);
+        });
+
+        /** What frames the connection reads the same whichever operation is looked at. */
+        it('keeps the entries that are of no operation but of the whole connection', () => {
+            const entries = [
+                operationFrame('a', 'one'),
+                { ...statusEntryOf('connected', 0), id: 'b' },
+                fault('c'),
+            ];
+
+            expect(
+                narrowTimeline(entries, narrowingWith({ operationId: 'two' })).map(
+                    (entry) => entry.id,
+                ),
+            ).toEqual(['b', 'c']);
+        });
+
+        it('hides the frames of the connection that name no operation', () => {
+            const entries = [frame('a', 'in'), operationFrame('b', 'one')];
+
+            expect(
+                narrowTimeline(entries, narrowingWith({ operationId: 'one' })).map(
+                    (entry) => entry.id,
+                ),
+            ).toEqual(['b']);
+        });
     });
 
     describe('the schema mark', () => {

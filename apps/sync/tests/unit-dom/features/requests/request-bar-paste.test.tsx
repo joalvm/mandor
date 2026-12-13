@@ -19,9 +19,7 @@ function sendBar(overrides: Partial<React.ComponentProps<typeof RequestBar>> = {
     return (
         <RequestBar
             environment={undefined}
-            method="GET"
             onCancel={() => undefined}
-            onMethod={() => undefined}
             onPasteText={() => false}
             onSend={() => undefined}
             onUrl={() => undefined}

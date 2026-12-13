@@ -28,6 +28,20 @@ describe('asking main to open a socket', () => {
         expect(open.mock.calls[0]?.[0]).toMatchObject({ connectionId: 'alpha', scripts: SCRIPTS });
     });
 
+    it('hands main the graphql group as the person wrote it, and nothing when there is none', async () => {
+        const open = vi.spyOn(asyncBridge.ws, 'open');
+        const graphql = {
+            connectionParams: '{ "token": "{{token}}" }',
+            protocol: 'graphql-ws',
+        } as const;
+
+        await openSocket({ ...fakeConnection('alpha', 'Gateway'), graphql }, SCOPE);
+        await openSocket(fakeConnection('alpha', 'Gateway'), SCOPE);
+
+        expect(open.mock.calls[0]?.[0]).toMatchObject({ graphql });
+        expect(open.mock.calls[1]?.[0]).not.toHaveProperty('graphql');
+    });
+
     it('dials past the scripts only when the open says so', async () => {
         const open = vi.spyOn(asyncBridge.ws, 'open');
         const connection = { ...fakeConnection('alpha', 'Gateway'), scripts: SCRIPTS };

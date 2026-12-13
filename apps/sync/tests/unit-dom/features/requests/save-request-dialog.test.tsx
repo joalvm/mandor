@@ -32,7 +32,7 @@ function openTabs() {
 
 /** A request saved nowhere, open in its tab, and the Ctrl+S that asks where it goes. */
 function askForLoose(): { asked: ReturnType<typeof saveAnyRequest>; resource: string } {
-    openLooseRequest(ROOT_GROUP_ID, 'New request');
+    openLooseRequest(ROOT_GROUP_ID, REQUEST_ITEM_KIND, 'New request');
 
     const resource = openTabs()[0]?.resource ?? '';
 

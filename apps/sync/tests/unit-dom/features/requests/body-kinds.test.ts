@@ -15,11 +15,6 @@ describe('the kinds a body of a request starts as', () => {
         expect(bodyAfterKindChange(none, 'none')).toEqual({ type: 'none' });
         expect(bodyAfterKindChange(none, 'json')).toEqual({ content: '', type: 'json' });
         expect(bodyAfterKindChange(none, 'binary')).toEqual({ file: '', type: 'binary' });
-        expect(bodyAfterKindChange(none, 'graphql')).toEqual({
-            query: '',
-            type: 'graphql',
-            variables: '',
-        });
         expect(bodyAfterKindChange(none, 'urlencoded')).toEqual({ fields: [], type: 'urlencoded' });
     });
 

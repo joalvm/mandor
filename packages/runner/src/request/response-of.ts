@@ -1,5 +1,5 @@
 import { graphqlErrorsOf } from '@mandor/graphql';
-import type { HttpResponse, RequestBodyType, ResponseBody, ResponseCookie } from '@mandor/schema';
+import type { HttpResponse, ResponseBody, ResponseCookie, SendableBody } from '@mandor/schema';
 import type { SyncBody, SyncResponse } from '@mandor/transport-sync';
 import { Cookie, defaultPath } from 'tough-cookie';
 
@@ -109,7 +109,7 @@ function cookieOf(line: string, now: Date, at: AnsweredAt | null): ResponseCooki
  */
 function graphqlErrorsOfBody(
     body: ResponseBody | null,
-    sent: RequestBodyType,
+    sent: SendableBody['type'],
 ): HttpResponse['graphqlErrors'] {
     if (sent !== 'graphql' || body?.kind !== 'inline' || body.encoding !== 'utf8') {
         return undefined;
@@ -127,7 +127,7 @@ function graphqlErrorsOfBody(
 export function httpResponseOf(
     response: SyncResponse,
     now: Date,
-    sent: RequestBodyType,
+    sent: SendableBody['type'],
     url: string,
 ): HttpResponse {
     const at = answeredAtOf(response, url);

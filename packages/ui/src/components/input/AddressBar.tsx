@@ -15,7 +15,9 @@ type AddressBarProps = PropsWithChildren<{
  * one line around all of them, so the parts inside draw no box of their own (a field goes in
  * `bare`, a picker as a ghost button without edge). Between two parts it draws a seam, a short
  * line that splits them without closing either; a part that renders nothing leaves no seam, and
- * the `AddressEnd` gets none: it closes the address from inside, it is not a part beside it.
+ * the `AddressEnd` gets none: it closes the address from inside, it is not a part beside it. A
+ * part can decide to draw nothing only once it renders (a method that one kind of request lacks):
+ * the bar cannot see that in advance, so a seam that ends up first in the box hides itself.
  */
 export function AddressBar({ children, className }: AddressBarProps) {
     const parts = Children.toArray(children);
@@ -51,7 +53,7 @@ function AddressSeam({ visible }: { visible: boolean }) {
     return (
         <span
             aria-hidden="true"
-            className="h-control-xs w-px shrink-0 bg-border-strong"
+            className="h-control-xs w-px shrink-0 bg-border-strong first:hidden"
             data-part="address-bar-seam"
         />
     );

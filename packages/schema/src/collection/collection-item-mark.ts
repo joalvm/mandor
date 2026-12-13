@@ -1,14 +1,23 @@
+import { GRAPHQL_REQUEST_ITEM_KIND } from '../request/graphql-request-item-kind.js';
 import { REQUEST_ITEM_KIND } from '../request/request-item-kind.js';
 import { METHOD_PATTERN } from '../request/request-methods.js';
+import { GRAPHQL_MARK } from '../request/sendable-item-mark.js';
 import type { CollectionItem } from './collection-item.js';
+
+/** How each kind that wears a mark reads it off its body. */
+const MARK_OF_KIND = new Map<string, (body: CollectionItem['body']) => unknown>([
+    [REQUEST_ITEM_KIND, (body) => body['method']],
+    [GRAPHQL_REQUEST_ITEM_KIND, () => GRAPHQL_MARK],
+]);
 
 /**
  * The short word an item wears beside its name in the tree, read off its body by its kind: the
- * method of a request. The tree carries it so a row can say it without opening the file; a kind
- * that wears none, or a body that does not say a valid one, leaves it out.
+ * method of a request, `GQL` for a GraphQL request. The tree carries it so a row can say it
+ * without opening the file; a kind that wears none, or a body that does not say a valid one,
+ * leaves it out.
  */
 export function collectionItemMark(item: CollectionItem): string | undefined {
-    const method = item.kind === REQUEST_ITEM_KIND ? item.body['method'] : undefined;
+    const mark = MARK_OF_KIND.get(item.kind)?.(item.body);
 
-    return typeof method === 'string' && METHOD_PATTERN.test(method) ? method : undefined;
+    return typeof mark === 'string' && METHOD_PATTERN.test(mark) ? mark : undefined;
 }

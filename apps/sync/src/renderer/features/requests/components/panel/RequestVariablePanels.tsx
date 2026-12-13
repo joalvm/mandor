@@ -1,8 +1,9 @@
 import { useMessages } from '@mandor/i18n';
-import type { Environment, RequestItem, Variable } from '@mandor/schema';
+import type { Environment, SendableBase, SendableItem, Variable } from '@mandor/schema';
 import { TabsPanel } from '@mandor/ui';
 import type { ReactNode } from 'react';
 
+import type { HeaderAutoSection } from '../../lib/header-auto-row.js';
 import { RequestAuth } from '../auth/RequestAuth.js';
 import { RequestHeaders } from '../headers/RequestHeaders.js';
 import { RequestPairs } from '../pairs/RequestPairs.js';
@@ -11,12 +12,12 @@ import { RequestSectionBody } from './RequestSectionBody.js';
 type RequestVariablePanelsProps = {
     environment: Environment | undefined;
     /** What changed in the request, as a patch: the owner decides how and when it is written. */
-    onChange: (changes: Partial<RequestItem>) => void;
+    onChange: (changes: Partial<SendableBase>) => void;
     /** The section a deep link from a row the app adds lands on. */
-    onFollow: (section: 'auth' | 'body') => void;
+    onFollow: (section: HeaderAutoSection) => void;
     /** The variables a field names and nobody declared, handed over to be declared. */
     onVariablesChange: (variables: readonly Variable[]) => void;
-    request: RequestItem;
+    request: SendableItem;
     resource: string;
 };
 

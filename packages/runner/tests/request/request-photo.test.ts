@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
     createRequestItem,
     type FolderChainLevel,
-    type RequestBody,
     type RequestItem,
+    type SendableBody,
 } from '@mandor/schema';
 
 import { applyScriptEffects, noEffects } from '../../src/request/apply-script-effects.js';
@@ -66,7 +66,7 @@ describe('requestPhoto', () => {
         });
     });
 
-    it.each<RequestBody>([
+    it.each<SendableBody>([
         { type: 'none' },
         { type: 'urlencoded', fields: [line('token', 'secret')] },
         { type: 'form', fields: [{ ...line('token', 'secret'), kind: 'text' }] },

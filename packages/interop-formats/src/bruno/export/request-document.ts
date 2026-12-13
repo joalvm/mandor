@@ -1,5 +1,5 @@
 import { concreteAuthOf, type FormatDocument } from '@mandor/interop-core';
-import { parseRequestItem, type CollectionItem } from '@mandor/schema';
+import { parseHttpSend, type CollectionItem } from '@mandor/schema';
 
 import { authEntryOf } from './auth-document.js';
 import { bodyDocumentOf } from './body-document.js';
@@ -21,7 +21,7 @@ const EXAMPLES_OF: Record<string, typeof examplesDocumentOf> = {
  * its folder holds: Bruno lists by this number. Its scripts run where Bruno runs a request's own.
  */
 export function requestDocumentOf(item: CollectionItem, seq: number): FormatDocument {
-    const request = parseRequestItem(item);
+    const request = parseHttpSend(item);
     const { kind, body } = bodyDocumentOf(request.body);
     const auth = concreteAuthOf(request.auth);
     const scripts = scriptBlocksOf(request.scripts);

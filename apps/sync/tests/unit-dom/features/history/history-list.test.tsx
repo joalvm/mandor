@@ -80,6 +80,26 @@ describe('the list of the history', () => {
         expect(screen.getByText('request-timeout')).toBeVisible();
     });
 
+    it('marks a GraphQL send with the glyph of GraphQL and names its operation beside the url', () => {
+        historyStore.getState().setSummaries(WS, [
+            summaryOf(ID_A, {
+                graphql: { operationName: 'Hero' },
+                method: 'POST',
+                url: 'http://localhost/graphql',
+            }),
+            summaryOf(ID_B, { graphql: {}, method: 'POST', url: 'http://localhost/anonymous' }),
+            summaryOf(ID_C, { method: 'POST', url: 'http://localhost/orders' }),
+        ]);
+
+        draw();
+
+        // The glyph stands where the verb would; only the send of HTTP says POST.
+        expect(screen.getAllByText('GQL')).toHaveLength(2);
+        expect(screen.getAllByText('POST')).toHaveLength(1);
+        expect(screen.getByText('Hero')).toBeVisible();
+        expect(document.querySelectorAll('[data-part="history-operation"]')).toHaveLength(1);
+    });
+
     it('groups the sends by the day they left, one group each', () => {
         historyStore
             .getState()

@@ -28,7 +28,14 @@ describe('the logo of a transport', () => {
         const mark = draw('socketio');
 
         expect(mark.querySelector('[data-part="socket-io-logo"]')).not.toBeNull();
-        expect(mark).toHaveClass('text-text-pink');
+        expect(mark).toHaveClass('text-text-secondary');
+    });
+
+    it('draws the graphql mark in the pink the other app gives it, shared with no other transport', () => {
+        const mark = draw('graphql');
+
+        expect(mark.querySelector('svg')).not.toBeNull();
+        expect(mark).toHaveClass('text-text-method-graphql');
     });
 
     /** The logo is decoration the transport carries: no reader is asked to stop at it. */

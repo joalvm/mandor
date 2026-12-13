@@ -1,6 +1,6 @@
 import { itemResource } from '@mandor/collections';
 import { failure, success } from '@mandor/ipc';
-import { createRequestItem, type CurlParse } from '@mandor/schema';
+import type { CurlParse } from '@mandor/schema';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,9 +9,10 @@ import { syncBridge } from '../../../../src/renderer/app/sync-bridge.js';
 import { useCurlPaste } from '../../../../src/renderer/features/requests/hooks/useCurlPaste.js';
 import { requestsStore } from '../../../../src/renderer/features/requests/requests-store.js';
 import { AppProviders } from '../../support/app-providers.js';
+import { httpItem } from '../../support/http-item.js';
 
 const RESOURCE = itemResource('Local', 'local', 'crear-pedido');
-const PREVIOUS = { ...createRequestItem({ name: 'Orders' }), url: 'http://old' };
+const PREVIOUS = { ...httpItem({ name: 'Orders' }), url: 'http://old' };
 
 const PARSED: CurlParse = {
     kind: 'parsed',

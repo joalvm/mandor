@@ -4,7 +4,7 @@ import type { RequestExample } from '../../src/request/request-example.js';
 import { requestItemSchema } from '../../src/request/request-item-schema.js';
 import { parseRequestItem } from '../../src/request/parse-request-item.js';
 
-/** The request of the spec of Sync, without the `graphql` that a later plan brings. */
+/** The request of the spec of Sync. */
 const specRequest = {
     name: 'crear pedido',
     method: 'POST',
@@ -115,18 +115,11 @@ describe('requestItemSchema', () => {
         expect(parsed.settings).toEqual({});
     });
 
-    it('reads a graphql body: query and variables as written, the operation optional', () => {
-        const body = { type: 'graphql', query: 'query A { a }', operationName: 'A' };
-        const parsed = requestItemSchema.parse({ ...specRequest, body });
-
-        expect(parsed.body).toEqual({ ...body, variables: '' });
-        expect(requestItemSchema.parse(parsed)).toEqual(parsed);
-    });
-
-    it('reads a graphql body with nothing written yet', () => {
-        const parsed = requestItemSchema.parse({ ...specRequest, body: { type: 'graphql' } });
-
-        expect(parsed.body).toEqual({ type: 'graphql', query: '', variables: '' });
+    /** A request of GraphQL is a kind of item of its own; an old file that has one is read by `legacy-graphql-body`. */
+    it('does not read a graphql body: it is not one of HTTP', () => {
+        expect(() =>
+            requestItemSchema.parse({ ...specRequest, body: { type: 'graphql', query: '{ a }' } }),
+        ).toThrow();
     });
 
     it('rejects a body file that leaves the repo', () => {

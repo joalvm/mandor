@@ -1,5 +1,10 @@
 import { pathParamsOf, type Degradation } from '@mandor/interop-core';
-import { exampleOverrides, type RequestExample, type RequestItem } from '@mandor/schema';
+import {
+    exampleOverrides,
+    type HttpSend,
+    type RequestExample,
+    type SendableBody,
+} from '@mandor/schema';
 
 import type { BrunoExample, BrunoRow } from '../document/bruno-tree.js';
 import { requestBodyOf } from './body-of.js';
@@ -14,7 +19,7 @@ const TYPE_OF_BODY = new Map([
     ['binary', 'application/octet-stream'],
 ]);
 
-type ExampleMapping = { example: RequestExample; degradations: Degradation[] };
+type ExampleMapping = { example: RequestExample<SendableBody>; degradations: Degradation[] };
 
 function isContentType({ name }: BrunoRow): boolean {
     return name.toLowerCase() === 'content-type';
@@ -30,7 +35,7 @@ function headersOf(rows: readonly BrunoRow[]): Pick<RequestExample, 'headers'> {
 }
 
 /** Of the request it answered, Mandor keeps what it changes of `parent`. */
-function requestOf(example: BrunoExample, parent: RequestItem): ExampleMapping {
+function requestOf(example: BrunoExample, parent: HttpSend): ExampleMapping {
     const answer = answerOf(example);
 
     if (example.request === undefined) {
@@ -70,8 +75,8 @@ function answerOf({ name, status, headers, bodyType, body }: BrunoExample): Requ
 /** The examples of a request as Mandor keeps them, and what could not come along. */
 export function examplesOf(
     examples: readonly BrunoExample[],
-    parent: RequestItem,
-): { examples: RequestExample[]; degradations: Degradation[] } {
+    parent: HttpSend,
+): { examples: RequestExample<SendableBody>[]; degradations: Degradation[] } {
     const mapped = examples.map((example) => requestOf(example, parent));
 
     return {

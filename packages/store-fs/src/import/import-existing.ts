@@ -8,18 +8,22 @@ import {
 } from '@mandor/interop-core';
 import type { CollectionNode, Environment, Workspace } from '@mandor/schema';
 
+import { MAX_FILE_BYTES } from '../disk/read-file-text.js';
+
 import { readCollectionTree } from '../collection/read-collection-tree.js';
 import { readFolderSettings } from '../collection/read-folder-settings.js';
 import { readItem } from '../collection/read-item.js';
 import { listConnections } from '../connection/list-connections.js';
 import { listDocs } from '../doc/list-docs.js';
 import { listEnvironments } from '../environment/list-environments.js';
+import { listSavedGraphqlSchemas } from '../saved-graphql-schema/list-saved-graphql-schemas.js';
+import { readSavedGraphqlSchema } from '../saved-graphql-schema/read-saved-graphql-schema.js';
 import { readWorkspace } from '../workspace/read-workspace.js';
 import { ownFingerprint } from './own-collection.js';
 
 /**
- * What the workspace already holds, as the plan sees it: every connection and environment with
- * its origin, every folder and every note with none, every item with whatever import wrote it,
+ * What the workspace already holds, as the plan sees it: every connection, environment and GraphQL
+ * schema with its origin, every folder and every note with none, every item with whatever import wrote it,
  * and the auth of the workspace file when there is one. This is the side of the diff the user's own work lives
  * on, so it is read straight from disk and never guessed.
  */
@@ -27,12 +31,13 @@ export async function existingResourcesOf(
     root: string,
     workspaceId: string,
 ): Promise<ExistingResource[]> {
-    const [listed, tree, environments, workspace, docs] = await Promise.all([
+    const [listed, tree, environments, workspace, docs, schemas] = await Promise.all([
         listConnections(root, workspaceId),
         readCollectionTree(root, workspaceId),
         listEnvironments(root, workspaceId),
         readWorkspace(root, workspaceId),
         listDocs(root, workspaceId),
+        graphqlSchemasOf(root, workspaceId),
     ]);
 
     return [
@@ -51,6 +56,7 @@ export async function existingResourcesOf(
             }),
         })),
         ...docs.map(({ name, title }) => ({ place: 'doc' as const, route: name, name: title })),
+        ...schemas,
         ...(await nodesOf(root, workspaceId, tree.nodes)),
     ];
 }
@@ -146,4 +152,38 @@ function environmentOf(environment: Environment): ExistingResource {
         origin: environment.origin,
         fingerprint: environmentFingerprint(environment),
     };
+}
+
+/**
+ * Every GraphQL schema with the import that wrote it. The SDL is read only for one an import
+ * wrote, to tell whether a person replaced it since; one that cannot be read is said to have
+ * drifted, so an update over it starts out unmarked.
+ */
+async function graphqlSchemasOf(root: string, workspaceId: string): Promise<ExistingResource[]> {
+    const { schemas } = await listSavedGraphqlSchemas(root, workspaceId);
+
+    return Promise.all(
+        schemas.map(async ({ id, name, origin }) => ({
+            place: 'graphql-schema' as const,
+            route: id,
+            name,
+            origin,
+            fingerprint:
+                origin === undefined ? undefined : await sdlFingerprint(root, workspaceId, id),
+        })),
+    );
+}
+
+async function sdlFingerprint(
+    root: string,
+    workspaceId: string,
+    id: string,
+): Promise<string | undefined> {
+    try {
+        const schema = await readSavedGraphqlSchema(root, workspaceId, id, MAX_FILE_BYTES);
+
+        return fingerprintOf({ name: schema.name, sdl: schema.sdl });
+    } catch {
+        return undefined;
+    }
 }

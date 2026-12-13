@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { historyEntryOf } from '../../../../src/main/history/history-entry-of.js';
 import { HISTORY_INLINE_BYTES } from '../../../../src/main/history/history-limits.js';
-import { failedSendOf, idOf, responseOf, sendOf } from './history-fixture.js';
+import { failedSendOf, graphqlSendOf, idOf, responseOf, sendOf } from './history-fixture.js';
 
 let root: string;
 
@@ -46,6 +46,36 @@ describe('the entry of a send', () => {
                 body: { kind: 'inline', encoding: 'utf8', text: '{"a":1}' },
             },
         });
+    });
+
+    it('says a GraphQL send was one, with the operation it ran', async () => {
+        const named = await historyEntryOf(
+            root,
+            graphqlSendOf(root, 1, { query: 'query Hero { hero }', variables: '' }),
+        );
+        const chosen = await historyEntryOf(
+            root,
+            graphqlSendOf(root, 2, {
+                query: 'query A { a } query B { b }',
+                variables: '',
+                operationName: 'B',
+            }),
+        );
+        const anonymous = await historyEntryOf(
+            root,
+            graphqlSendOf(root, 3, { query: '{ hero }', variables: '' }),
+        );
+
+        expect(named.request.graphql).toEqual({ operationName: 'Hero' });
+        expect(chosen.request.graphql).toEqual({ operationName: 'B' });
+        expect(anonymous.request.graphql).toEqual({});
+        expect(historyEntrySchema.parse(named)).toEqual(named);
+    });
+
+    it('writes no GraphQL block for the send of a request of HTTP', async () => {
+        const entry = await historyEntryOf(root, sendOf(root, 1));
+
+        expect('graphql' in entry.request).toBe(false);
     });
 
     it('has no body when the request sent none, or sent it empty', async () => {

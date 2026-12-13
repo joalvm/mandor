@@ -1,4 +1,4 @@
-import { collectionItemMark, type CollectionItem } from '@mandor/schema';
+import { collectionItemMark, type CollectionItem, effectiveItemKind } from '@mandor/schema';
 import { z } from 'zod';
 
 import { childrenInOrder } from './children-in-order.js';
@@ -94,7 +94,7 @@ function itemNode(
     index: number,
     rules: OutlineRules,
 ): OutlineNode {
-    const mark = collectionItemMark(item);
+    const mark = collectionItemMark({ ...item, kind: effectiveItemKind(item.kind, item.body) });
 
     return nodeOf(
         {

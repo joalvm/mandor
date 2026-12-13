@@ -1,4 +1,4 @@
-import type { CollectionItem } from '@mandor/schema';
+import { type CollectionItem, isSentOverHttp } from '@mandor/schema';
 
 import type { InteropChannel, InteropOperation } from '../ir/interop-document.js';
 
@@ -12,7 +12,7 @@ export function channelsOf(items: readonly CollectionItem[]): InteropChannel[] {
     const seen = new Set<string>();
 
     for (const item of items) {
-        if (item.kind === 'request') {
+        if (isSentOverHttp(item.kind)) {
             continue;
         }
 

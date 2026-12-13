@@ -46,6 +46,7 @@ type ScriptEffect = ChainResult['effects'][number];
 
 /** Socket.IO names every emission: `socket.send` emits `message`, as its own client does. */
 const SEND_EVENT: Record<ConnectionTransport, { event?: string }> = {
+    graphql: {},
     websocket: {},
     socketio: { event: 'message' },
 };

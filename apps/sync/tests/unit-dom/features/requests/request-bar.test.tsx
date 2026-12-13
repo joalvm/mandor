@@ -19,10 +19,8 @@ function sendBar(overrides: Partial<React.ComponentProps<typeof RequestBar>> = {
     return (
         <RequestBar
             environment={undefined}
-            method="GET"
             onCancel={() => undefined}
             onPasteText={() => false}
-            onMethod={() => undefined}
             onSend={() => undefined}
             onUrl={() => undefined}
             onVariablesChange={() => undefined}
@@ -48,34 +46,12 @@ describe('the bar of the request', () => {
         expect(screen.queryByRole('button', { name: 'Code' })).toBeNull();
     });
 
-    it('names the method and the destination, and the destination is one field', () => {
+    it('takes the destination in one field', () => {
         draw(sendBar({ url: '{{baseUrl}}/pedidos' }));
 
-        expect(screen.getByRole('button', { name: 'Method GET' })).toBeVisible();
         expect(screen.getByRole('textbox', { name: 'URL' })).toHaveTextContent(
             '{{baseUrl}}/pedidos',
         );
-    });
-
-    it('writes the method the picker chose', async () => {
-        const onMethod = vi.fn();
-
-        draw(sendBar({ onMethod, url: '' }));
-
-        // Radix opens the menu on pointerdown of its trigger, and runs the line on click.
-        fireEvent.pointerDown(screen.getByRole('button', { name: 'Method GET' }), {
-            button: 0,
-            ctrlKey: false,
-        });
-        fireEvent.click(await screen.findByRole('menuitem', { name: 'POST' }));
-
-        expect(onMethod).toHaveBeenCalledWith('POST');
-    });
-
-    it('a method the picker does not list keeps its place in the list', () => {
-        draw(sendBar({ method: 'BREW', url: '' }));
-
-        expect(screen.getByRole('button', { name: 'Method BREW' })).toHaveTextContent('BREW');
     });
 
     it('is not a form: a name nobody defined does not paint the address as invalid', () => {

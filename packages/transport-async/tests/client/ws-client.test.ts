@@ -90,6 +90,20 @@ describe('WsClient', () => {
         watched.client.dispose();
     });
 
+    /** What a protocol on top of the socket reads once it opened, to know which one it speaks. */
+    it('tells the subprotocol the server chose, and none before it opened', async () => {
+        server = await startEchoServer();
+        const watched = watchWsClient(server.url, { subprotocols: ['mandor.v1', 'mandor.v0'] });
+
+        expect(watched.client.protocol).toBe('');
+
+        watched.client.open();
+        await watched.opened;
+
+        expect(watched.client.protocol).toBe('mandor.v1');
+        watched.client.dispose();
+    });
+
     it('dials a plain connection it was told not to verify the certificate of', async () => {
         server = await startEchoServer();
         const watched = watchWsClient(server.url, { verifyCertificate: false });

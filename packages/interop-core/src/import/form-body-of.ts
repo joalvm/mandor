@@ -1,8 +1,11 @@
 import type { Degradation } from '../resource/degradation.js';
-import type { RequestBody, RequestFormField } from '@mandor/schema';
+import type { RequestFormField, SendableBody } from '@mandor/schema';
 
-/** The body a document carried as Mandor holds it, and what had to be given up on the way. */
-export type BodyMapping = { body: RequestBody; degradations: Degradation[] };
+/**
+ * The body a document carried, and what had to be given up on the way. A GraphQL body stays one
+ * here: the import plan reads the request it sits in as a GraphQL request.
+ */
+export type BodyMapping = { body: SendableBody; degradations: Degradation[] };
 
 /** One row of a multipart body: the field it becomes, if any, and what was given up for it. */
 export type FormRow = { field?: RequestFormField; degradations: Degradation[] };

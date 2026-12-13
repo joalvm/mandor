@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sendFrame } from '../../../../../src/renderer/features/messages/lib/send-frame.js';
 import type { OutboundFrame } from '../../../../../src/renderer/outbound/outbound-port.js';
 import { registerOutboundPort } from '../../../../../src/renderer/outbound/outbound-registry.js';
+import { outboundPortOf } from '../../../support/outbound-port-of.js';
 
 const FRAME: OutboundFrame = {
     itemPath: 'pedido-creado',
@@ -21,7 +22,9 @@ describe('putting a frame on a wire', () => {
     it('hands the frame to the port of the app, for the target it names', async () => {
         const send = vi.fn().mockResolvedValue(undefined);
 
-        off = registerOutboundPort({ send, subscribe: () => () => undefined, targets: () => [] });
+        off = registerOutboundPort(
+            outboundPortOf({ send, subscribe: () => () => undefined, targets: () => [] }),
+        );
 
         await sendFrame('gateway', FRAME);
 
@@ -36,14 +39,16 @@ describe('putting a frame on a wire', () => {
     it('waits for the port to be done with the frame', async () => {
         let done = false;
 
-        off = registerOutboundPort({
-            send: async () => {
-                await Promise.resolve();
-                done = true;
-            },
-            subscribe: () => () => undefined,
-            targets: () => [],
-        });
+        off = registerOutboundPort(
+            outboundPortOf({
+                send: async () => {
+                    await Promise.resolve();
+                    done = true;
+                },
+                subscribe: () => () => undefined,
+                targets: () => [],
+            }),
+        );
 
         await sendFrame('gateway', FRAME);
 

@@ -323,6 +323,15 @@
                 "license": "CC-BY-4.0"
             }
         },
+        "graphql": {
+            "state": "approved",
+            "source": {
+                "origin": "own",
+                "file": "authoring/graphql.svg",
+                "sha256": "8172e9011ff689a8ebb03a94fa08451733cc27e996c66c6c9b70ae4f09b0e957",
+                "license": "Mandor (MIT)"
+            }
+        },
         "headers": {
             "state": "approved",
             "source": {

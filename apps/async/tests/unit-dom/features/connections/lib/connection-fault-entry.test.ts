@@ -22,6 +22,41 @@ describe('the timeline entry a retry writes', () => {
         });
     });
 
+    describe('the close of a GraphQL socket', () => {
+        it('explains a code the server closed with, even when the attempt never opened', () => {
+            const entry = connectionFaultEntry('unknown', 1_000, {
+                code: 4401,
+                reason: 'Unauthorized',
+            });
+
+            expect(entry.detail).toEqual({
+                at: 1_000,
+                code: 'graphql-closed-unauthorized',
+                message: '4401 Unauthorized',
+            });
+        });
+
+        it('keeps the number and the words of a code it has no text for, on a live socket that dropped', () => {
+            const entry = connectionFaultEntry(undefined, 1_000, {
+                code: 4999,
+                reason: 'maintenance',
+            });
+
+            expect(entry.detail).toEqual({
+                at: 1_000,
+                code: 'ws-connection-lost',
+                message: '4999 maintenance',
+            });
+        });
+
+        /** A dial that failed says why it failed; the code of a socket that never spoke adds nothing. */
+        it('leaves the failure to open as it was when the code is not one it explains', () => {
+            const entry = connectionFaultEntry('refused', 1_000, { code: 1006, reason: '' });
+
+            expect(entry.detail).toEqual({ at: 1_000, code: 'ws-open-unreachable' });
+        });
+    });
+
     it('stamps now when no moment is given', () => {
         const before = Date.now();
         const entry = connectionFaultEntry('refused');

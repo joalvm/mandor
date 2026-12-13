@@ -1,5 +1,5 @@
 import { exampleResource, itemResource } from '@mandor/collections';
-import type { RequestItem } from '@mandor/schema';
+import { REQUEST_ITEM_KIND, type SendableOf } from '@mandor/schema';
 import { shellStore } from '@mandor/shell';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -13,7 +13,8 @@ const ITEM = itemResource('Local', 'local', 'crear-pedido');
 const CREATED = exampleResource('Local', 'local', 'crear-pedido', 'Creado');
 const MISSING = exampleResource('Local', 'local', 'crear-pedido', 'Nada');
 
-const REQUEST: RequestItem = {
+const REQUEST: SendableOf<'request'> = {
+    kind: REQUEST_ITEM_KIND,
     body: { type: 'none' },
     examples: [],
     headers: [],

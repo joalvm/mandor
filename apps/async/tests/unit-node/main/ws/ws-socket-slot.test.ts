@@ -45,6 +45,8 @@ function manager(): SocketManager {
             return Promise.resolve();
         },
         retryNow: () => Promise.resolve(),
+        startOperation: () => Promise.resolve(undefined),
+        stopOperation: () => Promise.resolve(),
         disposeAll: () => undefined,
     };
 }

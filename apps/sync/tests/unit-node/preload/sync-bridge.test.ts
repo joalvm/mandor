@@ -11,7 +11,7 @@ const INPUT = {
     workspaceId: 'demo',
     itemPath: 'ping',
     environmentId: null,
-    request: createRequestItem({ name: 'Ping' }),
+    request: { kind: 'request' as const, ...createRequestItem({ name: 'Ping' }) },
 };
 
 describe('the bridge the window of Sync reaches', () => {

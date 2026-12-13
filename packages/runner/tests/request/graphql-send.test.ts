@@ -2,7 +2,7 @@ import { rm } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { GraphqlPayloadError } from '@mandor/graphql';
-import { httpResponseSchema } from '@mandor/schema';
+import { GRAPHQL_RESPONSE_ACCEPT, httpResponseSchema } from '@mandor/schema';
 import { sendReasonOf, type SyncResponse } from '@mandor/transport-sync';
 
 import { failureOfSend } from '../../src/request/failure-of-send.js';
@@ -102,7 +102,10 @@ describe('the bytes of a graphql body', () => {
             query: '{ a }',
             variables: { id: 1 },
         });
-        expect(sent.headers).toEqual([['content-type', 'application/json']]);
+        expect(sent.headers).toEqual([
+            ['content-type', 'application/json'],
+            ['accept', GRAPHQL_RESPONSE_ACCEPT],
+        ]);
     });
 
     it('keeps the content type the user wrote', async () => {
@@ -112,7 +115,10 @@ describe('the bytes of a graphql body', () => {
             [['Content-Type', 'application/graphql-response+json']],
         );
 
-        expect(sent.headers).toEqual([['Content-Type', 'application/graphql-response+json']]);
+        expect(sent.headers).toEqual([
+            ['Content-Type', 'application/graphql-response+json'],
+            ['accept', GRAPHQL_RESPONSE_ACCEPT],
+        ]);
     });
 
     it('does not send a subscription: the bytes are never made', async () => {

@@ -1,7 +1,7 @@
 import { WebSocket, type RawData } from 'ws';
 
 import { dialOptionsOf, type WsClientOptions } from './dial-options-of.js';
-import { startKeepalive } from './keepalive-watchdog.js';
+import { startKeepalive, type KeepaliveSettings } from './keepalive-watchdog.js';
 import { assertSocketUrl } from '../url/assert-socket-url.js';
 import { WsClientError } from './ws-client-error.js';
 import type { AsyncClientEvents } from './async-client.js';
@@ -25,6 +25,11 @@ export class WsClient {
 
     get state(): WsClientState {
         return this.current;
+    }
+
+    /** The subprotocol the server chose in the handshake; none before the socket exists. */
+    get protocol(): string {
+        return this.socket?.protocol ?? '';
     }
 
     open(): void {
@@ -118,15 +123,38 @@ export class WsClient {
         this.events.onState(state);
     }
 
+    /**
+     * Ends a line that stopped answering without waiting for a close handshake nobody will
+     * finish: the socket goes the way a server hangup does, and what watches it sees a close.
+     */
+    drop(): void {
+        this.socket?.terminate();
+    }
+
+    /**
+     * Watches the line from now on with the given pace, for a client that learns only after the
+     * socket opened that its protocol cannot ping by itself. Does nothing with no open socket.
+     */
+    beat(settings: KeepaliveSettings): void {
+        if (this.current !== 'open' || this.socket === undefined) {
+            return;
+        }
+
+        this.watch(this.socket, settings);
+    }
+
     private startKeepalive(socket: WebSocket): void {
         if (this.options.keepalive === undefined) {
             return;
         }
 
-        this.stopKeepalive = startKeepalive(socket, this.options.keepalive, () => {
-            // A pong that overstayed its timeout is a dead line: the socket goes the
-            // same way a server hangup does, and what watches it sees a close.
-            this.socket?.terminate();
+        this.watch(socket, this.options.keepalive);
+    }
+
+    private watch(socket: WebSocket, settings: KeepaliveSettings): void {
+        // A pong that overstayed its timeout is a dead line.
+        this.stopKeepalive = startKeepalive(socket, settings, () => {
+            this.drop();
         });
     }
 

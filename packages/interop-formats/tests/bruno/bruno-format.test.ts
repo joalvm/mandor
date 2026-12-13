@@ -16,7 +16,12 @@ describe('brunoFormat', () => {
     });
 
     it('says what a Bruno collection has no place for', () => {
-        expect(Object.keys(brunoFormat.unwritten).sort()).toEqual(['doc', 'socketio']);
+        expect(Object.keys(brunoFormat.unwritten).sort()).toEqual([
+            'doc',
+            'graphql',
+            'operation',
+            'socketio',
+        ]);
     });
 
     it('recognises a folder of either layout by its root file, and nothing else', () => {

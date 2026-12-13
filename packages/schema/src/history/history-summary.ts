@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { HistoryEntry } from './history-entry.js';
+import { historyGraphqlSchema } from './history-entry-schema.js';
 
 /** What one row of the list needs. A failure keeps its code and never its message. */
 export const historySummarySchema = z
@@ -10,6 +11,8 @@ export const historySummarySchema = z
         itemPath: z.string().nullable(),
         method: z.string(),
         url: z.string(),
+        /** Present for a send of GraphQL: its row wears the glyph and names the operation. */
+        graphql: historyGraphqlSchema.optional(),
         outcome: z.discriminatedUnion('kind', [
             z
                 .object({
@@ -37,6 +40,7 @@ export function historySummaryOf(entry: HistoryEntry): HistorySummary {
         itemPath: entry.itemPath,
         method: entry.request.method,
         url: entry.request.url,
+        ...(entry.request.graphql === undefined ? {} : { graphql: entry.request.graphql }),
     };
 
     if (outcome.kind === 'failure') {

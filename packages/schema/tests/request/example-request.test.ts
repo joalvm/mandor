@@ -6,6 +6,7 @@ import {
     exampleOverrides,
     exampleRequest,
 } from '../../src/request/example-request.js';
+import { graphqlRequestItemSchema } from '../../src/request/graphql-request-item-schema.js';
 import type { RequestExample } from '../../src/request/request-example.js';
 import type { RequestItem } from '../../src/request/request-item.js';
 
@@ -54,6 +55,19 @@ describe('what an example keeps of its request', () => {
         const overrides = exampleOverrides(PARENT, { ...PARENT, query });
 
         expect(overrides).toEqual({ query });
+    });
+
+    /** A GraphQL request says what it sends in its query: an example of one keeps that instead. */
+    it('keeps the query and variables of an example of a GraphQL request', () => {
+        const parent = graphqlRequestItemSchema.parse({
+            graphql: { query: '{ a }', variables: '' },
+            name: PARENT.name,
+        });
+        const graphql = { query: '{ a }', variables: '{"id": 1}' };
+        const overrides = exampleOverrides(parent, { ...parent, graphql });
+
+        expect(overrides).toEqual({ graphql });
+        expect(exampleRequest(parent, { ...EXAMPLE, request: overrides }).graphql).toEqual(graphql);
     });
 
     it('keeps the query an example pins, even when it reads like the request', () => {

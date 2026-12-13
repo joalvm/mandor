@@ -15,7 +15,7 @@ import {
     type CodegenSnippetRequest,
     type Result,
 } from '@mandor/ipc';
-import type { CurlParse } from '@mandor/schema';
+import { httpSendOf, type CurlParse } from '@mandor/schema';
 
 import { snippetRequestOf } from './snippet-request-of.js';
 
@@ -49,7 +49,8 @@ async function snippetOfInput(
     }
 
     const place = { root: repo.value.root, repo: repo.value.id, readSecret: deps.readSecret };
-    const resolved = await resolvedRequestOf(place, input, {
+    const http = { ...input, request: httpSendOf(input.request) };
+    const resolved = await resolvedRequestOf(place, http, {
         signal: new AbortController().signal,
         tokens: 'placeholder',
     });

@@ -5,6 +5,7 @@ import type { EditorLanguage } from '../../editor/editor-language.js';
 import { isReadOnly, type EditorOptions } from '../../editor/editor-options.js';
 import type { EditorView } from '../../editor/monaco/mount-editor.js';
 import type { EditorCommandId } from '../../editor/monaco/run-command.js';
+import type { EditorCaret } from '../../editor/monaco/watch-caret.js';
 import { useCodeEditor } from '../../hooks/useCodeEditor.js';
 import { EditorSkeleton } from './EditorSkeleton.js';
 
@@ -16,6 +17,8 @@ type CodeEditorProps = {
     language: EditorLanguage;
     /** The document, not the view: two views of one key share its text and its undo. */
     modelKey: string;
+    /** Heard each time the person puts the caret somewhere, by mouse or by key. */
+    onCaretMove?: ((caret: EditorCaret) => void) | undefined;
     /** Heard on every move of the view, so a second view of the text can follow it. */
     onScroll?: (() => void) | undefined;
     onValueChange?: ((value: string) => void) | undefined;
@@ -62,6 +65,7 @@ export function CodeEditor({
     labels,
     language,
     modelKey,
+    onCaretMove,
     onScroll,
     onValueChange,
     options = NO_OPTIONS,
@@ -72,6 +76,7 @@ export function CodeEditor({
     const readOnly = isReadOnly(language, options);
     const editor = useCodeEditor({
         containerRef,
+        onCaretMove,
         onScroll,
         onValueChange: readOnly ? undefined : onValueChange,
         target: { ariaLabel: labels.editor, language, modelKey, options, value },

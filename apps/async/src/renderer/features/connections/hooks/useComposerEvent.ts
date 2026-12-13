@@ -1,9 +1,10 @@
-import { collectionStore, itemPartsOf, itemTrail } from '@mandor/collections';
-import type { CollectionNode, MessagePayloadType, ResourceUri } from '@mandor/schema';
+import { collectionStore } from '@mandor/collections';
+import type { MessagePayloadType } from '@mandor/schema';
 import { useStore } from 'zustand';
 
 import { composerEventsStore } from '../../../events/composer-events-store.js';
 import { composerEventName } from '../lib/composer-event-name.js';
+import { composerTrail } from '../lib/composer-trail.js';
 
 /**
  * The event being composed by one connection: the event itself, the trail it hangs from, and
@@ -27,9 +28,7 @@ export function useComposerEvent(connectionId: string) {
     return {
         composerEvent,
         crumbs:
-            composerEvent === undefined || resource === ''
-                ? []
-                : [...trailOf(resource, collectionNodes), eventName],
+            composerEvent === undefined ? [] : composerTrail(resource, eventName, collectionNodes),
         eventName,
         onClose: (): void => {
             composerEventsStore.getState().clear(connectionId);
@@ -47,11 +46,4 @@ export function useComposerEvent(connectionId: string) {
             composerEventsStore.getState().setExpectAck(connectionId, enabled);
         },
     };
-}
-
-/** The collection and the folders the event hangs from; nothing for a resource that is no item. */
-function trailOf(resource: ResourceUri, nodes: readonly CollectionNode[]): string[] {
-    const parts = itemPartsOf(resource);
-
-    return parts === null ? [] : itemTrail(nodes, parts.path);
 }

@@ -1,6 +1,6 @@
 import { ItemProvider } from '@mandor/collections';
 import { act, cleanup, render, screen } from '@testing-library/react';
-import type { RequestItem } from '@mandor/schema';
+import { REQUEST_ITEM_KIND, type SendableOf } from '@mandor/schema';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { RequestMethodMark } from '../../../../src/renderer/features/requests/components/panel/RequestMethodMark.js';
@@ -8,7 +8,8 @@ import { requestsStore } from '../../../../src/renderer/features/requests/reques
 
 const RESOURCE = 'Local/local/crear-pedido';
 
-const READ: RequestItem = {
+const READ: SendableOf<'request'> = {
+    kind: REQUEST_ITEM_KIND,
     body: { type: 'none' },
     examples: [],
     headers: [],

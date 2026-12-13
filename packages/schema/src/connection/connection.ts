@@ -3,6 +3,7 @@ import type { ItemOrigin } from '../collection/item-origin.js';
 import type { RequestLine } from '../request/request-line.js';
 import type { ConnectionScripts } from '../script/own-scripts.js';
 import type { ConnectionTransport } from './connection-transport.js';
+import type { GraphqlOptions } from './graphql-options.js';
 import type { HandshakeOptions } from './handshake-options.js';
 import type { KeepaliveOptions } from './keepalive-options.js';
 import type { RetryOptions } from './retry-options.js';
@@ -47,6 +48,8 @@ export type Connection = {
     websocket?: WebsocketOptions | undefined;
     /** The settings this connection dials Socket.IO with. Absent fields are the defaults. */
     socketio?: SocketIoOptions | undefined;
+    /** The settings this connection speaks GraphQL over its socket with. Absent fields are the defaults. */
+    graphql?: GraphqlOptions | undefined;
     /**
      * Where this connection came from. Absent means a person wrote it. Present names the
      * import that did, so a re-import updates it in place instead of duplicating it.

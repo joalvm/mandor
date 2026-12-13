@@ -24,14 +24,15 @@ export async function expectFirstRun(page: Page): Promise<void> {
     await expect(page.getByRole('button', { name: DEFAULT_WORKSPACE })).toBeVisible();
 }
 
+/** The transports the add action of the section offers, by the name its list gives them. */
+type TransportName = 'GraphQL' | 'Socket.IO' | 'WebSocket';
+
+/** What a connection is born with: the name its row takes, the address it dials and where it is kept. */
+type NewConnection = { name: string; repoRoot: string; url: string };
+
 /**
- * Creates one connection from the add action of its section: the connection exists from the
- * first click and its tab opens with the URL in focus. Its row menu names it, which retitles the
- * tab, and the URL is written in its address bar, empty until then.
- *
- * The save pauses while the typing settles, and the run does not go on until the pause is
- * over: `repoRoot` is where the run looks for the file, and everything after this reads the
- * disk a relaunch will read, not whatever the window still owes it.
+ * Creates one WebSocket connection from the add action of its section. See `createConnectionOf`
+ * for what the run waits on.
  */
 export async function createConnection(
     page: Page,
@@ -39,7 +40,35 @@ export async function createConnection(
     url: string,
     repoRoot: string,
 ): Promise<void> {
+    await createConnectionOf(page, 'WebSocket', { name, repoRoot, url });
+}
+
+/** The same, for a connection that speaks GraphQL over the socket. */
+export async function createGraphqlConnection(
+    page: Page,
+    name: string,
+    url: string,
+    repoRoot: string,
+): Promise<void> {
+    await createConnectionOf(page, 'GraphQL', { name, repoRoot, url });
+}
+
+/**
+ * Creates one connection from the add action of its section, which asks the transport it speaks:
+ * the connection exists from the choice and its tab opens with the URL in focus. Its row menu
+ * names it, which retitles the tab, and the URL is written in its address bar, empty until then.
+ *
+ * The save pauses while the typing settles, and the run does not go on until the pause is
+ * over: `repoRoot` is where the run looks for the file, and everything after this reads the
+ * disk a relaunch will read, not whatever the window still owes it.
+ */
+async function createConnectionOf(
+    page: Page,
+    transport: TransportName,
+    { name, repoRoot, url }: NewConnection,
+): Promise<void> {
     await page.getByRole('button', { name: 'New connection' }).click();
+    await page.getByRole('menuitem', { exact: true, name: transport }).click();
 
     const urlField = page.getByRole('textbox', { name: 'Connection URL' });
 

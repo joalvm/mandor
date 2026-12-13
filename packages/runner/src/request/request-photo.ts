@@ -1,9 +1,9 @@
 import {
     inheritedHeaders,
     type FolderChainLevel,
-    type RequestBody,
-    type RequestBodyOf,
     type RequestLine,
+    type SendableBody,
+    type SendableBodyOf,
 } from '@mandor/schema';
 
 import type { ChainSnapshot } from '../script/run-chain.js';
@@ -14,7 +14,7 @@ type RequestPhoto = NonNullable<ChainSnapshot['request']>;
 type Line = RequestPhoto['headers'][number];
 
 /** The body a script reads as text; another kind shows only its type, and none of what it holds. */
-const TEXT_OF_BODY: { [T in RequestBody['type']]: (body: RequestBodyOf<T>) => string } = {
+const TEXT_OF_BODY: { [T in SendableBody['type']]: (body: SendableBodyOf<T>) => string } = {
     json: (body) => body.content,
     text: (body) => body.content,
     xml: (body) => body.content,
@@ -25,7 +25,7 @@ const TEXT_OF_BODY: { [T in RequestBody['type']]: (body: RequestBodyOf<T>) => st
     graphql: () => '',
 };
 
-function textOf<T extends RequestBody['type']>(type: T, body: RequestBodyOf<T>): string {
+function textOf<T extends SendableBody['type']>(type: T, body: SendableBodyOf<T>): string {
     return TEXT_OF_BODY[type](body);
 }
 

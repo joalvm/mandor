@@ -26,6 +26,15 @@ describe('assertSocketUrl', () => {
         expect(assertSocketUrl('socketio', 'https://example.com/chat').protocol).toBe('https:');
     });
 
+    /** A GraphQL socket is a websocket underneath: it dials the same schemes. */
+    it('lets a websocket url through when the transport dials graphql', () => {
+        expect(assertSocketUrl('graphql', 'ws://localhost:4000/graphql').protocol).toBe('ws:');
+        expect(assertSocketUrl('graphql', 'wss://example.com/graphql').protocol).toBe('wss:');
+        expect(() => {
+            assertSocketUrl('graphql', 'https://example.com/graphql');
+        }).toThrow(SocketUrlError);
+    });
+
     it('keeps the path and the query of what it lets through', () => {
         const url = assertSocketUrl('websocket', 'wss://example.com/socket?token=abc');
 

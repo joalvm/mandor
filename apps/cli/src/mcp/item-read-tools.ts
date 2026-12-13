@@ -80,7 +80,7 @@ export function registerItemReadTools(server: McpServer, context: McpContext): v
         {
             title: 'List collections and items',
             description:
-                'The tree of collections, folders and items (requests in Request, messages in Realtime) by origin and workspace. Each node has the id the other tools take; an item has its kind and method mark.',
+                'The tree of collections, folders and items (requests in Request, messages and GraphQL operations in Realtime) by origin and workspace. Each node has the id the other tools take; an item has its kind and method mark.',
             inputSchema: LIST_INPUT,
             annotations: TOOL_HINTS.read,
         },
@@ -91,7 +91,7 @@ export function registerItemReadTools(server: McpServer, context: McpContext): v
         {
             title: 'Read an item',
             description:
-                'One request or message whole, as its file holds it, with its hash: update_request, update_message and delete_items ask for that hash, so read right before you change.',
+                'One request, message or GraphQL operation whole, as its file holds it, with its hash: update_request, update_message, update_graphql_operation and delete_items ask for that hash, so read right before you change.',
             inputSchema: z.object({ id: z.string().describe('The id list_items gives.') }),
             annotations: TOOL_HINTS.read,
         },

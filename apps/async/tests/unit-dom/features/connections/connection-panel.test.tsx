@@ -219,10 +219,10 @@ describe('the connection panel', () => {
         ).toEqual(['Desconectada', 'Conectada']);
     });
 
-    /** The toolbar is fused: the environment and the url are one control. No chrome more. */
-    it('offers the environment beside the url, and neither the transport nor a gear', () => {
+    /** The toolbar is fused: the transport, the environment and the url are one control. No gear. */
+    it('offers the transport and the environment beside the url, and no gear', () => {
         expect(screen.getByRole('button', { name: /Sin entorno/u })).toBeVisible();
-        expect(screen.queryByRole('button', { name: /WebSocket/u })).toBeNull();
+        expect(screen.getByRole('button', { name: 'Transporte WebSocket' })).toBeVisible();
         expect(screen.queryByRole('button', { name: 'Ajustes de la conexión' })).toBeNull();
         expect(screen.queryByRole('img', { name: 'Desconectada' })).toBeNull();
     });

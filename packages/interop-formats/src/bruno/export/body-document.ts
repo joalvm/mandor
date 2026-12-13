@@ -4,7 +4,7 @@ import {
     type FormatDocument,
     type KeyHandlers,
 } from '@mandor/interop-core';
-import type { RequestBody } from '@mandor/schema';
+import type { SendableBody } from '@mandor/schema';
 
 /** What Bruno keeps a request as: an HTTP one, or a GraphQL one that holds a query. */
 type BrunoRequestKind = 'http' | 'graphql';
@@ -27,7 +27,7 @@ const FIELD_VALUES = {
 };
 
 /** One handler per body type: a type added to the schema must add its row here. */
-const BODIES: KeyHandlers<'type', RequestBody, BodyDocument> = {
+const BODIES: KeyHandlers<'type', SendableBody, BodyDocument> = {
     none: () => http(undefined),
     json: raw('json'),
     text: raw('text'),
@@ -59,6 +59,6 @@ const BODIES: KeyHandlers<'type', RequestBody, BodyDocument> = {
 };
 
 /** The `body` of a request of Bruno, and whether the request is an HTTP one or a GraphQL one. */
-export function bodyDocumentOf(body: RequestBody): BodyDocument {
+export function bodyDocumentOf(body: SendableBody): BodyDocument {
     return chooseByKey(BODIES, body.type, body);
 }

@@ -9,7 +9,7 @@ const send = {
     workspaceId: 'payments',
     itemPath: 'orders/create',
     environmentId: 'staging',
-    request: { name: 'create order', url: '{{baseUrl}}/orders', method: 'POST' },
+    request: { kind: 'request', name: 'create order', url: '{{baseUrl}}/orders', method: 'POST' },
 };
 
 describe('the request of request:send', () => {
@@ -18,6 +18,23 @@ describe('the request of request:send', () => {
 
         expect(parsed.request.url).toBe('{{baseUrl}}/orders');
         expect(parsed.sendId).toBe(SEND_ID);
+    });
+
+    it('takes a GraphQL request by its kind, operation and all', () => {
+        const graphql = { query: 'query Hero { hero { name } }', variables: '{}' };
+        const parsed = requestSendRequestSchema.parse({
+            ...send,
+            request: { kind: 'graphql', name: 'hero', url: '{{baseUrl}}/graphql', graphql },
+        });
+
+        expect(parsed.request).toMatchObject({ kind: 'graphql', graphql });
+    });
+
+    /** The kind says how the request leaves: main never guesses it from the fields. */
+    it('refuses a request that does not say its kind', () => {
+        const request = { name: 'create order', url: '{{baseUrl}}/orders', method: 'POST' };
+
+        expect(requestSendRequestSchema.safeParse({ ...send, request }).success).toBe(false);
     });
 
     it('takes a send that skips its scripts, and only a yes or a no for it', () => {

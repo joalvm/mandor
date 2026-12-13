@@ -2,6 +2,7 @@ import {
     type CollectionNode,
     collectionItemExamples,
     collectionItemMark,
+    effectiveItemKind,
     childPath,
     parseCollectionItem,
     reconciledOrder,
@@ -123,14 +124,15 @@ async function itemNode(walk: Walk, path: string): Promise<CollectionNode | null
         return null;
     }
 
-    const mark = collectionItemMark(read.value);
+    const itemKind = effectiveItemKind(read.value.kind, read.value.body);
+    const mark = collectionItemMark({ ...read.value, kind: itemKind });
     const examples = collectionItemExamples(read.value);
 
     return {
         kind: 'item',
         path,
         name: read.value.name,
-        itemKind: read.value.kind,
+        itemKind,
         tags: read.value.tags,
         ...(mark === undefined ? {} : { mark }),
         ...(examples === undefined ? {} : { examples }),

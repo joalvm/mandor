@@ -17,7 +17,9 @@ export const insomniaFormat: InteropFormat = {
     input: 'files',
     unwritten: {
         doc: 'noWorkspaceNotes',
+        graphql: 'noGraphqlSockets',
         message: 'noWebsocketMessages',
+        operation: 'noGraphqlOperations',
         socketio: 'socketioOwnKind',
     },
     unkept: {

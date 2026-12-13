@@ -1,4 +1,4 @@
-import type { RequestBody } from '@mandor/schema';
+import type { SendableBody } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
 import type { InsomniaBody } from '../../../src/insomnia/document/insomnia-tree.js';
@@ -108,7 +108,7 @@ describe('bodyDocumentOf', () => {
         expect(JSON.parse(String(document?.['text']))).toEqual({ query: '{ a }', variables: {} });
     });
 
-    it.each<RequestBody>([
+    it.each<SendableBody>([
         { type: 'json', content: '{"a":1}' },
         { type: 'text', content: 'plain' },
         { type: 'xml', content: '<a/>' },

@@ -1,7 +1,7 @@
 import { itemPartsOf, itemResource } from '@mandor/collections';
 import { success } from '@mandor/ipc';
 import { windowBridge } from '@mandor/ipc/testing';
-import { formatResourceUri, type RequestItem } from '@mandor/schema';
+import { formatResourceUri, REQUEST_ITEM_KIND, type SendableOf } from '@mandor/schema';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,7 +15,8 @@ const RESOURCE = itemResource('Local', 'local', 'crear-pedido');
 const PARTS = itemPartsOf(RESOURCE);
 const OTHER = itemResource('Local', 'local', 'otro');
 
-const TYPED: RequestItem = {
+const TYPED: SendableOf<'request'> = {
+    kind: REQUEST_ITEM_KIND,
     body: { type: 'none' },
     examples: [],
     headers: [],

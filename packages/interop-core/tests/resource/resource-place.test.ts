@@ -11,6 +11,7 @@ describe('the place a resource lands', () => {
             'environment',
             'folder',
             'globals',
+            'graphql-schema',
             'item',
             'workspace',
         ]);

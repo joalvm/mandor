@@ -5,7 +5,11 @@ import { EditableLine } from './EditableLine.js';
 import { FieldBox } from './FieldBox.js';
 
 type SearchInputProps = {
+    /** The id of the result the line walks while the focus stays in it. */
+    activeDescendant?: string | undefined;
     className?: string | undefined;
+    /** The id of the list of results the line narrows and walks. */
+    controls?: string | undefined;
     /** Receives the editable span, so the caller can put the caret in it from outside React. */
     editableRef?: RefObject<HTMLSpanElement | null> | undefined;
     label: string;
@@ -24,7 +28,9 @@ type SearchInputProps = {
  * keeps the ground of whatever holds it.
  */
 export function SearchInput({
+    activeDescendant,
     className,
+    controls,
     editableRef,
     label,
     onValueChange,
@@ -35,6 +41,8 @@ export function SearchInput({
         <FieldBox className={className} disabled={false} invalid={false} variant="search">
             <SearchIcon size="sm" />
             <EditableLine
+                activeDescendant={activeDescendant}
+                controls={controls}
                 disabled={false}
                 editableRef={editableRef}
                 invalid={false}

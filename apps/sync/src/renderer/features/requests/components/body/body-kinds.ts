@@ -13,7 +13,6 @@ export const LANGUAGE_OF_BODY: Readonly<
 const EMPTY_BODIES: { readonly [T in RequestBodyType]: () => RequestBodyOf<T> } = {
     binary: () => ({ file: '', type: 'binary' }),
     form: () => ({ fields: [], type: 'form' }),
-    graphql: () => ({ query: '', type: 'graphql', variables: '' }),
     json: () => ({ content: '', type: 'json' }),
     none: () => ({ type: 'none' }),
     text: () => ({ content: '', type: 'text' }),
@@ -52,7 +51,6 @@ export function bodyAfterKindChange(body: RequestBody, type: RequestBodyType): R
 export const BODY_TYPE_KEYS = {
     binary: 'bodyBinary',
     form: 'bodyForm',
-    graphql: 'bodyGraphql',
     json: 'bodyJson',
     none: 'bodyNone',
     text: 'bodyText',
@@ -67,14 +65,13 @@ export const BODY_TYPE_KEYS = {
 export const BODY_TYPE_GROUPS = [
     { key: 'bodyGroupRaw', types: ['json', 'xml', 'text'] },
     { key: 'bodyGroupForm', types: ['form', 'urlencoded'] },
-    { key: 'bodyGroupOther', types: ['graphql', 'binary', 'none'] },
+    { key: 'bodyGroupOther', types: ['binary', 'none'] },
 ] as const satisfies readonly { key: string; types: readonly RequestBodyType[] }[];
 
 /** The kinds whose text the editor knows how to lay out. */
 export const BEAUTIFIES: Readonly<Record<RequestBodyType, boolean>> = {
     binary: false,
     form: false,
-    graphql: false,
     json: true,
     none: false,
     text: false,

@@ -1,5 +1,5 @@
 import { ROOT_GROUP_ID } from '@mandor/ipc';
-import type { RequestItem } from '@mandor/schema';
+import { REQUEST_ITEM_KIND, type SendableOf } from '@mandor/schema';
 import { shellStore, TabProvider } from '@mandor/shell';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -10,7 +10,8 @@ import { AppProviders } from '../../support/app-providers.js';
 
 const RESOURCE = 'mandor://local/events/item/crear-pedido';
 
-const REQUEST: RequestItem = {
+const REQUEST: SendableOf<'request'> = {
+    kind: REQUEST_ITEM_KIND,
     body: { type: 'none' },
     examples: [],
     headers: [],

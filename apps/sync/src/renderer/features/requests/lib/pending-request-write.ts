@@ -1,6 +1,6 @@
 import { itemNameOf, itemPartsOf } from '@mandor/collections';
 import type { ErrorCode } from '@mandor/ipc';
-import { REQUEST_ITEM_KIND, requestItemBody, type RequestItem } from '@mandor/schema';
+import { sendableItemBody, type SendableItem } from '@mandor/schema';
 import { bridge } from '@mandor/shell';
 
 import { requestsStore } from '../requests-store.js';
@@ -11,7 +11,7 @@ import { requestsStore } from '../requests-store.js';
  * tab of the request reads as dirty, and an edit that goes back to what the file holds lets
  * the draft go: volver no es cambiar.
  */
-export function editRequest(resource: string, request: RequestItem): void {
+export function editRequest(resource: string, request: SendableItem): void {
     const state = requestsStore.getState();
     const before = state.pendings[resource]?.before ?? state.requests[resource];
 
@@ -33,7 +33,7 @@ export function editRequest(resource: string, request: RequestItem): void {
  * draft cut from an older read must not carry them back: an absent key leaves what the file
  * holds untouched.
  */
-function withoutExampleParts(body: ReturnType<typeof requestItemBody>): Record<string, unknown> {
+function withoutExampleParts(body: Record<string, unknown>): Record<string, unknown> {
     return Object.fromEntries(Object.entries(body).filter(([key]) => key !== 'examples'));
 }
 
@@ -60,9 +60,9 @@ export async function saveRequest(resource: string): Promise<ErrorCode | null> {
 
     const result = await bridge.collections.writeItem({
         fields: {
-            kind: REQUEST_ITEM_KIND,
+            kind: pending.request.kind,
             name: itemNameOf(resource, pending.request.name),
-            ...withoutExampleParts(requestItemBody(pending.request)),
+            ...withoutExampleParts(sendableItemBody(pending.request)),
         },
         path: parts.path,
         workspaceId: parts.workspaceId,

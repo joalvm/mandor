@@ -10,12 +10,20 @@ import { responseBodySchema } from '../response/response-body.js';
  */
 const FAILURE_CODE = /^request-[a-z-]+$/;
 
+/**
+ * What a send of GraphQL adds to its entry: that it was one, and the operation it ran. Its presence
+ * is the mark, so an entry of a version that never wrote it reads as a request of HTTP, and the
+ * query stays where the rest of the request is, in the body that left.
+ */
+export const historyGraphqlSchema = z.object({ operationName: z.string().optional() }).strict();
+
 const requestSchema = z
     .object({
         method: z.string(),
         url: z.string(),
         headers: z.array(z.tuple([z.string(), z.string()])),
         body: responseBodySchema.nullable(),
+        graphql: historyGraphqlSchema.optional(),
     })
     .strict();
 

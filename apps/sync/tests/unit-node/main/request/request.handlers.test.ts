@@ -49,6 +49,7 @@ function payload(url: string, sendId = crypto.randomUUID()) {
         itemPath: 'orders/list',
         environmentId: 'local',
         request: {
+            kind: 'request' as const,
             ...createRequestItem({ name: 'Echo' }),
             url,
             headers: [{ key: 'X-Key', value: '{{token}}', enabled: true }],

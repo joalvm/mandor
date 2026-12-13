@@ -1,4 +1,4 @@
-import { INTROSPECTION_QUERY } from '@mandor/graphql';
+import { INTROSPECTION_QUERY, MAX_SCHEMA_BYTES } from '@mandor/graphql';
 import type { HandlerIpc } from '@mandor/host';
 import {
     CHANNELS,
@@ -9,14 +9,23 @@ import {
     type GraphqlIntrospectRequest,
     type Result,
 } from '@mandor/ipc';
-import type { GraphqlSchemaCache } from '@mandor/schema';
-import { dispatchItem, type DispatchContext, failureOfSend, resolveRequest } from '@mandor/runner';
+import { httpSendOf, type GraphqlSchemaCache } from '@mandor/schema';
+import {
+    dispatchItem,
+    type DispatchContext,
+    failureOfSend,
+    type HttpSendRequest,
+    resolveRequest,
+} from '@mandor/runner';
+import {
+    graphqlSchemaKey,
+    readGraphqlSchemaCache,
+    writeGraphqlSchemaCache,
+} from '@mandor/store-fs';
 
 import { inOpenOrigin } from '../request/in-open-origin.js';
 import type { SendDeps } from '../request/run-send.js';
-import { introspectionOf, MAX_SCHEMA_BYTES } from './introspection-of.js';
-import { readSchemaCache, writeSchemaCache } from './schema-cache.js';
-import { schemaKey } from './schema-key.js';
+import { introspectionOf } from './introspection-of.js';
 
 const CHANNEL_LIST: Channel[] = [CHANNELS.graphqlSchemaRead, CHANNELS.graphqlIntrospect];
 
@@ -26,22 +35,29 @@ type Work<T> = (
     signal: AbortSignal,
 ) => Promise<Result<T>>;
 
-/** The variables of a body are not part of the question, and an undefined one must not refuse it. */
-function withoutBody(input: GraphqlIntrospectRequest): GraphqlIntrospectRequest {
-    return { ...input, request: { ...input.request, body: { type: 'none' } } };
+/**
+ * The request as the question of its schema: a POST of the introspection query to its url. The
+ * body on screen is not part of the question, and an undefined variable in it must not refuse it.
+ */
+function questionOf(input: GraphqlIntrospectRequest): Omit<HttpSendRequest, 'sendId'> {
+    const body = { type: 'graphql' as const, query: INTROSPECTION_QUERY, variables: '' };
+
+    return { ...input, request: { ...httpSendOf(input.request), method: 'POST', body } };
 }
 
 async function keyOf(
     context: DispatchContext,
     input: GraphqlIntrospectRequest,
 ): Promise<Result<string>> {
-    const resolved = await resolveRequest(context.place, withoutBody(input), {
+    const resolved = await resolveRequest(context.place, questionOf(input), {
         auth: 'skip',
         networkFor: context.networkFor,
         oauth: context.oauth,
     });
 
-    return resolved.ok ? success(schemaKey(resolved.value.url, input.environmentId)) : resolved;
+    return resolved.ok
+        ? success(graphqlSchemaKey(resolved.value.url, input.environmentId))
+        : resolved;
 }
 
 const readSchema: Work<GraphqlSchemaCache | null> = async (context, input) => {
@@ -49,7 +65,7 @@ const readSchema: Work<GraphqlSchemaCache | null> = async (context, input) => {
 
     // A request that cannot be resolved has no server yet, so nothing is kept for it.
     return key.ok
-        ? success(await readSchemaCache(context.place.root, input.workspaceId, key.value))
+        ? success(await readGraphqlSchemaCache(context.place.root, input.workspaceId, key.value))
         : success(null);
 };
 
@@ -62,10 +78,8 @@ const introspect: Work<GraphqlSchemaCache> = async (context, input, signal) => {
 
     const dispatched = await dispatchItem(
         context,
-        withoutBody(input),
+        questionOf(input),
         {
-            method: 'POST',
-            body: { type: 'graphql', query: INTROSPECTION_QUERY, variables: '' },
             // Nothing names a schema spilled to disk, so nothing would remove it: past the most
             // main reads, the question dies instead, and no byte of it is kept.
             spillThresholdBytes: MAX_SCHEMA_BYTES + 1,
@@ -86,7 +100,7 @@ const introspect: Work<GraphqlSchemaCache> = async (context, input, signal) => {
 
     const cache = { fetchedAt: new Date().toISOString(), introspection: found.introspection };
 
-    await writeSchemaCache(context.place.root, input.workspaceId, key.value, cache);
+    await writeGraphqlSchemaCache(context.place.root, input.workspaceId, key.value, cache);
 
     return success(cache);
 };

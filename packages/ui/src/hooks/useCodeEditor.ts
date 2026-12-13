@@ -1,10 +1,13 @@
 import { useEffect, useEffectEvent, useRef, type RefObject } from 'react';
 
 import type { EditorTarget, MountedEditor } from '../editor/monaco/mount-editor.js';
+import type { EditorCaret } from '../editor/monaco/watch-caret.js';
 import { useEditorRuntime } from './useEditorRuntime.js';
 
 type CodeEditorOptions = {
     containerRef: RefObject<HTMLElement | null>;
+    /** Heard each time the person puts the caret somewhere, by mouse or by key. */
+    onCaretMove?: ((caret: EditorCaret) => void) | undefined;
     /** Heard on every move of the view, by the editor itself or by whoever mounted it. */
     onScroll?: (() => void) | undefined;
     onValueChange?: ((value: string) => void) | undefined;
@@ -18,6 +21,7 @@ type CodeEditorOptions = {
  */
 export function useCodeEditor({
     containerRef,
+    onCaretMove,
     onScroll,
     onValueChange,
     target,
@@ -31,6 +35,9 @@ export function useCodeEditor({
     });
     const scrolled = useEffectEvent((): void => {
         onScroll?.();
+    });
+    const caretMoved = useEffectEvent((caret: EditorCaret): void => {
+        onCaretMove?.(caret);
     });
 
     useEffect(() => {
@@ -47,12 +54,16 @@ export function useCodeEditor({
         const unwatch = mounted.watchScroll(() => {
             scrolled();
         });
+        const unwatchCaret = mounted.watchCaret((caret) => {
+            caretMoved(caret);
+        });
 
         mountedRef.current = mounted;
 
         return () => {
             mountedRef.current = null;
             unwatch();
+            unwatchCaret();
             mounted.dispose();
         };
     }, [containerRef, runtime]);

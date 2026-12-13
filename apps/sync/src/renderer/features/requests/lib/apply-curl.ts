@@ -1,4 +1,10 @@
-import type { CurlRequest, RequestItem, RequestSettingsOverrides } from '@mandor/schema';
+import {
+    REQUEST_ITEM_KIND,
+    type CurlRequest,
+    type RequestSettingsOverrides,
+    type SendableBase,
+    type SendableOf,
+} from '@mandor/schema';
 
 /** Each setting the command names replaces the one the request had; the rest stays. */
 function settingsOf(
@@ -16,9 +22,11 @@ function settingsOf(
  * there describe something else now. What the command does not say stays: the settings it does
  * not name, the auth it does not carry, and everything that is about the request and not about
  * the send (name, description, examples, the scripts the person wrote and the ones an import brought).
+ * What comes out is a request of HTTP: that is what a curl command describes.
  */
-export function applyCurl(current: RequestItem, parsed: CurlRequest): RequestItem {
+export function applyCurl(current: SendableBase, parsed: CurlRequest): SendableOf<'request'> {
     return {
+        kind: REQUEST_ITEM_KIND,
         name: current.name,
         method: parsed.method,
         url: parsed.url,

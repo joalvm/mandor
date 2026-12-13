@@ -32,7 +32,7 @@ describe('the app a tool writes for', () => {
         expect(() => {
             assertApp(CHAT, 'request');
         }).toThrow(
-            '"Chat" is a workspace of Mandor Realtime: it holds messages, and connections beside them.',
+            '"Chat" is a workspace of Mandor Realtime: it holds messages and GraphQL operations, and connections beside them.',
         );
     });
 });

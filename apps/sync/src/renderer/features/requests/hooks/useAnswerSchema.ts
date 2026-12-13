@@ -1,6 +1,6 @@
 import { exampleResource, itemPartsOf } from '@mandor/collections';
 import { useMessages } from '@mandor/i18n';
-import { exampleKeys, type HttpResponse, type RequestItem } from '@mandor/schema';
+import { exampleKeys, type HttpResponse, type SendableBase } from '@mandor/schema';
 import { originName, useKeepTab, useResourceSection } from '@mandor/shell';
 import { useSchemaChecker, useToast } from '@mandor/ui';
 import { keepingStrictness } from '@mandor/validate';
@@ -22,7 +22,7 @@ type Answer = AnsweringExample & { resource: string };
 type Drafts = ReturnType<typeof requestsStore.getState>['exampleDrafts'];
 
 /** The examples of a request as the window has them: each its draft, else what the file holds. */
-function shownAnswers(itemResource: string, request: RequestItem, drafts: Drafts): Answer[] {
+function shownAnswers(itemResource: string, request: SendableBase, drafts: Drafts): Answer[] {
     const parts = itemPartsOf(itemResource);
 
     if (parts === null) {
@@ -51,7 +51,7 @@ function answerOf(entry: SendEntry): HttpResponse | undefined {
 /** The examples the answer of the last send may stand for, best fit first; none before it came. */
 function useAnswers(
     resource: string,
-    request: RequestItem | undefined,
+    request: SendableBase | undefined,
     entry: SendEntry,
 ): Answer[] {
     const drafts = useStore(requestsStore, (state) => state.exampleDrafts);
@@ -77,7 +77,7 @@ function useAnswers(
  */
 export function useAnswerSchema(
     resource: string,
-    request: RequestItem | undefined,
+    request: SendableBase | undefined,
     entry: SendEntry,
 ): AnswerSchema | undefined {
     const labels = useMessages('requests');

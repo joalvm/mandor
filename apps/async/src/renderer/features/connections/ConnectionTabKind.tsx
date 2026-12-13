@@ -1,8 +1,5 @@
 import { EmptyGroup, TabBody, TabIndicator, TabKind, TabStatus, useTab } from '@mandor/shell';
 
-import { composedEvent, subscribeComposedEvents } from '../../events/composed-event.js';
-import { composerUnsaved } from '../../events/composer-unsaved.js';
-import { saveEventInComposer } from '../../events/save-event-in-composer.js';
 import { ConnectionPanel } from './components/panel/ConnectionPanel.js';
 import { NoConnectionOpen } from './components/panel/NoConnectionOpen.js';
 import { CONNECTIONS_SECTION_ID } from './components/sidebar/ConnectionsSection.js';
@@ -12,6 +9,12 @@ import { connectionTitle, subscribeConnectionTitles } from './connection-tab-kin
 import { useConnectionConsole } from './hooks/useConnectionConsole.js';
 import { useConnectionPushes } from './hooks/useConnectionPushes.js';
 import { useScriptNotes } from './hooks/useScriptNotes.js';
+import {
+    composedItem,
+    composerHoldsUnsaved,
+    saveComposed,
+    subscribeComposedItems,
+} from './lib/composed-item.js';
 import { connectionHeld } from './lib/connection-held.js';
 import { releaseConnection } from './lib/release-connection.js';
 
@@ -35,11 +38,11 @@ function TabStatusDot() {
  * page of an empty group goes with it: it is about connections. The tab is named only from its
  * row in the lateral, so it has no editor of its own.
  *
- * The tab is dirty while its composer holds an edit of a collection event that was not saved:
- * closing it by hand asks first, because the composer dies with the tab.
+ * The tab is dirty while its composer holds an edit of a collection event or operation that was
+ * not saved: closing it by hand asks first, because the composer dies with the tab.
  *
- * What it has open inside is the message its composer holds: the lateral marks that one in the
- * collection while the tab is in front, since the message has no tab of its own.
+ * What it has open inside is the item its composer holds: the lateral marks that one in the
+ * collection while the tab is in front, since the item has no tab of its own.
  */
 export function ConnectionTabKind() {
     useConnectionPushes();
@@ -53,15 +56,15 @@ export function ConnectionTabKind() {
             </EmptyGroup>
             <TabKind
                 closable
-                dirty={composerUnsaved}
+                dirty={composerHoldsUnsaved}
                 holds={connectionHeld}
                 icon="connection"
                 id="connection"
-                inside={composedEvent}
+                inside={composedItem}
                 release={releaseConnection}
-                save={saveEventInComposer}
+                save={saveComposed}
                 section={CONNECTIONS_SECTION_ID}
-                subscribeInside={subscribeComposedEvents}
+                subscribeInside={subscribeComposedItems}
                 subscribeTitles={subscribeConnectionTitles}
                 title={connectionTitle}
             >

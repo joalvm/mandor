@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { RequestItem } from '../../src/request/request-item.js';
+import type { SendableBody } from '../../src/request/sendable-body.js';
 import { createRequestItem } from '../../src/index.js';
 import { requestItemBody } from '../../src/request/request-item-body.js';
 
@@ -103,7 +104,7 @@ describe('requestItemBody', () => {
 
     it('writes a graphql body whole, variables as the person wrote them', () => {
         const request = createRequestItem({ name: 'crear pedido' });
-        const written: RequestItem = {
+        const written: RequestItem<SendableBody> = {
             ...request,
             body: { type: 'graphql', query: 'query A { a }', variables: '{ "id": 1 }' },
         };

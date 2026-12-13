@@ -1,6 +1,6 @@
-import type { RequestBody } from './request-body.js';
+import type { SendableBody } from './sendable-body.js';
 
-const TYPE_OF_BODY: Record<RequestBody['type'], string | null> = {
+const TYPE_OF_BODY: Record<SendableBody['type'], string | null> = {
     json: 'application/json',
     graphql: 'application/json',
     xml: 'application/xml',
@@ -17,6 +17,6 @@ const TYPE_OF_BODY: Record<RequestBody['type'], string | null> = {
  * beside the bytes, and the table of headers reads before then. `none` and `binary` imply
  * none at all — the wire carries no content type the user did not write.
  */
-export function bodyContentType(body: { type: RequestBody['type'] }): string | null {
+export function bodyContentType(body: { type: SendableBody['type'] }): string | null {
     return TYPE_OF_BODY[body.type];
 }

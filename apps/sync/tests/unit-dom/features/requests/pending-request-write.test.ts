@@ -1,6 +1,6 @@
 import { collectionStore, itemResource } from '@mandor/collections';
 import { success } from '@mandor/ipc';
-import type { RequestItem } from '@mandor/schema';
+import { REQUEST_ITEM_KIND, type SendableOf } from '@mandor/schema';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -17,7 +17,8 @@ const RESOURCE = itemResource('Local', 'local', 'crear-pedido');
 /** The write the bridge hears, as the caller built it. */
 type WriteCall = { fields?: Record<string, unknown> };
 
-const REQUEST: RequestItem = {
+const REQUEST: SendableOf<'request'> = {
+    kind: REQUEST_ITEM_KIND,
     body: { type: 'none' },
     examples: [],
     headers: [],

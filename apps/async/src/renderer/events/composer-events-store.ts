@@ -2,6 +2,9 @@ import type { MessagePayloadType } from '@mandor/schema';
 import { movedResource, scopeToOrigin } from '@mandor/shell';
 import { createStore } from 'zustand';
 
+import { type ByConnection, withComposer } from '../composer/by-connection.js';
+import { composerActions } from '../composer/composer-actions.js';
+
 /** The event one connection's composer is holding, and whether it still differs from the file. */
 export type ComposerEvent = {
     dirty: boolean;
@@ -17,7 +20,7 @@ export type ComposerEvent = {
 };
 
 type State = {
-    byConnection: Record<string, ComposerEvent | undefined>;
+    byConnection: ByConnection<ComposerEvent>;
     clear: (connectionId: string) => void;
     markSaved: (connectionId: string) => void;
     moveEvent: (from: string, to: string) => void;
@@ -35,7 +38,7 @@ function withEvent(
     state: State,
     connectionId: string,
     change: (event: ComposerEvent) => ComposerEvent,
-): Record<string, ComposerEvent | undefined> {
+): ByConnection<ComposerEvent> {
     const event = state.byConnection[connectionId];
 
     // An empty resource is the composer's free text: a draft with no file behind it yet. Its
@@ -49,10 +52,7 @@ function withEvent(
         schema: '',
     };
 
-    return {
-        ...state.byConnection,
-        [connectionId]: change(event ?? fallback),
-    };
+    return withComposer(state.byConnection, connectionId, change(event ?? fallback));
 }
 
 /**
@@ -62,20 +62,7 @@ function withEvent(
  */
 export const composerEventsStore = scopeToOrigin(
     createStore<State>()((set) => ({
-        byConnection: {},
-        clear: (connectionId) => {
-            set((state) => ({
-                byConnection: { ...state.byConnection, [connectionId]: undefined },
-            }));
-        },
-        markSaved: (connectionId) => {
-            set((state) => ({
-                byConnection: withEvent(state, connectionId, (event) => ({
-                    ...event,
-                    dirty: false,
-                })),
-            }));
-        },
+        ...composerActions<ComposerEvent>(set),
         /**
          * Follows a file that was renamed or filed elsewhere while a composer held it. The free
          * text of a composer with no file behind it has no address to follow, and is left alone.
@@ -95,20 +82,12 @@ export const composerEventsStore = scopeToOrigin(
                 ),
             }));
         },
-        reset: () => {
-            set({ byConnection: {} });
-        },
-        restore: (connectionId, event) => {
-            set((state) => ({
-                byConnection: { ...state.byConnection, [connectionId]: event },
-            }));
-        },
         select: (connectionId, event) => {
             set((state) => ({
-                byConnection: {
-                    ...state.byConnection,
-                    [connectionId]: { ...event, dirty: false },
-                },
+                byConnection: withComposer(state.byConnection, connectionId, {
+                    ...event,
+                    dirty: false,
+                }),
             }));
         },
         setPayload: (connectionId, payload) => {

@@ -1,5 +1,5 @@
 import { exampleResource, itemResource } from '@mandor/collections';
-import { parseCollectionItem, parseRequestItem } from '@mandor/schema';
+import { parseCollectionItem } from '@mandor/schema';
 import { act, cleanup, renderHook, screen } from '@testing-library/react';
 import type { PropsWithChildren } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -8,11 +8,12 @@ import type { ExampleView } from '../../../../src/renderer/features/requests/hoo
 import { useExampleSchema } from '../../../../src/renderer/features/requests/hooks/useExampleSchema.js';
 import { requestsStore } from '../../../../src/renderer/features/requests/requests-store.js';
 import { AppProviders } from '../../support/app-providers.js';
+import { httpItemFrom } from '../../support/http-item.js';
 
 const ITEM = itemResource('Local', 'local', 'crear-pedido');
 const RESOURCE = exampleResource('Local', 'local', 'crear-pedido', 'Creado');
 
-const PARENT = parseRequestItem(
+const PARENT = httpItemFrom(
     parseCollectionItem({
         examples: [
             { body: '{"id":1}', contentType: 'application/json', name: 'Creado', status: '201' },

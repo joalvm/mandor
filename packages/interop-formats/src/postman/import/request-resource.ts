@@ -8,7 +8,7 @@ import {
     type InteropOperation,
     ownScriptsOf,
 } from '@mandor/interop-core';
-import { type RequestItem, requestItemBody } from '@mandor/schema';
+import { type HttpSend, requestItemBody } from '@mandor/schema';
 
 import { authAt } from './auth-at.js';
 import { withDynamicFields } from './dynamic-variables.js';
@@ -34,7 +34,7 @@ export function requestResourceOf(
     const body = requestBodyOf(http.requestBody);
     const auth = authAt(http.security, document.security, 'request');
     const extras = extrasDegradations(operation.extras, 'request');
-    const request: RequestItem = {
+    const request: HttpSend = {
         name,
         method: http.method,
         url: http.url ?? '',

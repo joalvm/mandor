@@ -1,14 +1,13 @@
 import { AddressField } from '@mandor/env';
 import { useMessages } from '@mandor/i18n';
 import { CloseIcon, SendIcon } from '@mandor/icons';
-import { type Environment, METHOD_PATTERN, STANDARD_METHODS, type Variable } from '@mandor/schema';
-import { AddressBar, Button, MethodPicker } from '@mandor/ui';
+import type { Environment, Variable } from '@mandor/schema';
+import { AddressBar, Button } from '@mandor/ui';
+import type { PropsWithChildren } from 'react';
 
 type RequestBarProps = {
     environment: Environment | undefined;
-    method: string;
     onCancel: () => void;
-    onMethod: (method: string) => void;
     /** Sees a paste into the url before it lands; `true` means it took the text. */
     onPasteText: (text: string) => boolean;
     onSend: () => void;
@@ -22,23 +21,21 @@ type RequestBarProps = {
 
 /**
  * The line of the request: what it says it is and where it goes, fused into one address bar, and
- * the button that sends it beside it, as tall as the address. What is done with the request as a
- * whole lives on the row of its trail above. A method the schema took but the picker does not
- * list keeps its place in the list, so what the disk says is never a lie the interface cannot
- * show; one the list never offered is typed where the method stands.
+ * the button that sends it beside it, as tall as the address. What it says it is stands first,
+ * as its kind writes it. What is done with the request as a whole lives on the row of its trail
+ * above.
  */
 export function RequestBar({
+    children,
     environment,
-    method,
     onCancel,
-    onMethod,
     onPasteText,
     onSend,
     onUrl,
     onVariablesChange,
     sending,
     url,
-}: RequestBarProps) {
+}: PropsWithChildren<RequestBarProps>) {
     const labels = useMessages('requests');
 
     return (
@@ -47,15 +44,7 @@ export function RequestBar({
             data-part="request-bar"
         >
             <AddressBar className="flex-1">
-                <MethodPicker
-                    accepts={(typed) => METHOD_PATTERN.test(typed)}
-                    label={labels('method')}
-                    methods={STANDARD_METHODS}
-                    onValueChange={onMethod}
-                    otherField={labels('otherMethodField')}
-                    otherLabel={labels('otherMethod')}
-                    value={method}
-                />
+                {children}
                 <AddressField
                     environment={environment}
                     label={labels('url')}

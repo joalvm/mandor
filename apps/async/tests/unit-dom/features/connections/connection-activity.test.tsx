@@ -25,7 +25,11 @@ function draw(entries: ActivityEntry[] = [ENTRY]): void {
         <MessagesProvider preferences={{ language: 'es' }}>
             <ToastProvider messages={{ close: 'Cerrar', more: (count) => `+${String(count)}` }}>
                 <TooltipProvider>
-                    <ConnectionActivity resource={RESOURCE} timeline={entries} />
+                    <ConnectionActivity
+                        connectionId="alpha"
+                        resource={RESOURCE}
+                        timeline={entries}
+                    />
                 </TooltipProvider>
             </ToastProvider>
         </MessagesProvider>,

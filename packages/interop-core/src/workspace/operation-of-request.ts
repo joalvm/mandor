@@ -2,8 +2,8 @@ import {
     type AuthConfig,
     type CollectionItem,
     type ConcreteAuth,
-    parseRequestItem,
-    type RequestItem,
+    parseHttpSend,
+    type HttpSend,
 } from '@mandor/schema';
 
 import type { InteropOperation } from '../ir/interop-document.js';
@@ -57,7 +57,7 @@ export function operationOfRequest(
     folder: RequestFolder | null,
     security: RequestSecurity,
 ): InteropOperation {
-    const request = parseRequestItem(item);
+    const request = parseHttpSend(item);
     const path = pathOfUrl(request.url);
 
     return {
@@ -96,7 +96,7 @@ export function operationOfRequest(
  * that repeats it says nothing.
  */
 function securityOf(
-    request: RequestItem,
+    request: HttpSend,
     folder: RequestFolder | null,
     security: RequestSecurity,
 ): string[] | null {

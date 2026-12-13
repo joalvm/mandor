@@ -28,6 +28,12 @@ type SplitPaneProps = PropsWithChildren<{
     label: string;
     max?: number | undefined;
     min?: number | undefined;
+    /**
+     * The least the first half keeps while the halves stand one under the other. A pane too narrow
+     * for them side by side is also short for what the first holds: it needs more of the height
+     * than it needed of the width.
+     */
+    minUnder?: number | undefined;
     onValueChange: (value: number) => void;
     value: number;
 }>;
@@ -51,13 +57,15 @@ export function SplitPane({
     label,
     max = 70,
     min = 30,
+    minUnder = min,
     onValueChange,
     value,
 }: SplitPaneProps) {
-    const position = `${String(clampedSplit(value, min, max))}%`;
     const box = useRef<HTMLDivElement>(null);
     const standing = useFitDirection(box, direction);
     const writing = useWritingDirection();
+    const least = { column: minUnder, row: min }[standing];
+    const position = `${String(clampedSplit(value, least, max))}%`;
 
     return (
         <div
@@ -76,7 +84,7 @@ export function SplitPane({
                 initial={initial}
                 label={label}
                 max={max}
-                min={min}
+                min={least}
                 onValueChange={onValueChange}
                 position={position}
                 value={value}

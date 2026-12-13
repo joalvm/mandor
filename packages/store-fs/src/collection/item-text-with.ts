@@ -1,4 +1,9 @@
-import { type CollectionItem, collectionItemFields, parseCollectionItem } from '@mandor/schema';
+import {
+    type CollectionItem,
+    collectionItemFields,
+    droppedKeysOf,
+    parseCollectionItem,
+} from '@mandor/schema';
 
 import { documentOf } from '../disk/document-of.js';
 import { documentTextWith } from '../disk/document-text.js';
@@ -10,7 +15,9 @@ import { parsedDocument } from '../disk/parsed-document.js';
  * payload. Over an existing text the item is written inside its own document: comments, key
  * order and the keys this app does not understand survive. Over `null`, the file is new.
  *
- * A text that is not an item is a refusal: writing over it would destroy what it says.
+ * A text that is not an item is a refusal: writing over it would destroy what it says. An item
+ * whose file still says the kind it was read out of (an old request with a GraphQL body) takes out
+ * the keys its current kind no longer has; every other key stays where it was.
  */
 export function itemTextWith(text: string | null, item: CollectionItem): string {
     const fields = collectionItemFields(parseCollectionItem(collectionItemFields(item)));
@@ -21,7 +28,11 @@ export function itemTextWith(text: string | null, item: CollectionItem): string 
 
     const document = parsedDocument(text);
 
-    parseCollectionItem(document.toJS());
+    const written = parseCollectionItem(document.toJS());
+    const dropped = item.kind === written.kind ? [] : droppedKeysOf(written.kind, written.body);
 
-    return documentTextWith(document, fields);
+    return documentTextWith(document, {
+        ...Object.fromEntries(dropped.map((key) => [key, undefined])),
+        ...fields,
+    });
 }

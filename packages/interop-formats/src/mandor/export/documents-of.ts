@@ -6,6 +6,7 @@ import {
     type CollectionItem,
     type Connection,
     type Environment,
+    type SavedGraphqlSchema,
     type Variable,
     type WorkspaceKind,
 } from '@mandor/schema';
@@ -44,6 +45,11 @@ function connectionOf(connection: Connection): Document {
     return Object.fromEntries(Object.entries(connection).filter(([key]) => key !== 'origin'));
 }
 
+/** The SDL leaves whole; the import that wrote the schema stays behind, like a connection's. */
+function graphqlSchemaOf(schema: SavedGraphqlSchema): Document {
+    return { id: schema.id, name: schema.name, sdl: schema.sdl };
+}
+
 function itemOf(item: CollectionItem): Document {
     return { kind: item.kind, name: item.name, ...present({ tags: item.tags }), body: item.body };
 }
@@ -79,10 +85,12 @@ function bundleOf(data: WorkspaceData, app: WorkspaceKind): Document {
         environments: data.environments.map(environmentOf),
         collections: data.collections.map(levelOf),
         docs: data.docs.map((doc) => ({ name: doc.name, title: doc.title, text: doc.text })),
-        // Only Realtime has connections: a workspace without any writes no key for them.
+        // Only Realtime has connections: a workspace without any writes no key for them, nor for
+        // GraphQL schemas when it keeps none.
         ...present({
             connections: data.connections.map(connectionOf),
             globals: data.globals.map(variableOf),
+            graphqlSchemas: data.graphqlSchemas?.map(graphqlSchemaOf),
         }),
     };
 }

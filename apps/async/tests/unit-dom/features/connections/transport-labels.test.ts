@@ -5,6 +5,7 @@ import { TRANSPORT_LABELS } from '../../../../src/renderer/features/connections/
 describe('how a transport names itself', () => {
     it('gives every transport its message key', () => {
         expect(TRANSPORT_LABELS).toEqual({
+            graphql: 'transportGraphql',
             socketio: 'transportSocketio',
             websocket: 'transportWebsocket',
         });

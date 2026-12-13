@@ -41,6 +41,7 @@ export const ICON_NAMES = [
     'folder',
     'format',
     'globe',
+    'graphql',
     'grip-vertical',
     'headers',
     'history',

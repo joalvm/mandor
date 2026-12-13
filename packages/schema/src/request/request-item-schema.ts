@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { authConfigSchema } from '../auth/auth-config-schema.js';
+import { graphqlBlockSchema } from '../graphql/graphql-block.js';
 import { requestScriptsSchema } from '../script/own-scripts-schema.js';
 import { bodyFilePathSchema } from './body-file-path-schema.js';
 import { entityNameSchema } from '../fields/entity-name-schema.js';
@@ -91,12 +92,6 @@ export const requestBodySchema = z.discriminatedUnion('type', [
         ),
     }),
     z.object({ type: z.literal('binary'), file: bodyFilePathSchema }),
-    z.object({
-        type: z.literal('graphql'),
-        query: z.string().default(''),
-        variables: z.string().default(''),
-        operationName: z.string().optional(),
-    }),
 ]);
 
 /** What an example changes of its request: absent is inherited, so nothing here has a default. */
@@ -105,6 +100,7 @@ const requestExampleOverridesSchema = z.object({
     headers: z.array(requestLineSchema).optional(),
     pathParams: z.array(requestLineSchema).optional(),
     body: requestBodySchema.optional(),
+    graphql: graphqlBlockSchema.optional(),
     auth: authConfigSchema.optional(),
     settings: requestSettingsSchema.optional(),
     description: z.string().optional(),
@@ -121,7 +117,8 @@ const requestExampleSchema = z.object({
     schema: z.string().optional(),
 }) satisfies z.ZodType<RequestExample>;
 
-const requestItemFields = z.object({
+/** The fields of a request before the old schemas move into its examples; a GraphQL request shares most. */
+export const requestItemFields = z.object({
     name: entityNameSchema,
     method: requestMethodSchema.default('GET'),
     url: z.string().default(''),
@@ -139,15 +136,21 @@ const requestItemFields = z.object({
     scripts: requestScriptsSchema.optional(),
 });
 
+/** A request as read, with the map of schemas an old file kept beside its examples. */
+type WithOldSchemas = {
+    examples: RequestExample[];
+    responseSchemas?: Record<string, string> | undefined;
+};
+
 /**
  * An old file kept one schema per status beside its examples: each example without one of its
  * own takes the one of its status, and the map leaves. A schema no example wore described no
  * answer anybody could see, and leaves with it.
  */
-function withExampleSchemas({
+export function withExampleSchemas<T extends WithOldSchemas>({
     responseSchemas,
     ...request
-}: z.output<typeof requestItemFields>): RequestItem {
+}: T): Omit<T, 'responseSchemas'> {
     if (responseSchemas === undefined) {
         return request;
     }

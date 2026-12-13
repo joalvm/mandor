@@ -17,6 +17,7 @@ import type {
 import { registerOutboundPort } from '../../../../src/renderer/outbound/outbound-registry.js';
 import { AppProviders } from '../../support/app-providers.js';
 import { flush } from '../../support/flush.js';
+import { outboundPortOf } from '../../support/outbound-port-of.js';
 
 const PEDIDO: CollectionNode = {
     kind: 'item',
@@ -34,7 +35,7 @@ let resource = '';
 let targets: OutboundTarget[] = [];
 
 function target(id: string, name: string, live: boolean, environmentId = 'local'): OutboundTarget {
-    return { environmentId, id, live, name };
+    return { environmentId, id, live, name, transport: 'websocket' };
 }
 
 async function show(): Promise<void> {
@@ -83,15 +84,17 @@ beforeEach(() => {
     shellStore.setState({ activeOriginId: 'local', activeWorkspaceId: 'events' });
     resource = itemResource(originName(), 'events', 'pedido-creado');
     offItem = render(<MessageItemKind />).unmount;
-    offPort = registerOutboundPort({
-        send: (targetId, frame) => {
-            sent.push({ frame, targetId });
+    offPort = registerOutboundPort(
+        outboundPortOf({
+            send: (targetId, frame) => {
+                sent.push({ frame, targetId });
 
-            return Promise.resolve();
-        },
-        subscribe: () => () => undefined,
-        targets: () => targets,
-    });
+                return Promise.resolve();
+            },
+            subscribe: () => () => undefined,
+            targets: () => targets,
+        }),
+    );
 });
 
 afterEach(() => {

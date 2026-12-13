@@ -51,7 +51,7 @@ export async function createNamedRequest(page: Page, folder: string, name: strin
         .getByRole('treeitem', { name: folder })
         .getByRole('button', { name: 'Opciones de la fila' })
         .click();
-    await page.getByRole('menuitem', { name: 'Nuevo request' }).click();
+    await page.getByRole('menuitem', { exact: true, name: 'Nuevo request' }).click();
     await expect(page.getByRole('textbox', { name: 'URL' })).toBeFocused();
 
     await page

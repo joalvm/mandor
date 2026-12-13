@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { recordOf } from '../../src/activity/activity-record.js';
+import { recordOf, withGraphql } from '../../src/activity/activity-record.js';
 
 describe('the record of a frame', () => {
     it('carries a text frame as it came', () => {
@@ -18,5 +18,27 @@ describe('the record of a frame', () => {
         const record = recordOf('in', around.subarray(1, 4), undefined, undefined);
 
         expect(record).toMatchObject({ binary: true, data: Buffer.of(1, 2, 3).toString('base64') });
+    });
+});
+
+describe('what a GraphQL socket says of a frame', () => {
+    const record = recordOf('in', '{"type":"next"}', undefined, undefined);
+
+    it('names the kind of the frame and the operation it belongs to', () => {
+        expect(withGraphql(record, { kind: 'next', operationId: 'q1' })).toEqual({
+            ...record,
+            graphql: { message: 'next', operationId: 'q1' },
+        });
+    });
+
+    it('leaves out the operation a frame of the socket itself belongs to', () => {
+        expect(withGraphql(record, { kind: 'ack' })).toEqual({
+            ...record,
+            graphql: { message: 'ack' },
+        });
+    });
+
+    it('leaves the record as it was when the frame is not one of the protocol', () => {
+        expect(withGraphql(record, undefined)).toBe(record);
     });
 });

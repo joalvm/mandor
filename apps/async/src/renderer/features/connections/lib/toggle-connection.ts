@@ -35,6 +35,7 @@ export async function toggleConnection(
  * has to say here whether it dials before it compiles.
  */
 const DIALABLE: Record<ConnectionTransport, boolean> = {
+    graphql: true,
     socketio: true,
     websocket: true,
 };

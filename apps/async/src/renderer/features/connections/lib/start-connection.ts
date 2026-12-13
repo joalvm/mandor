@@ -1,5 +1,5 @@
 import type { ErrorCode } from '@mandor/ipc';
-import { DEFAULT_CONNECTION_TRANSPORT, freeName } from '@mandor/schema';
+import { freeName, type Connection, type ConnectionTransport } from '@mandor/schema';
 
 import { connectionsStore } from '../connections-store.js';
 
@@ -15,21 +15,25 @@ type StartConnectionOptions = {
     name: string;
     notify: (code: ErrorCode) => void;
     scope: WorkspaceScope | null;
+    /** The transport the connection speaks, chosen from the list of the add. */
+    transport: ConnectionTransport;
 };
 
 /**
  * The add action of the connections: the connection exists from the first click, under the word
  * it is born with — numbered when another connection wears it — and opens its tab, where the work
  * goes on; its name changes later from the row. Everything else it needs — the url, the
- * transport, the headers — is edited in the tab it opened.
+ * headers — is edited in the tab it opened, and the transport from its bar. Answers the connection,
+ * or nothing when it was not made.
  */
 export async function startConnection({
     name,
     notify,
     scope,
-}: StartConnectionOptions): Promise<void> {
+    transport,
+}: StartConnectionOptions): Promise<Connection | null> {
     if (scope === null) {
-        return;
+        return null;
     }
 
     const result = await createConnection(scope, {
@@ -37,15 +41,17 @@ export async function startConnection({
             name,
             connectionsStore.getState().connections.map((connection) => connection.name),
         ),
-        transport: DEFAULT_CONNECTION_TRANSPORT,
+        transport,
         url: STARTING_URL,
     });
 
     if (!result.ok) {
         notify(result.error.code);
 
-        return;
+        return null;
     }
 
     openConnection(result.value, scope);
+
+    return result.value;
 }

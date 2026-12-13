@@ -12,6 +12,7 @@ import type { OutboundFrame } from '../../../../../../src/renderer/outbound/outb
 import { registerOutboundPort } from '../../../../../../src/renderer/outbound/outbound-registry.js';
 
 import { AppProviders } from '../../../../support/app-providers.js';
+import { outboundPortOf } from '../../../../support/outbound-port-of.js';
 
 const RESOURCE = 'mandor://local/events/item/pedido-creado';
 const MESSAGE = createMessageItem({
@@ -43,15 +44,25 @@ beforeEach(() => {
     sent.length = 0;
     shellStore.getState().reset();
     messagesStore.getState().reset();
-    offPort = registerOutboundPort({
-        send: (targetId, frame) => {
-            sent.push({ frame, targetId });
+    offPort = registerOutboundPort(
+        outboundPortOf({
+            send: (targetId, frame) => {
+                sent.push({ frame, targetId });
 
-            return Promise.resolve();
-        },
-        subscribe: () => () => undefined,
-        targets: () => [{ environmentId: null, id: 'gateway', live: true, name: 'Gateway' }],
-    });
+                return Promise.resolve();
+            },
+            subscribe: () => () => undefined,
+            targets: () => [
+                {
+                    environmentId: null,
+                    id: 'gateway',
+                    live: true,
+                    name: 'Gateway',
+                    transport: 'websocket',
+                },
+            ],
+        }),
+    );
 });
 
 afterEach(() => {

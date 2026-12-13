@@ -10,7 +10,6 @@ export const REQUEST_BODY_TYPES = [
     'urlencoded',
     'form',
     'binary',
-    'graphql',
 ] as const;
 
 export type RequestBodyType = (typeof REQUEST_BODY_TYPES)[number];

@@ -1,4 +1,4 @@
-import type { RequestItem, RequestLine } from '@mandor/schema';
+import type { RequestLine, SendableBase } from '@mandor/schema';
 import { pathPlaceholdersOf } from '@mandor/vars';
 
 /**
@@ -6,10 +6,10 @@ import { pathPlaceholdersOf } from '@mandor/vars';
  * row for it, empty, so the person sees what is left to fill. The rows that name nothing any
  * more stay: they may be a value the person is about to use again.
  */
-export function withPathRows(
-    request: RequestItem,
-    changes: Partial<RequestItem>,
-): Partial<RequestItem> {
+export function withPathRows<C extends Partial<SendableBase>>(
+    request: SendableBase,
+    changes: C,
+): C {
     if (changes.url === undefined) {
         return changes;
     }

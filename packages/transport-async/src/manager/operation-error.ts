@@ -1,0 +1,14 @@
+/**
+ * An operation that asked for its answer did not get one. `rejected` carries what the server
+ * said was wrong with it, as the server said it; the others carry nothing.
+ */
+export class OperationError extends Error {
+    constructor(
+        /** Why it did not come back: the reasons a caller tells apart. */
+        readonly reason: 'connection-not-graphql' | 'connection-lost' | 'rejected' | 'stopped',
+        readonly payload?: unknown,
+    ) {
+        super(`operation failed: ${reason}`);
+        this.name = 'OperationError';
+    }
+}

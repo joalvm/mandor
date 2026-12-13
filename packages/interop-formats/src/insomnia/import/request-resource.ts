@@ -5,7 +5,7 @@ import {
     pathParamsOf,
     type ImportResource,
 } from '@mandor/interop-core';
-import { requestItemBody, type RequestItem, type RequestLine } from '@mandor/schema';
+import { requestItemBody, type HttpSend, type RequestLine } from '@mandor/schema';
 
 import type { InsomniaRequest, InsomniaRow } from '../document/insomnia-tree.js';
 import { authOf } from './auth-of.js';
@@ -35,7 +35,7 @@ export function requestResourceOf(
     const path = pathParamsOf(request.url, request.pathParameters);
     const switches = requestSettingsOf(request.settings);
     const scripts = scriptsOf(request.scripts);
-    const item: RequestItem = {
+    const item: HttpSend = {
         name: request.name,
         method: request.method.toUpperCase(),
         url: path.url,

@@ -9,13 +9,12 @@ import {
 } from '@mandor/ipc';
 
 import {
-    activeRepo,
     type AppHandlerContext,
     type HandlerIpc,
     type PushTarget,
     pushToWindow,
 } from '@mandor/host';
-import type { EnvironmentPlace, NetworkFor, ReadSecretValue } from '@mandor/runner';
+import type { NetworkFor, ReadSecretValue } from '@mandor/runner';
 
 import type { ActivityRecorder } from '../record/activity-recorder.js';
 import type { ConnectionScriptDeps } from './before-connect.js';
@@ -26,8 +25,10 @@ import { resolveWsSend } from './resolve-ws-send.js';
 import { retryNowSocket } from './retry-now-socket.js';
 import { newScriptEvents, type ScriptEvents, type ScriptEventsDeps } from './script-events.js';
 import { socketAttempt } from './socket-attempt.js';
+import { socketRequestOf } from './socket-request.js';
 import type { CreateSocketManager, SocketManager } from './socket-manager.js';
 import { windowTail } from './window-tail.js';
+import { registerWsGraphqlHandlers } from './ws-graphql.handlers.js';
 
 export type WsHandlerDeps = {
     window: PushTarget;
@@ -150,6 +151,12 @@ export function registerWsHandlers(ipc: HandlerIpc, deps: WsHandlerDeps): () => 
     );
     ipc.handle(CHANNELS.wsRetryNow, (_event, raw) => retryNowSocket(manager, raw));
 
+    const removeGraphql = registerWsGraphqlHandlers(ipc, {
+        manager,
+        opened,
+        readSecret: deps.readSecret,
+    });
+
     return () => {
         for (const controller of opening.values()) {
             controller.abort('closed' satisfies OpeningEnd);
@@ -163,6 +170,7 @@ export function registerWsHandlers(ipc: HandlerIpc, deps: WsHandlerDeps): () => 
         ipc.removeHandler(CHANNELS.wsSend);
         ipc.removeHandler(CHANNELS.wsClose);
         ipc.removeHandler(CHANNELS.wsRetryNow);
+        removeGraphql();
     };
 }
 
@@ -174,27 +182,17 @@ type SendDeps = {
 };
 
 async function sendOverSocket(deps: SendDeps, raw: unknown): Promise<Result<Empty>> {
-    const request = wsSendRequestSchema.safeParse(raw);
+    const request = socketRequestOf(wsSendRequestSchema, raw, deps.readSecret);
 
-    if (!request.success) {
-        return failure('bad-request', request.error.message);
+    if (!request.ok) {
+        return request;
     }
 
-    const repo = activeRepo();
-
-    if (!repo.ok) {
-        return repo;
-    }
-
-    const place: EnvironmentPlace = {
-        root: repo.value.root,
-        repo: repo.value.id,
-        readSecret: deps.readSecret,
-    };
+    const { data, place } = request.value;
     // A socket resolves against the environment it was opened with, which is the one the
     // timeline is stamped with, and with the secrets it lives with. A socket main does not hold
     // takes no frame: what the window says is no answer.
-    const id = request.data.connectionId;
+    const id = data.connectionId;
     const openedSocket = deps.opened.get(id);
 
     if (openedSocket === undefined) {
@@ -203,12 +201,12 @@ async function sendOverSocket(deps: SendDeps, raw: unknown): Promise<Result<Empt
 
     // The transports that speak names refuse an unnamed emission at the border: refusing the
     // request costs less than an empty frame the peer never asked for.
-    if (openedSocket.transport === 'socketio' && request.data.event === undefined) {
+    if (openedSocket.transport === 'socketio' && data.event === undefined) {
         return failure('bad-request', 'a Socket.IO emission names the event it is emitted to');
     }
 
     return socketAttempt('ws-send-failed', async () => {
-        const frame = await resolveWsSend(place, request.data, openedSocket);
+        const frame = await resolveWsSend(place, data, openedSocket);
 
         // A frame resolved for one socket never falls into the one that took its place meanwhile.
         if (deps.opened.get(id) !== openedSocket) {

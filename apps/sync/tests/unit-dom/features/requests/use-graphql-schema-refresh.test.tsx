@@ -3,6 +3,7 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { syncBridge } from '../../../../src/renderer/app/sync-bridge.js';
+import { looseResource } from '../../../../src/renderer/features/requests/lib/loose-resource.js';
 import { useGraphqlSchema } from '../../../../src/renderer/features/requests/hooks/useGraphqlSchema.js';
 import {
     GRAPHQL_CACHE,
@@ -41,6 +42,33 @@ describe('asking the server for the schema of a graphql request', () => {
             request: GRAPHQL_REQUEST_SENT,
             workspaceId: 'alpha',
         });
+    });
+
+    it('asks and reads for a request saved nowhere too, which has no path in a collection', async () => {
+        const loose = looseResource('local', 'alpha', 'draft-1');
+        const read = vi.spyOn(syncBridge.graphql, 'readSchema').mockResolvedValue(success(null));
+        const ask = vi
+            .spyOn(syncBridge.graphql, 'introspect')
+            .mockResolvedValue(success(GRAPHQL_CACHE));
+
+        const { result } = renderHook(() => useGraphqlSchema(loose, GRAPHQL_REQUEST, true));
+
+        await waitFor(() => {
+            expect(read).toHaveBeenCalledWith(
+                expect.objectContaining({ itemPath: null, workspaceId: 'alpha' }),
+            );
+        });
+
+        act(() => {
+            result.current.refresh();
+        });
+
+        await waitFor(() => {
+            expect(result.current.facts).toMatchObject({ cache: GRAPHQL_CACHE, loading: false });
+        });
+        expect(ask).toHaveBeenCalledWith(
+            expect.objectContaining({ itemPath: null, workspaceId: 'alpha' }),
+        );
     });
 
     it('says the way an ask failed and keeps the schema it had', async () => {

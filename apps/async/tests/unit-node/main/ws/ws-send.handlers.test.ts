@@ -45,6 +45,8 @@ function manager(): SocketManager {
             return Promise.resolve();
         },
         retryNow: () => Promise.resolve(),
+        startOperation: () => Promise.resolve(undefined),
+        stopOperation: () => Promise.resolve(),
         send: (request) => {
             if (!live.has(request.connectionId)) {
                 return Promise.reject(new Error('socket is not open'));

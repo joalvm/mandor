@@ -1,5 +1,12 @@
 import type { ErrorCode } from '@mandor/ipc';
-import { createRequestItem, type HttpResponse, type ResponseBody } from '@mandor/schema';
+import {
+    createRequestItem,
+    type GraphqlBlock,
+    type HttpResponse,
+    parseGraphqlRequestItem,
+    type ResponseBody,
+    type SendableItem,
+} from '@mandor/schema';
 
 import type { RecordedSend } from '../../../../src/main/history/history-entry-of.js';
 
@@ -43,7 +50,7 @@ export function sendOf(root: string, n: number, options: Options = {}): Recorded
             workspaceId: 'pagos',
             itemPath: 'pedidos/crear',
             environmentId: null,
-            request: createRequestItem({ name: 'Crear' }),
+            request: { kind: 'request', ...createRequestItem({ name: 'Crear' }) },
         },
         startedAt: options.sentAt ?? new Date(Date.UTC(2026, 8, 1, 0, 0, n)),
         sent: {
@@ -62,4 +69,23 @@ export function failedSendOf(root: string, n: number, code: ErrorCode): Recorded
         ...sendOf(root, n),
         outcome: { ok: false, error: { code, message: 'it failed' } },
     };
+}
+
+/** A GraphQL request as the collection sends it, with the operation given. */
+export function graphqlItemOf(graphql: GraphqlBlock): SendableItem {
+    const item = parseGraphqlRequestItem({
+        kind: 'graphql',
+        name: 'Hero',
+        tags: [],
+        body: { graphql },
+    });
+
+    return { kind: 'graphql', ...item };
+}
+
+/** The send of a GraphQL request of the workspace `pagos`, whose operation is the one given. */
+export function graphqlSendOf(root: string, n: number, graphql: GraphqlBlock): RecordedSend {
+    const send = sendOf(root, n);
+
+    return { ...send, input: { ...send.input, request: graphqlItemOf(graphql) } };
 }

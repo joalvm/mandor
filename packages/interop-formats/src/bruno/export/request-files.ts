@@ -1,5 +1,5 @@
 import { claimStem, type FormatFile } from '@mandor/interop-core';
-import type { CollectionItem } from '@mandor/schema';
+import { type CollectionItem, isSentOverHttp } from '@mandor/schema';
 
 import { requestDocumentOf } from './request-document.js';
 
@@ -19,7 +19,7 @@ export function requestFilesOf(
     const prefix = directory.path === '' ? '' : `${directory.path}/`;
 
     return items
-        .filter((item) => item.kind === 'request')
+        .filter((item) => isSentOverHttp(item.kind))
         .map((item, index) => ({
             path: `${prefix}${claimStem(item.name, directory.taken, 'request')}.yml`,
             document: requestDocumentOf(item, first + index),

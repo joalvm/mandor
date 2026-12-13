@@ -1,11 +1,17 @@
 import { useMessages } from '@mandor/i18n';
-import { HttpIcon } from '@mandor/icons';
+import type { SendableKind } from '@mandor/schema';
 import { Breadcrumbs } from '@mandor/ui';
 import type { PropsWithChildren } from 'react';
 
+import { RequestKindSwitch } from './RequestKindSwitch.js';
+
 type RequestBreadcrumbProps = PropsWithChildren<{
+    /** The kind of the request: the protocol it speaks leads the trail. */
+    kind: SendableKind;
     /** What the request is called; the last step, and the one that is current. */
     name: string;
+    /** The request, or the example, the trail stands for. */
+    resource: string;
     /** The collection and the folders above the request, outermost first. */
     trail: readonly string[];
 }>;
@@ -17,7 +23,13 @@ type RequestBreadcrumbProps = PropsWithChildren<{
  * row, lower than a band, and gives the url bar below it nothing to compete with; what is done
  * with the request as a whole closes the row.
  */
-export function RequestBreadcrumb({ children, name, trail }: RequestBreadcrumbProps) {
+export function RequestBreadcrumb({
+    children,
+    kind,
+    name,
+    resource,
+    trail,
+}: RequestBreadcrumbProps) {
     const labels = useMessages('requests');
 
     return (
@@ -26,9 +38,7 @@ export function RequestBreadcrumb({ children, name, trail }: RequestBreadcrumbPr
             data-part="request-breadcrumb"
         >
             <Breadcrumbs label={labels('breadcrumb')} parts={[...trail, name]}>
-                <span className="flex items-center text-text-info">
-                    <HttpIcon />
-                </span>
+                <RequestKindSwitch kind={kind} resource={resource} />
             </Breadcrumbs>
             <span className="flex shrink-0 items-center gap-gap-tight" data-part="request-actions">
                 {children}

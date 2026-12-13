@@ -7,6 +7,7 @@ import {
     type WorkspaceCollectionSource,
     type WorkspaceData,
 } from '@mandor/interop-core';
+import { isSentOverHttp } from '@mandor/schema';
 
 import { authDocumentOf } from './auth-document.js';
 import { FOLDER_FILE, levelFilesOf } from './folder-files.js';
@@ -58,7 +59,7 @@ export function collectionFilesOf(
     const taken = [COLLECTION_FILE, ENVIRONMENTS_DIR, FOLDER_FILE];
     const { folders, items, settings } = collection;
     const children = levelFilesOf(collection, { path: '', taken });
-    const requestCount = items.filter((item) => item.kind === 'request').length;
+    const requestCount = items.filter((item) => isSentOverHttp(item.kind)).length;
 
     return [
         {

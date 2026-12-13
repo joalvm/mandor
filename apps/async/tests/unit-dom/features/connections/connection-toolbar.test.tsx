@@ -52,10 +52,12 @@ function draw({
                 namespace={namespace}
                 onEnvironmentChange={onEnvironmentChange}
                 onToggle={() => undefined}
+                onTransportChange={() => undefined}
                 onUrlChange={() => undefined}
                 onVariablesChange={() => undefined}
                 openedAt={openedAt}
                 pending={false}
+                transport="websocket"
                 url={url}
                 wsState={wsState}
             />
@@ -103,14 +105,14 @@ describe('the toolbar of a connection', () => {
         expect(screen.getByRole('button', { name: 'Conectar' })).toBeVisible();
     });
 
-    it('joins the environment, the namespace and the URL into one address bar', () => {
+    it('joins the transport, the environment, the namespace and the URL into one address bar', () => {
         const { container } = draw({ url: 'http://127.0.0.1:3000', namespace: '/chat' });
 
         const bar = container.querySelector('[data-part="address-bar"]');
 
         expect(bar?.querySelector('[data-part="environment-select"]')).not.toBeNull();
         expect(bar?.querySelector('[data-part="connection-namespace"]')).toHaveTextContent('/chat');
-        expect(bar?.querySelector('[data-part="transport-logo"]')).toBeNull();
+        expect(bar?.querySelector('[data-part="transport-select"]')).not.toBeNull();
     });
 });
 

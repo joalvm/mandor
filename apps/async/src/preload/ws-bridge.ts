@@ -2,6 +2,8 @@ import type { BridgeKit } from '@mandor/host/bridge-kit';
 import {
     CHANNELS,
     emptyResultSchema,
+    graphqlIntrospectResultSchema,
+    graphqlSchemaReadResultSchema,
     type WsArea,
     wsActivityPushSchema,
     wsScriptNoteSchema,
@@ -9,7 +11,7 @@ import {
 } from '@mandor/ipc';
 
 /**
- * The open socket of a connection: open, send, close. State and activity arrive as pushes,
+ * The open socket of a connection: open, send, close, and for a GraphQL one its operations and schema. State and activity arrive as pushes,
  * validated at this edge; a push that does not parse is a bug in main, louder thrown.
  */
 export function createWsBridge({ call, subscribe }: BridgeKit): WsArea {
@@ -18,6 +20,12 @@ export function createWsBridge({ call, subscribe }: BridgeKit): WsArea {
         send: (input) => call(CHANNELS.wsSend, emptyResultSchema, input),
         close: (input) => call(CHANNELS.wsClose, emptyResultSchema, input),
         retryNow: (input) => call(CHANNELS.wsRetryNow, emptyResultSchema, input),
+        operationStart: (input) => call(CHANNELS.wsOperationStart, emptyResultSchema, input),
+        operationStop: (input) => call(CHANNELS.wsOperationStop, emptyResultSchema, input),
+        readGraphqlSchema: (input) =>
+            call(CHANNELS.wsGraphqlSchemaRead, graphqlSchemaReadResultSchema, input),
+        introspectGraphqlSchema: (input) =>
+            call(CHANNELS.wsGraphqlIntrospect, graphqlIntrospectResultSchema, input),
         onState: (handler) =>
             subscribe(CHANNELS.wsState, (push) => {
                 handler(wsStatePushSchema.parse(push));

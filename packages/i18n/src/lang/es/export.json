@@ -20,6 +20,8 @@
         "messagesNeedConnection": "{{format}} guarda los mensajes dentro de una conexión, y aquí no sale ninguna",
         "messagesNotHttp": "{{format}} describe requests HTTP, no mensajes",
         "noConnections": "{{format}} no tiene conexiones",
+        "noGraphqlOperations": "{{format}} no tiene lugar para operaciones GraphQL",
+        "noGraphqlSockets": "{{format}} no tiene conexiones GraphQL",
         "noSocketio": "{{format}} no tiene requests Socket.IO",
         "noVariables": "{{format}} no tiene sitio para estas variables",
         "noWebsocketMessages": "{{format}} no guarda mensajes en sus requests WebSocket",

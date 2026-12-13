@@ -9,6 +9,13 @@ describe('the mark an item wears in the tree', () => {
         expect(collectionItemMark(item)).toBe('POST');
     });
 
+    /** A GraphQL request is always a POST: the mark says what it is, not how it leaves. */
+    it('is GQL for a GraphQL request, whatever its file says of a method', () => {
+        const item = parseCollectionItem({ kind: 'graphql', name: 'hero', method: 'GET' });
+
+        expect(collectionItemMark(item)).toBe('GQL');
+    });
+
     it('is nothing for a kind that wears none', () => {
         const item = parseCollectionItem({ kind: 'message', name: 'Pedido', method: 'POST' });
 

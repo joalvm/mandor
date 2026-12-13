@@ -1,3 +1,4 @@
+import { createPlainI18n } from '@mandor/i18n';
 import type { FolderSetting, InteropFormat, StorableKind } from '@mandor/interop-core';
 import type { WorkspaceKind } from '@mandor/schema';
 import { createScriptVariables, type ScriptVariables } from '@mandor/runner';
@@ -41,6 +42,8 @@ import { registerNoticeHandlers } from '../notice/notice.handlers.js';
 import type { NoticeOutbox } from '../notice/raise-notice.js';
 import { registerUpdateHandlers, type UpdateHandlerDeps } from '../update/update.handlers.js';
 import { registerOriginHandlers } from '../origin/origin.handlers.js';
+import { registerSavedGraphqlSchemaHandlers } from '../saved-graphql-schema/saved-graphql-schema.handlers.js';
+import { systemChooseSchemaFile } from '../saved-graphql-schema/system-choose-schema-file.js';
 import { registerSecretHandlers } from '../secret/secret.handlers.js';
 import { registerSessionHandlers } from '../session/session.handlers.js';
 import { type WatchableWindow, watchMaximizedEvents } from '../window/maximized-events.js';
@@ -159,6 +162,12 @@ export function registerHandlers(bare: HandlerIpc, deps: HandlerDeps): (() => vo
             target: deps.window,
         }),
         registerDocHandlers(ipc),
+        registerSavedGraphqlSchemaHandlers(ipc, {
+            notices,
+            logger: deps.logger,
+            chooseFile: systemChooseSchemaFile,
+            untitled: () => createPlainI18n(deps.holder.language()).t('import:graphqlSchemaName'),
+        }),
         registerConflictHandlers(ipc),
         registerNoticeHandlers(ipc, notices),
         registerUpdateHandlers(ipc, {

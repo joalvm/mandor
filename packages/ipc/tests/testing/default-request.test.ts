@@ -14,7 +14,7 @@ describe('the request area a test gets when it says nothing about requests', () 
             workspaceId: 'demo',
             itemPath: 'ping',
             environmentId: null,
-            request: createRequestItem({ name: 'ping' }),
+            request: { kind: 'request', ...createRequestItem({ name: 'ping' }) },
         });
 
         expect(requestSendResultSchema.safeParse(answer).success).toBe(true);

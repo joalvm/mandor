@@ -16,7 +16,7 @@ import {
     createRequestItem,
     requestItemBody,
     type ItemOrigin,
-    type RequestItem,
+    type HttpSend,
     type RequestLine,
 } from '@mandor/schema';
 
@@ -75,7 +75,7 @@ function itemOf(
 ): ImportResource {
     const name = http.summary ?? operation.name;
     const body = requestBodyOf(http.requestBody);
-    const request: RequestItem = {
+    const request: HttpSend = {
         ...createRequestItem({ name }),
         method: http.method,
         url: http.url ?? '',

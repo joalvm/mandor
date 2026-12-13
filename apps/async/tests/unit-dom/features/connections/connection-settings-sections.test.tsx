@@ -1,7 +1,7 @@
 import { MessagesProvider } from '@mandor/i18n';
 import { createEnvironment, parseConnection, type Connection } from '@mandor/schema';
 import { TooltipProvider } from '@mandor/ui';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SettingsConnectionSection } from '../../../../src/renderer/features/connections/components/dialog/SettingsConnectionSection.js';
@@ -37,16 +37,41 @@ function draw(ui: React.ReactElement): void {
 }
 
 describe('the sections of the settings dialog, one by one', () => {
-    it('the connection section offers the transport the connection dials with', () => {
+    it('the connection section offers the rows of the transport, and not the transport: the bar has it', () => {
         draw(
             <SettingsConnectionSection
                 connection={connectionOf({})}
+                environment={ENVIRONMENT}
                 onConnectionChange={vi.fn()}
+                onVariablesChange={() => undefined}
             />,
         );
 
-        expect(screen.getByRole('combobox', { name: 'Transporte' })).toBeVisible();
-        expect(screen.getByText('WebSocket')).toBeVisible();
+        expect(screen.getByRole('textbox', { name: 'Subprotocolos' })).toBeVisible();
+        expect(screen.queryByRole('combobox', { name: 'Transporte' })).toBeNull();
+    });
+
+    it('the connection section of a GraphQL connection offers its protocol and its params', async () => {
+        draw(
+            <SettingsConnectionSection
+                connection={connectionOf({
+                    transport: 'graphql',
+                    url: 'ws://localhost:3000/graphql',
+                })}
+                environment={ENVIRONMENT}
+                onConnectionChange={vi.fn()}
+                onVariablesChange={() => undefined}
+            />,
+        );
+
+        expect(screen.getByRole('combobox', { name: 'Protocolo' })).toBeVisible();
+        expect(screen.getByText('Parámetros de conexión')).toBeVisible();
+
+        // The row of the schema loads apart, the first time a GraphQL connection draws it: the test
+        // waits for that load, so it does not land in the middle of another file.
+        await act(async () => {
+            await import('../../../../src/renderer/features/connections/components/dialog/GraphqlSchemaRow.js');
+        });
     });
 
     it('the headers section draws one line per header, each on or off', () => {

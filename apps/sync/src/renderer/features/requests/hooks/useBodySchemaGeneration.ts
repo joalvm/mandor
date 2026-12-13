@@ -8,8 +8,6 @@ import {
     withSchemaToValue,
 } from '@mandor/validate';
 
-import { changesOfBody } from '../lib/body-change.js';
-
 type BodySchemaGeneration = {
     /** The body the schema asks for, or nothing while there is no json body or no schema. */
     generateBody: (() => void) | undefined;
@@ -54,7 +52,7 @@ export function useBodySchemaGeneration(
         withSchemaToValue((schemaToValue) => {
             applyGeneratedPayload({
                 apply: (generated) => {
-                    onChange(changesOfBody(request, { content: generated, type: 'json' }));
+                    onChange({ body: { content: generated, type: 'json' } });
                 },
                 ask,
                 generated: schemaToValue(schema),

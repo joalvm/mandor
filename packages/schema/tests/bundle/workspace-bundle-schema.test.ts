@@ -19,7 +19,19 @@ describe('workspaceBundleSchema', () => {
             globals: [],
             docs: [],
             connections: [],
+            graphqlSchemas: [],
         });
+    });
+
+    it('carries the GraphQL schemas whole, and nothing of the import that wrote them', () => {
+        const sdl = ['type Query {\r', '\tping: String ', '}', ''].join('\n');
+        const schema = { id: 'saga', name: 'Saga', sdl };
+        const parsed = workspaceBundleSchema.parse({
+            ...minimal,
+            graphqlSchemas: [{ ...schema, origin: { kind: 'mandor', sourceId: 'x' } }],
+        });
+
+        expect(parsed.graphqlSchemas).toEqual([schema]);
     });
 
     it('keeps the body of an item whole, whatever its kind puts there', () => {
@@ -187,6 +199,14 @@ describe('workspaceBundleSchema', () => {
             },
         ],
         ['a note that is not a file name', { ...minimal, docs: [{ name: '../x.md', text: '' }] }],
+        [
+            'a GraphQL schema whose id is no segment',
+            { ...minimal, graphqlSchemas: [{ id: '../x', name: 'X', sdl: '' }] },
+        ],
+        [
+            'a GraphQL schema without its SDL',
+            { ...minimal, graphqlSchemas: [{ id: 'x', name: 'X' }] },
+        ],
         [
             'a connection whose url does not speak its transport',
             {

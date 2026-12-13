@@ -1,5 +1,6 @@
 import { pickByKind, type ActivityEntry, type ByEntryKind } from '../activity-entry.js';
 import { activityText } from '../activity-text.js';
+import { frameOf } from './frame-of.js';
 
 /**
  * Which sides of the timeline stay drawn. `other` is the side of what went wrong without
@@ -13,10 +14,15 @@ export type TimelineSides = {
 };
 
 /**
- * The state of the head of the timeline: the sides still drawn, what the search asks for, and
- * whether the timeline keeps only what breaks its schema.
+ * The state of the head of the timeline: the sides still drawn, what the search asks for,
+ * whether the timeline keeps only what breaks its schema, whether the heartbeat of the protocol
+ * is drawn, and the one operation it is held to, if any.
  */
 export type TimelineNarrowing = {
+    /** Whether the pings, pongs and keepalives of a GraphQL connection are drawn. */
+    keepalive: boolean;
+    /** The operation the timeline is held to; none draws every one. */
+    operationId: string | null;
     query: string;
     schemaOnly: boolean;
     sides: TimelineSides;
@@ -24,9 +30,17 @@ export type TimelineNarrowing = {
 
 /** One stable narrowing for every resource the head never touched: no copy, no redraw. */
 export const RESTING_NARROWING: Readonly<TimelineNarrowing> = Object.freeze({
+    keepalive: false,
+    operationId: null,
     query: '',
     schemaOnly: false,
     sides: Object.freeze({ inbound: true, other: true, outbound: true }),
+});
+
+/** The head with nothing held back, the keepalive too: what «Show all» puts the timeline back to. */
+export const SHOW_ALL_NARROWING: Readonly<TimelineNarrowing> = Object.freeze({
+    ...RESTING_NARROWING,
+    keepalive: true,
 });
 
 const SIDE_OF_DIRECTION = { in: 'inbound', out: 'outbound' } as const;
@@ -48,13 +62,47 @@ function drawnSide(entry: ActivityEntry, sides: TimelineSides): boolean {
     return side === undefined || sides[side];
 }
 
+/** The frames a GraphQL connection sends only to show it is there. */
+const HEARTBEAT: ReadonlySet<string | undefined> = new Set(['keepalive', 'ping', 'pong']);
+
+/** Whether the entry is one of those frames, which the timeline hides until it is asked. */
+export function isHeartbeat(entry: ActivityEntry): boolean {
+    return HEARTBEAT.has(frameOf(entry)?.graphql?.message);
+}
+
+function drawnHeartbeat(entry: ActivityEntry, keepalive: boolean): boolean {
+    return keepalive || !isHeartbeat(entry);
+}
+
+/**
+ * What stands out of an operation is drawn whichever one is looked at: the socket coming up, a
+ * fault, a script note. They frame every operation, and none belongs to one.
+ */
+function drawnOperation(entry: ActivityEntry, operationId: string | null): boolean {
+    const frame = frameOf(entry);
+
+    return (
+        operationId === null || frame === undefined || frame.graphql?.operationId === operationId
+    );
+}
+
+function drawn(entry: ActivityEntry, narrowing: TimelineNarrowing, query: string): boolean {
+    return (
+        drawnSide(entry, narrowing.sides) &&
+        drawnHeartbeat(entry, narrowing.keepalive) &&
+        drawnOperation(entry, narrowing.operationId) &&
+        matches(entry, query)
+    );
+}
+
 function matches(entry: ActivityEntry, query: string): boolean {
     return query === '' || activityText(entry).toLowerCase().includes(query);
 }
 
 /**
- * The timeline as the head of the panel leaves it: the sides still checked, narrowed by what the
- * search field holds, and — while the schema mark is on — held to the entries the judge
+ * The timeline as the head of the panel leaves it: the sides still checked, without the heartbeat
+ * of the protocol unless it is asked for, held to one operation when one is chosen, narrowed by
+ * what the search field holds, and — while the schema mark is on — held to the entries the judge
  * condemned. What carries no verdict yet stays out: the mark vouches for what it named and for
  * nothing else. The tally of the foot runs on the full timeline either way — the foot says what
  * the connection moved, not what the filter leaves on screen.
@@ -67,7 +115,7 @@ export function narrowTimeline(
     const query = narrowing.query.trim().toLowerCase();
 
     return entries.filter((entry) => {
-        if (!drawnSide(entry, narrowing.sides) || !matches(entry, query)) {
+        if (!drawn(entry, narrowing, query)) {
             return false;
         }
 

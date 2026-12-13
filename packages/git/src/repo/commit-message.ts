@@ -33,6 +33,10 @@ export type RepoChange =
     | { kind: 'update-doc'; name: string }
     | { kind: 'rename-doc'; name: string }
     | { kind: 'delete-doc'; name: string }
+    | { kind: 'import-graphql-schema'; name: string }
+    | { kind: 'update-graphql-schema'; name: string }
+    | { kind: 'rename-graphql-schema'; name: string }
+    | { kind: 'delete-graphql-schema'; name: string }
     | { kind: 'update-auth'; name: string }
     | { kind: 'merge-origin'; name: string }
     | { kind: 'resolve-conflict'; name: string }
@@ -86,6 +90,10 @@ const BUILDERS: {
     'update-doc': (change) => `update doc ${named(change.name)}`,
     'rename-doc': (change) => `rename doc ${named(change.name)}`,
     'delete-doc': (change) => `delete doc ${named(change.name)}`,
+    'import-graphql-schema': (change) => `import graphql schema ${named(change.name)}`,
+    'update-graphql-schema': (change) => `update graphql schema ${named(change.name)}`,
+    'rename-graphql-schema': (change) => `rename graphql schema ${named(change.name)}`,
+    'delete-graphql-schema': (change) => `delete graphql schema ${named(change.name)}`,
     'update-auth': (change) => `update auth ${named(change.name)}`,
     'merge-origin': (change) => `merge changes of ${named(change.name)}`,
     'resolve-conflict': (change) => `resolve conflict in ${named(change.name)}`,

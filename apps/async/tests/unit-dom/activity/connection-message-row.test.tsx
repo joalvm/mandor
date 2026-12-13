@@ -30,6 +30,35 @@ describe('one row of the timeline', () => {
         expect(screen.queryByRole('img', { name: 'Enviado' })).toBeNull();
     });
 
+    /** A frame that answers an operation nobody named is still of an operation: the row says so. */
+    it('calls the frame of an operation nobody named an anonymous operation', () => {
+        render(
+            <MessagesProvider preferences={{ language: 'es' }}>
+                <ConnectionMessageRow
+                    entry={messageEntryOf({ graphql: { message: 'next', operationId: 'op-1' } })}
+                />
+            </MessagesProvider>,
+        );
+
+        expect(screen.getByText('Operación anónima')).toHaveAttribute('data-part', 'activity-name');
+    });
+
+    it('names the frame after its operation when it has one, and never calls it anonymous', () => {
+        render(
+            <MessagesProvider preferences={{ language: 'es' }}>
+                <ConnectionMessageRow
+                    entry={messageEntryOf({
+                        graphql: { message: 'next', operationId: 'op-1' },
+                        origin: 'Tick',
+                    })}
+                />
+            </MessagesProvider>,
+        );
+
+        expect(screen.getByText('Tick')).toBeVisible();
+        expect(screen.queryByText('Operación anónima')).toBeNull();
+    });
+
     it('carries the time and the size of the frame', () => {
         draw('hola');
 

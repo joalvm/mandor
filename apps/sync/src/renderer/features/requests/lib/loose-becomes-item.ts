@@ -1,8 +1,8 @@
 import { openItem } from '@mandor/collections';
 import { leavesOf } from '@mandor/ipc';
-import { REQUEST_ITEM_KIND } from '@mandor/schema';
 import { shellStore } from '@mandor/shell';
 
+import { requestsStore } from '../requests-store.js';
 import { loosePartsOf, looseTabId } from './loose-resource.js';
 
 /**
@@ -12,12 +12,13 @@ import { loosePartsOf, looseTabId } from './loose-resource.js';
  */
 export function looseBecomesItem(resource: string, path: string): void {
     const parts = loosePartsOf(resource);
+    const request = requestsStore.getState().requests[resource];
 
-    if (parts === null) {
+    if (parts === null || request === undefined) {
         return;
     }
 
-    openItem(parts.workspaceId, path, { itemKind: REQUEST_ITEM_KIND });
+    openItem(parts.workspaceId, path, { itemKind: request.kind });
 
     const shell = shellStore.getState();
     const tabId = looseTabId(parts.id);

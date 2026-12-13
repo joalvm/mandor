@@ -40,8 +40,12 @@ const WRITES = [
     'create_folder',
     'create_request',
     'update_request',
+    'create_graphql_request',
+    'update_graphql_request',
     'create_message',
     'update_message',
+    'create_graphql_operation',
+    'update_graphql_operation',
     'create_connection',
     'update_connection',
 ];

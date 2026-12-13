@@ -40,4 +40,14 @@ describe('a header the request adds by itself, as the table says it', () => {
         expect(headerAutoSectionOf([accept], 'accept')).toBeUndefined();
         expect(headerAutoSectionOf([accept], 'missing')).toBeUndefined();
     });
+
+    it('a header the GraphQL operation implies links to the operation', () => {
+        const accept = { id: 'accept', kind: 'operation' as const, name: 'Accept', value: 'x' };
+
+        expect(headerAutoRowOf(accept, labels)).toMatchObject({
+            description: '<headerAutoOperation>',
+            follow: { label: '<headerAutoQueryFollow>' },
+        });
+        expect(headerAutoSectionOf([accept], 'accept')).toBe('query');
+    });
 });

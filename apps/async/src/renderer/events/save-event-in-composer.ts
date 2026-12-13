@@ -1,7 +1,6 @@
-import { itemPartsOf } from '@mandor/collections';
 import type { ErrorCode } from '@mandor/ipc';
 
-import { asyncBridge } from '../app/async-bridge.js';
+import { rewriteItem } from '../composer/rewrite-item.js';
 import { composerEventsStore } from './composer-events-store.js';
 
 /**
@@ -17,40 +16,19 @@ export async function saveEventInComposer(connectionId: string): Promise<ErrorCo
         return null;
     }
 
-    const parts = itemPartsOf(event.eventResource);
+    const failure = await rewriteItem(event.eventResource, (current) => ({
+        ...current,
+        payload: event.payload,
+        payloadType: event.payloadType,
+        // An emptied schema is a schema the file no longer has, so it goes out undefined:
+        // the writer drops the key instead of keeping the text somebody just erased.
+        schema: event.schema === '' ? undefined : event.schema,
+        ...(event.expectAck === undefined ? {} : { expectAck: event.expectAck }),
+    }));
 
-    if (parts === null) {
-        return 'fs-read';
+    if (failure === null) {
+        composerEventsStore.getState().markSaved(connectionId);
     }
 
-    const current = await asyncBridge.collections.readItem({
-        path: parts.path,
-        workspaceId: parts.workspaceId,
-    });
-
-    if (!current.ok) {
-        return current.error.code;
-    }
-
-    const result = await asyncBridge.collections.writeItem({
-        fields: {
-            ...current.value,
-            payload: event.payload,
-            payloadType: event.payloadType,
-            // An emptied schema is a schema the file no longer has, so it goes out undefined:
-            // the writer drops the key instead of keeping the text somebody just erased.
-            schema: event.schema === '' ? undefined : event.schema,
-            ...(event.expectAck === undefined ? {} : { expectAck: event.expectAck }),
-        },
-        path: parts.path,
-        workspaceId: parts.workspaceId,
-    });
-
-    if (!result.ok) {
-        return result.error.code;
-    }
-
-    composerEventsStore.getState().markSaved(connectionId);
-
-    return null;
+    return failure;
 }

@@ -6,7 +6,13 @@ import type { OutboundTarget } from '../../../../../../src/renderer/outbound/out
 
 import { AppProviders } from '../../../../support/app-providers.js';
 
-const GATEWAY: OutboundTarget = { environmentId: null, id: 'gateway', live: true, name: 'Gateway' };
+const GATEWAY: OutboundTarget = {
+    environmentId: null,
+    id: 'gateway',
+    live: true,
+    name: 'Gateway',
+    transport: 'websocket',
+};
 
 function draw(props: Partial<Parameters<typeof MessageToolbar>[0]> = {}) {
     const handlers = {

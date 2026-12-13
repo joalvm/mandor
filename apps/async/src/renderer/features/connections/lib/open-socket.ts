@@ -57,6 +57,7 @@ export async function openSocket(
             ...(connection.params === undefined ? {} : { params: paramsOf(connection.params) }),
             ...(connection.auth === undefined ? {} : { auth: connection.auth }),
         },
+        ...(connection.graphql === undefined ? {} : { graphql: connection.graphql }),
         ...(connection.socketio === undefined ? {} : { socketio: connection.socketio }),
         ...(connection.scripts === undefined ? {} : { scripts: connection.scripts }),
         ...(way.skipScripts === true ? { skipScripts: true } : {}),

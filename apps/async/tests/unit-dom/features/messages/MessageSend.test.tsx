@@ -7,7 +7,7 @@ import type { OutboundTarget } from '../../../../src/renderer/outbound/outbound-
 import { AppProviders } from '../../support/app-providers.js';
 
 function target(id: string, name: string, live: boolean): OutboundTarget {
-    return { environmentId: 'local', id, live, name };
+    return { environmentId: 'local', id, live, name, transport: 'websocket' };
 }
 
 function draw(

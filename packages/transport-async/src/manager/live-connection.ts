@@ -1,10 +1,12 @@
 import { ActivityBatcher } from '../activity/activity-batcher.js';
 import type { ActivityRecord } from '../activity/activity-record.js';
-import type { AsyncClient, AsyncClientEvents } from '../client/async-client.js';
+import type { AsyncClient, AsyncClientEvents, SentFrame } from '../client/async-client.js';
 import type { WsClientState } from '../client/ws-client-state.js';
 import type { WsMessage } from '../client/ws-message.js';
 import { clientOf } from './client-of.js';
+import type { SocketClosure } from './connection-manager-events.js';
 import type { OpenConnectionRequest } from './connection-requests.js';
+import { forgetOperations, type OperationBook } from './operation-book.js';
 import { cancelRetry, type ReconnectPolicy } from './reconnect-policy.js';
 
 /** One connection the manager holds: its socket, its batcher, and its retry bookkeeping. */
@@ -28,13 +30,16 @@ export type LiveConnection = {
     ackSeq: number;
     /** The waits still open: when the emission left, its name, and the close of the wait. */
     acks: Map<string, { at: number; event: string | undefined; timer: Timer }>;
+    /** The operations alive on a GraphQL socket, by the name the server knows them by. */
+    operations: OperationBook;
 };
 
 /** What the manager does with whatever happens on the socket. */
 export type LiveConnectionHandlers = {
     onState: (connection: LiveConnection, state: WsClientState) => void;
     onMessage: (connection: LiveConnection, message: WsMessage) => void;
-    onClosed: (connection: LiveConnection) => void;
+    onSent: (connection: LiveConnection, frame: SentFrame) => void;
+    onClosed: (connection: LiveConnection, closure: SocketClosure) => void;
     onActivity: (connectionId: string, records: ActivityRecord[]) => void;
 };
 
@@ -76,6 +81,7 @@ export function buildLiveConnection(
         lastError: undefined,
         ackSeq: 0,
         acks: new Map(),
+        operations: new Map(),
     };
 
     return connection;
@@ -104,6 +110,7 @@ export function replaceConnection(
     previous.userClosed = true;
     cancelRetry(previous);
     previous.batcher.flush();
+    forgetOperations(previous.operations);
     previous.client.dispose();
 
     return previous.pendingOpen;
@@ -147,8 +154,11 @@ function eventsOf(
         onMessage: (message) => {
             handlers.onMessage(connection(), message);
         },
-        onClose: () => {
-            handlers.onClosed(connection());
+        onSent: (frame) => {
+            handlers.onSent(connection(), frame);
+        },
+        onClose: (code, reason) => {
+            handlers.onClosed(connection(), { code, reason });
         },
         // The state push already reports the error; the close that follows says why with it.
         onError: (error) => {

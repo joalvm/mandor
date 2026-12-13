@@ -13,7 +13,7 @@ import {
     type Environment,
     inheritedHeaders,
     itemParentOf,
-    type RequestItem,
+    type SendableItem,
     type RequestLine,
     type Variable,
 } from '@mandor/schema';
@@ -21,7 +21,11 @@ import { useShellStore } from '@mandor/shell';
 import { useState, type ReactNode } from 'react';
 
 import { headerAutoLinesOf } from '../../lib/header-auto-lines.js';
-import { headerAutoRowOf, headerAutoSectionOf } from '../../lib/header-auto-row.js';
+import {
+    headerAutoRowOf,
+    headerAutoSectionOf,
+    type HeaderAutoSection,
+} from '../../lib/header-auto-row.js';
 import { InheritedHeaders } from './InheritedHeaders.js';
 
 type RequestHeadersProps = {
@@ -29,10 +33,10 @@ type RequestHeadersProps = {
     /** What changed in the headers, as a patch: the owner decides how and when it is written. */
     onChange: (headers: RequestLine[]) => void;
     /** The section a deep link from a row the app adds lands on. */
-    onFollow: (section: 'auth' | 'body') => void;
+    onFollow: (section: HeaderAutoSection) => void;
     /** The variables the headers name and nobody declared, handed over to be declared. */
     onVariablesChange: (variables: readonly Variable[]) => void;
-    request: RequestItem;
+    request: SendableItem;
     resource: string;
 };
 

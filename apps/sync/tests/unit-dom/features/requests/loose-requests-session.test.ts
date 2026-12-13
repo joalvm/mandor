@@ -1,6 +1,6 @@
 import { itemResource } from '@mandor/collections';
 import { ROOT_GROUP_ID } from '@mandor/ipc';
-import { createRequestItem } from '@mandor/schema';
+import { REQUEST_ITEM_KIND } from '@mandor/schema';
 import { shellStore } from '@mandor/shell';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,9 +11,10 @@ import {
 import { registerLooseRequests } from '../../../../src/renderer/features/requests/lib/loose-requests-session.js';
 import { openLooseRequest } from '../../../../src/renderer/features/requests/lib/open-loose-request.js';
 import { requestsStore } from '../../../../src/renderer/features/requests/requests-store.js';
+import { httpItem } from '../../support/http-item.js';
 
 const RESOURCE = looseResource('Local', 'local', 'a1b2');
-const BLANK = createRequestItem({ name: 'New request' });
+const BLANK = httpItem({ name: 'New request' });
 const EDITED = { ...BLANK, url: 'http://api.test/orders' };
 
 let stop: () => void = () => undefined;
@@ -34,7 +35,7 @@ afterEach(() => {
 
 describe('requests saved nowhere across a restart (loose-requests-session)', () => {
     it('lays each one down on the session, under the id of its tab, with its edit', () => {
-        openLooseRequest(ROOT_GROUP_ID, 'New request', () => EDITED);
+        openLooseRequest(ROOT_GROUP_ID, REQUEST_ITEM_KIND, 'New request', () => EDITED);
 
         const [id, carried] = Object.entries(shellStore.getState().tabState)[0] ?? [];
 
@@ -44,7 +45,7 @@ describe('requests saved nowhere across a restart (loose-requests-session)', () 
 
     /** Spelling the bag out at every key cost 21 ms and 14 MB for a body of 5 MB. */
     it('reads no body to tell that an edit elsewhere leaves the bag as it was', () => {
-        openLooseRequest(ROOT_GROUP_ID, 'New request', () => EDITED);
+        openLooseRequest(ROOT_GROUP_ID, REQUEST_ITEM_KIND, 'New request', () => EDITED);
 
         const before = shellStore.getState().tabState;
         const spell = vi.spyOn(JSON, 'stringify');
@@ -56,7 +57,7 @@ describe('requests saved nowhere across a restart (loose-requests-session)', () 
     });
 
     it('lays an edit down again, and nothing at all for the same request handed over twice', () => {
-        openLooseRequest(ROOT_GROUP_ID, 'New request');
+        openLooseRequest(ROOT_GROUP_ID, REQUEST_ITEM_KIND, 'New request');
 
         const resource = Object.keys(requestsStore.getState().requests)[0] ?? '';
         const request = requestsStore.getState().requests[resource] ?? BLANK;
@@ -74,7 +75,7 @@ describe('requests saved nowhere across a restart (loose-requests-session)', () 
     });
 
     it('lets one go from the session once its tab let it go', () => {
-        openLooseRequest(ROOT_GROUP_ID, 'New request');
+        openLooseRequest(ROOT_GROUP_ID, REQUEST_ITEM_KIND, 'New request');
 
         const resource = Object.keys(requestsStore.getState().requests)[0] ?? '';
 
@@ -104,6 +105,27 @@ describe('requests saved nowhere across a restart (loose-requests-session)', () 
 
         expect(requestsStore.getState().requests[RESOURCE]?.name).toBe('New request');
         expect(requestsStore.getState().pendings[RESOURCE]).toBeUndefined();
+    });
+
+    it('brings back as a GraphQL request one an older release laid down with a GraphQL body', () => {
+        const old = {
+            ...BLANK,
+            method: 'POST',
+            url: 'http://api.test/graphql',
+            body: { type: 'graphql', query: '{ a }', variables: '', operationName: 'A' },
+        };
+
+        shellStore.setState({
+            tabState: {
+                [looseTabId('a1b2')]: { before: null, request: old, resource: RESOURCE },
+            },
+        });
+
+        expect(requestsStore.getState().requests[RESOURCE]).toMatchObject({
+            kind: 'graphql',
+            url: 'http://api.test/graphql',
+            graphql: { query: '{ a }', operationName: 'A' },
+        });
     });
 
     it('leaves alone one the window already holds', () => {

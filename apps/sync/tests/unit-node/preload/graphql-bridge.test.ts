@@ -9,7 +9,7 @@ import { createGraphqlBridge } from '../../../src/preload/graphql-bridge.js';
 const INPUT = {
     environmentId: null,
     itemPath: 'orders/list',
-    request: createRequestItem({ name: 'list' }),
+    request: { kind: 'request' as const, ...createRequestItem({ name: 'list' }) },
     workspaceId: 'demo',
 };
 

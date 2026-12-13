@@ -1,13 +1,13 @@
 ---
 name: mandor
-description: Work with API collections kept in Mandor through its CLI (`mandor`) and its MCP server (`mandor mcp`) - list, register, import, run and test HTTP and GraphQL requests, and Realtime messages and connections. Use when the person asks to add or fix requests, import an OpenAPI, Postman or AsyncAPI document, run a collection and its tests, or run Mandor in CI.
+description: Work with API collections kept in Mandor through its CLI (`mandor`) and its MCP server (`mandor mcp`) - list, register, import, run and test HTTP and GraphQL requests, and Realtime messages, GraphQL operations and connections. Use when the person asks to add or fix requests, import an OpenAPI, Postman or AsyncAPI document, run a collection and its tests, or run Mandor in CI.
 ---
 
 # Mandor
 
 Mandor keeps API collections as files in repos on the person's machine, and its two apps show
-them: Request (HTTP and GraphQL requests) and Realtime (WebSocket and Socket.IO messages and
-connections). You reach them two ways:
+them: Request (HTTP and GraphQL requests) and Realtime (WebSocket, Socket.IO and GraphQL
+connections, with the messages and GraphQL operations they send). You reach them two ways:
 
 - **The `mandor` MCP tools**, when the person connected the server: read, register, delete,
   import and, if allowed, send. Prefer them for every change.
@@ -33,9 +33,23 @@ history the app syncs. Never push or run git on them.
 1. Read first. Every read and write answers a `hash`; each update and delete takes it back as
    `expectedHash`. Refused because the file changed? The person edited it: read again and decide
    with what is there now. Never retry with the old hash.
-2. `create_collection` and `create_folder`, then `create_request` in Request, or
-   `create_message` and `create_connection` in Realtime. `update_request`, `update_message` and
-   `update_connection` change only the fields they name; a list you send replaces the whole list.
+2. `create_collection` and `create_folder`, then `create_request` (HTTP) or
+   `create_graphql_request` in Request, or `create_message`, `create_graphql_operation` and
+   `create_connection` in Realtime. `update_request`, `update_graphql_request`, `update_message`,
+   `update_graphql_operation` and `update_connection` change only the fields they name; a list you send replaces the whole list. Each update writes its own
+   kind: a GraphQL request is never updated with `update_request`.
+   A GraphQL request has no method and no body: it leaves as a POST of JSON, and its operation is
+   `graphql: { query, variables, operationName }` (`variables` is JSON text; send the block
+   whole). `schema` names a schema saved in the workspace, and without it the schema comes from
+   introspection. A GraphQL request is a file `kind: graphql` with `url`, `headers`, `auth`,
+   `graphql` and `schema`.
+   Realtime speaks GraphQL over a socket: `create_connection` with `transport: graphql`, a
+   `ws://` or `wss://` url and, if needed, the `graphql` group (`protocol`, `connectionParams`
+   as JSON text, `ackTimeoutMs`, `schema`; send the group whole). A GraphQL operation (a query,
+   a mutation or a subscription) is a file `kind: operation` with `graphql` (the same block of
+   `query`, `variables` and `operationName`) and `description`. It has no url: the GraphQL
+   connection that is open sends it, as an open socket sends a message. The CLI opens no socket;
+   only the app sends.
 3. Urls use the environment's variables: `{{baseUrl}}/orders/{id}`. A secret shows its name,
    never its value.
 4. Made too many, or wrong ones? Delete your own: `delete_items` takes several ids, each with its

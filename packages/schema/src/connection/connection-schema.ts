@@ -9,6 +9,7 @@ import { requestLineSchema } from '../request/request-item-schema.js';
 import type { Connection } from './connection.js';
 import { CONNECTION_TRANSPORTS, DEFAULT_CONNECTION_TRANSPORT } from './connection-transport.js';
 import { connectionUrlSchema, urlMatchesTransport } from './connection-url-schema.js';
+import { graphqlOptionsSchema } from './graphql-options.js';
 import { handshakeOptionsSchema } from './handshake-options.js';
 import { keepaliveOptionsSchema } from './keepalive-options.js';
 import { retryOptionsSchema } from './retry-options.js';
@@ -32,6 +33,7 @@ export const connectionFieldsSchema = z.object({
     autoConnect: z.boolean().optional(),
     websocket: websocketOptionsSchema.optional(),
     socketio: socketIoOptionsSchema.optional(),
+    graphql: graphqlOptionsSchema.optional(),
     retry: retryOptionsSchema.optional(),
     keepalive: keepaliveOptionsSchema.optional(),
     handshake: handshakeOptionsSchema.optional(),
@@ -45,7 +47,7 @@ export const connectionSchema = z.preprocess(
     withHeaderLines,
     connectionFieldsSchema
         // The pair is the rule the file is read by: a websocket dialls ws(s), socket.io dials
-        // http(s). One transport per connection is what makes the url mean one thing. An empty
+        // http(s), and a GraphQL one dials ws(s) too. One transport per connection is what makes the url mean one thing. An empty
         // url says no scheme at all, so it disagrees with neither.
         .superRefine((connection, context) => {
             if (

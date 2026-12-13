@@ -1,3 +1,5 @@
+import { GRAPHQL_REQUEST_ITEM_KIND } from '@mandor/schema';
+
 import type { ImportResource } from './import-resource.js';
 import type { ResourcePlace } from './resource-place.js';
 
@@ -10,6 +12,11 @@ function nothing(): null {
     return null;
 }
 
+/** The kinds of item kept where another kind is: a GraphQL request lives where requests do. */
+const ITEM_KEPT_AS: ReadonlyMap<string, StorableKind> = new Map([
+    [GRAPHQL_REQUEST_ITEM_KIND, 'request'],
+]);
+
 /** What each place calls the thing it holds; the structure around the leaves names none. */
 const NAMED_BY_PLACE: Record<ResourcePlace, (itemKind: string | null) => string | null> = {
     collection: nothing,
@@ -18,7 +25,8 @@ const NAMED_BY_PLACE: Record<ResourcePlace, (itemKind: string | null) => string 
     environment: nothing,
     folder: nothing,
     globals: nothing,
-    item: (itemKind) => itemKind,
+    'graphql-schema': nothing,
+    item: (itemKind) => (itemKind === null ? null : (ITEM_KEPT_AS.get(itemKind) ?? itemKind)),
     workspace: nothing,
 };
 

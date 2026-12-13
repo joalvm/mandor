@@ -15,6 +15,27 @@ describe('ws:state push', () => {
         expect(wsStatePushSchema.parse(push)).toEqual(push);
     });
 
+    it('carries how the socket before a retry ended: its close code and its words', () => {
+        const push = {
+            attempt: 1,
+            closure: { code: 4403, reason: 'Forbidden' },
+            connectionId: 'gateway',
+            state: 'reconnecting',
+        };
+
+        expect(wsStatePushSchema.parse(push)).toEqual(push);
+    });
+
+    it('rejects a closure whose code is not a whole number', () => {
+        const result = wsStatePushSchema.safeParse({
+            closure: { code: 'forbidden', reason: '' },
+            connectionId: 'gateway',
+            state: 'reconnecting',
+        });
+
+        expect(result.success).toBe(false);
+    });
+
     it('rejects a state the socket can never be in', () => {
         const result = wsStatePushSchema.safeParse({ connectionId: 'gateway', state: 'sleeping' });
 

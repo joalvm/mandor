@@ -1,4 +1,10 @@
-import { childPath, type CollectionItem, newId, parseCollectionItem } from '@mandor/schema';
+import {
+    childPath,
+    type CollectionItem,
+    effectiveItemKind,
+    newId,
+    parseCollectionItem,
+} from '@mandor/schema';
 import {
     createCollectionItem,
     editItem,
@@ -96,10 +102,21 @@ export async function updateItem(context: McpContext, update: ItemUpdate): Promi
     });
 }
 
-/** Refuses an item of another kind than the tool writes: a message never becomes a request. */
+/** The kind with the article it takes, for a sentence an agent reads: «an operation», «a note». */
+function withArticle(kind: string): string {
+    return /^[aeiou]/.test(kind) ? `an ${kind}` : `a ${kind}`;
+}
+
+/**
+ * Refuses an item of another kind than the tool writes: a message never becomes a request. The
+ * kind is the one the item reads as, so a request an old file saved with a GraphQL body is a
+ * GraphQL request here too.
+ */
 function assertKind(item: CollectionItem, kind: string, id: string): void {
-    if (item.kind !== kind) {
-        throw new Error(`"${id}" is a ${item.kind}, not a ${kind}.`);
+    const read = effectiveItemKind(item.kind, item.body);
+
+    if (read !== kind) {
+        throw new Error(`"${id}" is ${withArticle(read)}, not ${withArticle(kind)}.`);
     }
 }
 

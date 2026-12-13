@@ -22,6 +22,7 @@ import {
 
 import { wroteHandshake, writtenKeys, type ConnectionTemplate } from './connection-effects.js';
 import type { ConnectionGuard } from './before-connect.js';
+import { graphqlFieldsOf } from './graphql-fields.js';
 import type { SocketOpenRequest } from './socket-manager.js';
 import {
     definedOf,
@@ -49,7 +50,11 @@ export type ResolvedWsOpen = {
 };
 
 /** The scheme a url typed without one is dialed with, by the transport that dials it. */
-const DEFAULT_SCHEME: Record<ConnectionTransport, string> = { websocket: 'ws', socketio: 'http' };
+const DEFAULT_SCHEME: Record<ConnectionTransport, string> = {
+    graphql: 'ws',
+    websocket: 'ws',
+    socketio: 'http',
+};
 
 /** The scheme gate of one transport: websocket and Socket.IO are asserted apart. */
 export type AssertSocketUrl = (transport: ConnectionTransport, value: string) => URL;
@@ -206,6 +211,7 @@ export async function resolveWsOpen(
             ]),
             headers: headersWithAuth(handshakeHeaders(handshake.values), parts.headers),
             ...socketioFieldsOf(input.socketio),
+            ...graphqlFieldsOf(input, handshake.composed, handshake.secretsOff !== null),
             ...subprotocolsField(input, parts),
             ...definedOf(input, [
                 'maximumMessageSizeBytes',

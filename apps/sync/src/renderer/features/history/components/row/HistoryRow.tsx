@@ -1,6 +1,6 @@
 import { useLanguage, useMessages } from '@mandor/i18n';
-import type { HistorySummary } from '@mandor/schema';
-import { Checkbox, cn, ListRow, RowLabel } from '@mandor/ui';
+import { GRAPHQL_MARK, type HistorySummary } from '@mandor/schema';
+import { Checkbox, cn, ListRow, MethodMark, RowLabel } from '@mandor/ui';
 import { memo } from 'react';
 import { useStore } from 'zustand';
 
@@ -65,8 +65,9 @@ export const HistoryRow = memo(function HistoryRow({ summary, workspaceId }: His
                     event.stopPropagation();
                 }}
             />
-            <span className={cn(FACT, 'font-semibold text-text-secondary')}>{summary.method}</span>
+            <HistoryMethod summary={summary} />
             <RowLabel>{summary.url}</RowLabel>
+            <HistoryOperation graphql={summary.graphql} />
             <span
                 className={cn(FACT, 'font-semibold', tone)}
                 data-fault={fault}
@@ -81,6 +82,31 @@ export const HistoryRow = memo(function HistoryRow({ summary, workspaceId }: His
         </ListRow>
     );
 });
+
+/** The verb of a send; a send of GraphQL has none to say, and its glyph stands in its place. */
+function HistoryMethod({ summary }: { summary: HistorySummary }) {
+    if (summary.graphql !== undefined) {
+        return <MethodMark method={GRAPHQL_MARK} />;
+    }
+
+    return <span className={cn(FACT, 'font-semibold text-text-secondary')}>{summary.method}</span>;
+}
+
+/** The operation a send of GraphQL ran, beside the url; an anonymous one has nothing to say. */
+function HistoryOperation({ graphql }: { graphql: HistorySummary['graphql'] }) {
+    if (graphql?.operationName === undefined) {
+        return null;
+    }
+
+    return (
+        <span
+            className={cn(FACT, 'max-w-40 truncate text-text-secondary')}
+            data-part="history-operation"
+        >
+            {graphql.operationName}
+        </span>
+    );
+}
 
 function HistoryDuration({ outcome }: { outcome: HistorySummary['outcome'] }) {
     const language = useLanguage();

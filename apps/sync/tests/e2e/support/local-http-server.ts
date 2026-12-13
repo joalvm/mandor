@@ -8,7 +8,7 @@ import {
 import type { AddressInfo } from 'node:net';
 
 import { serveEntity } from './entity-routes.js';
-import { serveGraphql } from './graphql-routes.js';
+import { serveGraphql, type GraphqlArrival } from './graphql-routes.js';
 import { bodyOf } from './request-body.js';
 import { serveSignIn } from './sign-in-routes.js';
 
@@ -31,6 +31,8 @@ export type LocalHttpServer = {
     authorizations: string[];
     /** Every request that reached the echo, in order. */
     echoes: Echoed[];
+    /** How every POST that reached `/graphql` came: its verb, its type and what it asked back. */
+    graphqlArrivals: GraphqlArrival[];
     /** The query of every POST that reached `/graphql`, in order. */
     graphqlQueries: string[];
     /** `http://127.0.0.1:<port>`, the base every request of a test is written against. */
@@ -82,6 +84,7 @@ type Seen = {
     answers: number;
     authorizations: string[];
     echoes: Echoed[];
+    graphqlArrivals: GraphqlArrival[];
     graphqlQueries: string[];
     pets: string[];
     tokens: number;
@@ -117,7 +120,9 @@ function route(request: IncomingMessage, response: ServerResponse, seen: Seen): 
     }
 
     if (pathname === '/graphql') {
-        serveGraphql(request, response, seen.graphqlQueries).catch(() => response.destroy());
+        serveGraphql(request, response, seen.graphqlQueries, seen.graphqlArrivals).catch(() =>
+            response.destroy(),
+        );
     } else if (pathname === '/whoami') {
         serveWhoami(request, response, seen);
     } else if (pathname === '/redirect') {
@@ -151,6 +156,7 @@ export async function startLocalHttpServer(): Promise<LocalHttpServer> {
         answers: 0,
         authorizations: [],
         echoes: [],
+        graphqlArrivals: [],
         graphqlQueries: [],
         pets: [],
         tokens: 0,
@@ -177,6 +183,7 @@ export async function startLocalHttpServer(): Promise<LocalHttpServer> {
                 });
             }),
         echoes: seen.echoes,
+        graphqlArrivals: seen.graphqlArrivals,
         graphqlQueries: seen.graphqlQueries,
         origin: `http://127.0.0.1:${String(port)}`,
         pets: seen.pets,

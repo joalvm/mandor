@@ -1,6 +1,6 @@
 import { envStore } from '@mandor/env';
-import { failure } from '@mandor/ipc';
-import { shellStore } from '@mandor/shell';
+import { failure, success } from '@mandor/ipc';
+import { selectGroupOfTab, shellStore } from '@mandor/shell';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { asyncBridge } from '../../../../src/renderer/app/async-bridge.js';
@@ -10,6 +10,13 @@ import { connectionOutbound } from '../../../../src/renderer/features/connection
 import { fakeConnection } from './support/fake-connections.js';
 
 const FRAME = { origin: 'Pedido creado', itemPath: null, template: '{ "id": "{{pedidoId}}" }' };
+
+const OPERATION = {
+    block: { query: 'subscription S { tick }', variables: '{}' },
+    itemPath: 'ops/saludo',
+    operationId: '7c2b0f6e-3f5a-4a53-9a39-6f3a3c1d8e11',
+    origin: 'Saludo',
+};
 
 beforeEach(() => {
     vi.restoreAllMocks();
@@ -47,8 +54,20 @@ describe('the connections of this app as somewhere a frame can go', () => {
     /** The one that chose none resolves against none, whatever the workspace has active. */
     it('says of each one the environment it will resolve against', () => {
         expect(connectionOutbound().targets()).toEqual([
-            { environmentId: null, id: 'alpha', live: false, name: 'Gateway' },
-            { environmentId: 'staging', id: 'beta', live: false, name: 'Billing' },
+            {
+                environmentId: null,
+                id: 'alpha',
+                live: false,
+                name: 'Gateway',
+                transport: 'websocket',
+            },
+            {
+                environmentId: 'staging',
+                id: 'beta',
+                live: false,
+                name: 'Billing',
+                transport: 'websocket',
+            },
         ]);
     });
 
@@ -98,5 +117,87 @@ describe('the connections of this app as somewhere a frame can go', () => {
         await connectionOutbound().send('gamma', FRAME);
 
         expect(send).not.toHaveBeenCalled();
+    });
+
+    /** The operation leaves as the block the person wrote: main resolves the variables. */
+    it('starts an operation through a live connection with the block and the item it came from', async () => {
+        const open = vi.spyOn(asyncBridge.ws, 'open');
+        const start = vi.spyOn(asyncBridge.ws, 'operationStart').mockResolvedValue(success({}));
+
+        connectionsStore.getState().setConnectionState('alpha', 'open');
+
+        expect(await connectionOutbound().startOperation('alpha', OPERATION)).toBe(true);
+        expect(open).not.toHaveBeenCalled();
+        expect(start).toHaveBeenCalledWith({
+            block: OPERATION.block,
+            connectionId: 'alpha',
+            itemPath: 'ops/saludo',
+            operationId: OPERATION.operationId,
+            origin: 'Saludo',
+            workspaceId: 'events',
+        });
+    });
+
+    it('opens a connection that is down before it starts an operation through it', async () => {
+        const open = vi.spyOn(asyncBridge.ws, 'open');
+        const start = vi.spyOn(asyncBridge.ws, 'operationStart').mockResolvedValue(success({}));
+
+        expect(await connectionOutbound().startOperation('beta', OPERATION)).toBe(true);
+        expect(open).toHaveBeenCalledWith(expect.objectContaining({ connectionId: 'beta' }));
+        expect(start).toHaveBeenCalledWith(expect.objectContaining({ connectionId: 'beta' }));
+    });
+
+    it('starts no operation when the socket refused to come up, or the connection is not here', async () => {
+        const start = vi.spyOn(asyncBridge.ws, 'operationStart');
+
+        vi.spyOn(asyncBridge.ws, 'open').mockResolvedValue(failure('ws-open-failed', 'refused'));
+
+        expect(await connectionOutbound().startOperation('beta', OPERATION)).toBe(false);
+        expect(await connectionOutbound().startOperation('gamma', OPERATION)).toBe(false);
+        expect(start).not.toHaveBeenCalled();
+    });
+
+    it('lands the refusal of main on the connection and says the operation did not start', async () => {
+        connectionsStore.getState().setConnectionState('alpha', 'open');
+        vi.spyOn(asyncBridge.ws, 'operationStart').mockResolvedValue(
+            failure('ws-send-failed', 'down'),
+        );
+
+        expect(await connectionOutbound().startOperation('alpha', OPERATION)).toBe(false);
+        expect(connectionsStore.getState().faults['alpha']?.code).toBe('ws-send-failed');
+    });
+
+    /** A new connection is born in the transport asked for and opens its tab, like the sidebar's. */
+    it('makes a connection of the transport asked for and opens its tab', async () => {
+        const create = vi
+            .spyOn(asyncBridge.connection, 'create')
+            .mockResolvedValue(
+                success({ ...fakeConnection('gamma', 'New connection'), transport: 'graphql' }),
+            );
+
+        expect(
+            await connectionOutbound().createTarget('graphql', 'New connection', () => undefined),
+        ).toEqual({
+            environmentId: null,
+            id: 'gamma',
+            live: false,
+            name: 'New connection',
+            transport: 'graphql',
+        });
+        expect(create).toHaveBeenCalledWith(
+            expect.objectContaining({ transport: 'graphql', workspaceId: 'events' }),
+        );
+        expect(selectGroupOfTab(shellStore.getState(), 'gamma')).not.toBeNull();
+    });
+
+    it('tells the code and makes nothing when the connection could not be created', async () => {
+        const notify = vi.fn();
+
+        vi.spyOn(asyncBridge.connection, 'create').mockResolvedValue(failure('fs-write', 'disk'));
+
+        expect(
+            await connectionOutbound().createTarget('graphql', 'New connection', notify),
+        ).toBeNull();
+        expect(notify).toHaveBeenCalledWith('fs-write');
     });
 });

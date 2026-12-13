@@ -10,7 +10,7 @@ const SNIPPET_INPUT = {
     workspaceId: 'demo',
     itemPath: 'ping',
     environmentId: null,
-    request: createRequestItem({ name: 'Ping' }),
+    request: { kind: 'request' as const, ...createRequestItem({ name: 'Ping' }) },
     target: 'curl',
 } as const;
 

@@ -18,6 +18,16 @@ describe('the examples an item lists in the tree', () => {
         expect(collectionItemExamples(item)).toBeUndefined();
     });
 
+    it('lists those of a GraphQL request as those of any request', () => {
+        const item = parseCollectionItem({
+            kind: 'graphql',
+            name: 'hero',
+            examples: [{ name: 'OK', status: '200' }],
+        });
+
+        expect(collectionItemExamples(item)).toEqual([{ key: 'OK', name: 'OK', mark: '200' }]);
+    });
+
     it('is nothing for a request without examples', () => {
         expect(collectionItemExamples(requestWith(undefined))).toBeUndefined();
         expect(collectionItemExamples(requestWith([]))).toBeUndefined();

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { composerEventsStore } from '../../../src/renderer/events/composer-events-store.js';
 import { registerComposerDrafts } from '../../../src/renderer/events/composer-drafts.js';
+import { operationComposerStore } from '../../../src/renderer/operation-composer/operation-composer-store.js';
 
 const RESOURCE = 'mandor://local/events/item/message/saludo';
 
@@ -27,6 +28,7 @@ function connectionTab(id: string): void {
 beforeEach(() => {
     shellStore.getState().reset();
     composerEventsStore.getState().reset();
+    operationComposerStore.getState().reset();
 });
 
 describe('the draft a composer is left with', () => {
@@ -128,5 +130,83 @@ describe('the draft a composer is left with', () => {
         });
 
         expect(shellStore.getState().tabState['alpha']).toBeUndefined();
+    });
+
+    describe('of an operation', () => {
+        const OPERATION = {
+            dirty: true,
+            graphql: { query: 'subscription Tick { tick }', variables: '{}' },
+            name: 'Tick',
+            resource: 'mandor://local/events/item/operation/tick',
+        };
+
+        it('is laid down beside the event of the same connection', () => {
+            const stop = registerComposerDrafts();
+
+            connectionTab('alpha');
+
+            composerEventsStore.getState().select('alpha', {
+                eventName: 'saludo',
+                eventResource: RESOURCE,
+                payload: 'hola',
+                payloadType: 'json',
+                schema: '',
+            });
+            operationComposerStore.getState().restore('alpha', OPERATION);
+
+            expect(shellStore.getState().tabState['alpha']).toMatchObject({
+                eventName: 'saludo',
+                operation: OPERATION,
+            });
+
+            stop();
+        });
+
+        it('is the whole draft of a connection that holds no event, and goes when let go', () => {
+            const stop = registerComposerDrafts();
+
+            operationComposerStore.getState().restore('alpha', OPERATION);
+
+            expect(shellStore.getState().tabState['alpha']).toEqual({ operation: OPERATION });
+
+            operationComposerStore.getState().clear('alpha');
+
+            expect(shellStore.getState().tabState['alpha']).toBeUndefined();
+
+            stop();
+        });
+
+        it('comes back with the app, and leaves out one that is not an operation', () => {
+            const stop = registerComposerDrafts();
+
+            shellStore.setState({
+                tabState: {
+                    alpha: { operation: OPERATION },
+                    beta: { operation: { graphql: 42 } },
+                },
+            });
+
+            expect(operationComposerStore.getState().byConnection['alpha']).toEqual(OPERATION);
+            expect(operationComposerStore.getState().byConnection['beta']).toBeUndefined();
+
+            stop();
+        });
+
+        it('does not step on a composer that is already holding an operation', () => {
+            const stop = registerComposerDrafts();
+
+            connectionTab('alpha');
+            operationComposerStore.getState().select('alpha', {
+                graphql: { query: '{ otra }', variables: '' },
+                name: 'Otra',
+                resource: OPERATION.resource,
+            });
+
+            shellStore.setState({ tabState: { alpha: { operation: OPERATION } } });
+
+            expect(operationComposerStore.getState().byConnection['alpha']?.name).toBe('Otra');
+
+            stop();
+        });
     });
 });

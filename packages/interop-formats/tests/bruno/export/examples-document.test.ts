@@ -1,11 +1,11 @@
-import type { RequestExample, RequestItem, ResponseCookie } from '@mandor/schema';
+import type { HttpSend, RequestExample, ResponseCookie, SendableBody } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
 import { examplesOfOpenCollection } from '../../../src/bruno/document/read-oc-example.js';
 import { examplesDocumentOf } from '../../../src/bruno/export/examples-document.js';
 import { examplesOf } from '../../../src/bruno/import/examples-of.js';
 
-const REQUEST: RequestItem = {
+const REQUEST: HttpSend = {
     name: 'Pide',
     method: 'POST',
     url: 'https://x/a',
@@ -17,18 +17,18 @@ const REQUEST: RequestItem = {
     settings: {},
 };
 
-const EXAMPLE: RequestExample = {
+const EXAMPLE: RequestExample<SendableBody> = {
     name: 'Creado',
     status: '201',
     contentType: 'application/json',
     body: '{}',
 };
 
-function withExamples(...examples: RequestExample[]): RequestItem {
+function withExamples(...examples: RequestExample<SendableBody>[]): HttpSend {
     return { ...REQUEST, examples };
 }
 
-function documentOf(example: RequestExample): Record<string, unknown> {
+function documentOf(example: RequestExample<SendableBody>): Record<string, unknown> {
     const { examples } = examplesDocumentOf(withExamples(example)) as {
         examples: Record<string, unknown>[];
     };
@@ -137,7 +137,7 @@ describe('the examples of a request in OpenCollection', () => {
     });
 
     it('reads back what it wrote', () => {
-        const example: RequestExample = {
+        const example: RequestExample<SendableBody> = {
             ...EXAMPLE,
             headers: [
                 ['Content-Type', 'application/json'],

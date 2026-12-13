@@ -1,6 +1,6 @@
 import { exampleResource, itemResource } from '@mandor/collections';
 import { failure, success } from '@mandor/ipc';
-import { parseCollectionItem, parseRequestItem } from '@mandor/schema';
+import { parseCollectionItem } from '@mandor/schema';
 import { act, cleanup, renderHook, screen, waitFor } from '@testing-library/react';
 import type { PropsWithChildren } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +10,7 @@ import { useExampleReview } from '../../../../src/renderer/features/requests/hoo
 import { requestsStore } from '../../../../src/renderer/features/requests/requests-store.js';
 import { AppProviders } from '../../support/app-providers.js';
 import { httpResponseWith, textBody } from '../../support/http-response.js';
+import { httpItemFrom } from '../../support/http-item.js';
 
 const ITEM = itemResource('Local', 'local', 'crear-pedido');
 const RESOURCE = exampleResource('Local', 'local', 'crear-pedido', 'Creado');
@@ -21,7 +22,7 @@ const EXAMPLE = {
     status: '201',
 };
 
-const REQUEST = parseRequestItem(
+const REQUEST = httpItemFrom(
     parseCollectionItem({
         examples: [EXAMPLE],
         kind: 'request',

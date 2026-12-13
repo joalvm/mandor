@@ -1,17 +1,19 @@
 import { envStore } from '@mandor/env';
 import { success } from '@mandor/ipc';
 import { itemResource } from '@mandor/collections';
-import type { RequestItem } from '@mandor/schema';
+import { REQUEST_ITEM_KIND, type SendableItem, type SendableOf } from '@mandor/schema';
 import { bridge, shellStore } from '@mandor/shell';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RequestHeaders } from '../../../../src/renderer/features/requests/components/headers/RequestHeaders.js';
+import type { HeaderAutoSection } from '../../../../src/renderer/features/requests/lib/header-auto-row.js';
 import { AppProviders } from '../../support/app-providers.js';
 
 const RESOURCE = itemResource('Local', 'local', 'crear-pedido');
 
-const REQUEST: RequestItem = {
+const REQUEST: SendableOf<'request'> = {
+    kind: REQUEST_ITEM_KIND,
     auth: { token: 't', type: 'bearer' },
     body: { type: 'json', content: '{}' },
     examples: [],
@@ -25,9 +27,9 @@ const REQUEST: RequestItem = {
 };
 
 function draw(
-    request: RequestItem,
-    onFollow: (section: 'auth' | 'body') => void = () => undefined,
-    onChange: (headers: RequestItem['headers']) => void = () => undefined,
+    request: SendableItem,
+    onFollow: (section: HeaderAutoSection) => void = () => undefined,
+    onChange: (headers: SendableItem['headers']) => void = () => undefined,
 ): void {
     render(
         <RequestHeaders

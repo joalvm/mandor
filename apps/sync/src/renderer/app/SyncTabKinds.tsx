@@ -9,6 +9,7 @@ import { useLayoutEffect } from 'react';
 
 import { HistorySettings, HistoryTabKinds } from '../features/history/index.js';
 import {
+    GraphqlItemKind,
     LooseRequestTabKind,
     RequestDefaultsSettings,
     RequestExampleTabKind,
@@ -19,9 +20,9 @@ import { SyncFolderSections } from './SyncFolderSections.js';
 
 /**
  * The kinds of tab Mandor Request draws, written out. A request opens onto its own leaf: the item
- * carries its destination inside, and the panel draws it; one saved nowhere yet has a tab of its
- * own, born from the add of every strip. The history of the sends is a tab of
- * its own.
+ * carries its destination inside, and the panel draws it, a GraphQL one as much as one of HTTP;
+ * one saved nowhere yet has a tab of its own, born from the add of every strip. The history of
+ * the sends is a tab of its own.
  *
  * A group with nothing in it has no kind to ask, so what it says is declared once for the window.
  */
@@ -39,6 +40,7 @@ export function SyncTabKinds() {
             <FolderTabKind />
             <SyncFolderSections />
             <RequestItemKind />
+            <GraphqlItemKind />
             <LooseRequestTabKind />
             <RequestExampleTabKind />
             <HistoryTabKinds />

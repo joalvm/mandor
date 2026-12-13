@@ -1,4 +1,4 @@
-import type { RequestItem } from '@mandor/schema';
+import { REQUEST_ITEM_KIND, type SendableOf } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -10,7 +10,8 @@ function store(): RequestsStoreApi {
     return createRequestsStore();
 }
 
-const REQUEST: RequestItem = {
+const REQUEST: SendableOf<'request'> = {
+    kind: REQUEST_ITEM_KIND,
     body: { type: 'none' },
     examples: [],
     headers: [],
@@ -60,7 +61,7 @@ describe('the requests store', () => {
         requests.getState().finishRead('r1', REQUEST);
         requests.getState().setRequest('r1', { ...REQUEST, method: 'POST' });
 
-        expect(requests.getState().requests['r1']?.method).toBe('POST');
+        expect(requests.getState().requests['r1']).toEqual({ ...REQUEST, method: 'POST' });
     });
 
     it('reset brings the empty shelf back', () => {

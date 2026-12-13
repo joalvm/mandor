@@ -48,6 +48,7 @@ describe('bodyKindOf', () => {
     it.each([
         ['image/png', 'image'],
         ['application/problem+json', 'json'],
+        ['application/graphql-response+json', 'json'],
         ['text/html', 'html'],
         ['application/atom+xml', 'xml'],
         ['text/plain', 'text'],

@@ -1,0 +1,146 @@
+import { recordOf, withGraphql } from '../activity/activity-record.js';
+import type { OperationsChannel } from '../client/async-client.js';
+import { WsClientError } from '../client/ws-client-error.js';
+import type { GraphqlEvent } from '../graphql/graphql-protocol.js';
+import type { StartOperationRequest, StopOperationRequest } from './connection-requests.js';
+import type { LiveConnection } from './live-connection.js';
+import type { Answer, LiveOperation } from './operation-book.js';
+import { OperationError } from './operation-error.js';
+
+/** The way a connection carries operations. Only a GraphQL one has it. */
+function channelOf(connection: LiveConnection): OperationsChannel {
+    const channel = connection.client.operations;
+
+    if (channel === undefined) {
+        throw new OperationError('connection-not-graphql');
+    }
+
+    return channel;
+}
+
+function recordFrame(
+    connection: LiveConnection,
+    text: string,
+    event: GraphqlEvent,
+    origin: string | undefined,
+): void {
+    connection.batcher.record(withGraphql(recordOf('out', text, origin, undefined), event));
+}
+
+/** Writes the start of an operation; one that answers its caller leaves no trace on the timeline. */
+function writeStart(connection: LiveConnection, id: string, operation: LiveOperation): void {
+    const text = channelOf(connection).start(id, operation.payload);
+
+    if (operation.answer === undefined) {
+        recordFrame(connection, text, { kind: 'start', operationId: id }, operation.origin);
+    }
+}
+
+/**
+ * Opens an operation on the connection. It throws what keeps it from being written, so the
+ * caller turns it into a rejection. A silent operation settles with the server's answer; any
+ * other settles at once, and what comes back reaches the timeline.
+ */
+export function startOperation(
+    connection: LiveConnection,
+    request: StartOperationRequest,
+): Promise<unknown> {
+    const { operationId, payload, origin } = request;
+
+    channelOf(connection);
+
+    if (connection.client.state !== 'open') {
+        throw new WsClientError('send', connection.client.state);
+    }
+
+    if (request.silent !== true) {
+        const operation = { payload, origin, answer: undefined };
+
+        connection.operations.set(operationId, operation);
+        writeStart(connection, operationId, operation);
+
+        return Promise.resolve(undefined);
+    }
+
+    return new Promise((resolve, reject) => {
+        const operation = { payload, origin, answer: { resolve, reject, answered: false } };
+
+        connection.operations.set(operationId, operation);
+        writeStart(connection, operationId, operation);
+    });
+}
+
+/**
+ * Ends an operation the person stopped, and tells the server unless the socket is down: an
+ * operation the new socket would have asked again for is forgotten, not asked.
+ */
+export function stopOperation(connection: LiveConnection, request: StopOperationRequest): void {
+    const { operationId } = request;
+    const operation = connection.operations.get(operationId);
+
+    if (operation === undefined) {
+        return;
+    }
+
+    connection.operations.delete(operationId);
+    operation.answer?.reject(new OperationError('stopped'));
+
+    if (connection.client.state !== 'open') {
+        return;
+    }
+
+    const text = channelOf(connection).stop(operationId);
+
+    if (operation.answer === undefined) {
+        recordFrame(connection, text, { kind: 'stop', operationId }, operation.origin);
+    }
+}
+
+function settle(answer: Answer, event: GraphqlEvent): void {
+    if (answer.answered) {
+        return;
+    }
+
+    answer.answered = true;
+
+    if (event.kind === 'next') {
+        answer.resolve(event.payload);
+
+        return;
+    }
+
+    answer.reject(new OperationError('rejected', event.payload));
+}
+
+/**
+ * What the server said about an operation that is alive: a finished one leaves the book, and a
+ * silent one hands its answer to the caller. True when the frame was swallowed that way, so it
+ * stays off the timeline.
+ */
+export function answerOperation(connection: LiveConnection, event: GraphqlEvent): boolean {
+    const id = event.operationId ?? '';
+    const operation = connection.operations.get(id);
+
+    if (operation === undefined) {
+        return false;
+    }
+
+    if (event.kind === 'complete' || event.kind === 'error') {
+        connection.operations.delete(id);
+    }
+
+    if (operation.answer === undefined) {
+        return false;
+    }
+
+    settle(operation.answer, event);
+
+    return true;
+}
+
+/** A new socket asks again for what the lost one was carrying, under the names it had. */
+export function resendOperations(connection: LiveConnection): void {
+    for (const [id, operation] of connection.operations) {
+        writeStart(connection, id, operation);
+    }
+}

@@ -8,9 +8,14 @@ const EVENT_FOLDER = 'events';
  * the row menu.
  */
 export async function nameNewMessage(page: Page, name: string): Promise<void> {
-    const born = page.getByRole('treeitem', { exact: true, name: 'New message' });
+    await renameBorn(page, 'New message', name);
+}
 
-    await born.getByRole('button', { name: 'Row options' }).click();
+/** Renames the row that was born under the word of the action that made it. */
+export async function renameBorn(page: Page, born: string, name: string): Promise<void> {
+    const row = page.getByRole('treeitem', { exact: true, name: born });
+
+    await row.getByRole('button', { name: 'Row options' }).click();
     await page.getByRole('menuitem', { exact: true, name: 'Rename' }).click();
     await page.getByRole('textbox', { name: 'New name' }).fill(name);
     await page.getByRole('textbox', { name: 'New name' }).press('Enter');

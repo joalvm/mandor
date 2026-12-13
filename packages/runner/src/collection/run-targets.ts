@@ -1,4 +1,4 @@
-import { type CollectionNode, REQUEST_ITEM_KIND } from '@mandor/schema';
+import { type CollectionNode, isSentOverHttp } from '@mandor/schema';
 
 /**
  * A request of a run: where it lives in its collection, its name, the names above it, and the
@@ -28,7 +28,7 @@ function walked(nodes: readonly CollectionNode[], above: readonly string[]): Wal
                 {
                     ...base,
                     method: node.mark ?? null,
-                    request: node.itemKind === REQUEST_ITEM_KIND,
+                    request: isSentOverHttp(node.itemKind),
                     tags: node.tags,
                 },
             ];

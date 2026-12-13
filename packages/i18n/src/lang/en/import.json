@@ -7,6 +7,7 @@
     "consoleSource": "Import",
     "dropTitle": "Drop the document here",
     "formatUnknown": "Mandor does not read this file. It takes: {{formats}}.",
+    "graphqlSchemaName": "GraphQL schema",
     "scriptsToAdjust_one": "1 script came from another app: it is in the editor of its moment, not approved yet.",
     "scriptsToAdjust_other": "{{count, number}} scripts came from another app: they are in the editor of their moment, not approved yet.",
     "import": "Import",

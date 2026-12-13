@@ -1,9 +1,9 @@
-import type { RequestBody } from '@mandor/schema';
+import type { SendableBody } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
 import { bodyDocumentOf, rowsOf } from '../../../src/postman/export/body-document.js';
 
-const BODIES: [string, RequestBody, unknown][] = [
+const BODIES: [string, SendableBody, unknown][] = [
     ['none', { type: 'none' }, undefined],
     [
         'json',

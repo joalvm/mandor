@@ -51,6 +51,38 @@ describe('the ws bridge of the preload', () => {
         ]);
     });
 
+    it('drives the operations and the schema of a GraphQL socket through their own channels', async () => {
+        const ipc = spyBridgeIpc();
+        const bridge = createWsBridge(bridgeKitOf(ipc));
+        const operationId = '8f14e45f-ceea-4b7a-9d1a-1b2c3d4e5f60';
+        const asked = {
+            connectionId: 'feed',
+            workspaceId: 'ws',
+            environmentId: null,
+            url: 'wss://example.com/graphql',
+        };
+
+        await bridge.operationStart({
+            connectionId: 'feed',
+            workspaceId: 'ws',
+            operationId,
+            block: { query: '{ hello }', variables: '' },
+            origin: null,
+            itemPath: null,
+        });
+        await bridge.operationStop({ connectionId: 'feed', operationId });
+        await bridge.readGraphqlSchema(asked);
+        await bridge.introspectGraphqlSchema(asked);
+
+        expect(ipc.calls.map(([channel]) => channel)).toEqual([
+            CHANNELS.wsOperationStart,
+            CHANNELS.wsOperationStop,
+            CHANNELS.wsGraphqlSchemaRead,
+            CHANNELS.wsGraphqlIntrospect,
+        ]);
+        expect(ipc.calls[2]?.[1]).toEqual(asked);
+    });
+
     it('delivers a state push and stops at the unsubscribe', () => {
         const ipc = spyBridgeIpc();
         const seen: unknown[] = [];

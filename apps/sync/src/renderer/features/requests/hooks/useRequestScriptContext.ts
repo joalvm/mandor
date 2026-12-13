@@ -1,6 +1,6 @@
 import { useDeclaredInScripts } from '@mandor/collections';
 import { ItemPlaceContext, listedVariables, useFolderChain, useVariableScope } from '@mandor/env';
-import type { RequestItem } from '@mandor/schema';
+import type { SendableBase } from '@mandor/schema';
 import type { ScriptContext } from '@mandor/script';
 import { useContext, useMemo } from 'react';
 import { useStore } from 'zustand';
@@ -16,7 +16,7 @@ import { useEnvironmentOfWorkspace } from './useRequestEnvironment.js';
  * masked; what its scripts and the ones of its chain declare; the headers it sends; and the
  * example written down, or the last answer, as a sample. One object while none of it changes.
  */
-export function useRequestScriptContext(resource: string, request: RequestItem): ScriptContext {
+export function useRequestScriptContext(resource: string, request: SendableBase): ScriptContext {
     const parentPath = useContext(ItemPlaceContext);
     const workspaceId = requestPartsOf(resource)?.workspaceId;
     const scope = useVariableScope(useEnvironmentOfWorkspace(workspaceId));

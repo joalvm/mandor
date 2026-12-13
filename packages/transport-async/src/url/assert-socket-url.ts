@@ -1,16 +1,17 @@
 import { SocketUrlError } from './socket-url-error.js';
 
 /** The transports a connection of this app dials, and the schemes each one speaks. */
-export type SocketTransport = 'websocket' | 'socketio';
+export type SocketTransport = 'websocket' | 'socketio' | 'graphql';
 
 const SCHEMES: Record<SocketTransport, readonly string[]> = {
+    graphql: ['ws:', 'wss:'],
     socketio: ['http:', 'https:'],
     websocket: ['ws:', 'wss:'],
 };
 
 /**
  * The single gate between user input and a dial. Each transport only accepts the schemes it
- * speaks — a websocket dials ws(s), Socket.IO dials http(s) — and anything else (`file:`,
+ * speaks — a websocket and a GraphQL socket dial ws(s), Socket.IO dials http(s) — and anything else (`file:`,
  * `javascript:`) never touches a socket. An empty host never survives the parse: both schemes of
  * each transport are special, so the WHATWG parser itself throws. The url is not repaired: a user
  * who typed the wrong scheme sees an error.

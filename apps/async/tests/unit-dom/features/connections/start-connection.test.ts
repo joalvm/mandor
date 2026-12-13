@@ -1,4 +1,5 @@
 import type { FakeBridge } from '@mandor/ipc/testing';
+import { CONNECTION_TRANSPORTS } from '@mandor/schema';
 import { selectTabs, shellStore } from '@mandor/shell';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -24,7 +25,12 @@ describe('starting a connection', () => {
         const fakeBridge = window.mandor as FakeBridge;
         const create = vi.spyOn(fakeBridge.connection, 'create');
 
-        await startConnection({ name: 'New connection', notify: () => undefined, scope: SCOPE });
+        await startConnection({
+            name: 'New connection',
+            notify: () => undefined,
+            scope: SCOPE,
+            transport: 'websocket',
+        });
 
         expect(create).toHaveBeenCalledWith({
             name: 'New connection',
@@ -41,8 +47,30 @@ describe('starting a connection', () => {
         ]);
     });
 
+    it.each(CONNECTION_TRANSPORTS)(
+        'creates a %s connection when that is the one chosen',
+        async (transport) => {
+            const fakeBridge = window.mandor as FakeBridge;
+            const create = vi.spyOn(fakeBridge.connection, 'create');
+
+            await startConnection({
+                name: 'New connection',
+                notify: () => undefined,
+                scope: SCOPE,
+                transport,
+            });
+
+            expect(create).toHaveBeenCalledWith(expect.objectContaining({ transport, url: '' }));
+        },
+    );
+
     it('leaves the row of the new connection as it is, the work going on in its tab', async () => {
-        await startConnection({ name: 'New connection', notify: () => undefined, scope: SCOPE });
+        await startConnection({
+            name: 'New connection',
+            notify: () => undefined,
+            scope: SCOPE,
+            transport: 'websocket',
+        });
 
         expect(connectionsStore.getState().renaming).toBeNull();
     });
@@ -59,7 +87,12 @@ describe('starting a connection', () => {
             headers: [],
             environmentId: null,
         });
-        await startConnection({ name: 'New connection', notify: () => undefined, scope: SCOPE });
+        await startConnection({
+            name: 'New connection',
+            notify: () => undefined,
+            scope: SCOPE,
+            transport: 'websocket',
+        });
 
         expect(create).toHaveBeenCalledWith(expect.objectContaining({ name: 'New connection 2' }));
     });
@@ -69,7 +102,12 @@ describe('starting a connection', () => {
         const create = vi.spyOn(fakeBridge.connection, 'create');
         const notify = vi.fn();
 
-        await startConnection({ name: 'New connection', notify, scope: null });
+        await startConnection({
+            name: 'New connection',
+            notify,
+            scope: null,
+            transport: 'websocket',
+        });
 
         expect(create).not.toHaveBeenCalled();
         expect(notify).not.toHaveBeenCalled();
@@ -84,7 +122,12 @@ describe('starting a connection', () => {
         });
         const notify = vi.fn();
 
-        await startConnection({ name: 'New connection', notify, scope: SCOPE });
+        await startConnection({
+            name: 'New connection',
+            notify,
+            scope: SCOPE,
+            transport: 'websocket',
+        });
 
         expect(notify).toHaveBeenCalledWith('fs-write');
         expect(connectionsStore.getState().renaming).toBeNull();

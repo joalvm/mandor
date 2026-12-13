@@ -1,5 +1,5 @@
 import { chooseByKey, type FormatDocument, type KeyHandlers } from '@mandor/interop-core';
-import type { RequestBody, RequestLine } from '@mandor/schema';
+import type { SendableBody, RequestLine } from '@mandor/schema';
 
 /** The rows of a table of the request: a row half typed is not a row, and one switched off stays. */
 export function rowsOf(lines: readonly RequestLine[]): FormatDocument[] {
@@ -21,7 +21,7 @@ function rawBody(language: string): (body: { content: string }) => FormatDocumen
 const VALUE_KEYS = { text: 'value', file: 'src' } as const;
 
 /** One handler per body type: a type added to the schema must add its row here. */
-const BODIES: KeyHandlers<'type', RequestBody, FormatDocument | undefined> = {
+const BODIES: KeyHandlers<'type', SendableBody, FormatDocument | undefined> = {
     none: () => undefined,
     json: rawBody('json'),
     text: rawBody('text'),
@@ -46,6 +46,6 @@ const BODIES: KeyHandlers<'type', RequestBody, FormatDocument | undefined> = {
 };
 
 /** The `body` of a request of Postman, or nothing when the request sends none. */
-export function bodyDocumentOf(body: RequestBody): FormatDocument | undefined {
+export function bodyDocumentOf(body: SendableBody): FormatDocument | undefined {
     return chooseByKey(BODIES, body.type, body);
 }

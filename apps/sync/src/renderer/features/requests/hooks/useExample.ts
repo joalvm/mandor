@@ -1,5 +1,5 @@
 import { examplePartsOf, exampleItemOf } from '@mandor/collections';
-import type { RequestExample, RequestItem } from '@mandor/schema';
+import type { RequestExample, SendableItem } from '@mandor/schema';
 import { useStore } from 'zustand';
 
 import { exampleAt } from '../lib/example-draft-write.js';
@@ -12,7 +12,7 @@ export type ExampleView = {
     example: RequestExample;
     item: string;
     key: string;
-    parent: RequestItem;
+    parent: SendableItem;
     saved: RequestExample;
 };
 

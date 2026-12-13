@@ -39,11 +39,19 @@ describe('the add action in the header of the connections', () => {
             </>,
             { wrapper: AppProviders },
         );
-        fireEvent.click(screen.getByRole('button', { name: 'New connection' }));
+        fireEvent.pointerDown(screen.getByRole('button', { name: 'New connection' }), {
+            button: 0,
+            ctrlKey: false,
+        });
+        fireEvent.click(await screen.findByRole('menuitem', { name: 'WebSocket' }));
 
         await waitFor(() => {
             expect(create).toHaveBeenCalledWith(
-                expect.objectContaining({ name: 'New connection', workspaceId: 'events' }),
+                expect.objectContaining({
+                    name: 'New connection',
+                    transport: 'websocket',
+                    workspaceId: 'events',
+                }),
             );
         });
         expect(screen.queryByRole('textbox', { name: 'Connection name' })).toBeNull();
@@ -51,5 +59,36 @@ describe('the add action in the header of the connections', () => {
             'aria-expanded',
             'true',
         );
+    });
+
+    it('offers the three transports and makes the connection of the one picked', async () => {
+        const create = vi
+            .spyOn(asyncBridge.connection, 'create')
+            .mockResolvedValue(success(fakeConnection('fresh', 'New connection')));
+
+        render(
+            <>
+                <ConnectionsSection order={30} />
+                <Sidebar />
+            </>,
+            { wrapper: AppProviders },
+        );
+        fireEvent.pointerDown(screen.getByRole('button', { name: 'New connection' }), {
+            button: 0,
+            ctrlKey: false,
+        });
+
+        expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual([
+            'WebSocket',
+            'Socket.IO',
+            'GraphQL',
+        ]);
+        fireEvent.click(screen.getByRole('menuitem', { name: 'GraphQL' }));
+
+        await waitFor(() => {
+            expect(create).toHaveBeenCalledWith(
+                expect.objectContaining({ transport: 'graphql', url: '' }),
+            );
+        });
     });
 });

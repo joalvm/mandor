@@ -19,6 +19,7 @@ export const connectionUrlSchema = z
     .refine((value) => value === '' || HAS_TEMPLATE.test(value) || URL.canParse(value));
 
 const SCHEMES: Record<ConnectionTransport, RegExp> = {
+    graphql: /^wss?:\/\//,
     socketio: /^https?:\/\//,
     websocket: /^wss?:\/\//,
 };

@@ -26,6 +26,9 @@ export function reconnectDelay(
     return delay * (1 - spread + random() * spread * 2);
 }
 
+/** The policy of a close that cannot be mended: no attempt is left, so the tries end where they stand. */
+export const NO_RETRIES: ReconnectPolicy = { ...DEFAULT_RECONNECT_POLICY, maxAttempts: 0 };
+
 /**
  * How long a socket stays open before its drop counts as new trouble and the attempts start
  * again. A server that accepts and hangs up at once would otherwise be retried forever.

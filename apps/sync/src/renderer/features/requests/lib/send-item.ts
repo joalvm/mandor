@@ -1,4 +1,5 @@
 import type { RequestSendRequest } from '@mandor/ipc';
+import { sendableItemMark } from '@mandor/schema';
 import { settlePendingWrites } from '@mandor/shell';
 
 import { syncBridge } from '../../../app/sync-bridge.js';
@@ -45,7 +46,7 @@ export async function sendWith(resource: string, input: SendInput | null): Promi
     scriptOutputStore.getState().expect(sendId, {
         workspaceId: input.workspaceId,
         environmentId: input.environmentId ?? '',
-        title: `${input.request.method} ${input.request.name}`,
+        title: `${sendableItemMark(input.request)} ${input.request.name}`,
     });
 
     const outcome = await outcomeOf({ ...input, sendId });

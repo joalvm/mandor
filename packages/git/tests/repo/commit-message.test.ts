@@ -86,6 +86,21 @@ describe('naming a commit after the change that caused it', () => {
         expect(commitMessage({ kind: 'delete-doc', name: 'guia' })).toBe('delete doc guia');
     });
 
+    it('names GraphQL schema changes', () => {
+        expect(commitMessage({ kind: 'import-graphql-schema', name: 'Saga' })).toBe(
+            'import graphql schema Saga',
+        );
+        expect(commitMessage({ kind: 'update-graphql-schema', name: 'Saga' })).toBe(
+            'update graphql schema Saga',
+        );
+        expect(commitMessage({ kind: 'rename-graphql-schema', name: 'Saga' })).toBe(
+            'rename graphql schema Saga',
+        );
+        expect(commitMessage({ kind: 'delete-graphql-schema', name: 'Saga' })).toBe(
+            'delete graphql schema Saga',
+        );
+    });
+
     it('names an auth that was updated', () => {
         expect(commitMessage({ kind: 'update-auth', name: 'login' })).toBe('update auth login');
     });

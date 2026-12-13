@@ -81,7 +81,7 @@ export function payload(request: RequestParts, target: SnippetTarget = 'curl') {
         workspaceId: 'payments',
         itemPath: 'orders/list',
         environmentId: 'local',
-        request: { ...createRequestItem({ name: 'Orders' }), ...request },
+        request: { kind: 'request' as const, ...createRequestItem({ name: 'Orders' }), ...request },
         target,
     };
 }

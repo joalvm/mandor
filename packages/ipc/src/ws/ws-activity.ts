@@ -1,6 +1,24 @@
 import { entityNameSchema, slugSchema } from '@mandor/schema';
 import { z } from 'zod';
 
+/** The frames a GraphQL socket carries, named as the timeline names them, whichever protocol. */
+const GRAPHQL_FRAME_KINDS = [
+    'init',
+    'ack',
+    'connection-error',
+    'ping',
+    'pong',
+    'keepalive',
+    'start',
+    'next',
+    'error',
+    'complete',
+    'stop',
+    'terminate',
+] as const;
+
+type GraphqlFrameKind = (typeof GRAPHQL_FRAME_KINDS)[number];
+
 /** One frame seen on the socket, inbound or outbound. */
 export type ActivityRecord = {
     direction: 'in' | 'out';
@@ -31,6 +49,11 @@ export type ActivityRecord = {
     schemaUnmet?: boolean | undefined;
     /** How long the answer took, measured from the emission it answers. */
     elapsedMs?: number | undefined;
+    /**
+     * What a GraphQL socket made of the frame: its kind, and the operation it belongs to. The
+     * frames of the socket itself — the greeting, a ping — belong to none.
+     */
+    graphql?: { message: GraphqlFrameKind; operationId?: string | undefined } | undefined;
 };
 
 const activityRecordSchema = z.object({
@@ -45,6 +68,12 @@ const activityRecordSchema = z.object({
     timedOut: z.boolean().optional(),
     schemaUnmet: z.boolean().optional(),
     elapsedMs: z.number().int().nonnegative().optional(),
+    graphql: z
+        .object({
+            message: z.enum(GRAPHQL_FRAME_KINDS),
+            operationId: z.string().min(1).optional(),
+        })
+        .optional(),
 }) satisfies z.ZodType<ActivityRecord>;
 
 /**

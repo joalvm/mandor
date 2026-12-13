@@ -1,3 +1,5 @@
+import type { GraphqlEvent, GraphqlFrameKind } from '../graphql/graphql-protocol.js';
+
 // This type mirrors the contract on purpose: the package may not import it.
 // jscpd:ignore-start
 /**
@@ -27,6 +29,8 @@ export type ActivityRecord = {
     schemaUnmet?: boolean | undefined;
     /** How long the answer took, measured from the emission it answers. */
     elapsedMs?: number | undefined;
+    /** What a GraphQL socket made of the frame: its kind, and the operation it belongs to. */
+    graphql?: { message: GraphqlFrameKind; operationId?: string | undefined } | undefined;
 };
 // jscpd:ignore-end
 
@@ -51,4 +55,22 @@ export function recordOf(
     const bytes = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
 
     return { ...seen, binary: true, data: bytes.toString('base64') };
+}
+
+/** The record with what a GraphQL socket made of its frame; a frame it did not read stays as it was. */
+export function withGraphql(
+    record: ActivityRecord,
+    event: GraphqlEvent | undefined,
+): ActivityRecord {
+    if (event === undefined) {
+        return record;
+    }
+
+    return {
+        ...record,
+        graphql: {
+            message: event.kind,
+            ...(event.operationId === undefined ? {} : { operationId: event.operationId }),
+        },
+    };
 }

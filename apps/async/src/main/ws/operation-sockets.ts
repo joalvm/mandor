@@ -1,0 +1,74 @@
+import {
+    failure,
+    success,
+    wsOperationStartRequestSchema,
+    wsOperationStopRequestSchema,
+    type Empty,
+    type Result,
+} from '@mandor/ipc';
+import type { ReadSecretValue } from '@mandor/runner';
+
+import type { OpenedSocket } from './open-socket.js';
+import { resolveWsOperation } from './resolve-ws-operation.js';
+import { socketAttempt } from './socket-attempt.js';
+import { socketRequestOf } from './socket-request.js';
+import type { SocketManager } from './socket-manager.js';
+
+/** What one operation needs: the port, how a kept value is asked for, and what each socket opened with. */
+export type OperationDeps = {
+    manager: SocketManager;
+    opened: Map<string, OpenedSocket>;
+    readSecret: ReadSecretValue;
+};
+
+/**
+ * Starts the operation a window asked for on the socket of its connection. It resolves against
+ * the environment that socket opened with and with the secrets it lives with, like each frame.
+ */
+export async function startOperationOverSocket(
+    deps: OperationDeps,
+    raw: unknown,
+): Promise<Result<Empty>> {
+    const request = socketRequestOf(wsOperationStartRequestSchema, raw, deps.readSecret);
+
+    if (!request.ok) {
+        return request;
+    }
+
+    const { data, place } = request.value;
+    const id = data.connectionId;
+    const socket = deps.opened.get(id);
+
+    if (socket === undefined) {
+        return failure('ws-send-failed', 'the socket is not open');
+    }
+
+    return socketAttempt('ws-send-failed', async () => {
+        const operation = await resolveWsOperation(place, data, socket);
+
+        // An operation resolved for one socket never falls into the one that took its place.
+        if (deps.opened.get(id) !== socket) {
+            throw new Error('the socket the operation was resolved for is gone');
+        }
+
+        await deps.manager.startOperation(operation);
+    });
+}
+
+/** Ends an operation. A socket that is not open has none alive, so there is nothing to end. */
+export async function stopOperationOverSocket(
+    deps: OperationDeps,
+    raw: unknown,
+): Promise<Result<Empty>> {
+    const request = wsOperationStopRequestSchema.safeParse(raw);
+
+    if (!request.success) {
+        return failure('bad-request', request.error.message);
+    }
+
+    if (!deps.opened.has(request.data.connectionId)) {
+        return success({});
+    }
+
+    return socketAttempt('ws-send-failed', () => deps.manager.stopOperation(request.data));
+}

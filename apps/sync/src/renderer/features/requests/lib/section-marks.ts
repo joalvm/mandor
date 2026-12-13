@@ -1,4 +1,10 @@
-import { hasOwnScripts, type RequestItem } from '@mandor/schema';
+import {
+    hasOwnScripts,
+    type SendableBase,
+    type SendableItem,
+    type SendableKind,
+    type SendableOf,
+} from '@mandor/schema';
 
 import type { RequestSection } from './request-section.js';
 
@@ -10,22 +16,44 @@ function enabledIn(lines: readonly { enabled: boolean }[]): number {
 }
 
 /** An auth of its own: one that inherits says nothing here, it is the folder's to show. */
-function hasOwnAuth(request: RequestItem): boolean {
+function hasOwnAuth(request: SendableBase): boolean {
     const { auth } = request;
 
     return auth !== undefined && !('inherit' in auth) && auth.type !== 'none';
 }
 
+type Fills<T> = Partial<Record<RequestSection, (request: T) => boolean>>;
+
 /** Whether the section holds something to say. A quiet green dot, and nothing more. */
-const FILLED: Partial<Record<RequestSection, (request: RequestItem) => boolean>> = {
+const FILLED: Fills<SendableBase> = {
     auth: hasOwnAuth,
-    body: (request) => request.body.type !== 'none',
     doc: (request) => (request.description ?? '').trim() !== '',
     headers: (request) => enabledIn(request.headers) > 0,
     params: (request) => enabledIn(request.query) > 0,
-    schema: (request) => (request.bodySchema ?? '').trim() !== '',
     scripts: (request) => hasOwnScripts(request.scripts),
 };
+
+/**
+ * What only one kind holds: the body of HTTP and the schema of its body; the schema a GraphQL
+ * request reads from the workspace instead of asking its server. The operation has no dot: it is
+ * the request itself.
+ */
+const KIND_FILLED: { [K in SendableKind]: Fills<SendableOf<K>> } = {
+    graphql: { schema: (request) => request.schema !== undefined },
+    request: {
+        body: (request) => request.body.type !== 'none',
+        schema: (request) => (request.bodySchema ?? '').trim() !== '',
+    },
+};
+
+function kindFill<K extends SendableKind>(
+    request: SendableOf<K>,
+    section: RequestSection,
+): ((request: SendableOf<K>) => boolean) | undefined {
+    const fills: Fills<SendableOf<K>> = KIND_FILLED[request.kind];
+
+    return fills[section] ?? FILLED[section];
+}
 
 /**
  * The sections whose dot answers to a verdict: the schema to the body that breaks it, the scripts
@@ -41,11 +69,11 @@ const JUDGED: ReadonlySet<RequestSection> = new Set(['schema', 'scripts']);
  * breaks it, and the scripts whether one of them stopped: then the dot is the broken one.
  */
 export function marksOf(
-    request: RequestItem,
+    request: SendableItem,
     section: RequestSection,
     broken = false,
 ): SectionMarks {
-    const holds = FILLED[section];
+    const holds = kindFill(request, section);
 
     if (holds === undefined) {
         return {};

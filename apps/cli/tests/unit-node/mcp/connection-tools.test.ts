@@ -65,6 +65,68 @@ describe('registering connections from an agent', () => {
         expect(lastCommit(fixture.realtimeRoot)).toBe('create connection Live');
     });
 
+    it('makes a GraphQL connection with the settings of its protocol, which the app reads', async () => {
+        const graphql = {
+            protocol: 'graphql-transport-ws',
+            connectionParams: '{"token":"{{token}}"}',
+            ackTimeoutMs: 5000,
+        };
+        const written = await session.json(
+            'create_connection',
+            {
+                workspace: 'Chat',
+                name: 'Stars',
+                transport: 'graphql',
+                url: 'wss://api.test/graphql',
+                graphql,
+            },
+            WRITTEN,
+        );
+
+        expect(await connectionAt(written.id)).toMatchObject({
+            name: 'Stars',
+            transport: 'graphql',
+            url: 'wss://api.test/graphql',
+            graphql,
+        });
+    });
+
+    it('changes the GraphQL settings of a connection whole, and keeps the rest', async () => {
+        const made = await session.json(
+            'create_connection',
+            {
+                workspace: 'Chat',
+                name: 'Stars',
+                transport: 'graphql',
+                url: 'ws://api.test/graphql',
+            },
+            WRITTEN,
+        );
+
+        await session.json(
+            'update_connection',
+            { id: made.id, expectedHash: made.hash, graphql: { protocol: 'graphql-ws' } },
+            WRITTEN,
+        );
+
+        expect(await connectionAt(made.id)).toMatchObject({
+            name: 'Stars',
+            url: 'ws://api.test/graphql',
+            graphql: { protocol: 'graphql-ws' },
+        });
+    });
+
+    it('tells a GraphQL connection that dials a socket the scheme it needs', async () => {
+        const refusal = await session.refusal('create_connection', {
+            workspace: 'Chat',
+            name: 'Stars',
+            transport: 'graphql',
+            url: 'https://api.test/graphql',
+        });
+
+        expect(refusal).toContain('and so does a graphql connection');
+    });
+
     it('changes only the fields an update names, and keeps the rest', async () => {
         const { id, hash } = await live();
         const updated = await session.json(

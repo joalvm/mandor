@@ -391,6 +391,28 @@
     }
 }
 
+/**
+ * A note: a description inside a panel, not a page. The panel sets its column and its air; the
+ * text reads in the type of the interface, a step under its body so the names it explains lead,
+ * in the colour of supporting text, with half the space between its blocks.
+ */
+[data-part='markdown'][data-layout='note'] {
+    color: var(--text-secondary);
+    font-family: var(--mandor-font-ui);
+    font-size: var(--mandor-text-xs-size);
+    margin-inline: 0;
+    max-width: none;
+    padding: 0;
+
+    & :is(p, blockquote, ul, ol, dl, table, pre, details) {
+        margin: 0 0 8px;
+    }
+
+    & > :last-child {
+        margin-block-end: 0;
+    }
+}
+
 /** The code, in the colours of github.com: the scopes the editor colours markdown by. */
 [data-part='markdown'] {
     & :is(.hljs, .hljs-subst) {

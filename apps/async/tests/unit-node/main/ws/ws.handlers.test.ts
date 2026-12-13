@@ -33,6 +33,8 @@ function spyManager(): ManagerSpy {
         disposals: 0,
         open: () => Promise.resolve(),
         retryNow: () => Promise.resolve(),
+        startOperation: () => Promise.resolve(undefined),
+        stopOperation: () => Promise.resolve(),
         send: () => Promise.resolve(),
         close: (request) => {
             closed.push(request);
@@ -149,6 +151,10 @@ describe('the disposer of the ws handlers', () => {
             CHANNELS.wsSend,
             CHANNELS.wsClose,
             CHANNELS.wsRetryNow,
+            CHANNELS.wsOperationStart,
+            CHANNELS.wsOperationStop,
+            CHANNELS.wsGraphqlSchemaRead,
+            CHANNELS.wsGraphqlIntrospect,
         ]);
 
         dispose();

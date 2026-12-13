@@ -1,3 +1,5 @@
+import { GraphqlIcon } from '@mandor/icons';
+
 import { cn } from '../../lib/cn.js';
 
 type MethodMarkProps = {
@@ -20,6 +22,9 @@ const METHOD_TONES: Readonly<Record<string, string>> = {
     PUT: 'text-text-method-put',
 };
 
+/** The mark of a request that has no verb: a GraphQL one always leaves as the same POST. */
+const GRAPHQL_MARK = 'GQL';
+
 /** The verbs too long for the compact slot, cut the way every HTTP client cuts them. */
 const SHORT_FORMS: Readonly<Record<string, string>> = {
     DELETE: 'DEL',
@@ -34,6 +39,10 @@ const SHORT_FORMS: Readonly<Record<string, string>> = {
 export function MethodMark({ compact = false, method }: MethodMarkProps) {
     const word = method.toUpperCase();
 
+    if (word === GRAPHQL_MARK) {
+        return <GraphqlMark />;
+    }
+
     return (
         <span
             className={cn(
@@ -46,6 +55,24 @@ export function MethodMark({ compact = false, method }: MethodMarkProps) {
             data-part="method-mark"
         >
             {compact ? (SHORT_FORMS[word] ?? word) : word}
+        </span>
+    );
+}
+
+/**
+ * A GraphQL request has no verb to show: the glyph of GraphQL stands where the verb would, in the
+ * hue of GraphQL, the way Postman marks it in its tree and its tabs. The word stays for whoever
+ * hears the mark instead of seeing it.
+ */
+function GraphqlMark() {
+    return (
+        <span
+            className="flex shrink-0 items-center text-text-method-graphql"
+            data-method={GRAPHQL_MARK}
+            data-part="method-mark"
+        >
+            <GraphqlIcon size="sm" />
+            <span className="sr-only">{GRAPHQL_MARK}</span>
         </span>
     );
 }

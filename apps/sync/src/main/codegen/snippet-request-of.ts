@@ -1,6 +1,6 @@
 import type { SnippetBody, SnippetRequest } from '@mandor/codegen';
-import { graphqlPayload } from '@mandor/graphql';
-import { bodyContentType } from '@mandor/schema';
+import { compactQuery, graphqlPayload } from '@mandor/graphql';
+import { bodyAccept, bodyContentType } from '@mandor/schema';
 import { compactJson } from '@mandor/validate';
 import type { ResolvedBody, ResolvedBodyOf, ResolvedRequest } from '@mandor/runner';
 
@@ -30,6 +30,18 @@ function jsonSnippet(body: ResolvedBodyOf<'json'>, resolved: ResolvedRequest): S
     return { type: 'text', contentType: contentTypeOf(resolved), text: compactJson(body.content) };
 }
 
+/**
+ * A GraphQL body as a send puts it on the wire, its query on one line the way a JSON body is: the
+ * breaks and indents of the editor are nothing the server reads.
+ */
+function graphqlSnippet(body: ResolvedBodyOf<'graphql'>, resolved: ResolvedRequest): SnippetBody {
+    return {
+        type: 'text',
+        contentType: contentTypeOf(resolved),
+        text: graphqlPayload({ ...body, query: compactQuery(body.query) }),
+    };
+}
+
 /** Each type of body as the library writes it. A file sent whole does not travel in a snippet. */
 const SNIPPET_BODY_OF_TYPE: {
     [T in ResolvedBody['type']]: (
@@ -42,11 +54,7 @@ const SNIPPET_BODY_OF_TYPE: {
         type: 'form',
         fields: body.fields.map(({ key, value, kind }) => ({ name: key, value, kind })),
     }),
-    graphql: (body, resolved) => ({
-        type: 'text',
-        contentType: contentTypeOf(resolved),
-        text: graphqlPayload(body),
-    }),
+    graphql: graphqlSnippet,
     json: jsonSnippet,
     none: noSnippetBody,
     text: contentSnippet,
@@ -66,6 +74,21 @@ function bodyOf(resolved: ResolvedRequest): SnippetBody {
     return snippetBodyIn(resolved.body.type, resolved.body, resolved);
 }
 
+/**
+ * The headers of the request and the answer type its body implies when the user wrote none, as a
+ * send adds it: a GraphQL snippet asks the server for the same answer the send does.
+ */
+function headersOf(resolved: ResolvedRequest): [string, string][] {
+    const accept = bodyAccept(resolved.body);
+    const written = resolved.headers.some(([name]) => name.toLowerCase() === 'accept');
+
+    if (accept === null || written) {
+        return [...resolved.headers];
+    }
+
+    return [...resolved.headers, ['Accept', accept]];
+}
+
 function leftOutFileOf(body: ResolvedBody): string | null {
     if (body.type !== 'binary') {
         return null;
@@ -83,10 +106,10 @@ export function snippetRequestOf(resolved: ResolvedRequest): {
     request: SnippetRequest;
     leftOutFile: string | null;
 } {
-    const { method, url, headers, body } = resolved;
+    const { method, url, body } = resolved;
 
     return {
-        request: { method, url, headers, body: bodyOf(resolved) },
+        request: { method, url, headers: headersOf(resolved), body: bodyOf(resolved) },
         leftOutFile: leftOutFileOf(body),
     };
 }

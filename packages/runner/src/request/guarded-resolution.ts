@@ -1,4 +1,4 @@
-import type { RequestItem, RequestLine } from '@mandor/schema';
+import type { HttpSend, RequestLine } from '@mandor/schema';
 import {
     answerSpellings,
     resolveTemplates,
@@ -20,7 +20,7 @@ export type SendGuard = {
     /** What scripts set in the place of the send: the level above every other. */
     script: Readonly<Record<string, string>>;
     /** The request as the window sent it, before any script. */
-    base: RequestItem;
+    base: HttpSend;
     applied: AppliedEffects;
 };
 

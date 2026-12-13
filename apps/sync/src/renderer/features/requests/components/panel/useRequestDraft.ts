@@ -1,4 +1,4 @@
-import type { RequestItem } from '@mandor/schema';
+import type { SendableItem } from '@mandor/schema';
 import { fireAndForget, useFailureToast, useKeepTab } from '@mandor/shell';
 
 import { editRequest } from '../../lib/pending-request-write.js';
@@ -16,11 +16,11 @@ type RequestDraftArgs = {
  * it goes first, and staying out of that question says nothing. An edit without an item
  * under the panel does nothing; there is no draft without a request. The first edit keeps the tab.
  */
-export function useRequestDraft(
+export function useRequestDraft<T extends SendableItem>(
     { resource }: RequestDraftArgs,
-    request: RequestItem | undefined,
+    request: T | undefined,
 ): {
-    edit: (changes: Partial<RequestItem>) => void;
+    edit: (changes: Partial<T>) => void;
     save: () => void;
 } {
     const notifyFailure = useFailureToast();
@@ -34,7 +34,7 @@ export function useRequestDraft(
 
             // An edited request is no longer a look the next click replaces.
             keep();
-            editRequest(resource, { ...request, ...withPathRows(request, changes) });
+            editRequest(resource, { ...request, ...changes, ...withPathRows(request, changes) });
         },
         save: () => {
             fireAndForget(
