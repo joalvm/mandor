@@ -313,6 +313,10 @@ Decididos por el usuario. No se reabren; lo que choque con uno se pregunta.
 | ReDoS en `pattern`                      | motor lineal de V8 en las ventanas; patrón que no acepta queda fuera y el veredicto lo dice. Main sin motor lineal |
 | Cabeceras sensibles en historial        | en claro, como Postman                                                                                             |
 | Borrar workspace                        | borra su historial y sus bodies                                                                                    |
+| YAML con millones de nodos              | sin tope: leerlo cuesta ~500 B de memoria por byte en main; quien escribe en el repo ya es de confianza            |
+| Markdown dibujado                       | hasta 256 KiB y 128 caracteres de sangría, cita o marcador al abrir una línea; pasado, texto plano                 |
+| Salir y reiniciar para actualizar       | esperan lo pendiente 15 s como mucho                                                                               |
+| Actualizador (Windows y AppImage)       | sha512 del mismo release, sin firma de editor; la confianza es la cuenta de GitHub y la aprobación de `release`    |
 
 ## Repetidos a propósito
 
