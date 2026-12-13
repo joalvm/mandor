@@ -28,7 +28,7 @@ export async function writeConnectionParams(
     const dialog = page.getByRole('dialog', { name: 'Connection' });
 
     await writeInEditor(page, 'graphql-connection-params', text, dialog);
-    await dialog.getByRole('button', { name: 'Close' }).click();
+    await dialog.getByRole('button', { exact: true, name: 'Close' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
