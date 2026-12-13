@@ -106,6 +106,7 @@ export async function importReportOf(io: CliIo, options: ImportOptions): Promise
         options.paths,
         keeps.formats,
         `Mandor ${APP_LABELS[app]}`,
+        io.signal,
     );
     const done = await imported({ signal: io.signal, found, read, keeps, options });
 

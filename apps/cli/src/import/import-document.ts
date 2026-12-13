@@ -19,11 +19,16 @@ export const IMPORT_SCOPE = 'collection';
 /** A document read: the format that recognized its files, and what it holds. */
 export type ImportDocument = { format: InteropFormat; read: InteropRead };
 
-/** A path that cannot be read is the command written wrong once, not a failed import. */
-async function filesAt(written: string): Promise<InteropFile[]> {
+/**
+ * A path that cannot be read is the command written wrong once, not a failed import. A cut run
+ * stops in the middle of a folder, and ends as cut: with the reason of its signal.
+ */
+async function filesAt(written: string, signal: AbortSignal): Promise<InteropFile[]> {
     try {
-        return await readPicked([resolve(written)]);
+        return await readPicked([resolve(written)], { signal, onRead: () => undefined });
     } catch {
+        signal.throwIfAborted();
+
         throw new UsageError(`import cannot read "${written}".`);
     }
 }
@@ -88,12 +93,13 @@ export async function importDocument(
     paths: readonly string[],
     formats: readonly InteropFormat[],
     app: string,
+    signal: AbortSignal,
 ): Promise<ImportDocument> {
     if (paths.length === 0) {
         throw new UsageError('import takes the file, or the folder, of the document to import.');
     }
 
-    const files = (await Promise.all(paths.map(filesAt))).flat();
+    const files = (await Promise.all(paths.map((path) => filesAt(path, signal)))).flat();
     const format = formatOf(formats, files, app);
 
     return { format, read: await readWith(format, files) };
