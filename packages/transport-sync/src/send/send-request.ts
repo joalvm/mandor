@@ -135,13 +135,42 @@ function sendOnce(
     });
 }
 
-/** A hop of the first url dials as the request says; a hop elsewhere, as its own url does. */
-async function dialed(first: SyncRequest, hop: SyncRequest): Promise<SyncRequest> {
-    if (hop.url === first.url || first.dial === undefined) {
+/**
+ * Waits for `work` while the send lives: a cancel or the total clock ends the wait at once, with
+ * the reason of the abort, even when `work` never settles.
+ */
+function whileSending<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+    if (signal.aborted) {
+        return Promise.reject(signal.reason as Error);
+    }
+
+    return new Promise<T>((resolve, reject) => {
+        function onAbort(): void {
+            reject(signal.reason as Error);
+        }
+
+        signal.addEventListener('abort', onAbort, { once: true });
+        work.then(resolve, reject).finally(() => {
+            signal.removeEventListener('abort', onAbort);
+        });
+    });
+}
+
+/**
+ * Every hop dials as its own url does, the first one too; without a dialer, as the request says.
+ * Finding the network of a url can take as long as the system does — a proxy script that never
+ * answers — so it runs inside the send: the cancel and the total clock reach it.
+ */
+async function dialed(
+    first: SyncRequest,
+    hop: SyncRequest,
+    signal: AbortSignal,
+): Promise<SyncRequest> {
+    if (first.dial === undefined) {
         return hop;
     }
 
-    const { proxy, tls } = await first.dial(hop.url);
+    const { proxy, tls } = await whileSending(first.dial(hop.url), signal);
 
     return { ...hop, proxy, tls };
 }
@@ -164,7 +193,7 @@ export async function sendRequest(
     try {
         const { response, hops, heldAt } = await followRedirects(request, async (one) => {
             const outcome = await sendOnce(
-                await dialed(request, one),
+                await dialed(request, one, watch.combined),
                 assertHttpUrl(one.url),
                 watch,
             );

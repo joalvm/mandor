@@ -167,7 +167,7 @@ export async function dispatchItem(
             redirects: { ...rest.redirects, crossOriginGuard: crossOriginGuardOf(guarded) },
             cookies,
             maxResponseBytes: tightest([rest.maxResponseBytes, overrides.maxResponseBytes]),
-            ...(await dial(rest.url)),
+            // The transport dials every hop, the first too, inside the send the cancel reaches.
             dial,
             spill: {
                 thresholdBytes: overrides.spillThresholdBytes ?? SPILL_BYTES,

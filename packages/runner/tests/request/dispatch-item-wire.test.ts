@@ -19,7 +19,10 @@ afterEach(async () => {
     await fixture.stop();
 });
 
-/** Dispatches one request over the real transport, and hands back what the transport was given. */
+/**
+ * Dispatches one request over the real transport, and hands back what its first hop leaves with:
+ * the request the transport was given, dialed by its own url as the transport dials it.
+ */
 async function wireOf(
     request: Parameters<typeof inputOf>[0],
     options: { network?: DialNetwork; maxResponseBytes?: number } = {},
@@ -30,8 +33,8 @@ async function wireOf(
         networkFor: () => Promise.resolve(options.network ?? { tls: {} }),
         transport: {
             ...TRANSPORT,
-            sendRequest: (wire: SyncRequest, signal: AbortSignal) => {
-                seen.push(wire);
+            sendRequest: async (wire: SyncRequest, signal: AbortSignal) => {
+                seen.push({ ...wire, ...(await wire.dial?.(wire.url)) });
 
                 return TRANSPORT.sendRequest(wire, signal);
             },

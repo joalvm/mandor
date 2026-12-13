@@ -103,4 +103,40 @@ describe('sendRequest before the socket is up', () => {
 
         expect(reasonOf(error)).toBe('timeout-total');
     });
+
+    /** A proxy script of the system that never answers would hold the send with no way out. */
+    it('stops at once when the person cancels while the network of the url is worked out', async () => {
+        const controller = new AbortController();
+        let asked = (): void => undefined;
+        const dialing = new Promise<void>((resolve) => {
+            asked = resolve;
+        });
+        const sending = sendRequest(
+            request('https://example.test/', {
+                dial: () => {
+                    asked();
+
+                    return new Promise(() => undefined);
+                },
+            }),
+            controller.signal,
+        ).catch((caught: unknown) => caught);
+
+        await dialing;
+        controller.abort();
+
+        expect(reasonOf(await sending)).toBe('aborted');
+    });
+
+    it('stops at the total timeout while the network of the url is worked out', async () => {
+        const error = await sendRequest(
+            request('https://example.test/', {
+                dial: () => new Promise(() => undefined),
+                timeouts: { connectMs: 60_000, totalMs: 100 },
+            }),
+            new AbortController().signal,
+        ).catch((caught: unknown) => caught);
+
+        expect(reasonOf(error)).toBe('timeout-total');
+    });
 });
