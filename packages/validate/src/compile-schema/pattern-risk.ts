@@ -90,11 +90,10 @@ const STEP_OF_PIECE: Record<Piece, (walk: Walk) => void> = {
 };
 
 /**
- * Whether a pattern is written the way an exponential pattern is: a lookahead, a backreference, a
- * group repeated over what repeats or chooses inside it, or a reading that needs `u`, which no
- * engine but the backtracking one takes.
+ * Whether a pattern is built the way an exponential pattern is: a lookahead, a backreference, or a
+ * group repeated over what repeats or chooses inside it.
  */
-function writtenRisky(pattern: string): boolean {
+function builtToBacktrack(pattern: string): boolean {
     const walk: Walk = {
         top: { repeats: false, chooses: false },
         outer: [],
@@ -112,7 +111,15 @@ function writtenRisky(pattern: string): boolean {
         }
     }
 
-    return walk.risky || NEEDS_UNICODE.test(pattern);
+    return walk.risky;
+}
+
+/**
+ * Whether a pattern is written the way an exponential pattern is: built to backtrack, or read
+ * with `u`, which no engine but the backtracking one takes.
+ */
+function writtenRisky(pattern: string): boolean {
+    return builtToBacktrack(pattern) || NEEDS_UNICODE.test(pattern);
 }
 
 /**
@@ -150,4 +157,29 @@ export function uncheckedPattern(pattern: string): boolean {
     const flags = NEEDS_UNICODE.test(pattern) ? 'u' : '';
 
     return writtenRisky(pattern) && isRegex(pattern, flags) && !linearReads(pattern, flags);
+}
+
+/**
+ * True for a pattern of property names the checker leaves out: built to backtrack, and out of
+ * reach of the linear engine. One that only needs `u` stays: a name means what unicode says.
+ */
+export function uncheckedName(pattern: string): boolean {
+    const flags = NEEDS_UNICODE.test(pattern) ? 'u' : '';
+
+    return builtToBacktrack(pattern) && isRegex(pattern, flags) && !linearReads(pattern, flags);
+}
+
+/**
+ * The regex property names are read with, as the checker reads them: without `u` unless the
+ * pattern needs it, so one that backtracks too much goes to the linear engine. `null` for a text
+ * that is no regex, and for a pattern the checker leaves out.
+ */
+export function nameRegex(pattern: string): RegExp | null {
+    const flags = NEEDS_UNICODE.test(pattern) ? 'u' : '';
+
+    if (!isRegex(pattern, flags) || uncheckedName(pattern)) {
+        return null;
+    }
+
+    return new RegExp(pattern, flags);
 }

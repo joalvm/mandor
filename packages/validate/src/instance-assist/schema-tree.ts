@@ -1,5 +1,6 @@
 import { parse, type JSONPath } from 'jsonc-parser';
 
+import { nameRegex } from '../compile-schema/pattern-risk.js';
 import { isRecord } from '../validate-value/schema-issue.js';
 
 /** One schema object of a document. A boolean schema says nothing a writer could be offered. */
@@ -119,12 +120,12 @@ function expanded(root: SchemaObject, schemas: readonly SchemaObject[]): SchemaO
     return [...seen];
 }
 
+/**
+ * Whether a name falls under a pattern, read as the checker reads it: with `u` always, a pattern
+ * built to backtrack never reached the linear engine, and a long name held the window.
+ */
 function matches(pattern: string, key: string): boolean {
-    try {
-        return new RegExp(pattern, 'u').test(key);
-    } catch {
-        return false;
-    }
+    return nameRegex(pattern)?.test(key) === true;
 }
 
 /** The schemas of one property: by name, by pattern, or the ones for any other property. */
