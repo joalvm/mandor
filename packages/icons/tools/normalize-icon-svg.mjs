@@ -1,4 +1,4 @@
-import { optimize } from 'svgo';
+import sax from 'sax';
 
 const GRID = '0 0 16 16';
 const GEOMETRY = new Set(['svg', 'g', 'path']);
@@ -88,32 +88,28 @@ export function normalizeIconSvg(xml, label = 'icon') {
 
     const ancestors = [];
     const paths = [];
+    const parser = sax.parser(true);
 
-    optimize(xml, {
-        js2svg: { pretty: false },
-        plugins: [
-            {
-                name: 'mandor-normalize-icon',
-                fn: () => ({
-                    element: {
-                        enter(node) {
-                            checkNode(node, fail);
-                            checkCanvas(node, ancestors, fail);
+    parser.onerror = (error) => {
+        fail(`not valid SVG, ${error.message.replaceAll(/\s+/gu, ' ')}`);
+    };
 
-                            if (node.name === 'path') {
-                                paths.push(extractPath(node, ancestors, fail));
-                            }
+    parser.onopentag = (node) => {
+        checkNode(node, fail);
+        checkCanvas(node, ancestors, fail);
 
-                            ancestors.push(node);
-                        },
-                        exit() {
-                            ancestors.pop();
-                        },
-                    },
-                }),
-            },
-        ],
-    });
+        if (node.name === 'path') {
+            paths.push(extractPath(node, ancestors, fail));
+        }
+
+        ancestors.push(node);
+    };
+
+    parser.onclosetag = () => {
+        ancestors.pop();
+    };
+
+    parser.write(xml).close();
 
     if (paths.length === 0) {
         fail('no path at all');
