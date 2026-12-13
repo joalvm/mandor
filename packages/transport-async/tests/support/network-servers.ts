@@ -49,12 +49,14 @@ export async function listening(server: net.Server): Promise<number> {
 /**
  * A server that takes the TCP connection and never says a word: the handshake hangs on it.
  * It reads what it hears, so a client that hangs up is seen to go, and `held` counts the
- * connections still open on it.
+ * connections still open on it; `reached` counts every one that ever arrived.
  */
 export async function startSilentServer(): Promise<
-    Closable & { port: number; held: () => Promise<number> }
+    Closable & { port: number; held: () => Promise<number>; reached: () => number }
 > {
+    let reached = 0;
     const server = net.createServer((socket) => {
+        reached += 1;
         socket.resume();
     });
     const close = closer(server);
@@ -74,7 +76,7 @@ export async function startSilentServer(): Promise<
         });
     }
 
-    return { port, close, held };
+    return { port, close, held, reached: () => reached };
 }
 
 /**

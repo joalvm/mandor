@@ -157,8 +157,10 @@ describe('the network a websocket dials through', () => {
         });
 
         watched.client.open();
-        await vi.waitFor(async () => {
-            expect(await silent.held()).toBe(1);
+        // Counted on arrival: the handshake gives up within its deadline, and a poll of what the
+        // proxy still holds could come after it already let go.
+        await vi.waitFor(() => {
+            expect(silent.reached()).toBe(1);
         });
 
         await vi.waitFor(async () => {
