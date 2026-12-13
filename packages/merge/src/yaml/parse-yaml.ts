@@ -27,12 +27,13 @@ function duplicatesIn(map: YAMLMap): YAMLParseError[] {
     const duplicates: YAMLParseError[] = [];
 
     for (const { key } of map.items) {
-        if (!isScalar(key)) {
+        // A key the parser read always says where it stands; one without a place was not read.
+        if (!isScalar(key) || key.range === undefined || key.range === null) {
             continue;
         }
 
         if (seen.has(key.value)) {
-            const start = key.range?.[0] ?? 0;
+            const [start] = key.range;
 
             duplicates.push(
                 new YAMLParseError([start, start + 1], 'DUPLICATE_KEY', 'Map keys must be unique'),
