@@ -103,7 +103,7 @@ async function readDocsToTheEnd(page: Page): Promise<void> {
     const types = page.getByRole('region', { name: 'All schema types' });
     const foot = page.locator('[data-part="schema-docs-foot"]');
 
-    await page.locator('[data-part="docs-root"]').evaluate((root) => {
+    await page.locator('[data-part="docs-page"]').evaluate((root) => {
         root.scrollTop = root.scrollHeight;
     });
 

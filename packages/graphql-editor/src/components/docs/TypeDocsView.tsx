@@ -5,6 +5,7 @@ import { useGraphqlEditor } from '../../hooks/useGraphqlEditor.js';
 import { DocsDeprecated } from './DocsDeprecated.js';
 import { DocsDeprecationNote } from './DocsDeprecationNote.js';
 import { DocsLink } from './DocsLink.js';
+import { DocsPage } from './DocsPage.js';
 import { DocsEntryList } from './DocsEntryList.js';
 import { DocsText } from './DocsText.js';
 import { DocsTitle } from './DocsTitle.js';
@@ -37,17 +38,12 @@ export function TypeDocsView({ docs }: TypeDocsViewProps) {
     const oldValues = docs.enumValues.filter(({ deprecation }) => deprecation !== undefined);
 
     return (
-        <div
-            className="flex min-h-0 flex-1 flex-col gap-gap-section overflow-y-auto px-pad-panel pt-gap-control pb-pad-panel"
-            data-part="type-docs"
-        >
+        <DocsPage>
             <DocsTitle kind={labels(`kinds.${docs.kind}`)}>{docs.name}</DocsTitle>
             <DocsText value={docs.description} />
             <DocsEntryList count={docs.interfaces.length} title={labels('docsImplements')}>
                 {docs.interfaces.map((name) => (
-                    <li key={name}>
-                        <TypeLink label={name} />
-                    </li>
+                    <TypeLink key={name} label={name} />
                 ))}
             </DocsEntryList>
             <DocsEntryList count={fields.length} title={labels('docsFields')}>
@@ -83,12 +79,10 @@ export function TypeDocsView({ docs }: TypeDocsViewProps) {
                 title={labels(POSSIBLE_TITLES[docs.kind])}
             >
                 {docs.possibleTypes.map((name) => (
-                    <li key={name}>
-                        <TypeLink label={name} />
-                    </li>
+                    <TypeLink key={name} label={name} />
                 ))}
             </DocsEntryList>
-        </div>
+        </DocsPage>
     );
 }
 
@@ -98,7 +92,7 @@ function DocsFieldItem({ field, type }: DocsFieldItemProps) {
     const { docs } = useGraphqlEditor();
 
     return (
-        <li className="flex min-w-0 flex-col gap-gap-tight" data-part="docs-field">
+        <div className="flex min-w-0 flex-col gap-gap-tight" data-part="docs-field">
             <DocsTyped typeLabel={field.typeLabel}>
                 <DocsLink
                     onOpen={() => {
@@ -111,16 +105,16 @@ function DocsFieldItem({ field, type }: DocsFieldItemProps) {
             </DocsTyped>
             <DocsText value={field.description} />
             <DocsDeprecationNote reason={field.deprecation} />
-        </li>
+        </div>
     );
 }
 
 function DocsValueItem({ value }: { value: TypeDocsValue }) {
     return (
-        <li className="flex min-w-0 flex-col gap-gap-tight" data-part="docs-value">
+        <div className="flex min-w-0 flex-col gap-gap-tight" data-part="docs-value">
             <span className="font-mono text-xs text-text-primary">{value.name}</span>
             <DocsText value={value.description} />
             <DocsDeprecationNote reason={value.deprecation} />
-        </li>
+        </div>
     );
 }

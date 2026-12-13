@@ -140,6 +140,39 @@ test('the documentation of the fetched schema opens beside the query and is walk
     await expect(rail).toBeVisible();
 });
 
+/**
+ * A type of hundreds of fields draws the ones in view of its page, and the others as the page
+ * scrolls to them: the last field is reached and seen, and the list never holds them all at once.
+ */
+test('the documentation of a large type draws the fields in view, down to the last one', async () => {
+    const docs = page.getByRole('region', { name: 'Documentation' });
+    const fields = docs.getByRole('region', { name: 'Fields' });
+
+    await page.getByRole('button', { name: 'Documentation', exact: true }).click();
+    await docs
+        .getByRole('region', { name: 'All schema types' })
+        .getByText('Catalog', { exact: true })
+        .click();
+
+    await expect(fields.getByRole('heading')).toContainText('600');
+    await expect(fields.getByRole('listitem').first()).toContainText('Item 0 of the catalog.');
+    expect(await fields.getByRole('listitem').count()).toBeLessThan(100);
+
+    await expect
+        .poll(async () => {
+            await docs.locator('[data-part="docs-page"]').evaluate((scroller) => {
+                scroller.scrollTop = scroller.scrollHeight;
+            });
+
+            return fields.getByRole('listitem').last().textContent();
+        })
+        .toContain('item599');
+    await expect(fields.getByRole('listitem').last()).toBeInViewport();
+    expect(await fields.getByRole('listitem').count()).toBeLessThan(100);
+
+    await docs.getByRole('button', { name: 'Hide documentation' }).click();
+});
+
 /** As in GraphiQL: the operation the caret was last in runs, not the first of the document. */
 test('a document with two operations sends the one the caret was in, with its variables, framed as GraphQL over HTTP', async () => {
     await writeQuery(
