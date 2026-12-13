@@ -8,6 +8,7 @@ import type { PushTarget } from '../../src/ipc/push-to-window.js';
 import {
     bindRuntimeWindow,
     closeOriginRuntime,
+    openingSettled,
     openOriginRuntime,
 } from '../../src/origin/origin-runtime.js';
 import { flushCommits, hasPendingCommit } from '../../src/repo/commit-scheduler.js';
@@ -34,8 +35,10 @@ function target(sent: Sent[]): PushTarget {
     };
 }
 
-afterEach(() => {
+afterEach(async () => {
     closeOriginRuntime();
+    // What the origin started as it opened may still run git in the folder about to go.
+    await openingSettled();
 });
 
 describe('the runtime of the open origin', () => {

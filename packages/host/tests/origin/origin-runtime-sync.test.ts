@@ -5,6 +5,7 @@ import type { PushTarget } from '../../src/ipc/push-to-window.js';
 import {
     bindRuntimeWindow,
     closeOriginRuntime,
+    openingSettled,
     openOriginRuntime,
     openSyncState,
     requestSync,
@@ -25,8 +26,10 @@ function target(sent: Sent[]): PushTarget {
     };
 }
 
-afterEach(() => {
+afterEach(async () => {
     closeOriginRuntime();
+    // What the origin started as it opened may still run git in the folder about to go.
+    await openingSettled();
 });
 
 describe('the synchronization of the open origin', () => {

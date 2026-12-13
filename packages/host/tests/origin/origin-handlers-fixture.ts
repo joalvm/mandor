@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { rememberOrigin } from '@mandor/store-fs';
 
 import { setActiveOrigin } from '../../src/origin/active-origin.js';
-import { closeOriginRuntime } from '../../src/origin/origin-runtime.js';
+import { closeOriginRuntime, openingSettled } from '../../src/origin/origin-runtime.js';
 import { registerOriginHandlers } from '../../src/origin/origin.handlers.js';
 import { ensureLocalRepo } from '../../src/repo/ensure-local-repo.js';
 import { silentReporting, spyIpc, type IpcSpy } from '../../src/testing/handler-harness.js';
@@ -78,6 +78,8 @@ export async function setupOriginHandlers(localRepo: RepoCopy): Promise<OriginHa
 
 export async function teardownOriginHandlers(fixture: OriginHandlersFixture): Promise<void> {
     fixture.dispose();
+    // What the origin started as it opened may still run git in the folder about to go.
+    await openingSettled();
     closeOriginRuntime();
     setActiveOrigin(null);
     delete process.env['MANDOR_DEFAULT_REPO_ROOT'];

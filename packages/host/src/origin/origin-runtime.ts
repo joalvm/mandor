@@ -36,6 +36,9 @@ export type OriginSync = {
 };
 
 let running: Running | null = null;
+
+/** What the last origin opened asked of its repo, settled: it never rejects, and outlives a close. */
+let opening: Promise<void> = Promise.resolve();
 let window: PushTarget | null = null;
 
 /**
@@ -105,6 +108,9 @@ export function openOriginRuntime(origin: RuntimeOrigin, logger: Logger, sync?: 
     const { root } = origin;
     const home: SecretsHome = { userDataDir: origin.userDataDir, repo: origin.id };
 
+    // Taken first, so its turn comes before any other.
+    opening = settleOpening(root, home, logger);
+
     const opened: Running = {
         root,
         watcher: watchRepo(root, (changes) => {
@@ -122,22 +128,35 @@ export function openOriginRuntime(origin: RuntimeOrigin, logger: Logger, sync?: 
 
     running = opened;
 
-    // Taken now, so its turn comes before any other: a crash can leave the repo half merged or
-    // locked, and a pulled change can take the private directory out of its ignore rule.
+    // After `running` is set: the loop says its first state at once, and the window hears it.
+    opened.loop =
+        sync === undefined ? null : loopOf({ root, kind: sync.kind, name: sync.name }, sync);
+}
+
+/**
+ * What opening asks of the repo before anything else: a crash can leave it half merged or locked,
+ * a pulled change can take the private directory out of its ignore rule, and what a crash or a
+ * closed app left out of every commit would keep the tree dirty for good. A failure is a line in
+ * the log, never a fault of the origin.
+ */
+function settleOpening(root: string, home: SecretsHome, logger: Logger): Promise<void> {
     const recovered = recoverOrigin(root).catch((error: unknown) => {
         logger.log('warn', `the repo could not be put right at opening: ${String(error)}`);
     });
 
-    // What a crash or a closed app left out of every commit would keep the tree dirty for good.
-    void recovered
+    return recovered
         .then(() => commitLeftovers(root, home))
         .catch((error: unknown) => {
             logger.log('warn', `what the tree held at opening was not committed: ${String(error)}`);
         });
+}
 
-    // After `running` is set: the loop says its first state at once, and the window hears it.
-    opened.loop =
-        sync === undefined ? null : loopOf({ root, kind: sync.kind, name: sync.name }, sync);
+/**
+ * Once what the last origin started as it opened is done, closed or not. Whoever takes its
+ * directory away waits for it first: git may still be running there.
+ */
+export function openingSettled(): Promise<void> {
+    return opening;
 }
 
 function loopOf(origin: Pick<StoredOrigin, 'root' | 'kind' | 'name'>, sync: OriginSync): SyncLoop {
