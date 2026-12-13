@@ -139,8 +139,9 @@ host ni usuario que empiece con guion.
 - Los commits de Mandor no se firman ni corren hooks, sea cual sea la configuración de git de la
   persona.
 - Al abrir un origen se repara lo que dejó un cierre a medias: se aborta un merge abierto (con sus
-  registros de conflicto) y se borran los locks de git de más de un minuto. Al salir se espera al
-  turno de cada repo.
+  registros de conflicto) y se borran los locks de git de más de un minuto. Al salir, y al
+  reiniciar para actualizar, se esperan las escrituras, los commits y el turno de cada repo, 15 s
+  como mucho.
 - Un commit que git rechaza se reintenta solo a los 2, 10 y 30 s; después espera al siguiente
   flush. Tras un fallo de sincronización, los commits y el intervalo no acortan la espera del
   reintento; el foco de la ventana sí.
