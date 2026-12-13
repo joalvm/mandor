@@ -53,4 +53,23 @@ describe('resolveTemplates', () => {
 
         expect(result.values['url']).toBe('wss://{{host}}/socket');
     });
+
+    /** A row per field must not multiply the budget: the fields of one thing share it. */
+    it('spends one budget across every field of the object', () => {
+        const values: Record<string, string> = { l0: 'x' };
+
+        for (let level = 1; level <= 8; level += 1) {
+            values[`l${String(level)}`] = `{{l${String(level - 1)}}}`.repeat(4);
+        }
+
+        const rows = Object.fromEntries(
+            Array.from({ length: 2_000 }, (_, index) => [`row${String(index)}`, '{{l8}}']),
+        );
+        const started = performance.now();
+        const result = resolveTemplates(rows, [{ name: 'environment', values }]);
+
+        expect(result.values['row0']).toBe('x'.repeat(65_536));
+        expect(result.values['row1999']).toBe('{{l8}}');
+        expect(performance.now() - started).toBeLessThan(5_000);
+    });
 });

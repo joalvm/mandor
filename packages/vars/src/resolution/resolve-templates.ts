@@ -6,7 +6,7 @@ import {
     type UsedVariable,
     withheldOf,
 } from './resolve-text-result.js';
-import { resolveText } from './resolve-text.js';
+import { resolutionBudget, resolveText } from './resolve-text.js';
 import type { VariableScope } from './variable-scope.js';
 
 /** A missing name tagged with the field whose template referenced it. */
@@ -42,10 +42,16 @@ export function resolveTemplates(
     const values: Record<string, string> = {};
     const missing: FieldMissing[] = [];
     const gathered = gathering();
+    // The fields of one thing share one budget: a row per field would multiply it by the rows.
+    const budget = resolutionBudget();
 
     for (const [field, template] of Object.entries(templates)) {
         const off = options.secretsOff?.(field) === true;
-        const resolved = resolveText(template, scope, off ? { secrets: 'off' } : {});
+        const resolved = resolveText(
+            template,
+            scope,
+            off ? { secrets: 'off', budget } : { budget },
+        );
 
         values[field] = resolved.text;
 
