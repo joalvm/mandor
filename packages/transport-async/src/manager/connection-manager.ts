@@ -17,7 +17,6 @@ import type {
 import {
     buildLiveConnection,
     openLiveConnection,
-    replaceConnection,
     rewireClient,
     type LiveConnection,
     type LiveConnectionHandlers,
@@ -26,6 +25,7 @@ import {
 import { recordIncoming, recordSent } from './frame-records.js';
 import { forgetOperations, rejectAnswers } from './operation-book.js';
 import { resendOperations, startOperation, stopOperation } from './operations.js';
+import { retireConnection, takeOverId } from './retire-connection.js';
 import {
     cancelRetry,
     DEFAULT_RECONNECT_POLICY,
@@ -55,6 +55,8 @@ export type ConnectionManagerOptions = {
  */
 export class ConnectionManager {
     private readonly connections = new Map<string, LiveConnection>();
+    /** Sockets the person closed that are still finishing their close handshake, by id. */
+    private readonly closing = new Map<string, LiveConnection>();
     private readonly sizing: LiveConnectionSizing;
     private readonly reconnect: ReconnectPolicy;
     private readonly handlers: LiveConnectionHandlers;
@@ -85,7 +87,7 @@ export class ConnectionManager {
         const opened = new Promise<void>((resolve, reject) => {
             connection.pendingOpen = { resolve, reject };
         });
-        const waiting = replaceConnection(this.connections, connection);
+        const waiting = takeOverId(this.connections, this.closing, connection);
 
         openLiveConnection(this.connections, connection, waiting);
 
@@ -150,6 +152,7 @@ export class ConnectionManager {
         forgetOperations(connection.operations);
         connection.batcher.flush();
         this.connections.delete(request.connectionId);
+        this.closing.set(request.connectionId, connection);
         connection.client.close();
 
         return Promise.resolve();
@@ -164,16 +167,12 @@ export class ConnectionManager {
     }
 
     disposeAll(): void {
-        for (const connection of this.connections.values()) {
-            connection.userClosed = true;
-            cancelRetry(connection);
-            cancelAcks(connection);
-            forgetOperations(connection.operations);
-            connection.batcher.dispose();
-            connection.client.dispose();
+        for (const connection of [...this.connections.values(), ...this.closing.values()]) {
+            retireConnection(connection);
         }
 
         this.connections.clear();
+        this.closing.clear();
     }
 
     private handleState(connection: LiveConnection, state: WsClientState): void {
@@ -245,13 +244,14 @@ export class ConnectionManager {
     private release(connection: LiveConnection): void {
         const { connectionId } = connection.request;
 
-        cancelAcks(connection);
-        forgetOperations(connection.operations);
-        connection.batcher.dispose();
-        connection.client.dispose();
+        retireConnection(connection);
 
         if (this.connections.get(connectionId) === connection) {
             this.connections.delete(connectionId);
+        }
+
+        if (this.closing.get(connectionId) === connection) {
+            this.closing.delete(connectionId);
         }
     }
 

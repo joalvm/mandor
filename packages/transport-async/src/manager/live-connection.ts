@@ -6,8 +6,8 @@ import type { WsMessage } from '../client/ws-message.js';
 import { clientOf } from './client-of.js';
 import type { SocketClosure } from './connection-manager-events.js';
 import type { OpenConnectionRequest } from './connection-requests.js';
-import { forgetOperations, type OperationBook } from './operation-book.js';
-import { cancelRetry, type ReconnectPolicy } from './reconnect-policy.js';
+import type { OperationBook } from './operation-book.js';
+import type { ReconnectPolicy } from './reconnect-policy.js';
 
 /** One connection the manager holds: its socket, its batcher, and its retry bookkeeping. */
 export type LiveConnection = {
@@ -85,35 +85,6 @@ export function buildLiveConnection(
     };
 
     return connection;
-}
-
-/**
- * Puts a connection under its id. An id already held is the renderer dialling again after it
- * lost track of the socket it had — a window that reloads forgets every state — and refusing
- * would keep that id taken for as long as main lives. The old socket goes quietly: no close is
- * pushed and no retry is scheduled for it. Whoever still waits on its open is handed back, to
- * settle along with the socket that replaced it.
- */
-export function replaceConnection(
-    connections: Map<string, LiveConnection>,
-    connection: LiveConnection,
-): LiveConnection['pendingOpen'] {
-    const connectionId = connection.request.connectionId;
-    const previous = connections.get(connectionId);
-
-    connections.set(connectionId, connection);
-
-    if (previous === undefined) {
-        return undefined;
-    }
-
-    previous.userClosed = true;
-    cancelRetry(previous);
-    previous.batcher.flush();
-    forgetOperations(previous.operations);
-    previous.client.dispose();
-
-    return previous.pendingOpen;
 }
 
 /** Opens the client; a throw here means nothing was ever live, so the entry is rolled back. */
