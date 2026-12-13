@@ -58,6 +58,21 @@ describe('unique-name', () => {
 
         expect(uniqueName(taken, 'A')).toBe('A (3)');
     });
+
+    /** A collection of thousands of requests of one name reads within the clock of the import. */
+    it('names twenty thousand requests of one name at once', () => {
+        const taken = new Set<string>();
+        const started = performance.now();
+        let last = '';
+
+        for (let index = 0; index < 20_000; index += 1) {
+            last = uniqueName(taken, 'Get');
+        }
+
+        expect(last).toBe('Get (20000)');
+        expect(taken.size).toBe(20_000);
+        expect(performance.now() - started).toBeLessThan(3_000);
+    });
 });
 
 describe('variable-of', () => {

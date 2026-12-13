@@ -61,4 +61,13 @@ describe('slugify', () => {
         expect(slugify('日'.repeat(100))).toBe(base);
         expect(slugify('日'.repeat(100), [base])).toBe(`${'日'.repeat(84)}-2`);
     });
+
+    /** A caller that claims many ids in one place hands the set it keeps: it is read as it is. */
+    it('tells apart the ids of a set it is handed', () => {
+        const taken = new Set(['lista', 'lista-2']);
+
+        expect(slugify('Lista', taken)).toBe('lista-3');
+        taken.add('lista-3');
+        expect(slugify('Lista', taken)).toBe('lista-4');
+    });
 });

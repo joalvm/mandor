@@ -10,12 +10,19 @@ const LATIN_OR_DIGIT = /^[a-z0-9]+$/i;
 const BYTES = new TextEncoder();
 
 /**
- * Derives the initial id from the visible name. Ids already in use are passed in `taken`
- * and get a numeric suffix, so two workspaces named alike never collide.
+ * The next suffix to try for each base, by the set of ids it is told apart in. An import of
+ * thousands of requests of one name would otherwise walk every suffix already given on each one.
  */
-export function slugify(name: string, taken: readonly string[] = []): string {
+const NEXT_SUFFIX = new WeakMap<ReadonlySet<string>, Map<string, number>>();
+
+/**
+ * Derives the initial id from the visible name. Ids already in use are passed in `taken`
+ * and get a numeric suffix, so two workspaces named alike never collide. A caller that claims
+ * many ids in one place passes the set it keeps, which is read as it is, never copied.
+ */
+export function slugify(name: string, taken: readonly string[] | ReadonlySet<string> = []): string {
     const base = slugBase(name);
-    const occupied = new Set(taken);
+    const occupied: ReadonlySet<string> = taken instanceof Set ? taken : new Set(taken);
 
     if (SEGMENT.test(base) && !occupied.has(base)) {
         return base;
@@ -69,7 +76,8 @@ function withinBytes(id: string, budget: number): string {
 }
 
 function freeSuffix(base: string, occupied: ReadonlySet<string>): string {
-    let counter = 2;
+    const next = nextSuffixes(occupied);
+    let counter = next.get(base) ?? 2;
     let candidate = suffixed(base, counter);
 
     while (occupied.has(candidate)) {
@@ -77,7 +85,23 @@ function freeSuffix(base: string, occupied: ReadonlySet<string>): string {
         candidate = suffixed(base, counter);
     }
 
+    next.set(base, counter);
+
     return candidate;
+}
+
+function nextSuffixes(occupied: ReadonlySet<string>): Map<string, number> {
+    const known = NEXT_SUFFIX.get(occupied);
+
+    if (known !== undefined) {
+        return known;
+    }
+
+    const next = new Map<string, number>();
+
+    NEXT_SUFFIX.set(occupied, next);
+
+    return next;
 }
 
 function suffixed(base: string, counter: number): string {
