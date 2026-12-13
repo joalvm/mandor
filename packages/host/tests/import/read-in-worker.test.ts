@@ -1,3 +1,4 @@
+import { getEventListeners } from 'node:events';
 import { fileURLToPath } from 'node:url';
 
 import { FormatInputError, type InteropFormat } from '@mandor/interop-core';
@@ -69,6 +70,31 @@ describe('reading an import in a worker of its own', () => {
         stop.abort();
 
         await expect(reading).rejects.toBeInstanceOf(ImportCancelledError);
+    });
+
+    /** A stop that came while the file was read off disk stops the import before any worker. */
+    it('refuses at once a read asked for after the person stopped it', async () => {
+        const stop = new AbortController();
+
+        stop.abort();
+
+        await expect(
+            readerInWorker(SCRIPT, { timeMs: 120_000, memoryMb: 32 })(
+                scripted('hangs'),
+                [],
+                'workspace',
+                stop.signal,
+            ),
+        ).rejects.toBeInstanceOf(ImportCancelledError);
+    });
+
+    it('lets go of the signal of a read once it ends', async () => {
+        const stop = new AbortController();
+
+        await read(scripted('answers'), [], 'workspace', stop.signal);
+        await expect(read(scripted('refuses'), [], 'workspace', stop.signal)).rejects.toThrow();
+
+        expect(getEventListeners(stop.signal, 'abort')).toEqual([]);
     });
 
     it('fails when the worker stops before it answers', async () => {
