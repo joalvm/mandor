@@ -1,11 +1,15 @@
-import type { SnippetBody, SnippetRequest } from './snippet-request.js';
-
-type BodyOf<T extends SnippetBody['type']> = Extract<SnippetBody, { type: T }>;
-type Header = [string, string];
-type FormField = BodyOf<'form'>['fields'][number];
+import type {
+    SnippetBody,
+    SnippetBodyOf,
+    SnippetFormField,
+    SnippetHeader,
+    SnippetRequest,
+} from './snippet-request.js';
+import { isContentType } from './content-type-header.js';
+import { fileNameOf } from './file-name-of.js';
 
 /** What a body adds: the lines that build it, its variable if it has one, and the headers it keeps. */
-type Written = { lines: string[]; body: string | undefined; headers: Header[] };
+type Written = { lines: string[]; body: string | undefined; headers: SnippetHeader[] };
 
 /** How the builder is told the method, and whether OkHttp lets that method carry a body. */
 type MethodCall = {
@@ -50,23 +54,14 @@ function quote(text: string): string {
     return `"${Array.from(text, escapedChar).join('')}"`;
 }
 
-function isContentType([name]: Header): boolean {
-    return name.toLowerCase() === 'content-type';
-}
-
 /** OkHttp writes the type of a body itself, from the body, and replaces a header that says one. */
-function withoutContentType(headers: Header[]): Header[] {
+function withoutContentType(headers: SnippetHeader[]): SnippetHeader[] {
     return headers.filter((header) => !isContentType(header));
 }
 
 /** The type the request already named wins over the one the body came with. */
-function mediaTypeOf(headers: Header[], contentType: string): string {
+function mediaTypeOf(headers: SnippetHeader[], contentType: string): string {
     return `MediaType.parse(${quote(headers.find(isContentType)?.[1] ?? contentType)})`;
-}
-
-/** The name a file goes by in the form: the last segment of its path, on any system. */
-function fileNameOf(path: string): string {
-    return path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
 }
 
 /** A builder that adds one call per line, so a body of any size reads the same. */
@@ -74,20 +69,22 @@ function builderLines(start: string, calls: string[]): string[] {
     return [`RequestBody body = ${start}`, ...calls.map((call) => `  ${call}`), '  .build();', ''];
 }
 
-const PART_OF_FIELD: Readonly<Record<FormField['kind'], (field: FormField) => string>> = {
+const PART_OF_FIELD: Readonly<
+    Record<SnippetFormField['kind'], (field: SnippetFormField) => string>
+> = {
     text: ({ name, value }) => `.addFormDataPart(${quote(name)}, ${quote(value)})`,
     file: ({ name, value }) =>
         `.addFormDataPart(${quote(name)}, ${quote(fileNameOf(value))}, ` +
         `RequestBody.create(new File(${quote(value)}), MediaType.parse(${quote(OCTET_STREAM)})))`,
 };
 
-function noBody(headers: Header[]): Written {
+function noBody(headers: SnippetHeader[]): Written {
     return { lines: [], body: undefined, headers };
 }
 
 /** A multipart body needs a part to build, so a form without fields goes out empty. */
 const WRITTEN_OF_BODY: {
-    [T in SnippetBody['type']]: (body: BodyOf<T>, headers: Header[]) => Written;
+    [T in SnippetBody['type']]: (body: SnippetBodyOf<T>, headers: SnippetHeader[]) => Written;
 } = {
     none: (_body, headers) => noBody(headers),
     text: (body, headers) => ({
@@ -121,8 +118,8 @@ const WRITTEN_OF_BODY: {
 
 function writtenOf<T extends SnippetBody['type']>(
     type: T,
-    body: BodyOf<T>,
-    headers: Header[],
+    body: SnippetBodyOf<T>,
+    headers: SnippetHeader[],
 ): Written {
     return WRITTEN_OF_BODY[type](body, headers);
 }

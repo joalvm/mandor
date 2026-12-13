@@ -1,9 +1,13 @@
-import type { SnippetBody, SnippetRequest } from './snippet-request.js';
+import type {
+    SnippetBody,
+    SnippetBodyOf,
+    SnippetFormField,
+    SnippetHeader,
+    SnippetRequest,
+} from './snippet-request.js';
 import { urlencodedOf } from './urlencoded-of.js';
-
-type BodyOf<T extends SnippetBody['type']> = Extract<SnippetBody, { type: T }>;
-type Header = [string, string];
-type FormField = BodyOf<'form'>['fields'][number];
+import { isContentType, withContentType } from './content-type-header.js';
+import { fileNameOf } from './file-name-of.js';
 
 /** What the request kept of its own about the wire: whole seconds, and whether to trust any cert. */
 export type GoOptions = { timeoutSeconds: number | undefined; insecureSkipVerify: boolean };
@@ -16,7 +20,7 @@ type Written = {
     imports: string[];
     lines: string[];
     payload: string;
-    headers: Header[];
+    headers: SnippetHeader[];
     after: string[];
 };
 
@@ -55,23 +59,9 @@ function quote(text: string): string {
     return `"${Array.from(text.toWellFormed(), escapedChar).join('')}"`;
 }
 
-function isContentType([name]: Header): boolean {
-    return name.toLowerCase() === 'content-type';
-}
-
-/** A body says what it is unless the request already did. */
-function withContentType(headers: Header[], contentType: string): Header[] {
-    return headers.some(isContentType) ? headers : [...headers, ['Content-Type', contentType]];
-}
-
-/** The name a file goes by in the form: the last segment of its path, on any system. */
-function fileNameOf(path: string): string {
-    return path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
-}
-
 /** A text goes as typed; a file is opened from the path the field names and copied in. */
 const LINES_OF_FIELD: Readonly<
-    Record<FormField['kind'], (field: FormField, index: number) => string[]>
+    Record<SnippetFormField['kind'], (field: SnippetFormField, index: number) => string[]>
 > = {
     text: ({ name, value }) => [`_ = writer.WriteField(${quote(name)}, ${quote(value)})`],
     file: ({ name, value }, index) => [
@@ -82,7 +72,7 @@ const LINES_OF_FIELD: Readonly<
     ],
 };
 
-function formImports(fields: FormField[]): string[] {
+function formImports(fields: SnippetFormField[]): string[] {
     const imports = ['bytes', 'mime/multipart'];
 
     return fields.some((field) => field.kind === 'file') ? [...imports, 'os'] : imports;
@@ -90,7 +80,7 @@ function formImports(fields: FormField[]): string[] {
 
 /** The writer chooses the boundary, so the type of the request goes out of the headers. */
 const WRITTEN_OF_BODY: {
-    [T in SnippetBody['type']]: (body: BodyOf<T>, headers: Header[]) => Written;
+    [T in SnippetBody['type']]: (body: SnippetBodyOf<T>, headers: SnippetHeader[]) => Written;
 } = {
     none: (_body, headers) => ({ imports: [], lines: [], payload: 'nil', headers, after: [] }),
     text: (body, headers) => ({
@@ -125,8 +115,8 @@ const WRITTEN_OF_BODY: {
 
 function writtenOf<T extends SnippetBody['type']>(
     type: T,
-    body: BodyOf<T>,
-    headers: Header[],
+    body: SnippetBodyOf<T>,
+    headers: SnippetHeader[],
 ): Written {
     return WRITTEN_OF_BODY[type](body, headers);
 }

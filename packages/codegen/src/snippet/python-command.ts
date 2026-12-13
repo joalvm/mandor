@@ -1,12 +1,16 @@
 import { joinedHeaders } from './joined-headers.js';
-import type { SnippetBody, SnippetRequest } from './snippet-request.js';
-
-type BodyOf<T extends SnippetBody['type']> = Extract<SnippetBody, { type: T }>;
-type Header = [string, string];
-type FormField = BodyOf<'form'>['fields'][number];
+import type {
+    SnippetBody,
+    SnippetBodyOf,
+    SnippetFormField,
+    SnippetHeader,
+    SnippetRequest,
+} from './snippet-request.js';
+import { isContentType, withContentType } from './content-type-header.js';
+import { fileNameOf } from './file-name-of.js';
 
 /** What a body adds: the lines that define it, the arguments that send it, and its headers. */
-type Written = { lines: string[]; arguments: string[]; headers: Header[] };
+type Written = { lines: string[]; arguments: string[]; headers: SnippetHeader[] };
 
 const NAMED_ESCAPES: Readonly<Record<string, string>> = {
     '\\': '\\\\',
@@ -51,22 +55,10 @@ function encodedOf(text: string): string {
         : '';
 }
 
-function isContentType([name]: Header): boolean {
-    return name.toLowerCase() === 'content-type';
-}
-
-/** A body says what it is unless the request already did. */
-function withContentType(headers: Header[], contentType: string): Header[] {
-    return headers.some(isContentType) ? headers : [...headers, ['Content-Type', contentType]];
-}
-
-/** The name a file goes by in the form: the last segment of its path, on any system. */
-function fileNameOf(path: string): string {
-    return path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
-}
-
 /** A text field has no file name, so the library sends it as a plain part; a file is opened. */
-const PART_OF_FIELD: Readonly<Record<FormField['kind'], (field: FormField) => string>> = {
+const PART_OF_FIELD: Readonly<
+    Record<SnippetFormField['kind'], (field: SnippetFormField) => string>
+> = {
     text: ({ name, value }) => `(${quote(name)}, (None, ${quote(value)}))`,
     file: ({ name, value }) =>
         `(${quote(name)}, (${quote(fileNameOf(value))}, open(${quote(value)}, "rb")))`,
@@ -78,7 +70,7 @@ function listOf(name: string, items: string[]): string[] {
 
 /** The library writes the multipart header of a form itself, with its own boundary. */
 const WRITTEN_OF_BODY: {
-    [T in SnippetBody['type']]: (body: BodyOf<T>, headers: Header[]) => Written;
+    [T in SnippetBody['type']]: (body: SnippetBodyOf<T>, headers: SnippetHeader[]) => Written;
 } = {
     none: (_body, headers) => ({ lines: [], arguments: [], headers }),
     text: (body, headers) => ({
@@ -106,13 +98,13 @@ const WRITTEN_OF_BODY: {
 
 function writtenOf<T extends SnippetBody['type']>(
     type: T,
-    body: BodyOf<T>,
-    headers: Header[],
+    body: SnippetBodyOf<T>,
+    headers: SnippetHeader[],
 ): Written {
     return WRITTEN_OF_BODY[type](body, headers);
 }
 
-function headerLines(headers: Header[]): string[] {
+function headerLines(headers: SnippetHeader[]): string[] {
     if (headers.length === 0) {
         return [];
     }

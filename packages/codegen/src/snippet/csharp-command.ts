@@ -1,8 +1,12 @@
-import type { SnippetBody, SnippetRequest } from './snippet-request.js';
-
-type BodyOf<T extends SnippetBody['type']> = Extract<SnippetBody, { type: T }>;
-type Header = [string, string];
-type FormField = BodyOf<'form'>['fields'][number];
+import type {
+    SnippetBody,
+    SnippetBodyOf,
+    SnippetFormField,
+    SnippetHeader,
+    SnippetRequest,
+} from './snippet-request.js';
+import { isContentType } from './content-type-header.js';
+import { fileNameOf } from './file-name-of.js';
 
 /** The escapes C# names; every other control character goes as \uXXXX. */
 const NAMED_ESCAPES: Readonly<Record<string, string | undefined>> = {
@@ -40,18 +44,9 @@ function quote(text: string): string {
     return `"${Array.from(text, escaped).join('')}"`;
 }
 
-function isContentType([name]: Header): boolean {
-    return name.toLowerCase() === 'content-type';
-}
-
 /** HttpClient refuses both on the request: the content carries them, or computes them. */
-function isContentHeader([name]: Header): boolean {
+function isContentHeader([name]: SnippetHeader): boolean {
     return ['content-type', 'content-length'].includes(name.toLowerCase());
-}
-
-/** The name a file goes by in the form: the last segment of its path, on any system. */
-function fileNameOf(path: string): string {
-    return path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
 }
 
 /** The initializer that gives the content its type; Parse takes `; charset=…`, the constructor throws. */
@@ -71,7 +66,9 @@ function contentTypeInit(contentType: string | undefined): string[] {
 }
 
 /** A text goes as typed; a file is opened from the path the field names. */
-const PART_OF_FIELD: Readonly<Record<FormField['kind'], (field: FormField) => string>> = {
+const PART_OF_FIELD: Readonly<
+    Record<SnippetFormField['kind'], (field: SnippetFormField) => string>
+> = {
     text: ({ name, value }) => `        { new StringContent(${quote(value)}), ${quote(name)} },`,
     file: ({ name, value }) =>
         `        { new StreamContent(File.OpenRead(${quote(value)})), ${quote(name)}, ${quote(fileNameOf(value))} },`,
@@ -83,7 +80,10 @@ const PART_OF_FIELD: Readonly<Record<FormField['kind'], (field: FormField) => st
  * header, with its own boundary.
  */
 const CONTENT_OF_BODY: {
-    [T in SnippetBody['type']]: (body: BodyOf<T>, contentType: string | undefined) => string[];
+    [T in SnippetBody['type']]: (
+        body: SnippetBodyOf<T>,
+        contentType: string | undefined,
+    ) => string[];
 } = {
     none: () => [],
     text: (body, contentType) => [
@@ -110,7 +110,7 @@ const CONTENT_OF_BODY: {
 
 function contentOf<T extends SnippetBody['type']>(
     type: T,
-    body: BodyOf<T>,
+    body: SnippetBodyOf<T>,
     contentType: string | undefined,
 ): string[] {
     const lines = CONTENT_OF_BODY[type](body, contentType);
@@ -119,7 +119,7 @@ function contentOf<T extends SnippetBody['type']>(
     return lines.map((line, index) => (index === last ? `${line},` : line));
 }
 
-function headerLines(headers: Header[]): string[] {
+function headerLines(headers: SnippetHeader[]): string[] {
     if (headers.length === 0) {
         return [];
     }
