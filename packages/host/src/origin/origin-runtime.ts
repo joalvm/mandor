@@ -9,6 +9,7 @@ import { onConflictRecorded, onConflictsChanged } from '../repo/conflict-events.
 import { forgetTexts } from '../repo/known-texts.js';
 import { nameOnDisk } from '../repo/name-on-disk.js';
 import { commitLeftovers, followOutsideChanges } from '../repo/outside-changes.js';
+import { recoverOrigin } from '../repo/recover-origin.js';
 import type { SecretsHome } from '../repo/outside-secrets.js';
 import { stepDepsOf } from '../sync/step-deps.js';
 import { startSyncLoop, type SyncLoop } from '../sync/sync-loop.js';
@@ -121,10 +122,18 @@ export function openOriginRuntime(origin: RuntimeOrigin, logger: Logger, sync?: 
 
     running = opened;
 
-    // What a crash or a closed app left out of every commit would keep the tree dirty for good.
-    void commitLeftovers(root, home).catch((error: unknown) => {
-        logger.log('warn', `what the tree held at opening was not committed: ${String(error)}`);
+    // Taken now, so its turn comes before any other: a crash can leave the repo half merged or
+    // locked, and a pulled change can take the private directory out of its ignore rule.
+    const recovered = recoverOrigin(root).catch((error: unknown) => {
+        logger.log('warn', `the repo could not be put right at opening: ${String(error)}`);
     });
+
+    // What a crash or a closed app left out of every commit would keep the tree dirty for good.
+    void recovered
+        .then(() => commitLeftovers(root, home))
+        .catch((error: unknown) => {
+            logger.log('warn', `what the tree held at opening was not committed: ${String(error)}`);
+        });
 
     // After `running` is set: the loop says its first state at once, and the window hears it.
     opened.loop =

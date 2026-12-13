@@ -1,4 +1,4 @@
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { CHANNELS } from '@mandor/ipc';
@@ -39,6 +39,17 @@ afterEach(() => {
 });
 
 describe('the runtime of the open origin', () => {
+    /** A pulled change can take the rule out of `.gitignore`; opening puts it where none reaches. */
+    it('puts the repo right on opening, before anything else runs in it', async () => {
+        openOriginRuntime(runtimeOrigin(repo), logger);
+
+        await vi.waitFor(async () => {
+            expect(await readFile(join(repo.root(), '.git', 'info', 'exclude'), 'utf8')).toContain(
+                '.mandor/',
+            );
+        });
+    });
+
     /** The app closed before the calm of a commit ran out: the edit is on disk and nowhere else. */
     it('commits on opening what the tree held out of every commit', async () => {
         await mkdir(join(repo.root(), 'workspaces', 'pagos'), { recursive: true });

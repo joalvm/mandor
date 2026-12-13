@@ -1,3 +1,4 @@
+import { inTurn } from '@mandor/store-fs';
 import { describe, expect, it, vi } from 'vitest';
 
 import { writeInRepo } from '../../src/repo/write-in-repo.js';
@@ -62,5 +63,34 @@ describe('holding the quit for the session', () => {
         await exited;
 
         expect(order).toEqual(['installed', 'exited']);
+    });
+
+    /** A merge cut half way by the exit would leave every later commit of the repo refused. */
+    it('waits for the work that holds the turn of a repo before the process exits', async () => {
+        const order: string[] = [];
+        let release = (): void => undefined;
+        const exited = new Promise<void>((resolve) => {
+            electron.exited = () => {
+                order.push('exited');
+                resolve();
+            };
+        });
+        const held = inTurn(repo.root(), async () => {
+            await new Promise<void>((resolve) => {
+                release = resolve;
+            });
+            order.push('released');
+        });
+
+        holdQuitForSession();
+        electron.listeners.at(-1)?.({ preventDefault: vi.fn() });
+        await new Promise((resolve) => {
+            setTimeout(resolve, 0);
+        });
+        release();
+        await held;
+        await exited;
+
+        expect(order).toEqual(['released', 'exited']);
     });
 });

@@ -1,3 +1,4 @@
+import { everyTurnOver } from '@mandor/store-fs';
 import { app } from 'electron';
 
 import { flushAllCommits } from '../repo/commit-scheduler.js';
@@ -39,8 +40,12 @@ export function holdQuitForSession(installOnQuit: () => void = () => undefined):
     });
 }
 
-/** Writes first, so the edits in flight are on disk, and then the commits that were waiting. */
+/**
+ * Writes first, so the edits in flight are on disk, then the commits that were waiting, and then
+ * whatever still holds the turn of a repo: a merge cut half way leaves every later commit refused.
+ */
 export async function settle(): Promise<void> {
     await writesSettled();
     await flushAllCommits();
+    await everyTurnOver();
 }
