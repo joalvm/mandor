@@ -9,6 +9,12 @@ import { useGraphqlEditor } from '../../hooks/useGraphqlEditor.js';
 const DOCS_SPLIT = 35;
 
 /**
+ * Stacked over the editors, in a panel too narrow to stand beside them, it gets almost half the
+ * height: less leaves a title and a search box with no room for what the schema says.
+ */
+const DOCS_SPLIT_STACKED = 45;
+
+/**
  * The editors and, beside them, the documentation of the schema. Folded, the editors take the
  * width left by the edge the documentation folds into, and stay where they were in the tree, so
  * they are not drawn anew.
@@ -25,6 +31,7 @@ export function GraphqlDocsSplit({ children }: PropsWithChildren) {
             direction="fit"
             initial={DOCS_SPLIT}
             label={labels('docsSplit')}
+            minUnder={DOCS_SPLIT_STACKED}
             onValueChange={setSplit}
             value={split}
         >

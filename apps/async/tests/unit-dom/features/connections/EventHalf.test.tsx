@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { composerEventsStore } from '../../../../src/renderer/events/composer-events-store.js';
 import { connectionsStore } from '../../../../src/renderer/features/connections/index.js';
 import { operationComposerStore } from '../../../../src/renderer/operation-composer/operation-composer-store.js';
-import { mountConnectionPanel } from './support/mount-connection-panel.js';
+import { mountConnectionPanel, mountGraphqlPanel } from './support/mount-connection-panel.js';
 import { openComposerEvent } from './support/open-composer-event.js';
 
 beforeEach(() => {
@@ -40,8 +40,8 @@ describe('the half of the event of a connection', () => {
     );
 
     it('shows the editor of an operation on a GraphQL connection with no event open', async () => {
-        mountConnectionPanel('graphql');
-        // The schema is read as the panel mounts: the test waits for the editor that answers it.
+        // The editor of the operation loads apart: the test waits for the half before the editor.
+        await mountGraphqlPanel();
         await editorAt(0);
 
         expect(byPart('connection-operation')).toBeVisible();
