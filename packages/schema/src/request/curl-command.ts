@@ -1,5 +1,8 @@
 // What people leave before the command when they copy it: a backtick, a prompt, sudo, a variable.
-const DECORATION = String.raw`[\s\x60]*(?:[$>%#\u276f]\s+)?(?:sudo\s+)?(?:[A-Za-z_]\w*=\S*\s+)*`;
+// All on the line of the command: a space that could be a line break would let every line of a
+// long paste try every line after it, and a paste of blank lines would stop the window.
+const SPACE = String.raw`[^\S\r\n\u2028\u2029]`;
+const DECORATION = String.raw`(?:${SPACE}|\x60)*(?:[$>%#\u276f]${SPACE}+)?(?:sudo${SPACE}+)?(?:[A-Za-z_]\w*=\S*${SPACE}+)*`;
 // The name of the program, on its own or at the end of a path that may be between quotes.
 const COMMAND = String.raw`(?:['"][^'"\n]*[\\/]|\S*[\\/])?curl(?:\.exe)?['"]?(?=\s|$|\x60)`;
 const COMMAND_LINE = new RegExp(`^${DECORATION}(?=${COMMAND})`, 'im');
