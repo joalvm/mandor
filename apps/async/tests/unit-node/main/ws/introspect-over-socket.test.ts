@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { CHANNELS, type Result } from '@mandor/ipc';
 import type { GraphqlSchemaCache } from '@mandor/schema';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -52,15 +54,45 @@ describe('asking an open GraphQL socket for its schema', () => {
         await expect(kept()).resolves.toEqual(answer);
     });
 
-    /** The question is the app's, not the person's: the timeline is for what they send and what comes back. */
+    /**
+     * The question is the app's, not the person's: the timeline is for what they send and what
+     * comes back. The timeline fills in batches, apart from the state of the socket: the test waits
+     * for the greeting to show, and for an operation sent behind the question, which shows only
+     * after every frame the question could have left.
+     */
     it('leaves no frame on the timeline of the connection', async () => {
+        const marker = randomUUID();
+
         await sockets.openAndWait();
+        await vi.waitFor(() => {
+            expect(
+                sockets
+                    .frames()
+                    .some(
+                        (frame) =>
+                            frame.direction === 'in' && frame.data.includes('connection_ack'),
+                    ),
+            ).toBe(true);
+        });
 
         const before = sockets.frames().length;
 
         await introspect();
+        await sockets.start('{ hello }', marker);
+        await vi.waitFor(() => {
+            expect(
+                sockets
+                    .frames()
+                    .some((frame) => frame.direction === 'in' && frame.data.includes('world')),
+            ).toBe(true);
+        });
 
-        expect(sockets.frames()).toHaveLength(before);
+        expect(
+            sockets
+                .frames()
+                .slice(before)
+                .every((frame) => frame.data.includes(marker)),
+        ).toBe(true);
         expect(JSON.stringify(sockets.window.sent)).not.toContain('__schema');
     });
 
