@@ -30,8 +30,19 @@ const AMBIENT = [
  *
  * Long paths are on for the same reason: a collection nests ids, and on Windows a checkout of
  * a deep one fails when the setting is off.
+ *
+ * Mandor commits by itself, at every pause of the work, and nobody is there to approve a
+ * signature or to read a hook: a signature the person set up for their own commits would ask at
+ * every save, and a signer or a hook that fails would keep every commit out for good. Its
+ * commits are never signed and run no hook; the person's own commits keep their settings.
  */
-const CONFIG = ['core.symlinks=false', 'core.longpaths=true'];
+const CONFIG = [
+    'core.symlinks=false',
+    'core.longpaths=true',
+    'core.hooksPath=/dev/null',
+    'commit.gpgSign=false',
+    'push.gpgSign=false',
+];
 
 /** The keys of those settings: simple-git lets through only the ones it is told about. */
 const ALLOWED_CONFIG = CONFIG.map((setting) => setting.slice(0, setting.indexOf('=')));

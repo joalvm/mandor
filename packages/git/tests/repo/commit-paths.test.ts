@@ -1,5 +1,7 @@
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { chmod, mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -11,6 +13,7 @@ import { withoutIdentity } from '../support/git-environment.js';
 import { initializedRepos, removeRepo, type Repo } from '../support/repo.js';
 
 const initialized = initializedRepos();
+const exec = promisify(execFile);
 
 let repo: Repo;
 let root: string;
@@ -39,6 +42,25 @@ function write(path: string, text: string): Promise<void> {
 }
 
 describe('committing only the paths a write touched', () => {
+    /** A signer that fails or a hook that refuses would otherwise keep every commit out for good. */
+    it('commits unsigned and without hooks, whatever the config of the person asks for', async () => {
+        const hooks = join(repo.base, 'hooks');
+
+        await mkdir(hooks);
+        await writeFile(join(hooks, 'pre-commit'), '#!/bin/sh\nexit 1\n', 'utf8');
+        await chmod(join(hooks, 'pre-commit'), 0o755);
+        // Written with git itself: simple-git refuses to set where hooks or the signer live.
+        await exec('git', ['config', 'core.hooksPath', hooks], { cwd: root });
+        await exec('git', ['config', 'commit.gpgSign', 'true'], { cwd: root });
+        await exec('git', ['config', 'gpg.program', join(repo.base, 'no-such-signer')], {
+            cwd: root,
+        });
+        await write('mine.yaml', 'name: mio\n');
+
+        await expect(commitPaths(root, ['mine.yaml'], 'update item mine')).resolves.toBe(true);
+        expect(await lastCommit('%s %G?')).toBe('update item mine N');
+    });
+
     /** The point of the pathspec: a neighbour mid-edit must not ride along under this message. */
     it('leaves out a dirty file that was not asked for', async () => {
         await write('mine.yaml', 'name: mio\n');

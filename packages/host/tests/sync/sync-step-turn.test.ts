@@ -28,13 +28,14 @@ function stepOf(): ReturnType<typeof syncStep> {
 }
 
 /**
- * A send that does not end until the test says so, the way a slow or dead network holds one: a
- * hook of this copy that marks that the send started and waits for the release.
+ * A send that does not end until the test says so, the way a slow server holds one: a hook of the
+ * remote that marks that the send arrived and waits for the release. Mandor runs no hook of its
+ * own copy; the remote's are the server's.
  */
 async function holdSends(): Promise<{ started: string; release: () => Promise<void> }> {
     const started = join(machines.base, 'pushing');
     const released = join(machines.base, 'released');
-    const hook = join(machines.mine.root, '.git', 'hooks', 'pre-push');
+    const hook = join(machines.bare.path, 'hooks', 'pre-receive');
     const posix = (path: string): string => path.replaceAll('\\', '/');
 
     await writeFile(
