@@ -43,6 +43,16 @@ describe('the Python a request is copied as', () => {
         );
     });
 
+    /** `requests` sends a `str` body as Latin-1: past ASCII the copy sends the UTF-8 bytes. */
+    it('sends a body past ASCII as UTF-8 bytes and an ASCII one as it is', () => {
+        const body = (text: string) => ({ type: 'text', contentType: 'text/plain', text }) as const;
+        const accented = pythonCommandOf({ ...get, method: 'POST', body: body('café') });
+        const plain = pythonCommandOf({ ...get, method: 'POST', body: body('cafe') });
+
+        expect(accented).toContain('payload = "café".encode("utf-8")\n');
+        expect(plain).toContain('payload = "cafe"\n');
+    });
+
     it('sends a text body as typed and says its type unless the request already did', () => {
         const json = { type: 'text', contentType: 'application/json', text: '{"a":1}' } as const;
         const code = pythonCommandOf({ ...get, method: 'POST', headers: [], body: json });
