@@ -16,7 +16,7 @@ describe('the export of a workspace in Sync (the button of the page of the works
         );
     });
 
-    it('reads the open workspace whole as an Mandor file and names the format in the dialog', async () => {
+    it('reads the open workspace whole as a Mandor file and names the format in the dialog', async () => {
         render(<SyncWorkspaceExportAction />, { wrapper: AppProviders });
 
         fireEvent.click(screen.getByRole('button', { name: 'Export a workspace' }));

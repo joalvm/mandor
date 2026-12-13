@@ -9,7 +9,7 @@ import {
 
 import { MandorParseError } from './mandor-parse-error.js';
 
-const NOT_A_WORKSPACE = 'This is not an Mandor workspace file';
+const NOT_A_WORKSPACE = 'This is not a Mandor workspace file';
 
 /**
  * The text of a workspace bundle, read and checked whole. Every version up to the one this build

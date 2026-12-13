@@ -22,7 +22,7 @@ const FIRST_BRANCH = 'main';
  * Brings the work of a remote origin to this machine. The copy is built beside its final place
  * and moved in only when whole, so a failure never leaves a half copy that would be taken for
  * the real one. An origin with nothing in it is started as an empty repo and published; one
- * that holds anything but an Mandor repo is refused, because mixing in somebody else's files
+ * that holds anything but a Mandor repo is refused, because mixing in somebody else's files
  * would put them under Mandor's commits.
  */
 export async function cloneOrigin(origin: StoredOrigin, access: NetworkAccess): Promise<void> {

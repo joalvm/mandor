@@ -70,7 +70,7 @@ async function bringWorkspaceIn(page: Page): Promise<void> {
 }
 
 /**
- * The trip of a whole workspace in Realtime: an Mandor file comes in through the list of
+ * The trip of a whole workspace in Realtime: a Mandor file comes in through the list of
  * workspaces and becomes a workspace of its own, connections included, goes out again from the
  * page of the workspaces, and the file it wrote comes in a second time beside the first.
  */

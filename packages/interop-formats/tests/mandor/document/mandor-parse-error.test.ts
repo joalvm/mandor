@@ -14,6 +14,6 @@ describe('MandorParseError', () => {
     });
 
     it('still says something when there is no problem to name', () => {
-        expect(new MandorParseError([]).message).toBe('the file is not an Mandor workspace');
+        expect(new MandorParseError([]).message).toBe('the file is not a Mandor workspace');
     });
 });

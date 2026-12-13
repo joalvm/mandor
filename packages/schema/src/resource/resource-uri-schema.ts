@@ -7,7 +7,7 @@ import { parseResourceUri } from './parse-resource-uri.js';
  * only text that names a resource of this repo gets past here.
  */
 export const resourceUriSchema = z.string().refine(namesAResource, {
-    error: 'Not an Mandor resource URI',
+    error: 'Not a Mandor resource URI',
 });
 
 function namesAResource(value: string): boolean {
