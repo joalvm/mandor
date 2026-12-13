@@ -111,7 +111,8 @@ workspaces/<id>/
 - Escritura atómica (temporal + rename), por turnos por archivo, con vigía que recarga lo escrito
   por fuera. Lectura con `yaml` de eemeli: conserva comentarios.
 - `.mandor/` se ignora desde el `git init`, nunca entra a un commit y, si llega de un remoto, se
-  aparta y se restauran los locales.
+  aparta y se restauran los locales. La regla vive también en `.git/info/exclude`, donde ningún
+  cambio traído la quita.
 
 ## Variables, secretos y auth
 
@@ -134,6 +135,15 @@ Origen = repo git que el usuario no ve. Sincronizar trae, fusiona en tres vías 
 (`@mandor/merge`) y envía. Lo que no fusiona solo abre una pestaña de conflicto con una pregunta
 por diferencia. Nunca `push --force`. URL de origen: `https:`, `ssh:`, `file:` o forma scp, sin
 host ni usuario que empiece con guion.
+
+- Los commits de Mandor no se firman ni corren hooks, sea cual sea la configuración de git de la
+  persona.
+- Al abrir un origen se repara lo que dejó un cierre a medias: se aborta un merge abierto (con sus
+  registros de conflicto) y se borran los locks de git de más de un minuto. Al salir se espera al
+  turno de cada repo.
+- Un commit que git rechaza se reintenta solo a los 2, 10 y 30 s; después espera al siguiente
+  flush. Tras un fallo de sincronización, los commits y el intervalo no acortan la espera del
+  reintento; el foco de la ventana sí.
 
 ## Scripts
 
