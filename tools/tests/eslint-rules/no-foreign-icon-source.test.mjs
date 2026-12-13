@@ -26,7 +26,7 @@ describe('the foreign icon source rule', () => {
                     filename: 'packages/ui/src/components/Button.tsx',
                 },
                 {
-                    code: "import { optimize } from 'svgo';",
+                    code: "import sax from 'sax';",
                     filename: 'packages/icons/tools/normalize-icon-svg.mjs',
                 },
                 {

@@ -83,6 +83,7 @@
     },
     "packageManager": "npm@11.20.0",
     "overrides": {
+        "@electron/asar": "4.3.4",
         "dompurify": "3.5.0",
         "engine.io-client@~6.6.1": {
             "ws": "8.23.1"
@@ -93,7 +94,10 @@
         "minimatch@^9.0.3": "11.0.10",
         "minimatch@^10": "11.0.10",
         "parseuri": "file:packages/transport-async/vendor/parseuri",
-        "tar": "8.0.4"
+        "tar": "8.0.4",
+        "temp": {
+            "rimraf": "6.1.4"
+        }
     },
     "allowScripts": {
         "@scarf/scarf": false,

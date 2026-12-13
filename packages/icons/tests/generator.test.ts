@@ -117,6 +117,19 @@ describe('normalize-icon-svg', () => {
     it('rejects a canvas with no path at all', () => {
         expect(() => normalizeIconSvg('<svg viewBox="0 0 16 16"/>', 'edge')).toThrow(/no path/);
     });
+
+    it('rejects a document that is not well formed, naming the icon', () => {
+        const xml = '<svg viewBox="0 0 16 16"><path d="M1 1h2v2H1z"></svg>';
+
+        expect(() => normalizeIconSvg(xml, 'torn')).toThrow(/^torn: not valid SVG/u);
+    });
+
+    it('rejects a second canvas nested in the first', () => {
+        const xml =
+            '<svg viewBox="0 0 16 16"><svg viewBox="0 0 16 16"><path d="M1 1h2v2H1z"/></svg></svg>';
+
+        expect(() => normalizeIconSvg(xml, 'nest')).toThrow(/nested svg/);
+    });
 });
 
 describe('read-icon-sources', () => {
