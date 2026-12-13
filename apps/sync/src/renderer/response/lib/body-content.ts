@@ -16,6 +16,8 @@ export type BodyContent = {
 
 type BodyContentInput = {
     bytes: Uint8Array;
+    /** The charset the text is read in. */
+    charset: string;
     /** Whether every byte of the body has been read. */
     complete: boolean;
     format: BodyFormat;
@@ -33,20 +35,20 @@ type BodyContentInput = {
  * server did not send. The dump reads the bytes and needs no text.
  */
 const TEXT_OF_FORMAT: Readonly<
-    Record<BodyFormat, (bytes: Uint8Array, laidOut: boolean) => string>
+    Record<BodyFormat, (bytes: Uint8Array, charset: string, laidOut: boolean) => string>
 > = {
     base64: (bytes) => base64OfBytes(bytes),
     hex: () => '',
-    html: (bytes) => textOfBytes(bytes),
-    javascript: (bytes) => textOfBytes(bytes),
-    json: (bytes, laidOut) => {
-        const text = textOfBytes(bytes);
+    html: textOfBytes,
+    javascript: textOfBytes,
+    json: (bytes, charset, laidOut) => {
+        const text = textOfBytes(bytes, charset);
 
         return laidOut ? withEscapesShown(formattedJsonc(text) ?? text) : text;
     },
-    markdown: (bytes) => textOfBytes(bytes),
-    raw: (bytes) => textOfBytes(bytes),
-    xml: (bytes) => textOfBytes(bytes),
+    markdown: textOfBytes,
+    raw: textOfBytes,
+    xml: textOfBytes,
 };
 
 /**
@@ -56,7 +58,7 @@ const TEXT_OF_FORMAT: Readonly<
  * the text is empty, which a body with bytes never is. A format is its text in its language.
  */
 export function bodyContentOf(input: BodyContentInput): BodyContent {
-    const { bytes, complete, format, kind, laidOut, preview, type } = input;
+    const { bytes, charset, complete, format, kind, laidOut, preview, type } = input;
     const content: BodyContent = { bytes, dataUrl: null, kind, language: 'plaintext', text: '' };
 
     if (preview && kind === 'image') {
@@ -67,12 +69,12 @@ export function bodyContentOf(input: BodyContentInput): BodyContent {
     }
 
     if (preview) {
-        return { ...content, text: complete ? textOfBytes(bytes) : '' };
+        return { ...content, text: complete ? textOfBytes(bytes, charset) : '' };
     }
 
     return {
         ...content,
         language: languageOfBodyFormat(format, laidOut),
-        text: TEXT_OF_FORMAT[format](bytes, laidOut),
+        text: TEXT_OF_FORMAT[format](bytes, charset, laidOut),
     };
 }
