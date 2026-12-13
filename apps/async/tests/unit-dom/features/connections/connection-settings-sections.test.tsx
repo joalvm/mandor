@@ -1,7 +1,7 @@
 import { MessagesProvider } from '@mandor/i18n';
 import { createEnvironment, parseConnection, type Connection } from '@mandor/schema';
 import { TooltipProvider } from '@mandor/ui';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SettingsConnectionSection } from '../../../../src/renderer/features/connections/components/dialog/SettingsConnectionSection.js';
@@ -51,7 +51,7 @@ describe('the sections of the settings dialog, one by one', () => {
         expect(screen.queryByRole('combobox', { name: 'Transporte' })).toBeNull();
     });
 
-    it('the connection section of a GraphQL connection offers its protocol and its params', () => {
+    it('the connection section of a GraphQL connection offers its protocol and its params', async () => {
         draw(
             <SettingsConnectionSection
                 connection={connectionOf({
@@ -66,6 +66,12 @@ describe('the sections of the settings dialog, one by one', () => {
 
         expect(screen.getByRole('combobox', { name: 'Protocolo' })).toBeVisible();
         expect(screen.getByText('Parámetros de conexión')).toBeVisible();
+
+        // The row of the schema loads apart, the first time a GraphQL connection draws it: the test
+        // waits for that load, so it does not land in the middle of another file.
+        await act(async () => {
+            await import('../../../../src/renderer/features/connections/components/dialog/GraphqlSchemaRow.js');
+        });
     });
 
     it('the headers section draws one line per header, each on or off', () => {
