@@ -60,7 +60,7 @@ async function snippetOfInput(
     }
 
     const { request, leftOutFile } = snippetRequestOf(resolved.value);
-    // Before the library: it encodes the url, and a secret already encoded no longer matches.
+    // Before writing: a writer may encode the url, and a secret already encoded no longer matches.
     // Only what was marked secret is hidden; a value written by hand leaves as it was written.
     const safe = redactMessage(request) as SnippetRequest;
 
