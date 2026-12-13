@@ -36,7 +36,7 @@ export async function recoverRepo(root: string): Promise<RepoRecovered> {
 /** The locks git takes at the top of its directory and for each ref, the old ones removed. */
 async function removeStaleLocks(gitDir: string): Promise<void> {
     const top = await readdir(gitDir);
-    const refs = await readdir(join(gitDir, 'refs'), { recursive: true }).catch(() => []);
+    const refs = await readdir(join(gitDir, 'refs'), { recursive: true });
     const locks = [...top, ...refs.map((path) => join('refs', path))].filter((path) =>
         path.endsWith(LOCK),
     );
@@ -50,6 +50,7 @@ async function removeStaleLocks(gitDir: string): Promise<void> {
     }
 }
 
+/** A lock gone between the listing and the look is a git that just finished: nothing to remove. */
 async function isStale(file: string): Promise<boolean> {
     const found = await stat(file).catch(() => null);
 
