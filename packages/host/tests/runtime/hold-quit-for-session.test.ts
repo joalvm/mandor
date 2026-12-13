@@ -93,4 +93,30 @@ describe('holding the quit for the session', () => {
 
         expect(order).toEqual(['released', 'exited']);
     });
+
+    /** A git or a disk that hangs would keep the process alive with no window to close it. */
+    it('lets the process go when what it waits for does not end in time', async () => {
+        const order: string[] = [];
+        let release = (): void => undefined;
+        const exited = new Promise<void>((resolve) => {
+            electron.exited = () => {
+                order.push('exited');
+                resolve();
+            };
+        });
+        const held = inTurn(repo.root(), async () => {
+            await new Promise<void>((resolve) => {
+                release = resolve;
+            });
+            order.push('released');
+        });
+
+        holdQuitForSession(undefined, 20);
+        electron.listeners.at(-1)?.({ preventDefault: vi.fn() });
+        await exited;
+        release();
+        await held;
+
+        expect(order).toEqual(['exited', 'released']);
+    });
 });

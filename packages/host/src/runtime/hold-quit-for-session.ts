@@ -19,7 +19,10 @@ import { writesSettled } from './write-drain.js';
  * `quit()`, which a cancelled `will-quit` leaves without effect, and the app would stay up with
  * the installer waiting for it to go.
  */
-export function holdQuitForSession(installOnQuit: () => void = () => undefined): void {
+export function holdQuitForSession(
+    installOnQuit: () => void = () => undefined,
+    waitMs: number = QUIT_WAIT_MS,
+): void {
     let waited = false;
 
     app.on('will-quit', (event) => {
@@ -28,7 +31,7 @@ export function holdQuitForSession(installOnQuit: () => void = () => undefined):
         }
 
         event.preventDefault();
-        void settle().then(() => {
+        void settleInTime(waitMs).then(() => {
             waited = true;
 
             // A second `quit()` from inside a cancelled `will-quit` can leave the process alive for
@@ -37,6 +40,28 @@ export function holdQuitForSession(installOnQuit: () => void = () => undefined):
             installOnQuit();
             app.exit();
         });
+    });
+}
+
+/**
+ * How long leaving waits for the work still in the air. A git or a disk that hangs would keep the
+ * process alive with no window, and the next start would find this one holding the lock of the
+ * single instance. What is cut short is put right at the next opening of the origin.
+ */
+const QUIT_WAIT_MS = 15_000;
+
+/**
+ * The session settled, or the wait ran out: whichever comes first lets the process go. Leaving and
+ * the restart that installs an update both wait through here.
+ */
+export function settleInTime(waitMs: number = QUIT_WAIT_MS): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, waitMs);
+    });
+
+    return Promise.race([settle().catch(() => undefined), late]).finally(() => {
+        clearTimeout(timer);
     });
 }
 
