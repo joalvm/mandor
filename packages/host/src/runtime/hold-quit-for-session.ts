@@ -69,7 +69,7 @@ export function settleInTime(waitMs: number = QUIT_WAIT_MS): Promise<void> {
  * Writes first, so the edits in flight are on disk, then the commits that were waiting, and then
  * whatever still holds the turn of a repo: a merge cut half way leaves every later commit refused.
  */
-export async function settle(): Promise<void> {
+async function settle(): Promise<void> {
     await writesSettled();
     await flushAllCommits();
     await everyTurnOver();
