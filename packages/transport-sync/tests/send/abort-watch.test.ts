@@ -51,4 +51,17 @@ describe('watchAborts', () => {
             vi.useRealTimers();
         }
     });
+
+    /** A timeout longer than a Node timer can hold would fire at once: it waits as long as one can. */
+    it('does not fire at once for a timeout past what a timer holds', async () => {
+        const watch = watchAborts(new AbortController().signal, 3_000_000_000);
+
+        await new Promise((resolve) => {
+            // timing-policy: an overflowing clock fires after 1 ms; a few more let it show
+            setTimeout(resolve, 20);
+        });
+
+        expect(watch.combined.aborted).toBe(false);
+        watch.stop();
+    });
 });
