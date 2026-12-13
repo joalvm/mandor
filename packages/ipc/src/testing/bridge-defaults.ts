@@ -186,7 +186,13 @@ export function defaultWs(
         readGraphqlSchema: () => Promise.resolve(success(null)),
         introspectGraphqlSchema: () =>
             Promise.resolve(
-                success({ fetchedAt: '2026-01-01T00:00:00.000Z', introspection: { __schema: {} } }),
+                success({
+                    key: '0'.repeat(64),
+                    cache: {
+                        fetchedAt: '2026-01-01T00:00:00.000Z',
+                        introspection: { __schema: {} },
+                    },
+                }),
             ),
         onState: (handler) => {
             stateHandlers.add(handler);

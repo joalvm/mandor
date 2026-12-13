@@ -13,21 +13,21 @@ const INPUT = {
     workspaceId: 'demo',
 };
 
-const CACHE = {
-    fetchedAt: '2026-09-01T10:00:00.000Z',
-    introspection: { __schema: { types: [] } },
+const KEPT = {
+    key: 'a'.repeat(64),
+    cache: { fetchedAt: '2026-09-01T10:00:00.000Z', introspection: { __schema: { types: [] } } },
 };
 
 describe('the graphql bridge', () => {
     it('reads the schema that is kept and asks for a new one on the channels that own them', async () => {
         const ipc = spyBridgeIpc({
             [CHANNELS.graphqlSchemaRead]: { ok: true, value: null },
-            [CHANNELS.graphqlIntrospect]: { ok: true, value: CACHE },
+            [CHANNELS.graphqlIntrospect]: { ok: true, value: KEPT },
         });
         const bridge = createGraphqlBridge(bridgeKitOf(ipc));
 
         expect(await bridge.readSchema(INPUT)).toEqual({ ok: true, value: null });
-        expect(await bridge.introspect(INPUT)).toEqual({ ok: true, value: CACHE });
+        expect(await bridge.introspect(INPUT)).toEqual({ ok: true, value: KEPT });
         expect(ipc.calls).toEqual([
             [CHANNELS.graphqlSchemaRead, INPUT],
             [CHANNELS.graphqlIntrospect, INPUT],

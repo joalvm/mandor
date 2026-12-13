@@ -12,6 +12,7 @@ import {
     success,
     wsGraphqlSchemaRequestSchema,
     type Err,
+    type GraphqlSchemaKept,
     type Result,
     type WsGraphqlSchemaRequest,
 } from '@mandor/ipc';
@@ -58,7 +59,7 @@ async function keyOf({ data: input, place }: Asked): Promise<string> {
 export async function readSocketSchema(
     deps: SchemaDeps,
     raw: unknown,
-): Promise<Result<GraphqlSchemaCache | null>> {
+): Promise<Result<GraphqlSchemaKept | null>> {
     const asked = socketRequestOf(wsGraphqlSchemaRequestSchema, raw, deps.readSecret);
 
     if (!asked.ok) {
@@ -68,8 +69,9 @@ export async function readSocketSchema(
     try {
         const { data: input, place } = asked.value;
         const key = await keyOf(asked.value);
+        const cache = await readGraphqlSchemaCache(place.root, input.workspaceId, key);
 
-        return success(await readGraphqlSchemaCache(place.root, input.workspaceId, key));
+        return success(cache === null ? null : { key, cache });
     } catch (error) {
         return failureOf(error);
     }
@@ -141,7 +143,7 @@ function introspectionOf(answer: unknown): Result<GraphqlSchemaCache['introspect
 export async function introspectOverSocket(
     deps: SchemaDeps,
     raw: unknown,
-): Promise<Result<GraphqlSchemaCache>> {
+): Promise<Result<GraphqlSchemaKept>> {
     const asked = socketRequestOf(wsGraphqlSchemaRequestSchema, raw, deps.readSecret);
 
     if (!asked.ok) {
@@ -173,7 +175,7 @@ export async function introspectOverSocket(
 
         await writeGraphqlSchemaCache(place.root, input.workspaceId, key, cache);
 
-        return success(cache);
+        return success({ key, cache });
     } catch (error) {
         return failureOf(error);
     }

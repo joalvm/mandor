@@ -7,9 +7,10 @@ import {
     success,
     type Channel,
     type GraphqlIntrospectRequest,
+    type GraphqlSchemaKept,
     type Result,
 } from '@mandor/ipc';
-import { httpSendOf, type GraphqlSchemaCache } from '@mandor/schema';
+import { httpSendOf } from '@mandor/schema';
 import {
     dispatchItem,
     type DispatchContext,
@@ -60,16 +61,20 @@ async function keyOf(
         : resolved;
 }
 
-const readSchema: Work<GraphqlSchemaCache | null> = async (context, input) => {
+const readSchema: Work<GraphqlSchemaKept | null> = async (context, input) => {
     const key = await keyOf(context, input);
 
     // A request that cannot be resolved has no server yet, so nothing is kept for it.
-    return key.ok
-        ? success(await readGraphqlSchemaCache(context.place.root, input.workspaceId, key.value))
-        : success(null);
+    if (!key.ok) {
+        return success(null);
+    }
+
+    const cache = await readGraphqlSchemaCache(context.place.root, input.workspaceId, key.value);
+
+    return success(cache === null ? null : { key: key.value, cache });
 };
 
-const introspect: Work<GraphqlSchemaCache> = async (context, input, signal) => {
+const introspect: Work<GraphqlSchemaKept> = async (context, input, signal) => {
     const key = await keyOf(context, input);
 
     if (!key.ok) {
@@ -102,7 +107,7 @@ const introspect: Work<GraphqlSchemaCache> = async (context, input, signal) => {
 
     await writeGraphqlSchemaCache(context.place.root, input.workspaceId, key.value, cache);
 
-    return success(cache);
+    return success({ key: key.value, cache });
 };
 
 /**

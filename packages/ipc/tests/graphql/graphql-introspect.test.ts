@@ -50,13 +50,28 @@ describe('the request of graphql:introspect', () => {
 });
 
 describe('the answer of graphql:introspect', () => {
-    it('carries the schema with the time it was fetched', () => {
+    it('carries the schema with the time it was fetched, and the key it is kept under', () => {
         const answer = {
             ok: true,
-            value: { fetchedAt: '2026-10-01T14:02:00.000Z', introspection: { __schema: {} } },
+            value: {
+                key: 'a'.repeat(64),
+                cache: { fetchedAt: '2026-10-01T14:02:00.000Z', introspection: { __schema: {} } },
+            },
         };
 
         expect(graphqlIntrospectResultSchema.parse(answer)).toEqual(answer);
+    });
+
+    it('refuses a key that is no sha-256: it names a schema the window shares', () => {
+        const answer = {
+            ok: true,
+            value: {
+                key: 'server',
+                cache: { fetchedAt: '2026-10-01T14:02:00.000Z', introspection: { __schema: {} } },
+            },
+        };
+
+        expect(graphqlIntrospectResultSchema.safeParse(answer).success).toBe(false);
     });
 
     it('is a failure the interface can name by its code', () => {

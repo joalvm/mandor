@@ -60,8 +60,8 @@ describe('the schema of the server of a GraphQL connection', () => {
         const read = vi.spyOn(asyncBridge.ws, 'readGraphqlSchema');
         const introspect = vi.spyOn(asyncBridge.ws, 'introspectGraphqlSchema').mockResolvedValue(
             success({
-                fetchedAt: '2026-12-12T10:00:00.000Z',
-                introspection: { __schema: {} },
+                key: 'd'.repeat(64),
+                cache: { fetchedAt: '2026-12-12T10:00:00.000Z', introspection: { __schema: {} } },
             }),
         );
         const { result } = renderHook(() => useConnectionGraphqlSchema(connectionOf()), {

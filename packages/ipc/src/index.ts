@@ -407,6 +407,7 @@ export {
     graphqlSchemaReadRequestSchema,
     graphqlSchemaReadResultSchema,
 } from './graphql/graphql-schema-read.js';
+export { graphqlSchemaKeptSchema, type GraphqlSchemaKept } from './graphql/graphql-schema-kept.js';
 export type { CodegenArea } from './codegen/codegen-area.js';
 export {
     CURL_TEXT_MAX,

@@ -1,8 +1,8 @@
-import { graphqlSchemaCacheSchema } from '@mandor/schema';
 import type { z } from 'zod';
 
 import { resultSchema } from '../result/result-schema.js';
 import { graphqlIntrospectRequestSchema } from './graphql-introspect.js';
+import { graphqlSchemaKeptSchema } from './graphql-schema-kept.js';
 
 /**
  * Reads the schema kept for what the request points at, without asking the server: the window
@@ -11,6 +11,6 @@ import { graphqlIntrospectRequestSchema } from './graphql-introspect.js';
  */
 export const graphqlSchemaReadRequestSchema = graphqlIntrospectRequestSchema;
 
-export const graphqlSchemaReadResultSchema = resultSchema(graphqlSchemaCacheSchema.nullable());
+export const graphqlSchemaReadResultSchema = resultSchema(graphqlSchemaKeptSchema.nullable());
 
 export type GraphqlSchemaReadRequest = z.infer<typeof graphqlSchemaReadRequestSchema>;

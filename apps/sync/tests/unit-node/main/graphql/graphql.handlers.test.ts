@@ -29,7 +29,10 @@ describe('the channels of the schema of a server', () => {
 
         expect(answered).toMatchObject({
             ok: true,
-            value: { introspection: { __schema: { queryType: { name: 'Query' } } } },
+            value: {
+                key: expect.stringMatching(/^[0-9a-f]{64}$/) as string,
+                cache: { introspection: { __schema: { queryType: { name: 'Query' } } } },
+            },
         });
         expect(world.seen).toHaveLength(1);
         expect(world.seen[0]).toMatchObject({
@@ -91,7 +94,10 @@ describe('the channels of the schema of a server', () => {
                 CHANNELS.graphqlSchemaRead,
                 payload(`${world.origin}/graphql`, {}, 'local'),
             ),
-        ).toMatchObject({ ok: true, value: { fetchedAt: expect.any(String) as string } });
+        ).toMatchObject({
+            ok: true,
+            value: { cache: { fetchedAt: expect.any(String) as string } },
+        });
         expect(
             await world.ipc.call(
                 CHANNELS.graphqlSchemaRead,

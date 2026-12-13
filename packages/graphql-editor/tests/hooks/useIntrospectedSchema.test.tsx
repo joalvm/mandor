@@ -1,22 +1,30 @@
-import { failure, success, type Result } from '@mandor/ipc';
-import type { GraphqlSchemaCache } from '@mandor/schema';
+import { failure, success, type GraphqlSchemaKept, type Result } from '@mandor/ipc';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useIntrospectedSchema } from '../../src/hooks/useIntrospectedSchema.js';
 import { graphqlCacheOf } from '../support/graphql-cache.js';
 
-const KEPT = graphqlCacheOf('type Query { kept: Int }');
-const ASKED = graphqlCacheOf('type Query { asked: Int }');
+/** The server every place of these tests reaches, as main names it. */
+const SERVER = 'a'.repeat(64);
+
+const KEPT: GraphqlSchemaKept = { key: SERVER, cache: graphqlCacheOf('type Query { kept: Int }') };
+const ASKED: GraphqlSchemaKept = {
+    key: SERVER,
+    cache: {
+        ...graphqlCacheOf('type Query { asked: Int }'),
+        fetchedAt: '2026-09-02T10:00:00.000Z',
+    },
+};
 
 type Place = string | null;
 
 /** The hook as an app wires it: what it reads and what it asks, each a spy. */
 function wire(place: Place, asking = true) {
-    const read = vi.fn<() => Promise<Result<GraphqlSchemaCache | null>>>(() =>
+    const read = vi.fn<() => Promise<Result<GraphqlSchemaKept | null>>>(() =>
         Promise.resolve(success(KEPT)),
     );
-    const introspect = vi.fn<() => Promise<Result<GraphqlSchemaCache>>>(() =>
+    const introspect = vi.fn<() => Promise<Result<GraphqlSchemaKept>>>(() =>
         Promise.resolve(success(ASKED)),
     );
     const view = renderHook(
@@ -37,7 +45,7 @@ describe('the schema of the server a request or a connection points at', () => {
 
         expect(result.current.facts).toMatchObject({ cache: null, loading: true });
         await waitFor(() => {
-            expect(result.current.facts).toMatchObject({ cache: KEPT, loading: false });
+            expect(result.current.facts).toMatchObject({ cache: KEPT.cache, loading: false });
         });
         expect(read).toHaveBeenCalledOnce();
     });
@@ -83,7 +91,7 @@ describe('the schema of the server a request or a connection points at', () => {
 
         expect(result.current.facts.loading).toBe(true);
         await waitFor(() => {
-            expect(result.current.facts).toMatchObject({ cache: ASKED, loading: false });
+            expect(result.current.facts).toMatchObject({ cache: ASKED.cache, loading: false });
         });
         expect(introspect).toHaveBeenCalledOnce();
     });
@@ -93,7 +101,7 @@ describe('the schema of the server a request or a connection points at', () => {
 
         introspect.mockResolvedValue(failure('ws-send-failed', 'no socket'));
         await waitFor(() => {
-            expect(result.current.facts.cache).toBe(KEPT);
+            expect(result.current.facts.cache).toBe(KEPT.cache);
         });
         act(() => {
             result.current.refresh();
@@ -101,7 +109,7 @@ describe('the schema of the server a request or a connection points at', () => {
 
         await waitFor(() => {
             expect(result.current.facts).toMatchObject({
-                cache: KEPT,
+                cache: KEPT.cache,
                 error: 'ws-send-failed',
                 loading: false,
             });
@@ -110,7 +118,7 @@ describe('the schema of the server a request or a connection points at', () => {
 
     it('drops the answer of an ask that a later one replaced', async () => {
         const { introspect, result } = wire('a');
-        const answers: ((value: Result<GraphqlSchemaCache>) => void)[] = [];
+        const answers: ((value: Result<GraphqlSchemaKept>) => void)[] = [];
 
         introspect.mockImplementation(
             () =>
@@ -131,6 +139,63 @@ describe('the schema of the server a request or a connection points at', () => {
             await Promise.resolve();
         });
 
-        expect(result.current.facts.cache).toBe(ASKED);
+        expect(result.current.facts.cache).toBe(ASKED.cache);
+    });
+
+    /** Each read crosses from main as a copy of its own; the window holds one for the server. */
+    it('shares one copy, and one version, among the places that reach the same server', async () => {
+        function copyRead() {
+            return vi.fn(() => Promise.resolve(success(structuredClone(KEPT))));
+        }
+
+        const options = { asking: true, introspect: vi.fn() };
+        const one = renderHook(() =>
+            useIntrospectedSchema({ ...options, place: 'one', read: copyRead() }),
+        );
+        const other = renderHook(() =>
+            useIntrospectedSchema({ ...options, place: 'other', read: copyRead() }),
+        );
+
+        await waitFor(() => {
+            expect(one.result.current.facts.cache).not.toBeNull();
+            expect(other.result.current.facts.cache).not.toBeNull();
+        });
+
+        expect(other.result.current.facts.cache).toBe(one.result.current.facts.cache);
+        expect(other.result.current.facts.version).toBe(one.result.current.facts.version);
+    });
+
+    it('keeps apart two servers, and a place where nothing is kept', async () => {
+        const elsewhere = { ...KEPT, key: 'b'.repeat(64) };
+        const options = { asking: true, introspect: vi.fn() };
+        const one = renderHook(() =>
+            useIntrospectedSchema({
+                ...options,
+                place: 'one',
+                read: () => Promise.resolve(success(KEPT)),
+            }),
+        );
+        const other = renderHook(() =>
+            useIntrospectedSchema({
+                ...options,
+                place: 'other',
+                read: () => Promise.resolve(success(elsewhere)),
+            }),
+        );
+        const none = renderHook(() =>
+            useIntrospectedSchema({
+                ...options,
+                place: 'none',
+                read: () => Promise.resolve(success(null)),
+            }),
+        );
+
+        await waitFor(() => {
+            expect(none.result.current.facts.loading).toBe(false);
+            expect(other.result.current.facts.cache).not.toBeNull();
+        });
+
+        expect(other.result.current.facts.version).not.toBe(one.result.current.facts.version);
+        expect(none.result.current.facts.version).not.toBe(one.result.current.facts.version);
     });
 });

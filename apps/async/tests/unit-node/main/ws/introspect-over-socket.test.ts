@@ -50,7 +50,10 @@ describe('asking an open GraphQL socket for its schema', () => {
 
         const answer = await introspect();
 
-        expect(answer).toMatchObject({ ok: true });
+        expect(answer).toMatchObject({
+            ok: true,
+            value: { key: expect.stringMatching(/^[0-9a-f]{64}$/) as string },
+        });
         expect(JSON.stringify(answer)).toContain('"hello"');
         await expect(kept()).resolves.toEqual(answer);
     });

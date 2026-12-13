@@ -1,8 +1,8 @@
-import { graphqlSchemaCacheSchema } from '@mandor/schema';
 import type { z } from 'zod';
 
 import { requestSendRequestSchema } from '../request/request-send.js';
 import { resultSchema } from '../result/result-schema.js';
+import { graphqlSchemaKeptSchema } from './graphql-schema-kept.js';
 
 /**
  * Asks the server for its schema with the request on screen, of either kind: the same url,
@@ -15,6 +15,6 @@ export const graphqlIntrospectRequestSchema = requestSendRequestSchema.omit({
     skipScripts: true,
 });
 
-export const graphqlIntrospectResultSchema = resultSchema(graphqlSchemaCacheSchema);
+export const graphqlIntrospectResultSchema = resultSchema(graphqlSchemaKeptSchema);
 
 export type GraphqlIntrospectRequest = z.infer<typeof graphqlIntrospectRequestSchema>;

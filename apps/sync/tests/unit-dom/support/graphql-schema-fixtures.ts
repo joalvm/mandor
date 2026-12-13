@@ -35,3 +35,6 @@ export const GRAPHQL_CACHE = graphqlSchemaCacheSchema.parse({
     fetchedAt: '2026-09-01T10:00:00.000Z',
     introspection: introspectionFromSchema(buildSchema('type Query { a: Int }')),
 });
+
+/** The schema kept for the server of the request, with the key main keeps it under. */
+export const GRAPHQL_KEPT = { key: 'c'.repeat(64), cache: GRAPHQL_CACHE };

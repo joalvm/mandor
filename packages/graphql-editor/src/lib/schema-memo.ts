@@ -1,10 +1,16 @@
+import type { GraphqlSchemaCache } from '@mandor/schema';
 import type { GraphQLSchema } from 'graphql';
 
-/** How many built schemas the window keeps: the servers of a few tabs the person moves between. */
+import { versionMemo } from './version-memo.js';
+
+/** How many schemas the window keeps: the servers of a few tabs the person moves between. */
 const KEPT = 4;
 
-/** The schemas built so far, oldest first; `null` is a source that builds no schema. */
-const built = new Map<string, GraphQLSchema | null>();
+/** The schemas built so far; `null` is a source that builds no schema. */
+const built = versionMemo<GraphQLSchema | null>(KEPT);
+
+/** The schemas kept for a server as they came, one copy for every tab that reads them. */
+const answers = versionMemo<GraphqlSchemaCache>(KEPT);
 
 /**
  * The schema of one source at one version, built once and shared by every tab of the window that
@@ -16,22 +22,13 @@ export function memoSchema(
     version: string,
     build: () => GraphQLSchema | null,
 ): GraphQLSchema | null {
-    const kept = built.get(version);
+    return built(version, build);
+}
 
-    if (kept !== undefined) {
-        built.delete(version);
-        built.set(version, kept);
-
-        return kept;
-    }
-
-    const schema = build();
-
-    built.set(version, schema);
-
-    for (const oldest of [...built.keys()].slice(0, Math.max(0, built.size - KEPT))) {
-        built.delete(oldest);
-    }
-
-    return schema;
+/**
+ * One copy of what a server answered at one version, whichever tabs read it: each read arrives
+ * as a copy of its own, and the first one kept is the one every tab holds.
+ */
+export function sharedAnswer(version: string, cache: GraphqlSchemaCache): GraphqlSchemaCache {
+    return answers(version, () => cache);
 }

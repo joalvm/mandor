@@ -17,10 +17,13 @@ describe('the answer of graphql:schema-read', () => {
         });
     });
 
-    it('carries the schema that was kept', () => {
+    it('carries the schema that was kept, with the key it is kept under', () => {
         const answer = {
             ok: true,
-            value: { fetchedAt: '2026-10-01T14:02:00.000Z', introspection: { __schema: {} } },
+            value: {
+                key: 'a'.repeat(64),
+                cache: { fetchedAt: '2026-10-01T14:02:00.000Z', introspection: { __schema: {} } },
+            },
         };
 
         expect(graphqlSchemaReadResultSchema.parse(answer)).toEqual(answer);
@@ -30,7 +33,7 @@ describe('the answer of graphql:schema-read', () => {
         expect(
             graphqlSchemaReadResultSchema.safeParse({
                 ok: true,
-                value: { introspection: { __schema: {} } },
+                value: { key: 'a'.repeat(64), cache: { introspection: { __schema: {} } } },
             }).success,
         ).toBe(false);
     });

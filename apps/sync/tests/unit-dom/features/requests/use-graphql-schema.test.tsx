@@ -8,6 +8,7 @@ import { syncBridge } from '../../../../src/renderer/app/sync-bridge.js';
 import { useGraphqlSchema } from '../../../../src/renderer/features/requests/hooks/useGraphqlSchema.js';
 import {
     GRAPHQL_CACHE,
+    GRAPHQL_KEPT,
     GRAPHQL_REQUEST,
     GRAPHQL_REQUEST_SENT,
     GRAPHQL_RESOURCE,
@@ -43,7 +44,7 @@ describe('the schema kept for a graphql request', () => {
         envStore.setState({ activeEnvironmentIds: { alpha: 'staging' } });
         const read = vi
             .spyOn(syncBridge.graphql, 'readSchema')
-            .mockResolvedValue(success(GRAPHQL_CACHE));
+            .mockResolvedValue(success(GRAPHQL_KEPT));
 
         const { result } = renderHook(() =>
             useGraphqlSchema(GRAPHQL_RESOURCE, GRAPHQL_REQUEST, true),
@@ -79,7 +80,7 @@ describe('the schema kept for a graphql request', () => {
         expect(result.current.facts).toMatchObject({ cache: null, loading: true });
 
         await act(async () => {
-            kept(success(GRAPHQL_CACHE));
+            kept(success(GRAPHQL_KEPT));
             await Promise.resolve();
         });
 
@@ -115,7 +116,7 @@ describe('the schema kept for a graphql request', () => {
     it('reads again when the url changes, and lets go of the schema of the old server', async () => {
         const read = vi
             .spyOn(syncBridge.graphql, 'readSchema')
-            .mockResolvedValueOnce(success(GRAPHQL_CACHE))
+            .mockResolvedValueOnce(success(GRAPHQL_KEPT))
             .mockResolvedValue(success(null));
 
         const { rerender, result } = renderHook(

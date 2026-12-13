@@ -35,5 +35,8 @@ describe('the graphql area a test gets when it says nothing about it', () => {
 });
 
 function defaultValue() {
-    return { fetchedAt: '1970-01-01T00:00:00.000Z', introspection: { __schema: {} } };
+    return {
+        key: '0'.repeat(64),
+        cache: { fetchedAt: '1970-01-01T00:00:00.000Z', introspection: { __schema: {} } },
+    };
 }
