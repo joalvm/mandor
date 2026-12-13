@@ -1,11 +1,11 @@
 <!--
 title: Privacy — Mandor
-description: What Mandor Realtime, Mandor Request and this site do with your data: the author receives none of it, and GitHub sees the update checks and the visits to this site.
+description: What Mandor, its CLI and this site do with your data: the author receives none, and GitHub sees the update checks and the visits to this site.
 -->
 <article class="doc">
     <div class="doc-side">
         <h1>Privacy</h1>
-        <p class="doc-meta">Effective 26 November 2026</p>
+        <p class="doc-meta">Effective 13 December 2026</p>
         <p class="doc-note">
             A plain summary of what happens to your data. It informs; it is not legal advice and
             does not replace the review of a lawyer.
@@ -14,6 +14,7 @@ description: What Mandor Realtime, Mandor Request and this site do with your dat
             <li><a href="#who">Who answers for it</a></li>
             <li><a href="#apps">What the apps keep</a></li>
             <li><a href="#traffic">What the apps send</a></li>
+            <li><a href="#cli">The CLI and your agent</a></li>
             <li><a href="#updates">The update check</a></li>
             <li><a href="#site">This site</a></li>
             <li><a href="#github">What you post on GitHub</a></li>
@@ -75,6 +76,20 @@ description: What Mandor Realtime, Mandor Request and this site do with your dat
                     described next.
                 </li>
             </ul>
+        </section>
+
+        <section id="cli">
+            <h2>The CLI and your agent</h2>
+            <p>
+                <code>mandor</code>, the CLI, reads the same files as the apps and sends requests
+                only to the servers they name. It has no telemetry and checks for no updates: npm
+                installs and updates it, under its own terms.
+            </p>
+            <p>
+                <code>mandor mcp</code> hands an AI agent what it asks for from your workspaces.
+                That goes to the agent and to whoever runs it, under their own terms; the value of a
+                secret variable never goes with it. The author receives nothing.
+            </p>
         </section>
 
         <section id="updates">

@@ -1,15 +1,15 @@
 <!--
 title: Mandor — API clients on your own disk
-description: Mandor Request (HTTP, GraphQL) and Mandor Realtime (WebSocket, Socket.IO): free desktop API clients that keep every collection in plain files. For Windows, macOS and Linux.
+description: Mandor Request (HTTP, GraphQL) and Mandor Realtime (WebSocket, Socket.IO, GraphQL): free API clients that keep your work in plain files, with a CLI.
 -->
 <section class="hero" aria-labelledby="hero-title">
     <h1 id="hero-title">API clients on your own disk</h1>
     <div class="hero-side">
         <p class="hero-lead">
             <b class="tint-request">Mandor Request</b> sends HTTP and GraphQL.
-            <b class="tint-realtime">Mandor Realtime</b> keeps WebSocket and Socket.IO connections
-            open. Both save every collection as plain files you can read, diff and commit, with no
-            account and no cloud of ours.
+            <b class="tint-realtime">Mandor Realtime</b> keeps WebSocket, Socket.IO and GraphQL
+            connections open. Both save every collection as plain files you can read, diff and
+            commit, with no account and no cloud of ours.
         </p>
         <p class="hero-actions">
             <a class="button" href="#download">Download</a>
@@ -74,7 +74,15 @@ description: Mandor Request (HTTP, GraphQL) and Mandor Realtime (WebSocket, Sock
 
 <section class="app app-request" id="request" aria-labelledby="request-title">
     <div class="app-head">
-        <img class="app-icon" src="{{root}}icons/request.png" width="72" height="72" alt="" />
+        <img
+            class="app-icon"
+            loading="lazy"
+            decoding="async"
+            src="{{root}}icons/request.png"
+            width="72"
+            height="72"
+            alt=""
+        />
         <h2 id="request-title">Mandor Request</h2>
         <p class="lead">
             For everything that answers once. Each send lands in the history below; open a row to
@@ -166,8 +174,9 @@ description: Mandor Request (HTTP, GraphQL) and Mandor Realtime (WebSocket, Sock
             <div class="row-detail">
                 <h3>Schema validation</h3>
                 <p>
-                    Give a body a JSON Schema, or generate one from a response, and Request marks
-                    the place that breaks it while you type.
+                    Give a body a JSON Schema, or generate one from a response. The editor suggests
+                    every keyword of the standard, and Request marks the place that breaks it while
+                    you type, variables included.
                 </p>
             </div>
         </details>
@@ -182,8 +191,8 @@ description: Mandor Request (HTTP, GraphQL) and Mandor Realtime (WebSocket, Sock
             <div class="row-detail">
                 <h3>GraphQL</h3>
                 <p>
-                    Queries and mutations with their variables, completed from the schema Request
-                    reads from the server.
+                    Queries and mutations with their variables, completed from the server’s schema,
+                    with the docs of every type beside the editor.
                 </p>
             </div>
         </details>
@@ -247,11 +256,20 @@ description: Mandor Request (HTTP, GraphQL) and Mandor Realtime (WebSocket, Sock
 
 <section class="app app-realtime" id="realtime" aria-labelledby="realtime-title">
     <div class="app-copy">
-        <img class="app-icon" src="{{root}}icons/realtime.png" width="72" height="72" alt="" />
+        <img
+            class="app-icon"
+            loading="lazy"
+            decoding="async"
+            src="{{root}}icons/realtime.png"
+            width="72"
+            height="72"
+            alt=""
+        />
         <h2 id="realtime-title">Mandor Realtime</h2>
         <p class="lead">
-            For everything that keeps talking. WebSocket and Socket.IO from v2 to v4, every frame in
-            one live log, each acknowledgement paired with the message it answers.
+            For everything that keeps talking. WebSocket, Socket.IO from v2 to v4 and GraphQL
+            subscriptions, every frame in one live log, each acknowledgement paired with the message
+            it answers.
         </p>
     </div>
     <div class="stage stage-realtime">
@@ -278,13 +296,18 @@ description: Mandor Request (HTTP, GraphQL) and Mandor Realtime (WebSocket, Sock
                     sizes="(max-width: 1024px) 193vw, 110vw"
                     width="1280"
                     height="800"
+                    loading="lazy"
+                    decoding="async"
                     alt="The activity log of a Socket.IO connection in Mandor Realtime: five order:update messages sent, each followed by its acknowledgement in 2 ms or less."
                 />
             </picture>
         </div>
     </div>
     <ul class="facts-list">
-        <li>Reconnects with backoff when the server drops the connection.</li>
+        <li>
+            Notices with a ping every 30 s when the server stops answering, and reconnects with
+            backoff.
+        </li>
         <li>Records a session, to read it again after the connection closes.</li>
         <li>Gives each message its own schema.</li>
         <li>Reads and writes AsyncAPI documents.</li>
@@ -329,6 +352,46 @@ workspaces/
     docs/
       r1g5p9a3x7lw.md
 .mandor/                    <span class="tree-note"># private</span></code></pre>
+    </div>
+</section>
+
+<section class="cli" id="cli" aria-labelledby="cli-title">
+    <div class="cli-copy">
+        <h2 id="cli-title">In your terminal and your agent</h2>
+        <p class="lead">
+            <code>mandor</code> runs the collections of Request in a terminal or in CI, and serves
+            your workspaces to an AI agent over MCP. It reads the same files the apps do.
+        </p>
+        <ul class="principles">
+            <li>
+                <strong>Made for CI.</strong> An exit code that says how it went, and JSON and JUnit
+                reports.
+            </li>
+            <li>
+                <strong>No app needed.</strong> In CI, the folder your work syncs to is all it
+                needs.
+            </li>
+            <li>
+                <strong>For your agent.</strong> It reads, creates and imports; it sends only if you
+                allow it.
+            </li>
+            <li><strong>Secrets kept out.</strong> Their value reaches no report and no agent.</li>
+        </ul>
+        <p class="hero-actions">
+            <a class="button button-quiet" href="{{home}}cli-guide.html">Read the CLI guide</a>
+        </p>
+    </div>
+    <div class="cli-figure" data-ui>
+        <pre class="tree"><code>npm install -g @usemandor/cli
+
+<span class="tree-note"># your workspaces</span>
+mandor ls
+mandor run "Payments/Orders" \
+    --env Staging --out reports
+
+<span class="tree-note"># your agent, over MCP</span>
+claude mcp add mandor -- \
+    npx -y @usemandor/cli mcp</code></pre>
     </div>
 </section>
 

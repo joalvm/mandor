@@ -1,21 +1,22 @@
 <!--
 title: Empieza con Mandor Realtime — Mandor
-description: Tu primera conexión en Mandor Realtime, y luego mensajes guardados, entornos y variables, los archivos que escribe, compartir un workspace con un origen, scripts e importaciones.
+description: Tu primera conexión en Mandor Realtime, GraphQL, mensajes guardados, entornos, los archivos que escribe, orígenes, scripts e importaciones.
 -->
 <article class="doc">
     <div class="doc-side">
         <a class="doc-up" href="{{home}}docs.html">Docs</a>
         <h1>Empieza con Realtime</h1>
         <p class="doc-note">
-            Mandor Realtime abre conexiones WebSocket y Socket.IO, registra cada mensaje en ambos
-            sentidos y guarda su workspace como archivos planos en tu disco. Sin cuenta y sin nada
-            que configurar antes.
+            Mandor Realtime abre conexiones WebSocket, Socket.IO y GraphQL, registra cada mensaje en
+            ambos sentidos y guarda su workspace como archivos planos en tu disco. Sin cuenta y sin
+            nada que configurar antes.
         </p>
         <ul class="doc-toc">
             <li><a href="#workspace">Tu workspace</a></li>
             <li><a href="#first-connection">Tu primera conexión</a></li>
             <li><a href="#messages">Enviar y leer</a></li>
             <li><a href="#saved">Mensajes guardados</a></li>
+            <li><a href="#graphql">GraphQL</a></li>
             <li><a href="#environments">Entornos y variables</a></li>
             <li><a href="#files">Los archivos en disco</a></li>
             <li><a href="#origins">Compártelo con un origen</a></li>
@@ -48,19 +49,25 @@ description: Tu primera conexión en Mandor Realtime, y luego mensajes guardados
                     una <strong>Nueva conexión</strong>, con la URL todavía vacía.
                 </li>
                 <li>
-                    Escribe la dirección en <strong>URL de la conexión</strong>. Un servidor
-                    WebSocket lleva <code>ws:</code> o <code>wss:</code>; uno Socket.IO lleva
-                    <code>http:</code> o <code>https:</code>.
+                    Elige el <strong>Transporte</strong> al inicio de la barra de dirección:
+                    WebSocket, Socket.IO o GraphQL. WebSocket y GraphQL llevan <code>ws:</code> o
+                    <code>wss:</code>; Socket.IO lleva <code>http:</code> o <code>https:</code>.
                 </li>
                 <li>
-                    Para Socket.IO, abre el menú de la conexión, elige <strong>Ajustes</strong> y
-                    fija su <strong>Transporte</strong>: la versión 2, o la 3 y 4.
+                    Escribe la dirección en <strong>URL de la conexión</strong>. Para Socket.IO, la
+                    <strong>Versión del protocolo</strong> está en los <strong>Ajustes</strong> de
+                    la conexión: v2, o v3 / v4.
                 </li>
                 <li>
                     Pulsa <strong>Conectar</strong>. <strong>Desconectar</strong> la vuelve a
                     cerrar.
                 </li>
             </ol>
+            <p>
+                Mientras está abierta, la conexión envía un ping cada 30 s; si el pong no llega en
+                10 s, la toma por caída. Se apaga o se ajusta en la parte
+                <strong>Keepalive</strong> de sus <strong>Ajustes</strong>.
+            </p>
         </section>
 
         <section id="messages">
@@ -86,6 +93,23 @@ description: Tu primera conexión en Mandor Realtime, y luego mensajes guardados
                 carpeta añade un <strong>Nuevo mensaje</strong>. Al abrirlo se carga en el
                 compositor de la conexión abierta, listo para enviar;
                 <kbd><kbd>Ctrl</kbd>+<kbd>S</kbd></kbd> guarda en él tu cambio.
+            </p>
+        </section>
+
+        <section id="graphql">
+            <h2>GraphQL</h2>
+            <p>
+                Una conexión GraphQL habla <code>graphql-transport-ws</code>, o el heredado
+                <code>graphql-ws</code> con el protocolo en Auto. Sus
+                <strong>Parámetros de conexión</strong>, normalmente la autenticación, están en sus
+                Ajustes.
+            </p>
+            <p>
+                El menú de una colección o una carpeta añade una
+                <strong>Nueva operación GraphQL</strong>: una query, una mutation o una suscripción,
+                que sale por la conexión GraphQL abierta. Una suscripción sigue recibiendo hasta que
+                la detienes, y la actividad agrupa lo que llega bajo cada operación. El editor y la
+                documentación del schema son los mismos de Request.
             </p>
         </section>
 
@@ -188,31 +212,31 @@ workspaces/&lt;id&gt;/
             <table>
                 <tbody>
                     <tr>
-                        <td>Paleta de comandos</td>
+                        <th scope="row">Paleta de comandos</th>
                         <td>
                             <kbd><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd></kbd>
                         </td>
                     </tr>
                     <tr>
-                        <td>Enviar</td>
+                        <th scope="row">Enviar</th>
                         <td>
                             <kbd><kbd>Ctrl</kbd>+<kbd>Enter</kbd></kbd>
                         </td>
                     </tr>
                     <tr>
-                        <td>Guardar</td>
+                        <th scope="row">Guardar</th>
                         <td>
                             <kbd><kbd>Ctrl</kbd>+<kbd>S</kbd></kbd>
                         </td>
                     </tr>
                     <tr>
-                        <td>Buscar en el workspace</td>
+                        <th scope="row">Buscar en el workspace</th>
                         <td>
                             <kbd><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></kbd>
                         </td>
                     </tr>
                     <tr>
-                        <td>Ajustes</td>
+                        <th scope="row">Ajustes</th>
                         <td>
                             <kbd><kbd>Ctrl</kbd>+<kbd>,</kbd></kbd>
                         </td>

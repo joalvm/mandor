@@ -1,6 +1,6 @@
 <!--
 title: Empieza con Mandor Request — Mandor
-description: Tu primer request en Mandor Request, y luego entornos y variables, los archivos que escribe, compartir un workspace con un origen, scripts e importaciones.
+description: Tu primer request en Mandor Request, GraphQL, entornos y variables, los archivos que escribe, orígenes, scripts e importaciones.
 -->
 <article class="doc">
     <div class="doc-side">
@@ -13,6 +13,7 @@ description: Tu primer request en Mandor Request, y luego entornos y variables, 
         <ul class="doc-toc">
             <li><a href="#workspace">Tu workspace</a></li>
             <li><a href="#first-request">Tu primer request</a></li>
+            <li><a href="#graphql">GraphQL</a></li>
             <li><a href="#environments">Entornos y variables</a></li>
             <li><a href="#files">Los archivos en disco</a></li>
             <li><a href="#origins">Compártelo con un origen</a></li>
@@ -59,6 +60,23 @@ description: Tu primer request en Mandor Request, y luego entornos y variables, 
                 Para una prueba rápida fuera de cualquier colección, el <strong>+</strong> al final
                 de las pestañas abre un request suelto. Guárdalo y <strong>Guardar en…</strong> te
                 pide su colección o carpeta; ciérralo sin guardar y desaparece.
+            </p>
+        </section>
+
+        <section id="graphql">
+            <h2>GraphQL</h2>
+            <p>
+                El menú de una colección o una carpeta añade un
+                <strong>Nuevo request GraphQL</strong>: la query a la izquierda, sus variables
+                debajo y la response al lado. <strong>Obtener schema</strong> lo pide al servidor
+                por introspección, o <strong>Importar schema…</strong> lo lee de un archivo SDL o
+                JSON.
+            </p>
+            <p>
+                Con el schema, el editor completa campos y argumentos y marca lo que no existe, y
+                <strong>Documentación</strong> abre al lado cada tipo, con sus campos y lo que está
+                obsoleto, como en GraphiQL. Una query mal escrita sale igual, tal como la
+                escribiste, y el servidor contesta el error.
             </p>
         </section>
 
@@ -166,31 +184,31 @@ workspaces/&lt;id&gt;/
             <table>
                 <tbody>
                     <tr>
-                        <td>Paleta de comandos</td>
+                        <th scope="row">Paleta de comandos</th>
                         <td>
                             <kbd><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd></kbd>
                         </td>
                     </tr>
                     <tr>
-                        <td>Enviar</td>
+                        <th scope="row">Enviar</th>
                         <td>
                             <kbd><kbd>Ctrl</kbd>+<kbd>Enter</kbd></kbd>
                         </td>
                     </tr>
                     <tr>
-                        <td>Guardar</td>
+                        <th scope="row">Guardar</th>
                         <td>
                             <kbd><kbd>Ctrl</kbd>+<kbd>S</kbd></kbd>
                         </td>
                     </tr>
                     <tr>
-                        <td>Buscar en el workspace</td>
+                        <th scope="row">Buscar en el workspace</th>
                         <td>
                             <kbd><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></kbd>
                         </td>
                     </tr>
                     <tr>
-                        <td>Ajustes</td>
+                        <th scope="row">Ajustes</th>
                         <td>
                             <kbd><kbd>Ctrl</kbd>+<kbd>,</kbd></kbd>
                         </td>

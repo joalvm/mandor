@@ -424,8 +424,9 @@ las páginas de `site/pages/<idioma>/`, y llena las descargas de cada app y sist
 del repo. Los idiomas son las claves de `i18n.json`, en su orden: el primero (inglés) en `/`, cada
 otro en `/<código en minúsculas>/`, todos con las mismas páginas.
 
-- Landing, Docs (guía corta por app; verificar e instalar) y legales: privacidad, términos,
-  licencias y avisos de terceros, marcas y seguridad. Contacto solo por GitHub.
+- Landing (las dos apps, los archivos, la CLI y las descargas), Docs (guía corta por app y de
+  la CLI; verificar e instalar) y legales: privacidad, términos, licencias y avisos de terceros,
+  marcas y seguridad. Contacto solo por GitHub.
 - Sumar un idioma: una clave en `i18n.json` con `language.name` (en su propia lengua) y
   `language.dir` (`ltr` o `rtl`), y `site/pages/<código>/` con las páginas del inglés. El build
   añade el `hreflang`, la entrada del menú de idiomas y el `dir`; los cortes, flechas y campos del

@@ -1,0 +1,206 @@
+<!--
+title: Empieza con la CLI — Mandor
+description: Instala mandor, corre las colecciones de Mandor Request en una terminal o en CI, importa documentos y sirve tus workspaces a un agente de IA por MCP.
+-->
+<article class="doc">
+    <div class="doc-side">
+        <a class="doc-up" href="{{home}}docs.html">Docs</a>
+        <h1>Empieza con la CLI</h1>
+        <p class="doc-note">
+            <code>mandor</code> corre las colecciones de Mandor Request en una terminal o en CI, y
+            sirve los workspaces de las dos apps a un agente de IA. Lee los mismos archivos que
+            ellas: no hay nada que exportar.
+        </p>
+        <ul class="doc-toc">
+            <li><a href="#install">Instálala</a></li>
+            <li><a href="#where">Dónde lee</a></li>
+            <li><a href="#run">Corre una colección</a></li>
+            <li><a href="#secrets">Variables y secretos</a></li>
+            <li><a href="#ci">En CI</a></li>
+            <li><a href="#import">Importa un documento</a></li>
+            <li><a href="#agent">Para tu agente</a></li>
+        </ul>
+    </div>
+    <div class="doc-body">
+        <section id="install">
+            <h2>Instálala</h2>
+            <p>Necesita Node 22.19 o posterior, y nada más: ni cuenta, ni servidor, ni la app.</p>
+            <pre><code>npm install -g @usemandor/cli</code></pre>
+            <p>
+                O sin instalarla: <code>npx @usemandor/cli run "Payments/Orders"</code>. Cada
+                versión se publica con procedencia: la página del paquete en npm dice qué workflow y
+                qué commit la construyeron.
+            </p>
+        </section>
+
+        <section id="where">
+            <h2>Dónde lee</h2>
+            <p>
+                Desde cualquier carpeta, <code>mandor</code> lee los orígenes que Mandor muestra en
+                este equipo. <code>--origin &lt;nombre&gt;</code> deja solo uno. En un equipo sin
+                Mandor, como un job de CI, apúntala a la carpeta a la que se sincroniza tu trabajo
+                con <code>--repo &lt;carpeta&gt;</code>.
+            </p>
+            <p>
+                <code>mandor ls</code> muestra los workspaces de Request y de Realtime como un
+                árbol: colecciones, carpetas y requests, con el método, los tags y el id de cada
+                uno.
+            </p>
+        </section>
+
+        <section id="run">
+            <h2>Corre una colección</h2>
+            <pre><code>mandor run "Payments/Orders" --env Staging</code></pre>
+            <p>
+                La dirección une con <code>/</code> los nombres que muestra la app, y corre los
+                requests que hay debajo en el orden del lateral, con sus scripts y sus tests. Un
+                nombre guarda su propio <code>/</code>, como en
+                <code>"Payments/Orders/GET /orders/{id}"</code>. <code>--id</code> lo nombra por el
+                id que imprime <code>ls</code>.
+            </p>
+            <table>
+                <tbody>
+                    <tr>
+                        <th scope="row"><code>--env &lt;nombre&gt;</code></th>
+                        <td>Resuelve contra ese entorno, por nombre o id.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><code>--var &lt;nombre=valor&gt;</code></th>
+                        <td>Fija una variable para la corrida; se repite.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><code>--tags</code>, <code>--exclude-tags</code></th>
+                        <td>Corre solo, o deja fuera, los requests con esos tags.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><code>--bail</code></th>
+                        <td>Para en el primer request que no pasa.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><code>--no-scripts</code></th>
+                        <td>Envía sin correr los scripts.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><code>--json</code></th>
+                        <td>Imprime la corrida como un documento JSON, para un programa.</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p>
+                Realtime no corre aquí: sus mensajes salen por una conexión abierta en la app.
+                <code>mandor run --help</code> lista cada opción.
+            </p>
+        </section>
+
+        <section id="secrets">
+            <h2>Variables y secretos</h2>
+            <p>
+                Un valor marcado como secreto se queda en la app que lo guarda. Una corrida lo
+                recibe solo de <code>--var</code> o de una variable del proceso llamada
+                <code>MANDOR_VAR_&lt;NOMBRE&gt;</code>: <code>api-key</code> es
+                <code>MANDOR_VAR_API_KEY</code>. Ningún reporte lo imprime. Sin él,
+                <code>&#123;&#123;nombre&#125;&#125;</code> se envía tal cual.
+            </p>
+        </section>
+
+        <section id="ci">
+            <h2>En CI</h2>
+            <p>
+                <code>--out &lt;carpeta&gt;</code> escribe <code>mandor-results.json</code> y
+                <code>mandor-junit.xml</code>. En GitHub Actions:
+            </p>
+            <pre><code>- uses: actions/checkout@v7
+  with:
+      repository: acme/api-collections <span class="tree-note"># donde se sincroniza tu trabajo</span>
+      path: collections
+      token: $&#123;&#123; secrets.COLLECTIONS_TOKEN &#125;&#125;
+- uses: actions/setup-node@v7
+  with:
+      node-version: 22
+- run: npx @usemandor/cli run "Payments/Orders" --repo collections --env Staging --out reports
+  env:
+      MANDOR_VAR_API_TOKEN: $&#123;&#123; secrets.API_TOKEN &#125;&#125;</code></pre>
+            <p>El código de salida dice cómo fue:</p>
+            <table>
+                <tbody>
+                    <tr>
+                        <th scope="row"><code>0</code></th>
+                        <td>Cada request respondió y cada test pasó.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><code>1</code></th>
+                        <td>Falló un request o un test, o no se pudo leer un archivo.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><code>2</code></th>
+                        <td>
+                            El comando está mal escrito, o la dirección no llega a ningún request.
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><code>130</code></th>
+                        <td>Ctrl+C, una señal o una terminal cerrada cortó la corrida.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section id="import">
+            <h2>Importa un documento</h2>
+            <pre><code>mandor import openapi.yaml --workspace Payments</code></pre>
+            <p>
+                Trae un documento OpenAPI, Postman, Insomnia, Bruno, HAR o AsyncAPI a un workspace,
+                como lo hace la app. Córrelo otra vez y actualiza lo que escribió; lo que editaste
+                desde entonces y lo que el documento ya no trae se quedan como están.
+                <code>--prune</code> quita lo que el documento dejó, y <code>--dry-run</code> dice
+                lo que haría sin escribir nada.
+            </p>
+            <p>
+                Lo que la CLI escribe en un origen de este equipo se guarda como lo guarda la app, y
+                la app lo envía al sincronizar. <code>mandor</code> nunca lo envía por su cuenta.
+            </p>
+        </section>
+
+        <section id="agent">
+            <h2>Para tu agente</h2>
+            <p>
+                <code>mandor mcp</code> sirve tus workspaces a un agente de IA por MCP. Añádelo una
+                vez:
+            </p>
+            <pre><code>claude mcp add mandor -- npx -y @usemandor/cli mcp</code></pre>
+            <p>
+                El agente lee colecciones, entornos, conexiones y docs; crea y edita colecciones,
+                carpetas, requests, mensajes y conexiones; importa documentos, y borra lo que hizo.
+                Si guardaste un archivo en la app después de que el agente lo leyó, su cambio no se
+                escribe y vuelve a leerlo. El valor de una variable secreta nunca le llega.
+            </p>
+            <p>Nada sale a la red si no lo permites, una flag a la vez:</p>
+            <table>
+                <tbody>
+                    <tr>
+                        <th scope="row"><code>--allow-execute</code></th>
+                        <td>
+                            Envía un request y corre una colección, a la URL escrita en cada item.
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><code>--allow-secrets-env</code></th>
+                        <td>
+                            Usa los <code>MANDOR_VAR_&lt;NOMBRE&gt;</code> del servidor, secretos
+                            incluidos.
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><code>--allow-scripts</code></th>
+                        <td>Corre los scripts de lo que envía.</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p>
+                Lo que el agente lee va a él y a quien lo ejecuta, bajo sus propias reglas. La skill
+                <code>mandor</code> le enseña la CLI y el servidor:
+            </p>
+            <pre><code>npx skills add joalvm/mandor</code></pre>
+        </section>
+    </div>
+</article>

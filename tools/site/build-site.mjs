@@ -107,6 +107,7 @@ async function writeLanguage({
     const values = {
         lang: code,
         dir: language.dir,
+        site: SITE_URL,
         root: language.root,
         index: './',
         home: '',
@@ -149,6 +150,7 @@ async function writeMissing({ siteDir, outDir, layout, words, languages }) {
     const values = {
         lang: first.code,
         dir: first.dir,
+        site: SITE_URL,
         root,
         index: root,
         home: root,
