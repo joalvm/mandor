@@ -134,4 +134,46 @@ describe('the schema offenders of a timeline', () => {
 
         expect(result.current.size).toBe(0);
     });
+
+    /** Hours of frames that break their schema would otherwise pile up past the window. */
+    it('forgets the frames that left the timeline', async () => {
+        offSchemas = registerInboundSchemas({ schemaForChannel: () => Promise.resolve(SCHEMA) });
+        const first = [inbound('bad', '{"x":1}', 'order.created')];
+        const { rerender, result } = renderHook(
+            ({ entries }) => useSchemaOffenders(entries, true),
+            { initialProps: { entries: first } },
+        );
+
+        await waitFor(() => {
+            expect(result.current.has('bad')).toBe(true);
+        });
+        rerender({ entries: [outbound('later', '{}')] });
+
+        expect([...result.current]).toEqual([]);
+    });
+
+    it('answers the same set while a batch condemns nothing new', async () => {
+        offSchemas = registerInboundSchemas({ schemaForChannel: () => Promise.resolve(SCHEMA) });
+        const first = [inbound('bad', '{"x":1}', 'order.created')];
+        const { rerender, result } = renderHook(
+            ({ entries }) => useSchemaOffenders(entries, true),
+            { initialProps: { entries: first } },
+        );
+
+        await waitFor(() => {
+            expect(result.current.has('bad')).toBe(true);
+        });
+
+        const before = result.current;
+
+        rerender({ entries: [...first, outbound('later', '{}')] });
+        await act(
+            () =>
+                new Promise((resolve) => {
+                    setTimeout(resolve, 0);
+                }),
+        );
+
+        expect(result.current).toBe(before);
+    });
 });

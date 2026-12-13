@@ -7,6 +7,25 @@ import { judgeable, judgeInbound } from '../inbound-verdict.js';
 /** One stable empty answer for every timeline the mark is off in. */
 const EMPTY: ReadonlySet<string> = new Set();
 
+/** The same set when the frame was already condemned: a new one would redraw the timeline. */
+function withCondemned(current: ReadonlySet<string>, id: string): ReadonlySet<string> {
+    return current.has(id) ? current : new Set(current).add(id);
+}
+
+/**
+ * Only what the timeline still holds: a frame that left it is never drawn again, and hours of
+ * frames that break their schema would otherwise pile up past the window.
+ */
+function stillShown(current: ReadonlySet<string>, shown: ReadonlySet<string>): ReadonlySet<string> {
+    const kept = [...current].filter((id) => shown.has(id));
+
+    if (kept.length === current.size) {
+        return current;
+    }
+
+    return kept.length === 0 ? EMPTY : new Set(kept);
+}
+
 /**
  * The ids the schema mark of the filter can vouch for: the frames that left carrying the mark of
  * having broken their schema, and the inbound ones the judge condemned. The mark turns the
@@ -20,6 +39,7 @@ export function useSchemaOffenders(
     const [condemned, setCondemned] = useState<ReadonlySet<string>>(EMPTY);
     const inFlight = useRef(new Set<string>());
 
+    const shown = useMemo(() => new Set(entries.map((entry) => entry.id)), [entries]);
     const marked = useMemo(() => {
         const ids = new Set<string>();
 
@@ -54,7 +74,9 @@ export function useSchemaOffenders(
                 judgeInbound(entry, entry.detail)
                     .then((issues) => {
                         if (issues.length > 0) {
-                            setCondemned((current) => new Set(current).add(entry.id));
+                            setCondemned((current) =>
+                                withCondemned(stillShown(current, shown), entry.id),
+                            );
                         }
                     })
                     .finally(() => {
@@ -62,17 +84,19 @@ export function useSchemaOffenders(
                     }),
             );
         }
-    }, [entries, enabled]);
+    }, [entries, enabled, shown]);
 
     return useMemo(() => {
         if (!enabled) {
             return EMPTY;
         }
 
+        const named = stillShown(condemned, shown);
+
         if (marked.size === 0) {
-            return condemned;
+            return named;
         }
 
-        return new Set([...marked, ...condemned]);
-    }, [condemned, enabled, marked]);
+        return new Set([...marked, ...named]);
+    }, [condemned, enabled, marked, shown]);
 }
