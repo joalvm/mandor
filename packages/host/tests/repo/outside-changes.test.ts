@@ -9,9 +9,16 @@ import { flushCommits } from '../../src/repo/commit-scheduler.js';
 import { rememberText } from '../../src/repo/known-texts.js';
 import { commitLeftovers, followOutsideChanges } from '../../src/repo/outside-changes.js';
 import { writeInRepo } from '../../src/repo/write-in-repo.js';
-import { tempRepo } from './support/temp-repo.js';
+import { runtimeOrigin, tempRepo } from './support/temp-repo.js';
 
 const repo = tempRepo();
+
+/** Where a secret written into a file by hand would be kept: no test here writes one. */
+function home(): { userDataDir: string; repo: string } {
+    const { userDataDir, id } = runtimeOrigin(repo);
+
+    return { userDataDir, repo: id };
+}
 
 const FILE = 'workspaces/pagos/workspace.yaml';
 const ENTITY: ChangedEntity = { area: 'workspace', workspaceId: 'pagos' };
@@ -19,7 +26,7 @@ const ENTITY: ChangedEntity = { area: 'workspace', workspaceId: 'pagos' };
 async function follow(changes: DiskChange[]): Promise<ChangedEntity[][]> {
     const pushes: ChangedEntity[][] = [];
 
-    await followOutsideChanges(repo.root(), changes, (entities) => pushes.push(entities));
+    await followOutsideChanges(repo.root(), changes, (entities) => pushes.push(entities), home());
 
     return pushes;
 }
@@ -126,14 +133,14 @@ describe('what the tree held when the origin opened', () => {
         await seed('name: Pagos\n');
         await repo.write(temporary, 'name: Pa');
 
-        await commitLeftovers(repo.root());
+        await commitLeftovers(repo.root(), home());
 
         expect(await repo.subjects()).toEqual([`update ${FILE}`, 'init repo']);
         expect(await repo.dirty()).toBe('');
     });
 
     it('commits nothing when the tree is clean', async () => {
-        await commitLeftovers(repo.root());
+        await commitLeftovers(repo.root(), home());
 
         expect(await repo.subjects()).toEqual(['init repo']);
     });

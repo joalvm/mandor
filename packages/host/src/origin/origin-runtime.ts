@@ -9,6 +9,7 @@ import { onConflictRecorded, onConflictsChanged } from '../repo/conflict-events.
 import { forgetTexts } from '../repo/known-texts.js';
 import { nameOnDisk } from '../repo/name-on-disk.js';
 import { commitLeftovers, followOutsideChanges } from '../repo/outside-changes.js';
+import type { SecretsHome } from '../repo/outside-secrets.js';
 import { stepDepsOf } from '../sync/step-deps.js';
 import { startSyncLoop, type SyncLoop } from '../sync/sync-loop.js';
 import { onSyncStateChanged, syncStateOf } from '../sync/sync-state.js';
@@ -19,6 +20,12 @@ type Running = {
     watcher: RepoWatcher;
     loop: SyncLoop | null;
 };
+
+/**
+ * The origin the runtime follows: where it lives, its id, which names its secrets, and the user
+ * data of the app, where a value of a secret written into a file by hand is kept instead.
+ */
+export type RuntimeOrigin = Pick<StoredOrigin, 'root' | 'id'> & { userDataDir: string };
 
 /** What the origin needs to be followed against its remote: what kind it is and how to reach it. */
 export type OriginSync = {
@@ -91,21 +98,18 @@ export function pushChanges(changes: ChangedEntity[]): void {
  * files and, when it is told how to reach its remote, the loop that keeps the two in step. The
  * origin before it, if any, is closed first, so there is never more than one.
  */
-export function openOriginRuntime(
-    origin: Pick<StoredOrigin, 'root'>,
-    logger: Logger,
-    sync?: OriginSync,
-): void {
+export function openOriginRuntime(origin: RuntimeOrigin, logger: Logger, sync?: OriginSync): void {
     closeOriginRuntime();
 
     const { root } = origin;
+    const home: SecretsHome = { userDataDir: origin.userDataDir, repo: origin.id };
 
     const opened: Running = {
         root,
         watcher: watchRepo(root, (changes) => {
             // A batch that could not be followed leaves the window on what it had: worth a line
             // in the log, not a fault of the process.
-            void followOutsideChanges(root, changes, pushChanges).catch((error: unknown) => {
+            void followOutsideChanges(root, changes, pushChanges, home).catch((error: unknown) => {
                 logger.log(
                     'warn',
                     `an edit made outside the app was not followed: ${String(error)}`,
@@ -118,7 +122,7 @@ export function openOriginRuntime(
     running = opened;
 
     // What a crash or a closed app left out of every commit would keep the tree dirty for good.
-    void commitLeftovers(root).catch((error: unknown) => {
+    void commitLeftovers(root, home).catch((error: unknown) => {
         logger.log('warn', `what the tree held at opening was not committed: ${String(error)}`);
     });
 

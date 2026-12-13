@@ -146,7 +146,7 @@ async function switchTo(deps: OriginHandlerDeps, raw: unknown): Promise<Result<O
         await ensureOriginCopy(deps.userDataDir, origin);
         await leaveActiveOrigin();
         setActiveOrigin(origin);
-        openOriginRuntime(origin, deps.logger, {
+        openOriginRuntime({ ...origin, userDataDir: deps.userDataDir }, deps.logger, {
             name: origin.name,
             kind: origin.kind,
             access: () => originAccess(deps.userDataDir, origin),

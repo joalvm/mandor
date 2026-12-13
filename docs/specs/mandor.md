@@ -122,6 +122,8 @@ activo › colección › globales del origen › dinámicas`. No hay variables 
 - Secreto = variable de entorno marcada. Valor en `safeStorage`, referencia en `.mandor/`, cadena
   vacía en el YAML. Todo lo que cruza a la ventana, al log, a la grabación o a una exportación
   pasa por la redacción. Un token escrito a mano en una cabecera es texto normal y sincroniza.
+  Un valor que alguien escribe a mano en un secreto, fuera de la app, pasa a `safeStorage` y el
+  archivo se commitea sin él; si `safeStorage` no lo toma, el archivo no se commitea.
 - Auth: mismos esquemas en las dos apps; cambia dónde se aplican (conexión en Realtime; request,
   carpeta o colección en Request). OAuth con PKCE por loopback y client credentials, por la misma
   red que los envíos.

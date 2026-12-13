@@ -17,7 +17,7 @@ import {
 } from '../../src/repo/conflict-events.js';
 import { knownText, rememberText } from '../../src/repo/known-texts.js';
 import { silentReporting } from '../../src/testing/handler-harness.js';
-import { tempRepo } from '../repo/support/temp-repo.js';
+import { runtimeOrigin, tempRepo } from '../repo/support/temp-repo.js';
 
 const repo = tempRepo();
 
@@ -44,7 +44,7 @@ describe('the runtime of the open origin', () => {
         await mkdir(join(repo.root(), 'workspaces', 'pagos'), { recursive: true });
         await repo.write(FILE, 'name: Pagos\n');
 
-        openOriginRuntime({ root: repo.root() }, logger);
+        openOriginRuntime(runtimeOrigin(repo), logger);
 
         await vi.waitFor(async () => {
             expect(await repo.subjects()).toContain(`update ${FILE}`);
@@ -56,7 +56,7 @@ describe('the runtime of the open origin', () => {
         const sent: Sent[] = [];
         const unbind = bindRuntimeWindow(target(sent));
 
-        openOriginRuntime({ root: repo.root() }, logger);
+        openOriginRuntime(runtimeOrigin(repo), logger);
         await mkdir(join(repo.root(), 'workspaces', 'pagos'), { recursive: true });
         await repo.write(FILE, 'name: Pagos\n');
 
@@ -84,10 +84,10 @@ describe('the runtime of the open origin', () => {
             },
         });
 
-        openOriginRuntime(
-            { root: repo.root() },
-            { log: (_level, message) => lines.push(message), flush: () => Promise.resolve() },
-        );
+        openOriginRuntime(runtimeOrigin(repo), {
+            log: (_level, message) => lines.push(message),
+            flush: () => Promise.resolve(),
+        });
         await mkdir(join(repo.root(), 'workspaces', 'pagos'), { recursive: true });
         await repo.write(FILE, 'name: Pagos\n');
 
@@ -98,7 +98,7 @@ describe('the runtime of the open origin', () => {
     });
 
     it('commits what it hears and says nothing while no window is bound', async () => {
-        openOriginRuntime({ root: repo.root() }, logger);
+        openOriginRuntime(runtimeOrigin(repo), logger);
         await repo.write('notes.txt', 'hola\n');
 
         // What is waited for is the edit being heard, which is memory; git runs once it is, outside
@@ -114,7 +114,7 @@ describe('the runtime of the open origin', () => {
     it('forgets what the window believed when the origin is left', () => {
         rememberText(repo.root(), FILE, 'name: Pagos\n');
 
-        openOriginRuntime({ root: repo.root() }, logger);
+        openOriginRuntime(runtimeOrigin(repo), logger);
         closeOriginRuntime();
 
         expect(knownText(repo.root(), FILE)).toBeUndefined();
@@ -124,8 +124,8 @@ describe('the runtime of the open origin', () => {
         const sent: Sent[] = [];
         const unbind = bindRuntimeWindow(target(sent));
 
-        openOriginRuntime({ root: repo.root() }, logger);
-        openOriginRuntime({ root: repo.root() }, logger);
+        openOriginRuntime(runtimeOrigin(repo), logger);
+        openOriginRuntime(runtimeOrigin(repo), logger);
         closeOriginRuntime();
         closeOriginRuntime();
         await repo.write('notes.txt', 'hola\n');
@@ -182,7 +182,7 @@ describe('the clashes the window hears about', () => {
         const sent: Sent[] = [];
         const unbind = bindRuntimeWindow(target(sent));
 
-        openOriginRuntime({ root: repo.root() }, logger);
+        openOriginRuntime(runtimeOrigin(repo), logger);
         announceConflictsChanged('/another-repo');
         announceConflictsChanged(repo.root());
         unbind();

@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { flushCommits, hasPendingCommit, scheduleCommit } from './commit-scheduler.js';
 import { entitiesOfPaths } from './entities-of-paths.js';
 import { knownText } from './known-texts.js';
+import { type SecretsHome, takeOutSecretValues } from './outside-secrets.js';
 
 /** The paths a batch of the watcher talks about: both ends of a move. */
 function pathsOf(change: DiskChange): string[] {
@@ -33,9 +34,16 @@ async function isForeign(root: string, path: string): Promise<boolean> {
     return known === undefined ? text !== null : known !== text;
 }
 
-/** An edit the app made waits for its calm under the path itself: it already names the commit. */
-function keepForHistory(root: string, path: string): void {
-    if (hasPendingCommit(root, path)) {
+/**
+ * An edit the app made waits for its calm under the path itself: it already names the commit. A
+ * value of a secret written into the file goes to the store first, and a file whose value the
+ * store refused stays out of every commit.
+ */
+async function keepForHistory(root: string, path: string, home: SecretsHome): Promise<void> {
+    // Taken out first: an edit of the app waiting for its calm commits what the disk holds too.
+    const fit = await takeOutSecretValues(root, path, home);
+
+    if (!fit || hasPendingCommit(root, path)) {
         return;
     }
 
@@ -58,6 +66,7 @@ export function followOutsideChanges(
     root: string,
     changes: DiskChange[],
     push: (entities: ChangedEntity[]) => void,
+    home: SecretsHome,
 ): Promise<void> {
     return inTurn(root, async () => {
         const foreign: string[] = [];
@@ -65,7 +74,7 @@ export function followOutsideChanges(
         for (const path of changes.flatMap(pathsOf)) {
             if (await isForeign(root, path)) {
                 foreign.push(path);
-                keepForHistory(root, path);
+                await keepForHistory(root, path, home);
             }
         }
 
@@ -84,7 +93,7 @@ export function followOutsideChanges(
  * Left there, any of them would keep the tree dirty for good, and a dirty tree takes nothing from
  * the remote and sends no edit it holds.
  */
-export async function commitLeftovers(root: string): Promise<void> {
+export async function commitLeftovers(root: string, home: SecretsHome): Promise<void> {
     await inTurn(root, async () => {
         const pending = await status(root);
 
@@ -96,7 +105,7 @@ export async function commitLeftovers(root: string): Promise<void> {
             if (isWriteTemporary(path)) {
                 await rm(join(root, path), { force: true });
             } else {
-                keepForHistory(root, path);
+                await keepForHistory(root, path, home);
             }
         }
     });

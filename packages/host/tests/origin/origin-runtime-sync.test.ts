@@ -10,7 +10,7 @@ import {
     requestSync,
 } from '../../src/origin/origin-runtime.js';
 import { silentReporting } from '../../src/testing/handler-harness.js';
-import { tempRepo } from '../repo/support/temp-repo.js';
+import { runtimeOrigin, tempRepo } from '../repo/support/temp-repo.js';
 
 const repo = tempRepo();
 
@@ -34,7 +34,7 @@ describe('the synchronization of the open origin', () => {
         const sent: Sent[] = [];
         const unbind = bindRuntimeWindow(target(sent));
 
-        openOriginRuntime({ root: repo.root() }, logger, {
+        openOriginRuntime(runtimeOrigin(repo), logger, {
             name: 'Team',
             kind: 'local',
             access: () => Promise.reject(new Error('no remote')),
@@ -54,7 +54,7 @@ describe('the synchronization of the open origin', () => {
         const sent: Sent[] = [];
         const unbind = bindRuntimeWindow(target(sent));
 
-        openOriginRuntime({ root: repo.root() }, logger, {
+        openOriginRuntime(runtimeOrigin(repo), logger, {
             name: 'Team',
             kind: 'remote',
             access: () => Promise.reject(new Error('no network')),
@@ -72,11 +72,11 @@ describe('the synchronization of the open origin', () => {
     });
 
     it('has no state when no loop follows the origin, and forgets it once closed', () => {
-        openOriginRuntime({ root: repo.root() }, logger);
+        openOriginRuntime(runtimeOrigin(repo), logger);
 
         expect(openSyncState()).toBeNull();
 
-        openOriginRuntime({ root: repo.root() }, logger, {
+        openOriginRuntime(runtimeOrigin(repo), logger, {
             name: 'Team',
             kind: 'local',
             access: () => Promise.reject(new Error('no remote')),
@@ -88,7 +88,7 @@ describe('the synchronization of the open origin', () => {
 
     it('asks nothing of a runtime with no loop, or of none at all', () => {
         requestSync();
-        openOriginRuntime({ root: repo.root() }, logger);
+        openOriginRuntime(runtimeOrigin(repo), logger);
         requestSync();
 
         expect(openSyncState()).toBeNull();
@@ -99,7 +99,7 @@ describe('the synchronization of the open origin', () => {
         const unbind = bindRuntimeWindow(target(sent));
 
         unbind();
-        openOriginRuntime({ root: repo.root() }, logger, {
+        openOriginRuntime(runtimeOrigin(repo), logger, {
             name: 'Team',
             kind: 'local',
             access: () => Promise.reject(new Error('no remote')),
