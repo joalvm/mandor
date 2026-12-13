@@ -280,6 +280,7 @@ Decididos por el usuario. No se reabren; lo que choque con uno se pregunta.
 | Límite                                  | Valor                                                                                                              |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | Import en worker                        | 60 s, 1024 MB                                                                                                      |
+| Lo elegido para importar                | 256 MiB por archivo y 1 GiB en total, medido antes de leer; ventana, CLI y MCP                                     |
 | `readFileText`                          | rechaza más de 64 MiB                                                                                              |
 | Archivos abiertos a la vez              | 32                                                                                                                 |
 | Respuesta de Request por defecto        | 50 MiB                                                                                                             |

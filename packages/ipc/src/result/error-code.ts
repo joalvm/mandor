@@ -63,6 +63,7 @@ export const errorCodeSchema = z.enum([
     'import-other-app',
     'format-newer',
     'import-cancelled',
+    'import-too-large',
     'unknown',
 ]);
 

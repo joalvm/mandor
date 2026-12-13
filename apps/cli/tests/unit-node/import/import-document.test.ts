@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, truncate, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -90,6 +90,21 @@ describe('the document an import reads', () => {
             new UsageError(`import cannot read "${missing}".`),
         );
         await expect(importDocument([], REQUEST, 'Mandor Request', ON)).rejects.toThrow(UsageError);
+    });
+
+    /** An agent can hand over a capture of gigabytes: the command says the limits and reads none. */
+    it('refuses a file past what an import reads, saying the limits', async () => {
+        const huge = join(dir, 'capture.har');
+
+        // Sparse: the size is there and the disk holds nothing.
+        await writeFile(huge, '', 'utf8');
+        await truncate(huge, 256 * 1024 * 1024 + 1);
+
+        await expect(importDocument([huge], REQUEST, 'Mandor Request', ON)).rejects.toThrow(
+            new UsageError(
+                `import reads up to 256 MiB a file and 1024 MiB in all: "${huge}" holds more.`,
+            ),
+        );
     });
 
     it('names what the app imports when no format recognizes the files', async () => {

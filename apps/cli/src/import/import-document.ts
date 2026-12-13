@@ -6,7 +6,7 @@ import {
     type InteropFormat,
     type InteropRead,
 } from '@mandor/interop-core';
-import { readPicked } from '@mandor/store-fs';
+import { PICK_LIMITS, PickTooLargeError, readPicked } from '@mandor/store-fs';
 
 import { UsageError } from '../cli/usage-error.js';
 
@@ -19,15 +19,25 @@ export const IMPORT_SCOPE = 'collection';
 /** A document read: the format that recognized its files, and what it holds. */
 export type ImportDocument = { format: InteropFormat; read: InteropRead };
 
+const MIB = 1024 * 1024;
+
+/** The limits of a pick, as the command says them. */
+const LIMITS = `${String(PICK_LIMITS.fileBytes / MIB)} MiB a file and ${String(PICK_LIMITS.totalBytes / MIB)} MiB in all`;
+
 /**
- * A path that cannot be read is the command written wrong once, not a failed import. A cut run
- * stops in the middle of a folder, and ends as cut: with the reason of its signal.
+ * A path that cannot be read is the command written wrong once, not a failed import, and so is
+ * one past what an import reads. A cut run stops in the middle of a folder, and ends as cut: with
+ * the reason of its signal.
  */
 async function filesAt(written: string, signal: AbortSignal): Promise<InteropFile[]> {
     try {
         return await readPicked([resolve(written)], { signal, onRead: () => undefined });
-    } catch {
+    } catch (error) {
         signal.throwIfAborted();
+
+        if (error instanceof PickTooLargeError) {
+            throw new UsageError(`import reads up to ${LIMITS}: "${written}" holds more.`);
+        }
 
         throw new UsageError(`import cannot read "${written}".`);
     }
