@@ -93,6 +93,19 @@ describe('responseOf', () => {
 });
 
 describe('dispatchOptionsOf', () => {
+    /**
+     * Undici cuts a head or a body that waits five minutes, whatever the request allows: the
+     * request's own clock is the one that decides.
+     */
+    it('leaves the waits for the head and the body to the clock of the request', () => {
+        const options = dispatchOptionsOf(
+            { method: 'GET', headers: [] },
+            new URL('http://a.test/'),
+        );
+
+        expect(options).toMatchObject({ headersTimeout: 0, bodyTimeout: 0 });
+    });
+
     it('carries origin, path, method and the flat header list', () => {
         const request: Parameters<typeof dispatchOptionsOf>[0] = {
             method: 'PUT',
