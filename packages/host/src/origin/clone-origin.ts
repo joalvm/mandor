@@ -3,13 +3,15 @@ import { dirname, join } from 'node:path';
 
 import {
     cloneRepo,
+    commitMessage,
     hasCommits,
     initRepo as initGitRepo,
     nameFirstBranch,
     pushBranch,
+    untrackPrivate,
     type NetworkAccess,
 } from '@mandor/git';
-import { renameWithRetry, type StoredOrigin, writeRepoTree } from '@mandor/store-fs';
+import { mandorDir, renameWithRetry, type StoredOrigin, writeRepoTree } from '@mandor/store-fs';
 
 import { OriginForeignError } from './origin-foreign-error.js';
 
@@ -43,6 +45,7 @@ export async function cloneOrigin(origin: StoredOrigin, access: NetworkAccess): 
 async function settle(origin: StoredOrigin, access: NetworkAccess, dir: string): Promise<void> {
     if (await hasCommits(dir)) {
         await assertMandorRepo(access.url, dir);
+        await dropForeignPrivate(dir);
 
         return;
     }
@@ -62,4 +65,16 @@ async function assertMandorRepo(url: string, dir: string): Promise<void> {
     if (!found) {
         throw new OriginForeignError(url);
     }
+}
+
+/**
+ * The private directory is the session of one machine: its conflicts, secrets and caches. One
+ * the origin carries was put there by another hand, past the ignore rule, and this copy takes
+ * none of it: a planted conflict would write where it names once resolved, `.git/config`
+ * included. It leaves the branch in a commit the next sync sends, as a sync does with one a move
+ * brings, and the disk, before the copy is moved into its place.
+ */
+async function dropForeignPrivate(dir: string): Promise<void> {
+    await untrackPrivate(dir, commitMessage({ kind: 'untrack-private' }));
+    await rm(mandorDir(dir), { force: true, recursive: true });
 }
