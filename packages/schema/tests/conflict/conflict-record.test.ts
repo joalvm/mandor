@@ -28,6 +28,22 @@ describe('conflictRecordSchema', () => {
         },
     );
 
+    /**
+     * Resolving a clash writes its path. Git's own folder and the private one are no file of the
+     * work, and Windows reads a name with trailing dots or spaces, in any case, as the same folder.
+     */
+    it.each([
+        '.git/config',
+        '.GIT/hooks/pre-commit',
+        '.git./config',
+        '.git /config',
+        'workspaces/.git/config',
+        '.mandor/session.yaml',
+        '.Mandor/conflicts/0123456789abcdef.json',
+    ])('refuses `%s`, inside a folder that is not the work', (path) => {
+        expect(conflictRecordSchema.safeParse({ ...record, path }).success).toBe(false);
+    });
+
     it('refuses a source it does not know', () => {
         expect(conflictRecordSchema.safeParse({ ...record, source: 'pull' }).success).toBe(false);
     });
