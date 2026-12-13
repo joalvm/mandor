@@ -29,6 +29,9 @@ export type SyncLoop = {
  * took the focus). Only one step runs at a time: a request that comes meanwhile makes one more
  * step when the running one ends, never two together. After a failure the loop tries again
  * after `retryStartMs`, doubling up to `retryMaxMs`, and starts over from a step that worked.
+ * While it waits to try again, a commit or the interval does not cut the wait short: an edit
+ * made offline would otherwise send a step at the remote for every pause of the keyboard. A step
+ * asked for (the window took the focus) runs at once.
  *
  * The local origin has no remote: it is told `local-only` once and nothing runs.
  */
@@ -86,9 +89,16 @@ export function startSyncLoop(
 
         if (again) {
             again = false;
-            request();
+            nudge();
         }
     };
+
+    /** A step the loop wants on its own: it waits behind a retry already scheduled. */
+    function nudge(): void {
+        if (retryTimer === null) {
+            request();
+        }
+    }
 
     function request(): void {
         if (disposed) {
@@ -111,10 +121,10 @@ export function startSyncLoop(
 
     const stopCommits = onCommitted((committed) => {
         if (committed === root) {
-            request();
+            nudge();
         }
     });
-    const interval = setInterval(request, timing.intervalMs);
+    const interval = setInterval(nudge, timing.intervalMs);
 
     request();
 
