@@ -18,7 +18,7 @@ a [`specs/mandor.md`](../specs/mandor.md). Lo que falta, sin plan todavía:
 | H10 — Scripts                  | hecho     |
 | H11 — Nombre, marco y scripts  | hecho     |
 | H12 — CLI y MCP                | hecho     |
-| H13 — GraphQL en las dos apps  | abierto   |
+| H13 — GraphQL en las dos apps  | hecho     |
 | H14 — Docs publicadas y vars   | pendiente |
 
 - Un solo hito `abierto`. Sus planes se escriben al abrirlo, mirando el código que dejó el

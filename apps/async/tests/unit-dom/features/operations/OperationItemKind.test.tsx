@@ -10,7 +10,7 @@ import { success } from '@mandor/ipc';
 import { createOperationItem, OPERATION_ITEM_KIND, type CollectionNode } from '@mandor/schema';
 import { originName, selectGroupOfTab, shellStore, TabProvider } from '@mandor/shell';
 import { byPart } from '@mandor/ui/testing';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -18,7 +18,6 @@ import {
     operationsStore,
 } from '../../../../src/renderer/features/operations/index.js';
 import { AppProviders } from '../../support/app-providers.js';
-import { flush } from '../../support/flush.js';
 
 const TICK: CollectionNode = {
     itemKind: OPERATION_ITEM_KIND,
@@ -93,9 +92,11 @@ describe('the tab of an operation', () => {
             </TabProvider>,
             { wrapper: AppProviders },
         );
-        await flush();
 
-        expect(byPart('card')).toContainElement(byPart('operation-panel'));
+        // The panel loads the first time one is drawn: the card is there first, the panel after.
+        await waitFor(() => {
+            expect(byPart('card')).toContainElement(byPart('operation-panel'));
+        });
     });
 
     /** Two views of one item are one file: reading it twice would be two answers about one truth. */
@@ -119,9 +120,10 @@ describe('the tab of an operation', () => {
             </>,
             { wrapper: AppProviders },
         );
-        await flush();
 
-        expect(readItem).toHaveBeenCalledTimes(1);
+        await waitFor(() => {
+            expect(readItem).toHaveBeenCalledTimes(1);
+        });
     });
 
     it('lets go of the operation once its tab is gone', () => {

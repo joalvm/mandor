@@ -151,11 +151,13 @@ describe('an item that is no old GraphQL request', () => {
     });
 
     it('keeps examples it cannot read as they are', () => {
-        const fields = { ...oldRequest('POST'), examples: ['odd', { name: 'no request' }] };
+        const plain = { name: 'plain', request: { body: { type: 'json', content: '{}' } } };
+        const fields = { ...oldRequest('POST'), examples: ['odd', { name: 'no request' }, plain] };
 
         expect(currentItemOf('request', fields).fields['examples']).toEqual([
             'odd',
             { name: 'no request' },
+            plain,
         ]);
     });
 

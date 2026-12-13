@@ -9,11 +9,18 @@ import {
     type Variable,
 } from '@mandor/schema';
 import { CodeEditor, NumberInput, Select, SettingRow } from '@mandor/ui';
-import { useMemo } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 
 import { resolvedGraphql } from '../../lib/connection-settings.js';
 import type { ConnectionWrite } from '../../lib/pending-connection-write.js';
-import { GraphqlSchemaRow } from './GraphqlSchemaRow.js';
+
+/**
+ * The picker of the schema carries the editor of GraphQL and its language service: it loads the
+ * first time a dialog of a GraphQL connection draws it, not with the window.
+ */
+const GraphqlSchemaRowLoaded = lazy(async () => ({
+    default: (await import('./GraphqlSchemaRow.js')).GraphqlSchemaRow,
+}));
 
 type GraphqlSettingsRowsProps = {
     connection: Connection;
@@ -91,12 +98,14 @@ export function GraphqlSettingsRows({
                 </div>
                 {variables.popover}
             </SettingRow>
-            <GraphqlSchemaRow
-                connection={connection}
-                onChoose={(schema) => {
-                    write({ schema });
-                }}
-            />
+            <Suspense fallback={null}>
+                <GraphqlSchemaRowLoaded
+                    connection={connection}
+                    onChoose={(schema) => {
+                        write({ schema });
+                    }}
+                />
+            </Suspense>
             <SettingRow
                 help={messages('graphqlAckTimeoutHelp')}
                 label={messages('graphqlAckTimeout')}

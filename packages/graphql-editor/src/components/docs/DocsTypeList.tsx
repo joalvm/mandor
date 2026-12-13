@@ -25,7 +25,7 @@ export function DocsTypeList({ types }: DocsTypeListProps) {
     return (
         <section
             aria-label={labels('docsAllTypes')}
-            className="flex min-h-0 flex-1 flex-col gap-gap-control"
+            className="flex min-h-40 flex-1 flex-col gap-gap-control"
             data-part="docs-types"
         >
             <DocsHeading>

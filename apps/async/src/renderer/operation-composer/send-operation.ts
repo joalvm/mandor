@@ -1,3 +1,4 @@
+import { runOperationName } from '@mandor/graphql';
 import type { GraphqlBlock } from '@mandor/schema';
 
 import { outboundPort } from '../outbound/outbound-registry.js';
@@ -15,7 +16,8 @@ type OperationToSend = {
  * Starts an operation on a connection and keeps it on the list of the live ones: the server
  * answers as many times as the operation lives, so the window has to know which are still
  * running to offer stopping them. It goes on the list before the server can answer, so even
- * its first frame is named after it; a refusal takes it back off. Says whether it started: the
+ * its first frame is named after it — by the item of the collection, or else by the operation the
+ * document runs; a refusal takes it back off. Says whether it started: the
  * refusal itself is already told on the connection. Without a port nothing leaves, and nothing
  * breaks.
  */
@@ -32,7 +34,7 @@ export async function sendOperation(
     // A fresh id on every send: the server knows an operation by it, and two sends of the same
     // item are two operations.
     const operationId = crypto.randomUUID();
-    const label = name ?? block.operationName ?? null;
+    const label = name ?? runOperationName(block.query, block.operationName) ?? null;
 
     liveOperationsStore
         .getState()

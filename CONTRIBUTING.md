@@ -88,7 +88,7 @@ pure       schema  store-fs  git  vars  validate  ipc
 platform   host
 dom        i18n  icons  ui                   primitives: strings, glyphs, controls, theme
            shell                             chrome: grid, tabs, sidebar, palette, session
-           collections  docs  env  exchange  prefs  repos  updates  workspace    features both apps mount
+           collections  docs  env  exchange  graphql-editor  prefs  repos  updates  workspace    features both apps mount
 apps/      async  sync
 ```
 

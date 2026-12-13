@@ -127,6 +127,25 @@ describe('the network a socket opens through', () => {
         expect(kept.size).toBe(0);
     });
 
+    it('answers a GraphQL socket the server closed before the ack with the code its close explains', async () => {
+        const answer = await open(
+            { tls: {} },
+            new SocketOpenError('unknown', undefined, { code: 4403, reason: 'Forbidden' }),
+        );
+
+        expect(answer).toMatchObject({ ok: false, error: { code: 'graphql-closed-forbidden' } });
+        expect(answer.ok ? '' : answer.error.message).toContain('4403 Forbidden');
+    });
+
+    it('answers a close the protocol gives no meaning with the code of its reason', async () => {
+        const answer = await open(
+            { tls: {} },
+            new SocketOpenError('unknown', undefined, { code: 4999, reason: 'maintenance' }),
+        );
+
+        expect(answer).toMatchObject({ ok: false, error: { code: 'ws-open-failed' } });
+    });
+
     it('answers what the transport could not name with the code of the channel', async () => {
         const answer = await open({ tls: {} }, new Error('the manager broke'));
 

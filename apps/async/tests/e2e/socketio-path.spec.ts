@@ -54,7 +54,7 @@ test('dials Socket.IO, emits with an ack and links the pair in the timeline', as
             `ws://127.0.0.1:${port}`,
             sandbox.repoRoot,
         );
-        await chooseSocketIo(launched.page, CONNECTION);
+        await chooseSocketIo(launched.page);
         await createEvent(launched.page, EVENT);
         await openEvent(launched.page, EVENT);
 

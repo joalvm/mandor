@@ -1,7 +1,7 @@
 import { Button } from '@mandor/ui';
 import { useState, type PropsWithChildren } from 'react';
 
-import { DocsSection } from './DocsSection.js';
+import { DocsEntryList } from './DocsEntryList.js';
 
 type DocsDeprecatedProps = PropsWithChildren<{
     count: number;
@@ -37,8 +37,8 @@ export function DocsDeprecated({ children, count, show, title }: DocsDeprecatedP
     }
 
     return (
-        <DocsSection count={count} title={title}>
+        <DocsEntryList count={count} title={title}>
             {children}
-        </DocsSection>
+        </DocsEntryList>
     );
 }

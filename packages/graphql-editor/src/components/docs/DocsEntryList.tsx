@@ -3,14 +3,14 @@ import type { PropsWithChildren } from 'react';
 
 import { DocsHeading } from './DocsHeading.js';
 
-type DocsSectionProps = PropsWithChildren<{
+type DocsEntryListProps = PropsWithChildren<{
     /** How many entries it lists: an empty section is not drawn. */
     count: number;
     title: string;
 }>;
 
 /** One list of a page of the documentation under its title and how many it holds. */
-export function DocsSection({ children, count, title }: DocsSectionProps) {
+export function DocsEntryList({ children, count, title }: DocsEntryListProps) {
     if (count === 0) {
         return null;
     }
@@ -19,7 +19,7 @@ export function DocsSection({ children, count, title }: DocsSectionProps) {
         <section
             aria-label={title}
             className="flex flex-col gap-gap-control"
-            data-part="docs-section"
+            data-part="docs-entry-list"
         >
             <DocsHeading>
                 {title}

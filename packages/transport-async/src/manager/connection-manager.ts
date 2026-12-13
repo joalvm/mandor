@@ -5,6 +5,7 @@ import { socketFailureReasonOf } from '../client/socket-failure-reason.js';
 import { ConnectionManagerError } from './connection-manager-error.js';
 import type { ConnectionManagerEvents, SocketClosure } from './connection-manager-events.js';
 import { isFatalClosure } from './fatal-closure.js';
+import { refusePendingOpen } from './open-closure.js';
 import type {
     CloseConnectionRequest,
     OpenConnectionRequest,
@@ -35,7 +36,6 @@ import {
     retryStatePush,
     scheduleRetry,
 } from './reconnect-policy.js';
-import { SocketOpenError } from './socket-open-error.js';
 
 export type ConnectionManagerOptions = {
     /** Hard ceiling of buffered records per connection. The oldest are dropped past it. */
@@ -218,10 +218,7 @@ export class ConnectionManager {
 
         rejectAnswers(connection.operations);
 
-        if (connection.pendingOpen !== undefined) {
-            connection.pendingOpen.reject(new SocketOpenError(reason, connection.lastError));
-            connection.pendingOpen = undefined;
-        }
+        refusePendingOpen(connection, reason, closure);
 
         connection.batcher.flush();
 

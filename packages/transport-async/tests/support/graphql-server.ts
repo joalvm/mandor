@@ -22,6 +22,8 @@ export type GraphqlServer = {
     readonly url: string;
     /** The greeting params each client sent, in order. */
     params(): unknown[];
+    /** The subprotocol each client ended up speaking, in the order they dialed. */
+    protocols(): string[];
     /** The subscriptions the server ended because the client stopped them. */
     stopped(): number;
     /** The long subscriptions the server started, a reconnection that asks again included. */
@@ -55,13 +57,25 @@ function waiting(onStop: () => void): AsyncIterableIterator<{ ticks: number }> {
     return iterator;
 }
 
+export type GraphqlServerOptions = {
+    /**
+     * Whether the server takes a client by the params its greeting carries. One that does not is
+     * closed with 4403, the way graphql-ws refuses a client. Every client is taken by default.
+     */
+    accepts?: (params: unknown) => boolean;
+};
+
 /**
  * A real graphql-ws server over `ws`, the library the modern protocol comes from: what the
  * client under test talks to is what a person's server runs. Loopback only, ephemeral port.
  */
-export async function startGraphqlServer(): Promise<GraphqlServer> {
+export async function startGraphqlServer(
+    options: GraphqlServerOptions = {},
+): Promise<GraphqlServer> {
+    const accepts = options.accepts ?? (() => true);
     const sockets = new WebSocketServer({ host: '127.0.0.1', port: 0 });
     const params: unknown[] = [];
+    const protocols: string[] = [];
     let stops = 0;
     let starts = 0;
     const schema = new GraphQLSchema({
@@ -97,6 +111,11 @@ export async function startGraphqlServer(): Promise<GraphqlServer> {
             },
         }),
     });
+
+    sockets.on('connection', (socket) => {
+        protocols.push(socket.protocol);
+    });
+
     const served = useServer(
         {
             schema,
@@ -105,7 +124,7 @@ export async function startGraphqlServer(): Promise<GraphqlServer> {
             onConnect: (context) => {
                 params.push(context.connectionParams);
 
-                return true;
+                return accepts(context.connectionParams);
             },
         },
         sockets,
@@ -124,6 +143,7 @@ export async function startGraphqlServer(): Promise<GraphqlServer> {
     return {
         url: `ws://127.0.0.1:${String(address.port)}`,
         params: () => params,
+        protocols: () => protocols,
         stopped: () => stops,
         started: () => starts,
         closeClients: (code, reason) => {

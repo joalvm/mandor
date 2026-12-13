@@ -4,7 +4,7 @@ import { useMessages } from '@mandor/i18n';
 import { DocsDeprecated } from './DocsDeprecated.js';
 import { DocsDeprecationNote } from './DocsDeprecationNote.js';
 import { DocsHeading } from './DocsHeading.js';
-import { DocsSection } from './DocsSection.js';
+import { DocsEntryList } from './DocsEntryList.js';
 import { DocsText } from './DocsText.js';
 import { DocsTitle } from './DocsTitle.js';
 import { DocsTyped } from './DocsTyped.js';
@@ -40,11 +40,11 @@ export function FieldDocsView({ field }: FieldDocsViewProps) {
                     <TypeLink label={field.typeLabel} />
                 </span>
             </section>
-            <DocsSection count={args.length} title={labels('docsArguments')}>
+            <DocsEntryList count={args.length} title={labels('docsArguments')}>
                 {args.map((argument) => (
                     <DocsArgumentItem argument={argument} key={argument.name} />
                 ))}
-            </DocsSection>
+            </DocsEntryList>
             <DocsDeprecated
                 count={oldArgs.length}
                 show={labels('docsShowDeprecatedArguments')}

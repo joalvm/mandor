@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { DocsHeading } from '../../../src/components/docs/DocsHeading.js';
 import { DocsLink } from '../../../src/components/docs/DocsLink.js';
-import { DocsSection } from '../../../src/components/docs/DocsSection.js';
+import { DocsEntryList } from '../../../src/components/docs/DocsEntryList.js';
 import { DocsText } from '../../../src/components/docs/DocsText.js';
 
 beforeAll(preloadMarkdownRuntime);
@@ -31,12 +31,12 @@ describe('the parts of a page of the documentation', () => {
         expect(onOpen).toHaveBeenCalledOnce();
     });
 
-    it('DocsSection lists its entries under its title and how many there are', () => {
+    it('DocsEntryList lists its entries under its title and how many there are', () => {
         render(
-            <DocsSection count={2} title="Fields">
+            <DocsEntryList count={2} title="Fields">
                 <li>hero</li>
                 <li>villain</li>
-            </DocsSection>,
+            </DocsEntryList>,
         );
 
         expect(screen.getByRole('region', { name: 'Fields' })).toBeVisible();
@@ -44,11 +44,11 @@ describe('the parts of a page of the documentation', () => {
         expect(screen.getAllByRole('listitem')).toHaveLength(2);
     });
 
-    it('DocsSection draws nothing when it lists nothing', () => {
+    it('DocsEntryList draws nothing when it lists nothing', () => {
         render(
-            <DocsSection count={0} title="Fields">
+            <DocsEntryList count={0} title="Fields">
                 <li>hero</li>
-            </DocsSection>,
+            </DocsEntryList>,
         );
 
         expect(screen.queryByRole('region', { name: 'Fields' })).toBeNull();

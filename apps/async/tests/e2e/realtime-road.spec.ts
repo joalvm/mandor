@@ -115,7 +115,7 @@ async function bringDocumentIn(page: Page): Promise<void> {
 async function speakThroughTheSocket(page: Page, url: string, repoRoot: string): Promise<void> {
     await createConnection(page, 'Gateway', url, repoRoot);
 
-    await chooseSocketIo(page, 'Gateway');
+    await chooseSocketIo(page);
 
     await createEvent(page, 'Saludo');
     await openEvent(page, 'Saludo');

@@ -75,6 +75,48 @@ describe('sending an operation', () => {
         release();
     });
 
+    it('names what was typed after the operation its document runs, though nobody chose one', async () => {
+        const { port, start } = portAnswering(true);
+        const release = registerOutboundPort(port);
+        const typed = { query: 'subscription Counting { count }', variables: '' };
+
+        await sendOperation('alpha', { block: typed, itemPath: null, name: null });
+
+        expect(liveOperationsStore.getState().byConnection['alpha']?.[0]?.name).toBe('Counting');
+        expect(start).toHaveBeenCalledWith(
+            'alpha',
+            expect.objectContaining({ origin: 'Counting' }),
+        );
+
+        release();
+    });
+
+    it('leaves what was typed anonymous when its operation has no name', async () => {
+        const { port } = portAnswering(true);
+        const release = registerOutboundPort(port);
+
+        await sendOperation('alpha', {
+            block: { query: '{ hello }', variables: '' },
+            itemPath: null,
+            name: null,
+        });
+
+        expect(liveOperationsStore.getState().byConnection['alpha']?.[0]?.name).toBeNull();
+
+        release();
+    });
+
+    it('names an operation of the collection after the item, before its document', async () => {
+        const { port } = portAnswering(true);
+        const release = registerOutboundPort(port);
+
+        await sendOperation('alpha', { block: BLOCK, itemPath: 'ops/tick', name: 'Contar' });
+
+        expect(liveOperationsStore.getState().byConnection['alpha']?.[0]?.name).toBe('Contar');
+
+        release();
+    });
+
     it('takes the operation back off the list when it did not start', async () => {
         const { port } = portAnswering(false);
         const release = registerOutboundPort(port);

@@ -10,7 +10,7 @@ import { liveOperationsStore } from '../../../../src/renderer/operation-composer
 import { operationComposerStore } from '../../../../src/renderer/operation-composer/operation-composer-store.js';
 import type { OutboundOperation } from '../../../../src/renderer/outbound/outbound-port.js';
 import { registerOutboundPort } from '../../../../src/renderer/outbound/outbound-registry.js';
-import { mountConnectionPanel } from './support/mount-connection-panel.js';
+import { mountGraphqlPanel } from './support/mount-connection-panel.js';
 
 const QUERY = 'subscription Tick { tick }';
 
@@ -52,7 +52,7 @@ afterEach(() => {
 describe('the half of the operation of a GraphQL connection', () => {
     /** A GraphQL connection is where an operation is written: there is nothing to open first. */
     it('shows the editor of an operation while no event is open', async () => {
-        mountConnectionPanel('graphql');
+        await mountGraphqlPanel();
 
         expect(byPart('connection-operation')).toBeVisible();
         expect(screen.queryByText('Select an event from the collections')).toBeNull();
@@ -60,7 +60,7 @@ describe('the half of the operation of a GraphQL connection', () => {
     });
 
     it('holds what is typed in the composer as free text with no file behind it', async () => {
-        mountConnectionPanel('graphql');
+        await mountGraphqlPanel();
 
         await act(async () => {
             (await editorAt(0)).typeOver(QUERY);
@@ -74,7 +74,7 @@ describe('the half of the operation of a GraphQL connection', () => {
     });
 
     it('sends what it holds through this connection and keeps it on the live ones', async () => {
-        mountConnectionPanel('graphql');
+        await mountGraphqlPanel();
         await act(async () => {
             (await editorAt(0)).typeOver(QUERY);
         });
@@ -96,7 +96,7 @@ describe('the half of the operation of a GraphQL connection', () => {
             name: 'Tick',
             resource: '',
         });
-        mountConnectionPanel('graphql');
+        await mountGraphqlPanel();
 
         expect((await editorAt(0)).text()).toBe(QUERY);
 

@@ -1,5 +1,6 @@
 import {
     failure,
+    graphqlCloseError,
     success,
     WS_FAILURE_CODE,
     type Empty,
@@ -30,6 +31,17 @@ const CODE_OF_CLASS: readonly CodedBy[] = [
     { error: OperationError, code: 'bad-request' },
 ];
 
+/**
+ * What a socket that never opened is explained by: the code the server closed it with, when the
+ * protocol gives that code a meaning — a GraphQL server refusing the `connection_init` — or else
+ * the reason the attempt failed for.
+ */
+function openFailureCode(error: SocketOpenError): ErrorCode {
+    const closed = error.closure === undefined ? undefined : graphqlCloseError(error.closure.code);
+
+    return closed ?? WS_FAILURE_CODE[error.reason];
+}
+
 /** The socket channels give nothing back, so only the refusal ever carries anything. */
 export async function socketAttempt(
     code: ErrorCode,
@@ -44,7 +56,7 @@ export async function socketAttempt(
 
         // A socket that ended before it opened says why: the window words each reason apart.
         if (error instanceof SocketOpenError) {
-            return failure(WS_FAILURE_CODE[error.reason], error.message);
+            return failure(openFailureCode(error), error.message);
         }
 
         const coded = CODE_OF_CLASS.find((entry) => error instanceof entry.error);

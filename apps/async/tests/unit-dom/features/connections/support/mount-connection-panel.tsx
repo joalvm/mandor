@@ -1,7 +1,9 @@
 import { ROOT_GROUP_ID } from '@mandor/ipc';
 import { shellStore } from '@mandor/shell';
 import type { ConnectionTransport } from '@mandor/schema';
-import { render } from '@testing-library/react';
+import { byPart } from '@mandor/ui/testing';
+import { render, waitFor } from '@testing-library/react';
+import { expect } from 'vitest';
 
 import { ConnectionPanel } from '../../../../../src/renderer/features/connections/components/panel/ConnectionPanel.js';
 import { connectionsStore } from '../../../../../src/renderer/features/connections/index.js';
@@ -31,5 +33,17 @@ export function mountConnectionPanel(transport: ConnectionTransport): void {
     });
     render(<ConnectionPanel connectionId="alpha" resource={RESOURCE} />, {
         wrapper: AppProviders,
+    });
+}
+
+/**
+ * Draws the panel of a GraphQL connection and waits for the half of its operation: the editor of
+ * GraphQL loads the first time one is drawn, not with the window.
+ */
+export async function mountGraphqlPanel(): Promise<void> {
+    mountConnectionPanel('graphql');
+
+    await waitFor(() => {
+        expect(byPart('connection-operation')).toBeVisible();
     });
 }

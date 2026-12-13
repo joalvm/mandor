@@ -5,7 +5,7 @@ import { useGraphqlEditor } from '../../hooks/useGraphqlEditor.js';
 import { DocsDeprecated } from './DocsDeprecated.js';
 import { DocsDeprecationNote } from './DocsDeprecationNote.js';
 import { DocsLink } from './DocsLink.js';
-import { DocsSection } from './DocsSection.js';
+import { DocsEntryList } from './DocsEntryList.js';
 import { DocsText } from './DocsText.js';
 import { DocsTitle } from './DocsTitle.js';
 import { DocsTyped } from './DocsTyped.js';
@@ -43,18 +43,18 @@ export function TypeDocsView({ docs }: TypeDocsViewProps) {
         >
             <DocsTitle kind={labels(`kinds.${docs.kind}`)}>{docs.name}</DocsTitle>
             <DocsText value={docs.description} />
-            <DocsSection count={docs.interfaces.length} title={labels('docsImplements')}>
+            <DocsEntryList count={docs.interfaces.length} title={labels('docsImplements')}>
                 {docs.interfaces.map((name) => (
                     <li key={name}>
                         <TypeLink label={name} />
                     </li>
                 ))}
-            </DocsSection>
-            <DocsSection count={fields.length} title={labels('docsFields')}>
+            </DocsEntryList>
+            <DocsEntryList count={fields.length} title={labels('docsFields')}>
                 {fields.map((field) => (
                     <DocsFieldItem field={field} key={field.name} type={docs.name} />
                 ))}
-            </DocsSection>
+            </DocsEntryList>
             <DocsDeprecated
                 count={oldFields.length}
                 show={labels('docsShowDeprecatedFields')}
@@ -64,11 +64,11 @@ export function TypeDocsView({ docs }: TypeDocsViewProps) {
                     <DocsFieldItem field={field} key={field.name} type={docs.name} />
                 ))}
             </DocsDeprecated>
-            <DocsSection count={values.length} title={labels('docsValues')}>
+            <DocsEntryList count={values.length} title={labels('docsValues')}>
                 {values.map((value) => (
                     <DocsValueItem key={value.name} value={value} />
                 ))}
-            </DocsSection>
+            </DocsEntryList>
             <DocsDeprecated
                 count={oldValues.length}
                 show={labels('docsShowDeprecatedValues')}
@@ -78,7 +78,7 @@ export function TypeDocsView({ docs }: TypeDocsViewProps) {
                     <DocsValueItem key={value.name} value={value} />
                 ))}
             </DocsDeprecated>
-            <DocsSection
+            <DocsEntryList
                 count={docs.possibleTypes.length}
                 title={labels(POSSIBLE_TITLES[docs.kind])}
             >
@@ -87,7 +87,7 @@ export function TypeDocsView({ docs }: TypeDocsViewProps) {
                         <TypeLink label={name} />
                     </li>
                 ))}
-            </DocsSection>
+            </DocsEntryList>
         </div>
     );
 }

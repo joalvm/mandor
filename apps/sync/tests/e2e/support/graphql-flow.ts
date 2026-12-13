@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 
 import type { ElectronApplication, Page } from '@playwright/test';
 
-import { editorLines } from '../../../../../packages/ui/tests/support/editor-lines.js';
+import { writeInEditor } from '../../../../../packages/ui/tests/support/write-in-editor.js';
 import { itemFile, localRepo, PERSONAL } from './disk-names.js';
 import type { LocalHttpServer } from './local-http-server.js';
 
@@ -37,12 +37,7 @@ export function introspections(server: LocalHttpServer): number {
 
 /** Replaces what the editor of the query holds; what the editor closed on its own after it goes. */
 export async function writeQuery(page: Page, text: string): Promise<void> {
-    await editorLines(page, 'graphql-editor').first().click();
-    await page.keyboard.press('ControlOrMeta+a');
-    await page.keyboard.press('Backspace');
-    await page.keyboard.insertText(text);
-    await page.keyboard.press('ControlOrMeta+Shift+End');
-    await page.keyboard.press('Delete');
+    await writeInEditor(page, 'graphql-editor', text);
 }
 
 /**

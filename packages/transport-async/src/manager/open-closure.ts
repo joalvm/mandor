@@ -1,0 +1,44 @@
+import type { SocketFailureReason } from '../client/socket-failure-reason.js';
+import type { SocketClosure } from './connection-manager-events.js';
+import type { SocketTransport } from './connection-requests.js';
+import type { LiveConnection } from './live-connection.js';
+import { SocketOpenError } from './socket-open-error.js';
+
+/** Whether the code a socket closed with says why: only the GraphQL protocols give theirs meaning. */
+const CLOSE_CODE_TELLS_WHY: Record<SocketTransport, boolean> = {
+    graphql: true,
+    socketio: false,
+    websocket: false,
+};
+
+/**
+ * The close that ended a socket before it opened, as the refusal of the open carries it: a server
+ * that turns down the `connection_init` closes with the code that says why. The other transports
+ * give no meaning to a code, so it stays out.
+ */
+export function openClosureOf(
+    transport: SocketTransport,
+    closure: SocketClosure,
+): SocketClosure | undefined {
+    return CLOSE_CODE_TELLS_WHY[transport] ? closure : undefined;
+}
+
+/** The open still waiting for its socket, turned down with the reason and the close that ended it. */
+export function refusePendingOpen(
+    connection: LiveConnection,
+    reason: SocketFailureReason,
+    closure: SocketClosure,
+): void {
+    if (connection.pendingOpen === undefined) {
+        return;
+    }
+
+    connection.pendingOpen.reject(
+        new SocketOpenError(
+            reason,
+            connection.lastError,
+            openClosureOf(connection.request.transport, closure),
+        ),
+    );
+    connection.pendingOpen = undefined;
+}
