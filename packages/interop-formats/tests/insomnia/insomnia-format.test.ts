@@ -18,7 +18,9 @@ describe('insomniaFormat', () => {
     it('says what an Insomnia file has no place for', () => {
         expect(Object.keys(insomniaFormat.unwritten).sort()).toEqual([
             'doc',
+            'graphql',
             'message',
+            'operation',
             'socketio',
         ]);
     });

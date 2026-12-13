@@ -44,6 +44,8 @@ const WRITES = [
     'update_graphql_request',
     'create_message',
     'update_message',
+    'create_graphql_operation',
+    'update_graphql_operation',
     'create_connection',
     'update_connection',
 ];

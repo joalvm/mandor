@@ -4,6 +4,7 @@ import {
     connectionScriptsSchema,
     connectionSchema,
     FormatError,
+    graphqlOptionsSchema,
     newId,
     parseConnection,
 } from '@mandor/schema';
@@ -39,12 +40,17 @@ const CONNECTION_FIELDS = {
         .string()
         .exactOptional()
         .describe(
-            'ws:// or wss:// for websocket, http:// or https:// for socketio. May hold {{variables}}.',
+            'ws:// or wss:// for websocket and graphql, http:// or https:// for socketio. May hold {{variables}}.',
         ),
     transport: z
         .enum(CONNECTION_TRANSPORTS)
         .exactOptional()
         .describe('websocket when a new connection names none.'),
+    graphql: graphqlOptionsSchema
+        .exactOptional()
+        .describe(
+            'The settings of a graphql connection: protocol (auto, graphql-transport-ws or graphql-ws), connectionParams (JSON text, may hold {{variables}}), ackTimeoutMs and schema (the id of a schema saved in the workspace). An update sends the group whole.',
+        ),
     headers: LINES.describe('The headers of the handshake.'),
     params: LINES.describe('The query the connection dials with, after what the url carries.'),
     description: z.string().exactOptional().describe('What the connection is for, in markdown.'),
@@ -74,7 +80,8 @@ type CreateInput = z.infer<typeof CREATE_INPUT>;
 type UpdateInput = z.infer<typeof UPDATE_INPUT>;
 
 /** The rule a url breaks most: the scheme is the transport's, and a field alone does not say so. */
-const SCHEME_RULE = 'A websocket dials ws:// or wss://; socketio dials http:// or https://.';
+const SCHEME_RULE =
+    'A websocket dials ws:// or wss://, and so does a graphql connection; socketio dials http:// or https://.';
 
 async function create(
     context: McpContext,
@@ -158,7 +165,7 @@ export function registerConnectionTools(server: McpServer, context: McpContext):
         {
             title: 'Create a connection',
             description:
-                'A WebSocket or Socket.IO connection of a Realtime workspace. Answers its id and hash.',
+                'A WebSocket, Socket.IO or GraphQL connection of a Realtime workspace. Answers its id and hash.',
             inputSchema: CREATE_INPUT,
             annotations: TOOL_HINTS.write,
         },

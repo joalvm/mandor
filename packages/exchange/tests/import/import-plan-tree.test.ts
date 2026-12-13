@@ -109,6 +109,19 @@ describe('the nodes of an import plan', () => {
         expect(collection?.children[0]?.icon).toBe('graphql');
     });
 
+    it('give a GraphQL operation of a connection the glyph of GraphQL', () => {
+        const item = entryOf('item', 'c/d');
+        const [collection] = importChoiceNodes(
+            planOf([
+                entryOf('collection', 'c'),
+                { ...item, resource: { ...item.resource, itemKind: 'operation' } },
+            ]),
+            WORDS,
+        );
+
+        expect(collection?.children[0]?.icon).toBe('graphql');
+    });
+
     /** The kind is the document's text, not ours: a name an object answers to wears no glyph of its own. */
     it('give an item of a kind no glyph knows the glyph of its place', () => {
         const item = entryOf('item', 'c/d');

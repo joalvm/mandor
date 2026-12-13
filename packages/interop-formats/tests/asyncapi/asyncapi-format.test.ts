@@ -26,8 +26,11 @@ describe('AsyncAPI as a format the app lists', () => {
         expect(asyncapiFormat.input).toBe('file');
     });
 
-    it('leaves nothing out of the tree an export offers: every kind of node has a place', () => {
-        expect(asyncapiFormat.unwritten).toEqual({});
+    it('leaves out of the tree an export offers only what AsyncAPI has no place for: GraphQL', () => {
+        expect(asyncapiFormat.unwritten).toEqual({
+            graphql: 'noGraphqlSockets',
+            operation: 'noGraphqlOperations',
+        });
     });
 
     it('writes the workspace as an AsyncAPI 3 document, and the document as its text', () => {

@@ -4,7 +4,7 @@ import type { FoundWorkspace } from '../repos/repo-workspaces.js';
 /** What the collections of each app hold, told when a tool of the other app is called on one. */
 const HOLDS: Record<AppName, string> = {
     request: 'requests',
-    realtime: 'messages, and connections beside them',
+    realtime: 'messages and GraphQL operations, and connections beside them',
 };
 
 /** Refuses a workspace of the other app: a request has no place among messages, nor the reverse. */

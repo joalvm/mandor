@@ -14,7 +14,7 @@ export const asyncapiFormat: InteropFormat = {
     writes: ['yaml', 'yml'],
     scopes: ['collection'],
     input: 'file',
-    unwritten: {},
+    unwritten: { graphql: 'noGraphqlSockets', operation: 'noGraphqlOperations' },
     unkept: {
         writesScripts: false,
         collection: { variables: 'noVariables' },

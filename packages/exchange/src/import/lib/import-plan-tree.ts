@@ -4,6 +4,7 @@ import {
     collectionItemMark,
     GRAPHQL_REQUEST_ITEM_KIND,
     MESSAGE_ITEM_KIND,
+    OPERATION_ITEM_KIND,
     REQUEST_ITEM_KIND,
 } from '@mandor/schema';
 
@@ -33,6 +34,7 @@ const ITEM_ICONS: ReadonlyMap<string, IconName> = new Map([
     [REQUEST_ITEM_KIND, 'http'],
     [GRAPHQL_REQUEST_ITEM_KIND, 'graphql'],
     [MESSAGE_ITEM_KIND, 'message'],
+    [OPERATION_ITEM_KIND, 'graphql'],
 ]);
 
 function parentOf(route: string): string {

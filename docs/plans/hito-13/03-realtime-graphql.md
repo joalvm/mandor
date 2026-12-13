@@ -331,7 +331,7 @@ contains apps/async/src/renderer/activity/lib/timeline-narrowing.ts "operationId
 sobre lo tocado, `npm run plans`. Con `npm run dev:async`: una suscripción recibe varios `next`, se
 detiene y el servidor recibe `complete`; una query devuelve su `next` y su `complete`.
 
-### [ ] Fase 5: El bundle, los formatos, la CLI y el MCP conocen la conexión y la operación GraphQL
+### [x] Fase 5: El bundle, los formatos, la CLI y el MCP conocen la conexión y la operación GraphQL
 
 **Objetivo.** Lo GraphQL de Realtime viaja en el bundle de Mandor, los formatos que no lo
 describen lo dicen, y un agente crea conexiones y operaciones GraphQL.

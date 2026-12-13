@@ -3,6 +3,7 @@ import {
     type ConnectionTransport,
     GRAPHQL_REQUEST_ITEM_KIND,
     MESSAGE_ITEM_KIND,
+    OPERATION_ITEM_KIND,
     REQUEST_ITEM_KIND,
 } from '@mandor/schema';
 
@@ -12,7 +13,9 @@ export const OUTLINE_KINDS = [
     'doc',
     'environment',
     'folder',
+    'graphql',
     'message',
+    'operation',
     'other',
     'request',
     'settings',
@@ -39,6 +42,8 @@ export const OUTLINE_LOSSES = [
     'messagesNeedConnection',
     'messagesNotHttp',
     'noConnections',
+    'noGraphqlOperations',
+    'noGraphqlSockets',
     'noSocketio',
     'noVariables',
     'noWebsocketMessages',
@@ -58,20 +63,28 @@ export type UnwrittenKinds = Readonly<Partial<Record<OutlineKind, OutlineLoss>>>
 
 /**
  * A connection is told by its transport: a format may write the WebSocket ones and have no place
- * for Socket.IO, which has an event protocol of its own.
+ * for Socket.IO or GraphQL, which have protocols of their own.
  */
 const CONNECTION_KINDS: Record<ConnectionTransport, OutlineKind> = {
-    graphql: 'connection',
+    graphql: 'graphql',
     socketio: 'socketio',
     websocket: 'connection',
 };
 
-/** The kind a format answers for when it names none for the one asked: Socket.IO is a connection. */
-const FALLBACK_KINDS: Partial<Record<OutlineKind, OutlineKind>> = { socketio: 'connection' };
+/**
+ * The kind a format answers for when it names none for the one asked: Socket.IO and GraphQL are
+ * connections, and an operation is a message.
+ */
+const FALLBACK_KINDS: Partial<Record<OutlineKind, OutlineKind>> = {
+    graphql: 'connection',
+    operation: 'message',
+    socketio: 'connection',
+};
 
 /** The kinds of item the outline tells apart; anything else is `other`. A GraphQL request is one. */
 const ITEM_KINDS = new Map<string, OutlineKind>([
     [MESSAGE_ITEM_KIND, 'message'],
+    [OPERATION_ITEM_KIND, 'operation'],
     [REQUEST_ITEM_KIND, 'request'],
     [GRAPHQL_REQUEST_ITEM_KIND, 'request'],
 ]);
