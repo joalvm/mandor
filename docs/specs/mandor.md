@@ -407,6 +407,9 @@ public`). Al aprobar, la corrida encuentra esos mismos bytes en npm y solo crea 
   runtime): en Apple silicon se abre con «Abrir igualmente» en vez de decir que está dañada.
   Squirrel.Mac solo instala apps con Developer ID, así que en macOS el updater avisa y abre los
   releases (`manual-only`), como desde el deb. `installers` comprueba la firma ad hoc en el PR.
+- Límite de confianza del updater (Windows y AppImage): comprueba el sha512 que publica el mismo
+  release, sin firma de editor ni clave propia. La confianza descansa en la cuenta de GitHub y en
+  la aprobación del environment `release`; es decisión tomada, no un hueco pendiente.
 
 ## Web
 
