@@ -1,8 +1,10 @@
+import { status } from '@mandor/git';
 import type { ChangedEntity } from '@mandor/schema';
-import { type DiskChange, inTurn, readTextOrNull } from '@mandor/store-fs';
+import { type DiskChange, inTurn, isWriteTemporary, readTextOrNull } from '@mandor/store-fs';
+import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { hasPendingCommit, scheduleCommit } from './commit-scheduler.js';
+import { flushCommits, hasPendingCommit, scheduleCommit } from './commit-scheduler.js';
 import { entitiesOfPaths } from './entities-of-paths.js';
 import { knownText } from './known-texts.js';
 
@@ -73,4 +75,30 @@ export function followOutsideChanges(
             push(entities);
         }
     });
+}
+
+/**
+ * Commits what the tree holds and no commit does: an edit whose commit a crash or a closed app
+ * cut short, a file changed while the app was not watching. Each path gets the commit a watched
+ * edit gets. The temporary of a write that never landed is removed: it was never anyone's file.
+ * Left there, any of them would keep the tree dirty for good, and a dirty tree takes nothing from
+ * the remote and sends no edit it holds.
+ */
+export async function commitLeftovers(root: string): Promise<void> {
+    await inTurn(root, async () => {
+        const pending = await status(root);
+
+        for (const path of new Set([
+            ...pending.staged,
+            ...pending.unstaged,
+            ...pending.untracked,
+        ])) {
+            if (isWriteTemporary(path)) {
+                await rm(join(root, path), { force: true });
+            } else {
+                keepForHistory(root, path);
+            }
+        }
+    });
+    await flushCommits(root);
 }

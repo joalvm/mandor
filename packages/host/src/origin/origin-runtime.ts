@@ -8,7 +8,7 @@ import type { Logger } from '../log/create-logger.js';
 import { onConflictRecorded, onConflictsChanged } from '../repo/conflict-events.js';
 import { forgetTexts } from '../repo/known-texts.js';
 import { nameOnDisk } from '../repo/name-on-disk.js';
-import { followOutsideChanges } from '../repo/outside-changes.js';
+import { commitLeftovers, followOutsideChanges } from '../repo/outside-changes.js';
 import { stepDepsOf } from '../sync/step-deps.js';
 import { startSyncLoop, type SyncLoop } from '../sync/sync-loop.js';
 import { onSyncStateChanged, syncStateOf } from '../sync/sync-state.js';
@@ -116,6 +116,11 @@ export function openOriginRuntime(
     };
 
     running = opened;
+
+    // What a crash or a closed app left out of every commit would keep the tree dirty for good.
+    void commitLeftovers(root).catch((error: unknown) => {
+        logger.log('warn', `what the tree held at opening was not committed: ${String(error)}`);
+    });
 
     // After `running` is set: the loop says its first state at once, and the window hears it.
     opened.loop =

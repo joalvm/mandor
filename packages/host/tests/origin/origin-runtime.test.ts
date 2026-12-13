@@ -39,6 +39,19 @@ afterEach(() => {
 });
 
 describe('the runtime of the open origin', () => {
+    /** The app closed before the calm of a commit ran out: the edit is on disk and nowhere else. */
+    it('commits on opening what the tree held out of every commit', async () => {
+        await mkdir(join(repo.root(), 'workspaces', 'pagos'), { recursive: true });
+        await repo.write(FILE, 'name: Pagos\n');
+
+        openOriginRuntime({ root: repo.root() }, logger);
+
+        await vi.waitFor(async () => {
+            expect(await repo.subjects()).toContain(`update ${FILE}`);
+        });
+        expect(await repo.dirty()).toBe('');
+    });
+
     it('tells the window about a file written by hand and commits it', async () => {
         const sent: Sent[] = [];
         const unbind = bindRuntimeWindow(target(sent));

@@ -6,6 +6,17 @@ import { renameWithRetry } from './rename-with-retry.js';
 /** The temporary is a sibling so the rename stays inside one filesystem, where it is atomic. */
 const TEMPORARY_SUFFIX = '.tmp';
 
+/** `<file>.<uuid>.tmp`: the name of a temporary, whose uuid no file of a person carries. */
+const TEMPORARY = /\.[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}\.tmp$/u;
+
+/**
+ * Whether a path is the temporary of a write: one a crash left behind, between its bytes and its
+ * rename. It was never a file of anyone, and the file it was meant for still holds its bytes.
+ */
+export function isWriteTemporary(path: string): boolean {
+    return TEMPORARY.test(path);
+}
+
 /**
  * Replaces a file through a sibling temporary. A reader arriving mid-write sees either the
  * previous bytes or the new ones, never a truncated file, and a crash costs nothing already
