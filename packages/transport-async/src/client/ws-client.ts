@@ -8,6 +8,9 @@ import { WsClientError } from './ws-client-error.js';
 import type { AsyncClientEvents } from './async-client.js';
 import type { WsClientState } from './ws-client-state.js';
 
+/** How long a server has to answer the closing frame before the socket is let go. */
+const CLOSE_ANSWER_MS = 5_000;
+
 /**
  * One socket: open, send, close, and a report of everything that happens. The client
  * decides no policy — reconnection and backoff belong to the manager. `dispose` is the
@@ -17,6 +20,7 @@ export class WsClient {
     private socket: WebSocket | undefined;
     private current: WsClientState = 'idle';
     private stopKeepalive: (() => void) | undefined;
+    private closeTimer: ReturnType<typeof setTimeout> | undefined;
 
     constructor(
         private readonly url: string,
@@ -88,7 +92,7 @@ export class WsClient {
 
         // A graceful close needs an established socket; an attempt still in flight is aborted.
         if (wasOpen) {
-            this.socket?.close(code, reason);
+            this.closeGracefully(code, reason);
 
             return;
         }
@@ -98,6 +102,7 @@ export class WsClient {
 
     dispose(): void {
         this.stopBeating();
+        clearTimeout(this.closeTimer);
         this.socket?.removeAllListeners();
 
         const socket = this.socket;
@@ -145,6 +150,23 @@ export class WsClient {
         });
         socket.once('close', () => {
             clearTimeout(timer);
+        });
+    }
+
+    /**
+     * A server on a dead link never answers the closing frame, and `ws` waits half a minute for it
+     * while the window shows the line closing. Past a few seconds the socket goes as a dropped
+     * line does, and what watches it sees the close.
+     */
+    private closeGracefully(code: number, reason: string): void {
+        const socket = this.socket;
+
+        socket?.close(code, reason);
+        this.closeTimer = setTimeout(() => {
+            socket?.terminate();
+        }, CLOSE_ANSWER_MS);
+        socket?.once('close', () => {
+            clearTimeout(this.closeTimer);
         });
     }
 
