@@ -1,8 +1,10 @@
 import {
-    mergeWithheld,
+    gatherUsed,
+    gatherWithheld,
+    gathering,
     type MissingVariable,
-    pushUsedOnce,
     type UsedVariable,
+    withheldOf,
 } from './resolve-text-result.js';
 import { resolveText } from './resolve-text.js';
 import type { VariableScope } from './variable-scope.js';
@@ -37,8 +39,9 @@ export function resolveTemplates(
     scope: VariableScope,
     options: ResolveTemplatesOptions = {},
 ): ResolveTemplatesResult {
-    const result: ResolveTemplatesResult = { values: {}, used: [], missing: [] };
-    const { values, used, missing } = result;
+    const values: Record<string, string> = {};
+    const missing: FieldMissing[] = [];
+    const gathered = gathering();
 
     for (const [field, template] of Object.entries(templates)) {
         const off = options.secretsOff?.(field) === true;
@@ -47,15 +50,15 @@ export function resolveTemplates(
         values[field] = resolved.text;
 
         for (const entry of resolved.used) {
-            pushUsedOnce(used, entry);
+            gatherUsed(gathered, entry);
         }
 
         for (const entry of resolved.missing) {
             missing.push({ ...entry, field });
         }
 
-        mergeWithheld(result, resolved.withheld);
+        gatherWithheld(gathered, resolved.withheld);
     }
 
-    return result;
+    return { values, used: gathered.used, missing, ...withheldOf(gathered) };
 }

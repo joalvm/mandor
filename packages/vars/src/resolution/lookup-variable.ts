@@ -9,6 +9,24 @@ export type FoundVariable = {
     secret: boolean;
 };
 
+/** The secret names of each level as a set, made once per list: a lookup asks in one step. */
+const SECRET_SETS = new WeakMap<readonly string[], ReadonlySet<string>>();
+
+function isSecret(secret: readonly string[] | undefined, name: string): boolean {
+    if (secret === undefined) {
+        return false;
+    }
+
+    let names = SECRET_SETS.get(secret);
+
+    if (names === undefined) {
+        names = new Set(secret);
+        SECRET_SETS.set(secret, names);
+    }
+
+    return names.has(name);
+}
+
 /**
  * Walks the levels strongest first and stops at the first one that declares the name. It runs
  * once per placeholder of every text that goes out, so it asks each level for the name instead
@@ -23,7 +41,7 @@ export function lookupVariable(scope: VariableScope, name: string): FoundVariabl
                 level: level.name,
                 ...(level.label === undefined ? {} : { label: level.label }),
                 value,
-                secret: level.secret?.includes(name) ?? false,
+                secret: isSecret(level.secret, name),
             };
         }
     }

@@ -1,8 +1,11 @@
 import {
-    mergeWithheld,
+    gatherMissing,
+    gatherUsed,
+    gatherWithheld,
+    gathering,
     type MissingVariable,
-    pushUsedOnce,
     type ResolveTextResult,
+    withheldOf,
 } from './resolve-text-result.js';
 import { scanTemplate, type TemplateSegment } from './scan-template.js';
 import type { ScopeLevelName, VariableScope } from './variable-scope.js';
@@ -62,16 +65,23 @@ export function resolveText(
 }
 
 function resolveInto(template: string, state: ResolutionState): ResolveTextResult {
-    const result: ResolveTextResult = { text: '', used: [], missing: [] };
+    const gathered = gathering();
+    let text = '';
 
     for (const segment of scanTemplate(template)) {
         const piece = resolveSegment(segment, state);
 
-        result.text += piece.text;
-        mergePiece(result, piece);
+        text += piece.text;
+        piece.used.forEach((entry) => {
+            gatherUsed(gathered, entry);
+        });
+        piece.missing.forEach((entry) => {
+            gatherMissing(gathered, entry);
+        });
+        gatherWithheld(gathered, piece.withheld);
     }
 
-    return result;
+    return { text, used: gathered.used, missing: gathered.missing, ...withheldOf(gathered) };
 }
 
 function resolveSegment(segment: TemplateSegment, state: ResolutionState): ResolveTextResult {
@@ -127,29 +137,4 @@ function missingEntry(name: string, index: number, state: ResolutionState): Miss
     }
 
     return { name, positions: [] };
-}
-
-function mergePiece(result: ResolveTextResult, piece: ResolveTextResult): void {
-    for (const entry of piece.used) {
-        pushUsedOnce(result.used, entry);
-    }
-
-    for (const entry of piece.missing) {
-        pushMissingOnce(result.missing, entry);
-    }
-
-    mergeWithheld(result, piece.withheld);
-}
-
-/** One entry per name; every appearance adds its offset, so the interface paints them all. */
-function pushMissingOnce(missing: MissingVariable[], entry: MissingVariable): void {
-    const existing = missing.find((candidate) => candidate.name === entry.name);
-
-    if (existing === undefined) {
-        missing.push(entry);
-
-        return;
-    }
-
-    existing.positions.push(...entry.positions);
 }
