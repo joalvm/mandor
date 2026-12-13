@@ -41,7 +41,7 @@ const ESCAPES: Readonly<Partial<Record<string, string>>> = {
 };
 
 function escapedChar(char: string): string {
-    const code = char.codePointAt(0) ?? 0;
+    const code = char.charCodeAt(0);
 
     return (
         ESCAPES[char] ??

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { dialSocketIo, type DialedSocket } from '../../src/client/socketio-dial.js';
+import { startSilentServer } from '../support/network-servers.js';
 import { startSocketIoServer } from '../support/socketio-server.js';
 import { startSocketIoV2Server } from '../support/socketio-v2-server.js';
 
@@ -141,5 +142,25 @@ describe('dialSocketIo against a v2 server', () => {
             expect(failed).toHaveBeenCalled();
         });
         expect(failed.mock.calls[0]?.[0]).toBeInstanceOf(Error);
+    });
+
+    /** v2 says a handshake ran out of time with the bare word, not an error. */
+    it('hands a handshake that ran out of time over as an error too', async () => {
+        const silent = await started(startSilentServer());
+        const socket = dial(`http://127.0.0.1:${String(silent.port)}`, {
+            version: 'v2',
+            engineTransport: 'polling-only',
+            // timing-policy: a server that never answers; the handshake gives up after this.
+            handshakeTimeoutMs: 50,
+        });
+        const failed = vi.fn();
+
+        socket.on('connect_error', failed);
+        socket.connect();
+
+        await vi.waitFor(() => {
+            expect(failed).toHaveBeenCalled();
+        });
+        expect(failed.mock.calls[0]?.[0]).toEqual(new Error('timeout'));
     });
 });

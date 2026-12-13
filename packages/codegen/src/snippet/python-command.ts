@@ -50,7 +50,7 @@ const LAST_ASCII = 0x7f;
  * fails on anything beyond it and writes `é` as a byte no UTF-8 server reads.
  */
 function encodedOf(text: string): string {
-    return Array.from(text).some((char) => (char.codePointAt(0) ?? 0) > LAST_ASCII)
+    return Array.from(text).some((char) => char.charCodeAt(0) > LAST_ASCII)
         ? '.encode("utf-8")'
         : '';
 }

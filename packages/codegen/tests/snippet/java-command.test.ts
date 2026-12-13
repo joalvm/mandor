@@ -96,6 +96,17 @@ describe('the Java a request is copied as', () => {
         expect(of('DELETE')).toContain('  .delete()\n');
     });
 
+    it('sends a DELETE with the body the request carries', () => {
+        const code = javaCommandOf({
+            ...get,
+            method: 'DELETE',
+            headers: [],
+            body: { type: 'text', contentType: 'text/plain', text: 'x' },
+        });
+
+        expect(code).toContain('  .delete(body)\n');
+    });
+
     it('sends any other method by name, with its body or with null', () => {
         const none = javaCommandOf({ ...get, method: 'OPTIONS"', headers: [] });
         const withBody = javaCommandOf({
