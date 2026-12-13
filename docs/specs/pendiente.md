@@ -111,3 +111,63 @@ Cada uno entra solo cuando cumple su criterio.
 
 **Scripts, fuera de v1**: `setNextRequest`, datasets, visualizador, módulos, variables de script
 persistidas, scripts de workspace, scripts por mensaje en Realtime.
+
+## 7. Seguimiento del hito GraphQL
+
+Fecha: 2026-12-13, comprobado contra `main` en `72e65dab`. Tres pendientes que dejó el cierre del
+hito. Cada uno dice dónde está, qué hacer y cuándo se da por cerrado. Al cerrarse, su apartado se
+borra de aquí. Lo que se vea distinto en el código, manda el código: se vuelve a comprobar antes de
+tocar.
+
+### 7.1 Heap de arranque sin margen
+
+- **Dónde**: `apps/async/tests/e2e/support/budgets.ts` (`heapUsedMb`: 20 en Linux, 22 en Windows) y
+  `apps/async/tests/e2e/startup-budget.spec.ts`. La app Request tiene su par en
+  `apps/sync/tests/e2e/support/budgets.ts`.
+- **Estado**: el techo de Linux se fijó el 2026-10-09 sobre una medición de 16.3 MB, más 20 %. En
+  el cierre del hito la ventana de Realtime marcaba 20.0 MB de 20; `main` antes del hito ya
+  rondaba 19.8. No hay margen: cualquier cosa que el arranque retenga de más rompe el test.
+- **Hacer**: medir con `npm run ci:e2e -- async/tests/e2e/startup-budget`, encontrar qué retiene
+  el arranque desde los 16.3 MB y soltarlo. El editor y la documentación de GraphQL cargan aparte
+  a propósito (`lazy`): no son la causa. El techo se sube solo con una medición nueva anotada en el
+  archivo y la regla que ya dice su comentario; nunca para que el test pase.
+- **Cerrado cuando**: dos corridas medidas en Linux dejan el heap con el margen que fija la regla
+  del archivo, y la medición queda escrita junto al techo.
+
+### 7.2 Cuatro nombres repetidos sin fila
+
+`npm run depcruise` los avisa y [§Repetidos a propósito](mandor.md) no los nombra:
+
+| Nombre           | Dónde                                                                                                                                             | Qué hacer                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `deleteDoc`      | `packages/docs/src/lib/delete-doc.ts`, `packages/store-fs/src/doc/delete-doc.ts`                                                                  | Entra en la fila de `createDoc`, `renameDoc`: mismo verbo en capas distintas                        |
+| `RequestScripts` | `packages/schema/src/script/own-scripts.ts` (tipo), `apps/sync/src/renderer/features/requests/components/scripts/RequestScripts.tsx` (componente) | Entra en la fila «El componente se llama como el dato que muestra»                                  |
+| `VariableTrace`  | `packages/vars/src/resolution/trace-variable.ts` (tipo), `packages/env/src/components/field/VariableTrace.tsx` (componente)                       | Misma fila que `RequestScripts`                                                                     |
+| `nodeAt`         | `packages/collections/src/lib/node-at.ts` (nodo de la colección), `packages/validate/src/text-range/range-of-pointer.ts` (nodo del texto)         | **Decidir**: son dos cosas con un nombre. Renombrar una por lo que hace, o fila nueva con su motivo |
+
+- **Cerrado cuando**: `npm run depcruise` no avisa de ningún nombre repetido que esa tabla no
+  liste.
+
+### 7.3 Cargas perezosas que los tests no esperan
+
+- **Qué pasa**: un test que dibuja un componente `lazy` de forma síncrona y termina sin esperarlo
+  deja la carga pendiente. Los archivos de un worker comparten módulos (`isolate: false`): cuando
+  el `import()` en frío termina, segundos después, cae dentro de otro test y
+  `tools/vitest/hygiene.ts` lo hace fallar con «A suspended resource finished loading inside a
+  test, but the event was not wrapped in act(...)». Falla en un test que no hizo nada, y solo
+  cuando el reloj lo permite. Costó dos rojos en CI del hito.
+- **Dónde**: los cuatro sitios `lazy` del hito: `GraphqlSchemaRowLoaded`
+  (`apps/async/src/renderer/features/connections/components/dialog/GraphqlSettingsRows.tsx`), `GraphqlOperationHalfLoaded`
+  (`apps/async/src/renderer/features/connections/components/panel/EventHalf.tsx`), `OperationPanelLoaded`
+  (`apps/async/src/renderer/features/operations/OperationItemKind.tsx`) y `GraphqlSectionsLoaded`
+  (`apps/sync/src/renderer/features/requests/components/panel/RequestSections.tsx`).
+- **Hacer**: cada test que dibuja uno de los cuatro espera su carga por condición, con
+  `await act(async () => { await import('…módulo.js'); })` o con `findBy`/`waitFor`. Una carga en
+  frío pasa de 1 s y la espera por defecto de Testing Library (1000 ms, no se configura en el
+  repo) se queda corta: ya falló a 1173 ms. No se sube ese tiempo ni se añaden reintentos. Un
+  ayudante compartido por app en `tests/unit-dom/support/` evita repetir el `import()`; y un guard
+  que falle un test que dibuja un `lazy` sin esperarlo cierra la clase entera.
+- **Cómo reproducir**: `npm run ci:test -- --maxWorkers=1 <test que dibuja el lazy> <otro test de
+dom>`: sin esperar, el segundo falla.
+- **Cerrado cuando**: ningún test de dom dibuja un `lazy` sin esperarlo, y `npm run ci:test --
+--maxWorkers=1 apps/async/tests/unit-dom apps/sync/tests/unit-dom` pasa sin avisos de `act`.
