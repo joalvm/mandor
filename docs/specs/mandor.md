@@ -119,7 +119,8 @@ workspaces/<id>/
 - Precedencia, del más fuerte al más débil: `script › carpeta (la más honda primero) › entorno
 activo › colección › globales del origen › dinámicas`. No hay variables de workspace.
 - Una variable sin definir queda como texto literal. Presupuesto por resolución (profundidad 10,
-  100 000 expansiones, 16 MiB); lo que sobra queda literal.
+  100 000 expansiones, 16 MiB), compartido por los campos de una petición o conexión y por las
+  variables que ve un script; lo que sobra queda literal.
 - Secreto = variable de entorno marcada. Valor en `safeStorage`, referencia en `.mandor/`, cadena
   vacía en el YAML. Todo lo que cruza a la ventana, al log, a la grabación o a una exportación
   pasa por la redacción. Un token escrito a mano en una cabecera es texto normal y sincroniza.
