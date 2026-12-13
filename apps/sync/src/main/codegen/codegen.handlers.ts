@@ -1,4 +1,4 @@
-import { curlRequestOf, snippetOf, SnippetError, type SnippetRequest } from '@mandor/codegen';
+import { curlRequestOf, snippetOf, type SnippetRequest } from '@mandor/codegen';
 import { activeRepo, type HandlerIpc } from '@mandor/host';
 import {
     type ReadSecretValue,
@@ -64,17 +64,7 @@ async function snippetOfInput(
     // Only what was marked secret is hidden; a value written by hand leaves as it was written.
     const safe = redactMessage(request) as SnippetRequest;
 
-    try {
-        const code = snippetOf(safe, input.target, resolved.value.settings);
-
-        return success({ code, leftOutFile });
-    } catch (error) {
-        if (error instanceof SnippetError) {
-            return failure('snippet-failed', error.message);
-        }
-
-        throw error;
-    }
+    return success({ code: snippetOf(safe, input.target, resolved.value.settings), leftOutFile });
 }
 
 async function snippet(deps: CodegenHandlerDeps, raw: unknown): Promise<Result<Snippet>> {

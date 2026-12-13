@@ -57,7 +57,7 @@ describe('the answer of codegen:snippet', () => {
     });
 
     it('is a failure the interface can name by its code', () => {
-        const answer = { ok: false, error: { code: 'snippet-failed', message: 'nothing' } };
+        const answer = { ok: false, error: { code: 'bad-request', message: 'nothing' } };
 
         expect(codegenSnippetResultSchema.parse(answer)).toEqual(answer);
     });

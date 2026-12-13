@@ -29,7 +29,6 @@
     "graphql-schema-invalid": "The GraphQL schema in the file is not valid.",
     "graphql-schema-too-large": "The GraphQL schema weighs more than Mandor reads: 16 MiB.",
     "graphql-schema-missing": "That GraphQL schema is no longer in the workspace.",
-    "snippet-failed": "Mandor could not write the request as code.",
     "conflict-open": "Some points still have no choice, so nothing was changed.",
     "name-taken": "That name is already taken here, so nothing was moved.",
     "not-found": "That is not there anymore, so nothing was written.",

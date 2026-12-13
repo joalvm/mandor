@@ -1,8 +1,6 @@
 import { SNIPPET_TARGETS } from '@mandor/schema';
-import { HTTPSnippet } from '@readme/httpsnippet';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { SnippetError } from '../../src/snippet/snippet-error.js';
 import type { SnippetRequest, SnippetSettings } from '../../src/snippet/snippet-request.js';
 import { snippetOf } from '../../src/snippet/snippet-of.js';
 
@@ -20,10 +18,6 @@ const get: SnippetRequest = {
     headers: [],
     body: { type: 'none' },
 };
-
-afterEach(() => {
-    vi.restoreAllMocks();
-});
 
 describe('the code a request is copied as', () => {
     it.each(SNIPPET_TARGETS)('writes %s with the URL and the body', (target) => {
@@ -65,9 +59,9 @@ describe('the code a request is copied as', () => {
     it('tells go the timeout in whole seconds, rounded up, and to trust the certificate', () => {
         const code = snippetOf(get, 'go-native', { ...PLAIN, timeoutMs: 2500, validateTls: false });
 
-        expect(code).toContain('time.Duration(3 * time.Second)');
+        expect(code).toMatch(/Timeout: +3 \* time\.Second/);
         expect(code).toContain('InsecureSkipVerify: true');
-        expect(snippetOf(get, 'go-native', PLAIN)).not.toMatch(/time\.Duration|InsecureSkipVerify/);
+        expect(snippetOf(get, 'go-native', PLAIN)).not.toMatch(/time\.Second|InsecureSkipVerify/);
     });
 
     it('tells php how many redirects to follow, none when the send follows none', () => {
@@ -138,12 +132,31 @@ describe('the code a request is copied as', () => {
         },
     );
 
-    it.each([[[false]], [[]]])('fails with the language when the library writes %j', (output) => {
-        vi.spyOn(HTTPSnippet.prototype, 'convert').mockReturnValue(output as (string | false)[]);
+    /**
+     * The four languages a library used to write: it left header names, content types and the
+     * keys of a JSON body raw inside their literals, where a collection someone else wrote ran.
+     */
+    it.each(['python-requests', 'go-native', 'java-okhttp', 'csharp-httpclient'] as const)(
+        'writes %s with a hostile name and body as literals that run nothing',
+        (target) => {
+            const code = snippetOf(
+                {
+                    ...postJson,
+                    headers: [['x"); evil("', 'end\\']],
+                    body: {
+                        type: 'text',
+                        contentType: 'text/plain"); evil("',
+                        text: '{"k\\"": 1}',
+                    },
+                },
+                target,
+                PLAIN,
+            );
 
-        expect(() => snippetOf(get, 'go-native', PLAIN)).toThrow(SnippetError);
-        expect(() => snippetOf(get, 'go-native', PLAIN)).toThrow(
-            'the snippet library wrote nothing for go-native',
-        );
-    });
+            expect(code).toContain('"x\\"); evil(\\""');
+            expect(code).toContain('"end\\\\"');
+            expect(code).toContain('"{\\"k\\\\\\"\\": 1}"');
+            expect(code).not.toMatch(/[^\\]"\); evil\("/);
+        },
+    );
 });
