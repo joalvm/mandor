@@ -12,7 +12,8 @@ import type { SocketStartOperation } from './socket-manager.js';
  * query is GraphQL as written, its `$name` are not ours and a `{{` in it is a string.
  *
  * A subscription goes, since a socket is what it lives on. What cannot go is a query that does
- * not parse and variables that are not an object, which throw a `GraphqlPayloadError`.
+ * not parse and variables that are not an object, which throw a `GraphqlPayloadError`: the common
+ * servers close the whole line on them, and every operation running on it with it.
  */
 export async function resolveWsOperation(
     place: EnvironmentPlace,
@@ -33,7 +34,7 @@ export async function resolveWsOperation(
         operationId: input.operationId,
         payload: graphqlOperationRequest(
             { query, variables: resolve(variables), operationName },
-            { subscriptions: true },
+            { subscriptions: true, asWritten: false },
         ),
         origin: input.origin ?? undefined,
     };

@@ -31,10 +31,13 @@ export type GraphqlEvent = {
     payload?: unknown;
 };
 
-/** What an operation asks of the server: the document, its variables and which operation runs. */
+/**
+ * What an operation asks of the server: the document, its variables and which operation runs. The
+ * variables go as the caller built them: what a server takes is the caller's to decide.
+ */
 export type GraphqlPayload = {
     query: string;
-    variables?: Record<string, unknown> | undefined;
+    variables?: unknown;
     operationName?: string | undefined;
 };
 

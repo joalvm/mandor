@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { graphqlOperationRequest } from '../../src/request/graphql-operation-request.js';
 import { GraphqlPayloadError } from '../../src/request/graphql-payload-error.js';
 
-const OVER_HTTP = { subscriptions: false };
-const OVER_A_SOCKET = { subscriptions: true };
+const OVER_HTTP = { subscriptions: false, asWritten: true };
+const OVER_A_SOCKET = { subscriptions: true, asWritten: false };
 
 function reasonOf(run: () => unknown): string | undefined {
     try {
@@ -44,15 +44,40 @@ describe('graphqlOperationRequest', () => {
         expect(reasonOf(() => graphqlOperationRequest(input, OVER_HTTP))).toBe('subscription');
     });
 
-    it('still refuses what no way lets out: a broken query and broken variables', () => {
+    /** Over HTTP the server is who says a query is wrong: it answers the error, as Postman lets it. */
+    it('lets a query that does not parse go over HTTP as written, with the name it was given', () => {
+        const typed = graphqlOperationRequest(
+            { query: 'query {', variables: '{', operationName: 'A' },
+            OVER_HTTP,
+        );
+        const unnamed = graphqlOperationRequest({ query: 'query {', variables: '' }, OVER_HTTP);
+
+        expect(typed).toEqual({ query: 'query {', variables: '{', operationName: 'A' });
+        expect(unnamed.operationName).toBeUndefined();
+    });
+
+    it('lets variables that are not an object go over HTTP as the value they are, or as text', () => {
+        const list = graphqlOperationRequest({ query: '{ a }', variables: '[1]' }, OVER_HTTP);
+        const broken = graphqlOperationRequest({ query: '{ a }', variables: '{' }, OVER_HTTP);
+
+        expect(list.variables).toEqual([1]);
+        expect(broken.variables).toBe('{');
+    });
+
+    /** The common servers close the whole line on them, and the operations running on it go too. */
+    it('still refuses over a socket a broken query and broken variables', () => {
         const broken = reasonOf(() =>
             graphqlOperationRequest({ query: 'query {', variables: '' }, OVER_A_SOCKET),
         );
-        const variables = reasonOf(() =>
+        const list = reasonOf(() =>
             graphqlOperationRequest({ query: '{ a }', variables: '[1]' }, OVER_A_SOCKET),
+        );
+        const text = reasonOf(() =>
+            graphqlOperationRequest({ query: '{ a }', variables: '{' }, OVER_A_SOCKET),
         );
 
         expect(broken).toBe('syntax');
-        expect(variables).toBe('variables');
+        expect(list).toBe('variables');
+        expect(text).toBe('variables');
     });
 });

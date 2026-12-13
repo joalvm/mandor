@@ -6,10 +6,12 @@ import {
 export type GraphqlPayloadInput = GraphqlOperationInput;
 
 /**
- * The JSON a GraphQL server takes over HTTP. Throws a `GraphqlPayloadError` for what must not
- * leave the machine: a query that does not parse, a subscription (Async's work, not Sync's) or
- * variables that are not an object.
+ * The JSON a GraphQL server takes over HTTP. Throws a `GraphqlPayloadError` for a subscription,
+ * which is Async's work and not Sync's; anything else goes as written, and the server answers
+ * what is wrong with it.
  */
 export function graphqlPayload(input: GraphqlPayloadInput): string {
-    return JSON.stringify(graphqlOperationRequest(input, { subscriptions: false }));
+    return JSON.stringify(
+        graphqlOperationRequest(input, { subscriptions: false, asWritten: true }),
+    );
 }
