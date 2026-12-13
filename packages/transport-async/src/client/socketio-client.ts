@@ -1,3 +1,4 @@
+import { DEFAULT_HANDSHAKE_TIMEOUT_MS } from './client-network.js';
 import { SocketIoSendError } from './socketio-send-error.js';
 import type { AsyncClientEvents, AsyncClientSend } from './async-client.js';
 import { dialSocketIo, type DialedSocket, type SocketIoDialOptions } from './socketio-dial.js';
@@ -49,6 +50,7 @@ export class SocketIoClient {
         const socket = dialSocketIo(uriWithNamespace(this.url, namespace), dial);
 
         this.socket = socket;
+        this.armDeadline(socket);
 
         socket.on('connect', () => {
             this.setState('open');
@@ -126,6 +128,31 @@ export class SocketIoClient {
         socket?.removeAllListeners();
         socket?.disconnect();
         this.current = 'closed';
+    }
+
+    /**
+     * The join answers to the handshake timeout as a whole: the protocol's own clock stops once
+     * the engine opens, and a namespace that never answers would hold the attempt for as long as
+     * the server cares to. Past it, the attempt fails the way the engine fails one of its own.
+     */
+    private armDeadline(socket: DialedSocket): void {
+        const timer = setTimeout(() => {
+            if (this.socket !== socket || this.current !== 'connecting') {
+                return;
+            }
+
+            socket.removeAllListeners();
+            socket.disconnect();
+            this.handleError(new Error('timeout'));
+        }, this.options.handshakeTimeoutMs ?? DEFAULT_HANDSHAKE_TIMEOUT_MS);
+
+        function settled(): void {
+            clearTimeout(timer);
+        }
+
+        socket.on('connect', settled);
+        socket.on('connect_error', settled);
+        socket.on('disconnect', settled);
     }
 
     private setState(state: WsClientState): void {

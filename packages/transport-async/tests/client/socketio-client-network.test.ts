@@ -7,7 +7,7 @@ import {
     startTunnelProxy,
     type Closable,
 } from '../support/network-servers.js';
-import { startSocketIoServer } from '../support/socketio-server.js';
+import { startSocketIoServer, startStuckNamespaceServer } from '../support/socketio-server.js';
 import { openedSocketIoClient, watchSocketIoClient } from '../support/socketio-client-watch.js';
 
 const opened: Closable[] = [];
@@ -116,6 +116,22 @@ describe('the network a Socket.IO connection dials through', () => {
         const { client } = await openedClient(server.url, { proxy: { url: proxy.url } });
 
         expect(proxy.targets).toEqual([new URL(server.url).host]);
+        client.dispose();
+    });
+
+    /** The engine opens, the namespace never answers: the attempt still ends on its own. */
+    it('gives the join up once its timeout passes with no answer from the namespace', async () => {
+        const stuck = await started(startStuckNamespaceServer());
+        const { client, seen } = clientOf(stuck.url, {
+            handshakeTimeoutMs: 100, // timing-policy: the handshake deadline is the rule under test
+        });
+
+        client.open();
+
+        await vi.waitFor(() => {
+            expect(seen.states).toEqual(['connecting', 'error', 'closed']);
+        });
+        expect(seen.errors.at(0)?.message).toBe('timeout');
         client.dispose();
     });
 });

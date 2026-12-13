@@ -150,3 +150,33 @@ function isAck(value: unknown): value is (...reply: unknown[]) => void {
 function emitNamed(emitter: Socket | Server): (event: string, ...data: unknown[]) => void {
     return emitter.emit.bind(emitter) as (event: string, ...data: unknown[]) => void;
 }
+
+/**
+ * A Socket.IO server whose `/stuck` namespace never lets anyone in: its middleware never answers,
+ * the way an auth check that hangs looks. The engine opens; the join never does.
+ */
+export async function startStuckNamespaceServer(): Promise<{
+    url: string;
+    close: () => Promise<void>;
+}> {
+    const http = createServer();
+    const server = new Server(http);
+
+    server.of('/stuck').use(() => undefined);
+    await new Promise<void>((resolve) => {
+        http.listen(0, '127.0.0.1', resolve);
+    });
+
+    const address = http.address();
+
+    if (address === null || typeof address === 'string') {
+        throw new Error('the test server listens on a port');
+    }
+
+    return {
+        url: `http://127.0.0.1:${String(address.port)}/stuck`,
+        close: async () => {
+            await server.close();
+        },
+    };
+}
