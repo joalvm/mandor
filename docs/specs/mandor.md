@@ -196,8 +196,8 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
   más. `--out <carpeta>` escribe `mandor-results.json` y `mandor-junit.xml`; `--reporter` deja
   uno.
 - **Código de salida**: 0 todo pasó; 1 un request o un test falló, o un archivo no se leyó; 2
-  comando mal escrito, o dirección que no coincide o no llega a ningún request; 130 Ctrl+C o
-  SIGTERM: la corrida dice lo que corrió, y otro comando cortado antes de escribir no escribió
+  comando mal escrito, o dirección que no coincide o no llega a ningún request; 130 Ctrl+C,
+  SIGTERM o SIGHUP (la terminal se cerró): la corrida dice lo que corrió, y otro comando cortado antes de escribir no escribió
   nada. Un segundo Ctrl+C sale en el acto. Si quien lee la salida cierra la tubería, el código
   no cambia.
 - **Secretos**: un valor llega solo de `--var nombre=valor` o de `MANDOR_VAR_<NOMBRE>`; nunca del

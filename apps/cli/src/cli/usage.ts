@@ -93,7 +93,7 @@ Exit codes:
   1    a request or a test failed, or a file under the address could not be read
   2    the command is written wrong, or the address matches nothing, more than one thing, or
        nothing a run sends
-  130  the run was cut with Ctrl+C or a SIGTERM
+  130  the run was cut with Ctrl+C, a SIGTERM or a closed terminal
 `;
 
 /** What `mandor ls --help` prints. */
@@ -149,7 +149,7 @@ Exit codes:
   0    the document was imported, or would be with --dry-run
   1    the document cannot be read as its format, or an entry could not be written
   2    the command is written wrong, or the workspace or the document is not one it imports
-  130  Ctrl+C or a SIGTERM cut it before it wrote anything
+  130  Ctrl+C, a SIGTERM or a closed terminal cut it before it wrote anything
 `;
 
 /** What `mandor mcp --help` prints. */

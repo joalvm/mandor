@@ -77,7 +77,7 @@ the body.
   token.
 - CLI: `mandor run "Payments/Orders" --env Staging --json`, with `--tags`, `--bail` and
   `--var name=value`. Exit 0: all passed; 1: a request or a test failed; 2: the command is wrong,
-  or the address reaches no request; 130: Ctrl+C or a SIGTERM cut it.
+  or the address reaches no request; 130: Ctrl+C, a SIGTERM or a closed terminal cut it.
 - `skippedScripts` not empty: those scripts did not run, and their tests were not checked. Say
   so; never report them as passing.
 

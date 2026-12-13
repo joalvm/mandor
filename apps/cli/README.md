@@ -130,7 +130,7 @@ report prints it. Without one, `{{name}}` is sent as written.
 | `0`   | Every request answered and every test passed                                                                                    |
 | `1`   | A request or a test failed, a file under the address could not be read, or an import could not write an entry                   |
 | `2`   | The command is written wrong, the address matches nothing, more than one or no request, or the app does not import the document |
-| `130` | Ctrl+C or a SIGTERM cut the run or the import                                                                                   |
+| `130` | Ctrl+C, a SIGTERM or a closed terminal cut the run or the import                                                                |
 
 ## License
 
