@@ -1,4 +1,4 @@
-import { armAck, cancelAcks } from './ack-waiting.js';
+import { armAck, cancelAcks, emissionOf } from './ack-waiting.js';
 import type { WsClientState } from '../client/ws-client-state.js';
 import { WsClientError } from '../client/ws-client-error.js';
 import { socketFailureReasonOf } from '../client/socket-failure-reason.js';
@@ -98,25 +98,31 @@ export class ConnectionManager {
         await opened;
     }
 
+    /**
+     * Sends one emission. A throw while writing it is the rejection: an emission that never left
+     * waits for no answer.
+     */
     send(request: SendConnectionRequest): Promise<void> {
-        const connection = this.connections.get(request.connectionId);
+        return new Promise((resolve) => {
+            const connection = this.connections.get(request.connectionId);
 
-        if (connection === undefined) {
-            return Promise.reject(new ConnectionManagerError('send', request.connectionId));
-        }
+            if (connection === undefined) {
+                throw new ConnectionManagerError('send', request.connectionId);
+            }
 
-        if (connection.client.state !== 'open') {
-            return Promise.reject(new WsClientError('send', connection.client.state));
-        }
+            if (connection.client.state !== 'open') {
+                throw new WsClientError('send', connection.client.state);
+            }
 
-        // An emission that waits for an answer carries its own name: the reply links back to it,
-        // and a wait past its time closes as one more frame of the timeline.
-        const { record, send } = armAck(connection, request);
+            // An emission that waits for an answer carries its own name: the reply links back to
+            // it, and a wait past its time closes as one more frame of the timeline.
+            const { record, send } = emissionOf(connection, request);
 
-        connection.client.send(request.data, send);
-        connection.batcher.record(record);
-
-        return Promise.resolve();
+            connection.client.send(request.data, send);
+            armAck(connection, send);
+            connection.batcher.record(record);
+            resolve();
+        });
     }
 
     /**

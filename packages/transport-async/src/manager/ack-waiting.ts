@@ -14,11 +14,11 @@ export type AckBook = Pick<LiveConnection, 'acks' | 'ackSeq'> & {
 };
 
 /**
- * Arms the wait of one emission that asked for an answer: it names the emission, and opens the
- * wait that closes by itself when the time runs out — the timeline sees that close as one more
- * frame, linked to the emission it belonged to, so no entry stays hanging for ever.
+ * Names one emission that asks for an answer: the record the timeline gets, and what the client
+ * sends. Its wait is armed by `armAck` once the emission left, so one refused before leaving
+ * leaves no wait behind.
  */
-export function armAck(
+export function emissionOf(
     connection: AckBook,
     request: SendConnectionRequest,
 ): { record: ActivityRecord; send: AsyncClientSend } {
@@ -32,23 +32,36 @@ export function armAck(
     }
 
     const id = `ack-${connection.request.connectionId}-${String((connection.ackSeq += 1))}`;
-    const at = Date.now();
-    const timer = setTimeout(() => {
-        connection.acks.delete(id);
-        connection.batcher.record({
-            ...recordOf('in', '', undefined, request.event),
-            elapsedMs: Date.now() - at,
-            replyTo: id,
-            timedOut: true,
-        });
-    }, request.expectAck.timeoutMs);
-
-    connection.acks.set(id, { at, event: request.event, timer });
 
     return {
         record: { ...out, id },
         send: { event: request.event, ack: { id, timeoutMs: request.expectAck.timeoutMs } },
     };
+}
+
+/**
+ * Opens the wait of an emission that left asking for an answer: it closes by itself when the
+ * time runs out, and the timeline sees that close as one more frame, linked to the emission it
+ * belonged to, so no entry stays hanging for ever.
+ */
+export function armAck(connection: AckBook, send: AsyncClientSend): void {
+    if (send.ack === undefined) {
+        return;
+    }
+
+    const { id, timeoutMs } = send.ack;
+    const at = Date.now();
+    const timer = setTimeout(() => {
+        connection.acks.delete(id);
+        connection.batcher.record({
+            ...recordOf('in', '', undefined, send.event),
+            elapsedMs: Date.now() - at,
+            replyTo: id,
+            timedOut: true,
+        });
+    }, timeoutMs);
+
+    connection.acks.set(id, { at, event: send.event, timer });
 }
 
 /** The record of an answer: linked to the emission it closes, with the time it took. */
