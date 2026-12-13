@@ -1,10 +1,10 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { onCommitFailed, onCommitted } from '../../src/repo/commit-events.js';
-import { flushCommits, scheduleCommit } from '../../src/repo/commit-scheduler.js';
+import { cancelCommit, flushCommits, scheduleCommit } from '../../src/repo/commit-scheduler.js';
 import { LONG_CALM as LONG, plainFolder, tempRepo } from './support/temp-repo.js';
 
 const repo = tempRepo();
@@ -71,8 +71,42 @@ describe('a commit that failed', () => {
         );
         await flushCommits(folder);
         stop();
+        // The folder never becomes a repo: its tries of its own would outlive the test.
+        cancelCommit(folder, 'a.yaml');
 
         expect(failures).toEqual([folder]);
+    });
+
+    /** The origin that keeps a single copy has no synchronization whose flush would retry it. */
+    it('tries again by itself, without waiting for a flush', async () => {
+        const folder = await plainFolder(repo);
+        const failed = new Promise<void>((resolve) => {
+            const stop = onCommitFailed(() => {
+                stop();
+                resolve();
+            });
+        });
+
+        scheduleCommit(
+            {
+                root: folder,
+                key: 'a.yaml',
+                paths: ['a.yaml'],
+                change: { kind: 'update-item', name: 'a' },
+            },
+            0,
+        );
+        await failed;
+        await exec('git', ['init', '-q', folder]);
+
+        await vi.waitFor(
+            async () => {
+                const { stdout } = await exec('git', ['log', '--pretty=%s'], { cwd: folder });
+
+                expect(stdout.trim()).toBe('update item a');
+            },
+            { timeout: 6000, interval: 200 },
+        );
     });
 
     /** The paths go back to their key: the next flush is another try, not a lost edit. */
