@@ -168,4 +168,17 @@ describe('sendRequest', () => {
             ),
         ).toBe('repetited body '.repeat(80).trimEnd());
     });
+
+    /** A HEAD names the encoding its GET would carry, and carries no body to undo. */
+    it('answers a HEAD whose head names an encoding, with an empty body', async () => {
+        server = await startEchoServer();
+        const response = await sendRequest(
+            request(`${server.origin}/gzipped`, { method: 'HEAD' }),
+            new AbortController().signal,
+        );
+
+        expect(response.status).toBe(200);
+        expect(response.sizes.bodyBytes).toBe(0);
+        expect(response.body).toMatchObject({ kind: 'inline' });
+    });
 });
