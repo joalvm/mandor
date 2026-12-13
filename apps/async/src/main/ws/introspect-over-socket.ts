@@ -75,18 +75,31 @@ export async function readSocketSchema(
     }
 }
 
-/** Why the socket gave no answer: the server refused the question, or there is no socket to ask. */
+/** The server refused the question, and said why. */
+function refusedAsk(error: OperationError): Err {
+    const errors = Array.isArray(error.payload) ? error.payload : [error.payload];
+
+    return failure(
+        'graphql-introspection',
+        firstErrorMessage(errors) ?? 'The server refused the introspection query',
+    );
+}
+
+/** The server let the question wait past its deadline. */
+function lateAsk(): Err {
+    return failure('request-timeout', 'The server did not answer the introspection query');
+}
+
+const ASK_FAILURES: Partial<Record<OperationError['reason'], (error: OperationError) => Err>> = {
+    rejected: refusedAsk,
+    timeout: lateAsk,
+};
+
+/** Why the socket gave no answer; a reason the table does not name means no socket to ask. */
 function failureOfAsk(error: unknown): Err {
-    if (error instanceof OperationError && error.reason === 'rejected') {
-        const errors = Array.isArray(error.payload) ? error.payload : [error.payload];
+    const known = error instanceof OperationError ? ASK_FAILURES[error.reason]?.(error) : undefined;
 
-        return failure(
-            'graphql-introspection',
-            firstErrorMessage(errors) ?? 'The server refused the introspection query',
-        );
-    }
-
-    return failure('ws-send-failed', String(error));
+    return known ?? failure('ws-send-failed', String(error));
 }
 
 /**

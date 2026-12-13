@@ -74,6 +74,8 @@ export type StartOperationRequest = {
     /** What the operation was sent from, when the caller named it. */
     origin?: string | undefined;
     silent?: boolean | undefined;
+    /** How long a silent operation waits for its answer; the manager's own wait when absent. */
+    timeoutMs?: number | undefined;
 };
 
 /** The operation to stop, by the name it was started with. */

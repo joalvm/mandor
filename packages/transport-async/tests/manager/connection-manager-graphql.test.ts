@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ConnectionManagerError } from '../../src/manager/connection-manager-error.js';
 import { OperationError } from '../../src/manager/operation-error.js';
 import { startEchoServer, type EchoServer } from '../support/echo-server.js';
-import { startScriptedServer, type ScriptedServer } from '../support/graphql-scripted-server.js';
+import { startAckOnlyServer, type ScriptedServer } from '../support/graphql-scripted-server.js';
 import {
     endGraphqlSessions,
     GRAPHQL,
@@ -158,13 +158,7 @@ describe('an operation that asks for its answer', () => {
     });
 
     it('rejects when the connection is lost before the server answered', async () => {
-        scripted = await startScriptedServer('graphql-transport-ws', (socket) => {
-            socket.on('message', (data: Buffer) => {
-                if (data.toString('utf8').includes('connection_init')) {
-                    socket.send('{"type":"connection_ack"}');
-                }
-            });
-        });
+        scripted = await startAckOnlyServer();
         watched = watchManager();
         await watched.manager.open({ ...GRAPHQL, url: scripted.url });
 
@@ -186,13 +180,7 @@ describe('an operation that asks for its answer', () => {
     });
 
     it('rejects when the person stops it before the server answered', async () => {
-        scripted = await startScriptedServer('graphql-transport-ws', (socket) => {
-            socket.on('message', (data: Buffer) => {
-                if (data.toString('utf8').includes('connection_init')) {
-                    socket.send('{"type":"connection_ack"}');
-                }
-            });
-        });
+        scripted = await startAckOnlyServer();
         watched = watchManager();
         await watched.manager.open({ ...GRAPHQL, url: scripted.url });
 

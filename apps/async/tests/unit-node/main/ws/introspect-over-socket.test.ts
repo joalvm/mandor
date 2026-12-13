@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { CHANNELS, type Result } from '@mandor/ipc';
 import type { GraphqlSchemaCache } from '@mandor/schema';
+import { ConnectionManager, OperationError } from '@mandor/transport-async';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -52,6 +53,19 @@ describe('asking an open GraphQL socket for its schema', () => {
         expect(answer).toMatchObject({ ok: true });
         expect(JSON.stringify(answer)).toContain('"hello"');
         await expect(kept()).resolves.toEqual(answer);
+    });
+
+    it('says the server did not answer in time when it lets the question wait', async () => {
+        await sockets.openAndWait();
+        vi.spyOn(ConnectionManager.prototype, 'startOperation').mockRejectedValueOnce(
+            new OperationError('timeout'),
+        );
+
+        await expect(introspect()).resolves.toMatchObject({
+            ok: false,
+            error: { code: 'request-timeout' },
+        });
+        await expect(kept()).resolves.toEqual({ ok: true, value: null });
     });
 
     /**

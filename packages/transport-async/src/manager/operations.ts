@@ -7,6 +7,12 @@ import type { LiveConnection } from './live-connection.js';
 import type { Answer, LiveOperation } from './operation-book.js';
 import { OperationError } from './operation-error.js';
 
+/**
+ * How long a silent operation waits for the server's answer before it gives up and tells the
+ * server so: what a request waits by default.
+ */
+const SILENT_ANSWER_MS = 30_000;
+
 /** The way a connection carries operations. Only a GraphQL one has it. */
 function channelOf(connection: LiveConnection): OperationsChannel {
     const channel = connection.client.operations;
@@ -38,8 +44,9 @@ function writeStart(connection: LiveConnection, id: string, operation: LiveOpera
 
 /**
  * Opens an operation on the connection. It throws what keeps it from being written, so the
- * caller turns it into a rejection. A silent operation settles with the server's answer; any
- * other settles at once, and what comes back reaches the timeline.
+ * caller turns it into a rejection. A silent operation settles with the server's answer, or
+ * with `timeout` once its deadline passes; any other settles at once, and what comes back
+ * reaches the timeline.
  */
 export function startOperation(
     connection: LiveConnection,
@@ -63,7 +70,21 @@ export function startOperation(
     }
 
     return new Promise((resolve, reject) => {
-        const operation = { payload, origin, answer: { resolve, reject, answered: false } };
+        const timer = setTimeout(() => {
+            endOperation(connection, operationId, 'timeout');
+        }, request.timeoutMs ?? SILENT_ANSWER_MS);
+        const answer = {
+            resolve: (value: unknown) => {
+                clearTimeout(timer);
+                resolve(value);
+            },
+            reject: (error: OperationError) => {
+                clearTimeout(timer);
+                reject(error);
+            },
+            answered: false,
+        };
+        const operation = { payload, origin, answer };
 
         connection.operations.set(operationId, operation);
         writeStart(connection, operationId, operation);
@@ -71,11 +92,14 @@ export function startOperation(
 }
 
 /**
- * Ends an operation the person stopped, and tells the server unless the socket is down: an
- * operation the new socket would have asked again for is forgotten, not asked.
+ * Ends an operation, and tells the server unless the socket is down: an operation the new socket
+ * would have asked again for is forgotten, not asked.
  */
-export function stopOperation(connection: LiveConnection, request: StopOperationRequest): void {
-    const { operationId } = request;
+function endOperation(
+    connection: LiveConnection,
+    operationId: string,
+    reason: 'stopped' | 'timeout',
+): void {
     const operation = connection.operations.get(operationId);
 
     if (operation === undefined) {
@@ -83,7 +107,7 @@ export function stopOperation(connection: LiveConnection, request: StopOperation
     }
 
     connection.operations.delete(operationId);
-    operation.answer?.reject(new OperationError('stopped'));
+    operation.answer?.reject(new OperationError(reason));
 
     if (connection.client.state !== 'open') {
         return;
@@ -94,6 +118,11 @@ export function stopOperation(connection: LiveConnection, request: StopOperation
     if (operation.answer === undefined) {
         recordFrame(connection, text, { kind: 'stop', operationId }, operation.origin);
     }
+}
+
+/** Ends an operation the person stopped. */
+export function stopOperation(connection: LiveConnection, request: StopOperationRequest): void {
+    endOperation(connection, request.operationId, 'stopped');
 }
 
 function settle(answer: Answer, event: GraphqlEvent): void {
