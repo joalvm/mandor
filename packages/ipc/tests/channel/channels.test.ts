@@ -77,6 +77,7 @@ const BRIDGE_METHODS: Record<ChannelKey, (bridge: WholeBridge) => unknown> = {
     appRelaunch: (bridge) => bridge.window.relaunch,
     appAbout: (bridge) => bridge.app.about,
     appOpenLicenses: (bridge) => bridge.app.openLicenses,
+    appDiagnostics: (bridge) => bridge.app.diagnostics,
     appearanceConfigure: (bridge) => bridge.app.configureAppearance,
     windowReady: (bridge) => bridge.window.ready,
     repoChanged: (bridge) => bridge.repo.onChanged,

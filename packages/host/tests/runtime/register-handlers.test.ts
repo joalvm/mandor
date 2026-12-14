@@ -29,6 +29,7 @@ function depsWith(handlers: readonly AppHandlers[]) {
                 system: '6.8.0',
                 version: '0.1.0',
             }),
+            diagnostics: () => Promise.resolve(''),
             showLicenses: () => Promise.resolve(''),
         },
         appearance: { setSource: () => undefined },
@@ -43,6 +44,7 @@ function depsWith(handlers: readonly AppHandlers[]) {
             settle: () => Promise.resolve(),
             schedule: {
                 configure: () => undefined,
+                chosen: () => undefined,
                 ready,
                 dispose: () => undefined,
             },

@@ -97,7 +97,7 @@ tested packages/host/src/log/log-tail.ts
 **Cierre.** `npm run ci:test -- packages/host/tests/about packages/host/tests/log` y
 `npm run ci:check -- packages/host`.
 
-### [ ] Fase 2: La ventana puede pedir el diagnóstico
+### [x] Fase 2: La ventana puede pedir el diagnóstico
 
 **Objetivo.** Existe el canal `appDiagnostics`, validado en los dos bordes, que contesta el
 texto.

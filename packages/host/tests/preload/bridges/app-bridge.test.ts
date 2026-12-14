@@ -6,16 +6,18 @@ import { createAppBridge } from '../../../src/preload/bridges/app-bridge.js';
 import { REFUSED, spyBridgeIpc } from '../../../src/testing/spy-bridge-ipc.js';
 
 describe('the app bridge of the preload', () => {
-    it('asks who the app is, shows the licenses and sets the scheme through the channels that own them', async () => {
+    it('asks who the app is, for its diagnostics, shows the licenses and sets the scheme through the channels that own them', async () => {
         const ipc = spyBridgeIpc();
         const bridge = createAppBridge(createBridgeCall(ipc));
 
         await bridge.about();
+        await bridge.diagnostics();
         await bridge.openLicenses();
         await bridge.configureAppearance({ source: 'dark' });
 
         expect(ipc.calls).toEqual([
             [CHANNELS.appAbout, undefined],
+            [CHANNELS.appDiagnostics, undefined],
             [CHANNELS.appOpenLicenses, undefined],
             [CHANNELS.appearanceConfigure, { source: 'dark' }],
         ]);
@@ -26,5 +28,8 @@ describe('the app bridge of the preload', () => {
         const ipc = spyBridgeIpc();
 
         await expect(createAppBridge(createBridgeCall(ipc)).about()).resolves.toEqual(REFUSED);
+        await expect(createAppBridge(createBridgeCall(ipc)).diagnostics()).resolves.toEqual(
+            REFUSED,
+        );
     });
 });

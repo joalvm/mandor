@@ -237,6 +237,12 @@ export {
     appAboutSchema,
     type AppAbout,
 } from './app/app-about.js';
+export {
+    appDiagnosticsRequestSchema,
+    appDiagnosticsResultSchema,
+    appDiagnosticsSchema,
+    type AppDiagnostics,
+} from './app/app-diagnostics.js';
 export { appOpenLicensesRequestSchema } from './app/app-open-licenses.js';
 export {
     APPEARANCE_SOURCES,

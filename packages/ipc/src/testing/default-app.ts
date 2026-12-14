@@ -18,6 +18,7 @@ export function defaultApp(): AppArea {
                     version: '0.0.0',
                 }),
             ),
+        diagnostics: () => Promise.resolve(success({ text: 'Mandor 0.0.0' })),
         openLicenses: () => Promise.resolve(success({})),
         configureAppearance: () => Promise.resolve(success({})),
     };
