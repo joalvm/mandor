@@ -63,7 +63,7 @@ export const UNVERIFIED: CollectionRunStep = {
 };
 
 /** A request a test checked, and the test failed over an answer that came. */
-export const TEST_FAILED: CollectionRunStep = {
+const TEST_FAILED: CollectionRunStep = {
     id: 'orders/get',
     name: 'Get',
     trail: ['Orders', 'Get'],
