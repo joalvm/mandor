@@ -137,7 +137,7 @@ export function registerExecuteTools(server: McpServer, served: McpContext): voi
         {
             title: 'Run a collection',
             description:
-                'Runs a collection, folder or request of Request in order and answers each request: status, tests, logs and why it failed (`failure`). No bodies: send_request one to read its answer. `passed` is true when no request erred and no test failed; `totals.unverified` counts the requests no test checked, which pass on nothing but being sent, and `strict` fails those that answer 400 or more or with errors of GraphQL.',
+                'Runs a collection, folder or request of Request in order and answers each request: status, tests, logs and why it failed (`failure`). No bodies: send_request one to read its answer. `passed` is true when no request erred and no test failed; `totals.unverified` counts the requests no test checked, passed or failed (one of them that passed rests on nothing but having been sent), and `strict` fails those that answer 400 or more or with errors of GraphQL.',
             inputSchema: RUN_INPUT,
             annotations: TOOL_HINTS.send,
         },

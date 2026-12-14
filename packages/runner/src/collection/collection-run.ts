@@ -66,7 +66,10 @@ export const collectionRunSchema = z
                 failed: z.number().int().nonnegative(),
                 tests: z.number().int().nonnegative(),
                 testsFailed: z.number().int().nonnegative(),
-                /** The requests no test checked, the ones that passed on nothing but being sent. */
+                /**
+                 * The requests no test checked, passed or failed: one of them that passed rests on
+                 * nothing but having been sent.
+                 */
                 unverified: z.number().int().nonnegative(),
             })
             .strict(),
