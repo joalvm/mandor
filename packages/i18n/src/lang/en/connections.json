@@ -14,6 +14,7 @@
     "authHelp": "Values accept {{variables}}.",
     "beautify": "Beautify",
     "breadcrumbs": "Location",
+    "cancelConnect": "Cancel",
     "clear": "Clear",
     "close": "Close",
     "closeEvent": "Close the event",

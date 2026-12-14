@@ -4,15 +4,28 @@ import { forgetOperations } from './operation-book.js';
 import { cancelRetry } from './reconnect-policy.js';
 
 /**
+ * Stops what a connection would still do by itself — its retry, its ack waits, its operations —
+ * and answers whether it was waiting to dial again. Its socket and its last batch are left to
+ * the caller.
+ */
+export function silenceConnection(connection: LiveConnection): boolean {
+    const waited = connection.reconnectTimer !== undefined;
+
+    connection.userClosed = true;
+    cancelRetry(connection);
+    cancelAcks(connection);
+    forgetOperations(connection.operations);
+
+    return waited;
+}
+
+/**
  * Silences a connection for good: no retry, no wait, no operation, no frame and no state of it
  * reaches anyone again, and what its batcher still held is dropped. A caller that wants that
  * last batch heard flushes it first.
  */
 export function retireConnection(connection: LiveConnection): void {
-    connection.userClosed = true;
-    cancelRetry(connection);
-    cancelAcks(connection);
-    forgetOperations(connection.operations);
+    silenceConnection(connection);
     connection.batcher.dispose();
     connection.client.dispose();
 }

@@ -21,6 +21,8 @@ export class WsClient {
     private current: WsClientState = 'idle';
     private stopKeepalive: (() => void) | undefined;
     private closeTimer: ReturnType<typeof setTimeout> | undefined;
+    /** Ends the tunnel to a proxy of the attempt in flight, which waits on it with no clock. */
+    private attempt: AbortController | undefined;
 
     constructor(
         private readonly url: string,
@@ -47,6 +49,9 @@ export class WsClient {
         this.setState('connecting');
 
         const attempt = new AbortController();
+
+        this.attempt = attempt;
+
         const socket = new WebSocket(
             url,
             this.options.subprotocols ?? [],
@@ -97,6 +102,7 @@ export class WsClient {
             return;
         }
 
+        this.attempt?.abort();
         this.socket?.terminate();
     }
 
@@ -106,6 +112,7 @@ export class WsClient {
         this.socket?.removeAllListeners();
 
         const socket = this.socket;
+        const connecting = this.current === 'connecting';
 
         this.socket = undefined;
 
@@ -114,11 +121,11 @@ export class WsClient {
             // listener that error would crash the process during teardown.
             socket.on('error', () => undefined);
 
-            if (
-                this.current === 'connecting' ||
-                this.current === 'open' ||
-                this.current === 'closing'
-            ) {
+            if (connecting) {
+                this.attempt?.abort();
+            }
+
+            if (connecting || this.current === 'open' || this.current === 'closing') {
                 socket.terminate();
             }
         }

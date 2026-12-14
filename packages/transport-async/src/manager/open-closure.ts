@@ -2,6 +2,7 @@ import type { SocketFailureReason } from '../client/socket-failure-reason.js';
 import type { SocketClosure } from './connection-manager-events.js';
 import type { SocketTransport } from './connection-requests.js';
 import type { LiveConnection } from './live-connection.js';
+import { SocketOpenCancelledError } from './socket-open-cancelled-error.js';
 import { SocketOpenError } from './socket-open-error.js';
 
 /** Whether the code a socket closed with says why: only the GraphQL protocols give theirs meaning. */
@@ -23,13 +24,26 @@ export function openClosureOf(
     return CLOSE_CODE_TELLS_WHY[transport] ? closure : undefined;
 }
 
-/** The open still waiting for its socket, turned down with the reason and the close that ended it. */
+/**
+ * The open still waiting for its socket, turned down with the reason and the close that ended it.
+ * A socket the person closed while it dialled is no failure of the socket: the open learns it
+ * was cancelled, and nothing is said to have gone wrong.
+ */
 export function refusePendingOpen(
     connection: LiveConnection,
     reason: SocketFailureReason,
     closure: SocketClosure,
 ): void {
     if (connection.pendingOpen === undefined) {
+        return;
+    }
+
+    if (connection.userClosed) {
+        connection.pendingOpen.reject(
+            new SocketOpenCancelledError(connection.request.connectionId),
+        );
+        connection.pendingOpen = undefined;
+
         return;
     }
 

@@ -132,6 +132,18 @@ describe('the menu of one row of the collection', () => {
         expect(screen.queryByRole('menuitem', { name: 'Connect' })).toBeNull();
     });
 
+    /** The wait to dial again is a socket the switch can still close: it is the way to cancel it. */
+    it('offers to disconnect a connection that waits to dial again', async () => {
+        draw();
+        act(() => {
+            connectionsStore.getState().setConnectionState('echo', 'reconnecting');
+        });
+        openRowMenu();
+
+        expect(await screen.findByRole('menuitem', { name: 'Disconnect' })).toBeVisible();
+        expect(screen.queryByRole('menuitem', { name: 'Connect' })).toBeNull();
+    });
+
     it('opens the settings dialog of the connection it names', async () => {
         draw();
         openRowMenu();

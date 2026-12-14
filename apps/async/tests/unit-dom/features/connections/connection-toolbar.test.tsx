@@ -48,7 +48,6 @@ function draw({
                 environment={environment}
                 environmentId={environment.id}
                 environments={[ENVIRONMENT, STAGING]}
-                live={false}
                 namespace={namespace}
                 onEnvironmentChange={onEnvironmentChange}
                 onToggle={() => undefined}
@@ -56,7 +55,6 @@ function draw({
                 onUrlChange={() => undefined}
                 onVariablesChange={() => undefined}
                 openedAt={openedAt}
-                pending={false}
                 transport="websocket"
                 url={url}
                 wsState={wsState}

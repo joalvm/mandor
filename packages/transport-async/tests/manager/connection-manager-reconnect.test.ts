@@ -84,6 +84,28 @@ describe('ConnectionManager reconnect', () => {
         watched.manager.disposeAll();
     });
 
+    /** The window waits for an end it can read: a wait nobody dials after is closed, and says so. */
+    it('settles closed, and holds nothing, when the user cancels the wait to dial again', async () => {
+        vi.useFakeTimers();
+        server = await startEchoServer();
+        const watched = watchManager({
+            reconnect: { baseMs: 5_000, ceilingMs: 5_000, maxAttempts: 10, spread: 0 },
+        });
+
+        await watched.manager.open({ ...WS_OPEN, connectionId: 'gateway', url: server.url });
+
+        server.closeClients(4000);
+        await waitFor(() => {
+            expect(watched.states.at(-1)?.state).toBe('reconnecting');
+        });
+
+        await watched.manager.close({ connectionId: 'gateway' });
+
+        expect(watched.states.at(-1)).toEqual({ connectionId: 'gateway', state: 'closed' });
+        expect(vi.getTimerCount()).toBe(0);
+        watched.manager.disposeAll();
+    });
+
     it('stays closed when the server never answers and retries are off', async () => {
         const watched = watchManager({ reconnect: NO_RECONNECT });
 

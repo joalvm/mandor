@@ -1,5 +1,5 @@
 import { AddressField, EnvironmentSelect } from '@mandor/env';
-import { ConnectIcon, DisconnectIcon } from '@mandor/icons';
+import { ConnectIcon, DisconnectIcon, type IconComponent } from '@mandor/icons';
 import { useMessages } from '@mandor/i18n';
 import type { WsState } from '@mandor/ipc';
 import type { ConnectionTransport, Environment, Variable } from '@mandor/schema';
@@ -17,7 +17,6 @@ type ConnectionToolbarProps = {
     environmentId: string | null;
     /** The environments the workspace holds: the ones the connection may choose among. */
     environments: readonly Environment[];
-    live: boolean;
     onEnvironmentChange: (environmentId: string) => void;
     onToggle: () => void;
     onTransportChange: (transport: ConnectionTransport) => void;
@@ -25,12 +24,50 @@ type ConnectionToolbarProps = {
     onVariablesChange: (variables: readonly Variable[]) => void;
     /** When the socket opened; nothing while it is not open. */
     openedAt: number | undefined;
-    pending: boolean;
     transport: ConnectionTransport;
     url: string;
     wsState: WsState;
     /** The namespace a Socket.IO connection joins; the root one is not worth a chip. */
     namespace?: string | undefined;
+};
+
+type Toggle = {
+    Glyph: IconComponent;
+    label: 'cancelConnect' | 'connect' | 'disconnect';
+    /** The socket is closing: the one press that is left would only repeat the last one. */
+    pending: boolean;
+    variant: 'primary' | 'secondary';
+};
+
+const CONNECT: Toggle = {
+    Glyph: ConnectIcon,
+    label: 'connect',
+    pending: false,
+    variant: 'primary',
+};
+const DISCONNECT: Toggle = {
+    Glyph: DisconnectIcon,
+    label: 'disconnect',
+    pending: false,
+    variant: 'secondary',
+};
+/** A dial, or the wait for the next one, is closed with the same press that closes an open socket. */
+const CANCEL: Toggle = {
+    Glyph: DisconnectIcon,
+    label: 'cancelConnect',
+    pending: false,
+    variant: 'secondary',
+};
+
+/** What the toggle says and does in each state: only a socket that is closing cannot be pressed. */
+const TOGGLE_OF_STATE: Record<WsState, Toggle> = {
+    closed: CONNECT,
+    closing: { ...CONNECT, pending: true },
+    connecting: CANCEL,
+    error: CONNECT,
+    idle: CONNECT,
+    open: DISCONNECT,
+    reconnecting: CANCEL,
 };
 
 /**
@@ -43,22 +80,19 @@ export function ConnectionToolbar({
     environment,
     environmentId,
     environments,
-    live,
     onEnvironmentChange,
     onToggle,
     onTransportChange,
     onUrlChange,
     onVariablesChange,
     openedAt,
-    pending,
     transport,
     url,
     wsState,
     namespace,
 }: ConnectionToolbarProps) {
     const messages = useMessages('connections');
-
-    const Glyph = live ? DisconnectIcon : ConnectIcon;
+    const { Glyph, label, pending, variant } = TOGGLE_OF_STATE[wsState];
 
     return (
         <div
@@ -84,14 +118,9 @@ export function ConnectionToolbar({
                     <ConnectionStatePill openedAt={openedAt} wsState={wsState} />
                 </AddressEnd>
             </AddressBar>
-            <Button
-                loading={pending}
-                onClick={onToggle}
-                size="lg"
-                variant={live ? 'secondary' : 'primary'}
-            >
+            <Button loading={pending} onClick={onToggle} size="lg" variant={variant}>
                 <Glyph size="sm" />
-                {messages(live ? 'disconnect' : 'connect')}
+                {messages(label)}
             </Button>
         </div>
     );

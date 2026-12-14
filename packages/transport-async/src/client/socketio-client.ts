@@ -28,6 +28,7 @@ export type SocketIoClientOptions = SocketIoDialOptions & {
 export class SocketIoClient {
     private socket: DialedSocket | undefined;
     private current: WsClientState = 'idle';
+    private deadline: ReturnType<typeof setTimeout> | undefined;
 
     constructor(
         private readonly url: string,
@@ -110,23 +111,35 @@ export class SocketIoClient {
         const wasOpen = this.current === 'open';
 
         this.setState('closing');
-        this.socket?.disconnect();
+
+        if (wasOpen) {
+            this.socket?.disconnect();
+
+            return;
+        }
 
         // The protocol fires no ending for a socket that never joined, and whoever waits for one
         // would wait for ever: the attempt it just dropped ends here, the way an aborted
-        // websocket attempt ends.
-        if (!wasOpen) {
-            this.setState('closed');
-            this.events.onClose(HANGUP_CLOSE_CODE, '');
-        }
+        // websocket attempt ends. Its request in flight goes with it, not at the clock of the
+        // handshake.
+        this.dropAttempt();
+        this.setState('closed');
+        this.events.onClose(HANGUP_CLOSE_CODE, '');
     }
 
     dispose(): void {
         const socket = this.socket;
+        const joining = this.current === 'connecting';
 
         this.socket = undefined;
+        this.stopDeadline();
         socket?.removeAllListeners();
         socket?.disconnect();
+
+        if (joining) {
+            socket?.abort();
+        }
+
         this.current = 'closed';
     }
 
@@ -136,23 +149,44 @@ export class SocketIoClient {
      * the server cares to. Past it, the attempt fails the way the engine fails one of its own.
      */
     private armDeadline(socket: DialedSocket): void {
-        const timer = setTimeout(() => {
+        this.deadline = setTimeout(() => {
+            this.deadline = undefined;
+
             if (this.socket !== socket || this.current !== 'connecting') {
                 return;
             }
 
-            socket.removeAllListeners();
-            socket.disconnect();
+            this.dropAttempt();
             this.handleError(new Error('timeout'));
         }, this.options.handshakeTimeoutMs ?? DEFAULT_HANDSHAKE_TIMEOUT_MS);
 
-        function settled(): void {
-            clearTimeout(timer);
-        }
+        socket.on('connect', () => {
+            this.stopDeadline();
+        });
+        socket.on('connect_error', () => {
+            this.stopDeadline();
+        });
+        socket.on('disconnect', () => {
+            this.stopDeadline();
+        });
+    }
 
-        socket.on('connect', settled);
-        socket.on('connect_error', settled);
-        socket.on('disconnect', settled);
+    private stopDeadline(): void {
+        clearTimeout(this.deadline);
+        this.deadline = undefined;
+    }
+
+    /**
+     * Ends an attempt that has not opened, and silences it: what the protocol would still say of
+     * it — a failed handshake after the end — is no news, and what is in flight is destroyed.
+     */
+    private dropAttempt(): void {
+        const socket = this.socket;
+
+        this.stopDeadline();
+        socket?.removeAllListeners();
+        socket?.disconnect();
+        socket?.abort();
     }
 
     private setState(state: WsClientState): void {

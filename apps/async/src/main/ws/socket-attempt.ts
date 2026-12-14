@@ -11,7 +11,7 @@ import {
 import { failureOf } from '@mandor/host';
 import { GraphqlPayloadError } from '@mandor/graphql';
 import { AuthTokenError, NetworkFileError, UnsupportedProxyError } from '@mandor/runner';
-import { OperationError, SocketOpenError } from '@mandor/transport-async';
+import { OperationError, SocketOpenCancelledError, SocketOpenError } from '@mandor/transport-async';
 
 import { GraphqlConnectionParamsError } from './graphql-connection-params-error.js';
 
@@ -23,9 +23,11 @@ type CodedBy = { error: abstract new (...args: never[]) => Error; code: ErrorCod
 /**
  * What a GraphQL connection refuses with a code of its own: parameters that are no object stop
  * the open, and an operation the payload cannot be built for, or sent over a connection that
- * speaks no GraphQL, is a bad request.
+ * speaks no GraphQL, is a bad request. A socket the person closed while it dialled was not
+ * refused by anyone: the window reads that code as a choice, not as a fault.
  */
 const CODE_OF_CLASS: readonly CodedBy[] = [
+    { error: SocketOpenCancelledError, code: 'ws-open-cancelled' },
     { error: GraphqlConnectionParamsError, code: 'graphql-connection-params-invalid' },
     { error: GraphqlPayloadError, code: 'bad-request' },
     { error: OperationError, code: 'bad-request' },

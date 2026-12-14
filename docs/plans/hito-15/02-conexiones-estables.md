@@ -72,7 +72,7 @@ El plan no añade dependencias.
 
 Ningún paquete nuevo.
 
-### [ ] Fase 1: Conectar se puede cancelar, y cancelar suelta el socket al momento
+### [x] Fase 1: Conectar se puede cancelar, y cancelar suelta el socket al momento
 
 **Objetivo.** Mientras conecta o reintenta, el botón dice «Cancelar» y al pulsarlo la conexión
 queda cerrada y el socket a medio abrir destruido, sin esperar su reloj.

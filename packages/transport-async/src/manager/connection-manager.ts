@@ -1,4 +1,4 @@
-import { armAck, cancelAcks, emissionOf } from './ack-waiting.js';
+import { armAck, emissionOf } from './ack-waiting.js';
 import type { WsClientState } from '../client/ws-client-state.js';
 import { WsClientError } from '../client/ws-client-error.js';
 import { socketFailureReasonOf } from '../client/socket-failure-reason.js';
@@ -23,11 +23,10 @@ import {
     type LiveConnectionSizing,
 } from './live-connection.js';
 import { recordIncoming, recordSent } from './frame-records.js';
-import { forgetOperations, rejectAnswers } from './operation-book.js';
+import { rejectAnswers } from './operation-book.js';
 import { loseOperations, resendOperations, startOperation, stopOperation } from './operations.js';
-import { retireConnection, takeOverId } from './retire-connection.js';
+import { retireConnection, silenceConnection, takeOverId } from './retire-connection.js';
 import {
-    cancelRetry,
     DEFAULT_RECONNECT_POLICY,
     endOpen,
     NO_RETRIES,
@@ -152,14 +151,19 @@ export class ConnectionManager {
             return Promise.resolve();
         }
 
-        connection.userClosed = true;
-        cancelRetry(connection);
-        cancelAcks(connection);
-        forgetOperations(connection.operations);
+        const waiting = silenceConnection(connection);
+
         connection.batcher.flush();
         this.connections.delete(request.connectionId);
         this.closing.set(request.connectionId, connection);
         connection.client.close();
+
+        // A connection waiting for its next attempt has no socket to close: its client ended when
+        // the last one dropped, so nothing would report the end the window waits for.
+        if (waiting) {
+            this.events.onState({ connectionId: request.connectionId, state: 'closed' });
+            this.release(connection);
+        }
 
         return Promise.resolve();
     }
