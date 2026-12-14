@@ -23,7 +23,7 @@ propio sea un contrato que otros puedan leer y validar.
 | [09](09-formato-json-schema-y-validate.md) | JSON Schema generado, casos de conformidad, `mandor validate` y `mandor schema`            | 08            | pendiente |
 | [10](10-formato-publicado.md)              | El contrato se publica en la web con revisiones congeladas                                 | 09            | pendiente |
 | [11](11-copiar-diagnostico.md)             | «Copiar diagnóstico» sin telemetría y plantilla de issue                                   | ninguno       | pendiente |
-| [12](12-seguimiento-graphql.md)            | Cargas perezosas esperadas, nombres repetidos resueltos y margen de heap al arrancar       | ninguno       | pendiente |
+| [12](12-seguimiento-graphql.md)            | Cargas perezosas esperadas, nombres repetidos resueltos y margen de heap al arrancar       | ninguno       | en curso  |
 
 Orden sugerido: 01 → 02 → 03 → 04 (comparten los archivos del gestor de conexiones y los
 códigos de error), 12 en cualquier momento antes de 05 (su guard de cargas perezosas atrapa lo

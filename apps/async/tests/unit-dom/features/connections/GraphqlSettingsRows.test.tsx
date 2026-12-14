@@ -1,9 +1,10 @@
 import { shellStore } from '@mandor/shell';
 import { parseConnection, type Connection } from '@mandor/schema';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AppProviders } from '../../support/app-providers.js';
+import { GRAPHQL_SCHEMA_ROW, lazyLoaded } from '../../support/lazy-loaded.js';
 import { GraphqlSettingsRows } from '../../../../src/renderer/features/connections/components/dialog/GraphqlSettingsRows.js';
 
 function connectionOf(changes: Record<string, unknown> = {}): Connection {
@@ -15,16 +16,6 @@ function connectionOf(changes: Record<string, unknown> = {}): Connection {
         transport: 'graphql',
         url: 'wss://example.test/graphql',
         ...changes,
-    });
-}
-
-/**
- * The row of the schema loads apart, the first time a GraphQL connection draws it: the test
- * waits for that load, in a worker where nothing has drawn it yet as in one where something has.
- */
-async function loaded(): Promise<void> {
-    await act(async () => {
-        await import('../../../../src/renderer/features/connections/components/dialog/GraphqlSchemaRow.js');
     });
 }
 
@@ -56,7 +47,7 @@ afterEach(() => {
 describe('the rows a GraphQL connection dials with', () => {
     it('names the protocol, the params, the acknowledgement wait and the source of the schema, and no ping of its own', async () => {
         draw(connectionOf());
-        await loaded();
+        await lazyLoaded(GRAPHQL_SCHEMA_ROW);
 
         expect(screen.getByRole('combobox', { name: 'Protocol' })).toBeVisible();
         expect(screen.getByText('Connection params')).toBeVisible();
@@ -76,7 +67,7 @@ describe('the rows a GraphQL connection dials with', () => {
             }),
         );
 
-        await loaded();
+        await lazyLoaded(GRAPHQL_SCHEMA_ROW);
 
         const field = screen.getByRole('textbox', { name: 'Acknowledgement wait' });
 
@@ -94,7 +85,7 @@ describe('the rows a GraphQL connection dials with', () => {
 
     it('shows the protocol the file chose', async () => {
         draw(connectionOf({ graphql: { protocol: 'graphql-transport-ws' } }));
-        await loaded();
+        await lazyLoaded(GRAPHQL_SCHEMA_ROW);
 
         expect(screen.getByRole('combobox', { name: 'Protocol' })).toHaveTextContent(
             'graphql-transport-ws',

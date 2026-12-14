@@ -66,7 +66,7 @@ El plan no añade dependencias.
 
 Ningún paquete nuevo.
 
-### [ ] Fase 1: Cada test que dibuja un `lazy` espera su carga
+### [x] Fase 1: Cada test que dibuja un `lazy` espera su carga
 
 **Objetivo.** Ningún test de dom termina con uno de los cuatro componentes perezosos a medio
 cargar.

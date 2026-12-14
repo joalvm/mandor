@@ -1,7 +1,7 @@
 import { MessagesProvider } from '@mandor/i18n';
 import { createEnvironment, parseConnection, type Connection } from '@mandor/schema';
 import { TooltipProvider } from '@mandor/ui';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SettingsConnectionSection } from '../../../../src/renderer/features/connections/components/dialog/SettingsConnectionSection.js';
@@ -9,6 +9,7 @@ import { SettingsHeadersSection } from '../../../../src/renderer/features/connec
 import { SettingsKeepaliveSection } from '../../../../src/renderer/features/connections/components/dialog/SettingsKeepaliveSection.js';
 import { SettingsRetrySection } from '../../../../src/renderer/features/connections/components/dialog/SettingsRetrySection.js';
 import { connectionsStore } from '../../../../src/renderer/features/connections/connections-store.js';
+import { GRAPHQL_SCHEMA_ROW, lazyLoaded } from '../../support/lazy-loaded.js';
 
 const ENVIRONMENT = createEnvironment({ id: 'local', name: 'local', variables: [] });
 
@@ -69,9 +70,7 @@ describe('the sections of the settings dialog, one by one', () => {
 
         // The row of the schema loads apart, the first time a GraphQL connection draws it: the test
         // waits for that load, so it does not land in the middle of another file.
-        await act(async () => {
-            await import('../../../../src/renderer/features/connections/components/dialog/GraphqlSchemaRow.js');
-        });
+        await lazyLoaded(GRAPHQL_SCHEMA_ROW);
     });
 
     it('the headers section draws one line per header, each on or off', () => {
