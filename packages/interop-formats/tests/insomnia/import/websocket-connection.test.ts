@@ -146,3 +146,21 @@ describe('the WebSocket requests of an Insomnia file', () => {
         ]);
     });
 });
+
+describe('websocketResourceOf: what a row says of itself', () => {
+    it('keeps the description of each header and each parameter', () => {
+        const resource = websocketResourceOf(
+            websocketNode({
+                headers: [rowOf('duration', '5', { description: 'Cuánto' })],
+                parameters: [rowOf('room', '1', { description: 'Cuál' })],
+            }),
+            'workspace:wrk_1',
+            'chat',
+        );
+
+        expect(resource.fields).toMatchObject({
+            headers: [{ key: 'duration', value: '5', enabled: true, description: 'Cuánto' }],
+            params: [{ key: 'room', value: '1', enabled: true, description: 'Cuál' }],
+        });
+    });
+});

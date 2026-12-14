@@ -147,7 +147,7 @@ describe('keyedDifferences', () => {
         expect(keyedDifferences({ n: 1, ok: true }, { n: '1', ok: 'true' })).toEqual(['n', 'ok']);
     });
 
-    it('does not compare what the store assigns again, and matches those lists by position', () => {
+    it('does not compare what the store assigns again, and matches the docs by position', () => {
         const before = {
             connections: [
                 { id: 'a', name: 'Uno' },
@@ -167,7 +167,10 @@ describe('keyedDifferences', () => {
             docs: [{ name: 'intro-md', title: 'Intro' }],
         };
 
-        expect(keyedDifferences(before, after)).toEqual(['connections[1].name']);
+        expect(keyedDifferences(before, after)).toEqual([
+            'connections[1:Dos]',
+            'connections[+Otro]',
+        ]);
     });
 
     it('names a missing or an added entry of a list that goes by position', () => {

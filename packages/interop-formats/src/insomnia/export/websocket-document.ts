@@ -1,7 +1,7 @@
 import {
     concreteAuthOf,
+    describedRowsOf,
     listedRows,
-    namedRowsOf,
     websocketHeaderRows,
     type FormatDocument,
 } from '@mandor/interop-core';
@@ -31,8 +31,8 @@ export function websocketDocumentOf(
                 ? {}
                 : { description: connection.description }),
         },
-        ...listedRows('parameters', namedRowsOf(connection.params ?? [])),
-        ...listedRows('headers', websocketHeaderRows(connection)),
+        ...listedRows('parameters', describedRowsOf(connection.params ?? [])),
+        ...listedRows('headers', websocketHeaderRows(connection, describedRowsOf)),
         ...(auth === undefined ? {} : { authentication: authDocumentOf(auth) }),
     };
 

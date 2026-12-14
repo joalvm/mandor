@@ -34,6 +34,7 @@ export const postmanFormat: InteropFormat = {
             tags: 'tagsDropped',
             schemas: 'schemasDropped',
             lost: {
+                authCookie: 'authDetailsDropped',
                 authPlace: 'authDetailsDropped',
                 authPrefix: 'authDetailsDropped',
                 cookieSameSite: 'exampleDetailsDropped',

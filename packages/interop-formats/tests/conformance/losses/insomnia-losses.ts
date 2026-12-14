@@ -1,0 +1,112 @@
+import type { DegradationCode, OutlineLoss } from '@mandor/interop-core';
+
+import { at, type LossRow } from '../support/loss-path.js';
+
+type Answer = { note: OutlineLoss } | { degradation: DegradationCode };
+
+const REQUEST = 'collections[].…items[].body';
+
+function row(template: string, answer: Answer): LossRow {
+    return { path: at(template), ...answer };
+}
+
+/** The rows of a table of a request that Insomnia has no place for the type, the schema or the demand of. */
+const TABLES = ['query', 'headers', 'pathParams', 'body.fields'] as const;
+
+/**
+ * What Insomnia does not keep of the sample of Request, field family by field family: each is a
+ * difference between the sample and what is read back, and each is a loss the format declares, in
+ * an outline note before the export or in a degradation when it is read.
+ */
+export const INSOMNIA_SYNC_LOSSES: readonly LossRow[] = [
+    ...TABLES.flatMap((table) => [
+        row(`${REQUEST}.${table}[].meta`, { note: 'lineDetailsDropped' }),
+        row(`${REQUEST}.${table}[].required`, { note: 'lineDetailsDropped' }),
+        row(`${REQUEST}.${table}[].schema`, { note: 'schemasDropped' }),
+    ]),
+    row(`${REQUEST}.pathParams[].description`, { note: 'pathParamDetailsDropped' }),
+    row(`${REQUEST}.pathParams[].enabled`, { note: 'pathParamDetailsDropped' }),
+    row(`${REQUEST}.body.fields[].value`, { degradation: 'fileFieldToCopy' }),
+    row(`${REQUEST}.body.file`, { degradation: 'fileToCopy' }),
+    row(`${REQUEST}.auth.in`, { note: 'authDetailsDropped' }),
+    row(`${REQUEST}.auth.name`, { note: 'authDetailsDropped' }),
+    row(`${REQUEST}.bodySchema`, { note: 'schemasDropped' }),
+    row(`${REQUEST}.schema`, { note: 'graphqlSchemaDropped' }),
+    row(`${REQUEST}.examples`, { note: 'examplesDropped' }),
+    row('collections[].…items[].tags', { note: 'tagsDropped' }),
+    row(`${REQUEST}.settings`, { note: 'settingsDropped' }),
+    row(`${REQUEST}.settings.followAuthorizationOnRedirect`, { note: 'settingsDropped' }),
+    row(`${REQUEST}.settings.httpVersion`, { note: 'settingsDropped' }),
+    row(`${REQUEST}.settings.keepMethodOnRedirect`, { note: 'settingsDropped' }),
+    row(`${REQUEST}.settings.maxRedirects`, { note: 'settingsDropped' }),
+    row(`${REQUEST}.settings.maxResponseSizeMiB`, { note: 'settingsDropped' }),
+    row(`${REQUEST}.settings.timeoutMs`, { note: 'settingsDropped' }),
+    row(`${REQUEST}.settings.tlsCiphers`, { note: 'settingsDropped' }),
+    row(`${REQUEST}.settings.tlsMaxVersion`, { note: 'settingsDropped' }),
+    row(`${REQUEST}.settings.tlsMinVersion`, { note: 'settingsDropped' }),
+    row(`${REQUEST}.settings.validateTls`, { note: 'settingsDropped' }),
+    row(`${REQUEST}.scripts.onBeforeRequest`, { note: 'disabledScriptsDropped' }),
+    row(`${REQUEST}.scripts.onResponse`, { note: 'disabledScriptsDropped' }),
+    row(`${REQUEST}.headers`, { note: 'headersMovedDown' }),
+    row(`${REQUEST}.headers[+]`, { note: 'headersMovedDown' }),
+    row(`${REQUEST}.auth`, { note: 'authMovedDown' }),
+    row('collections[].settings.auth', { note: 'authMovedDown' }),
+    row('collections[].settings.headers', { note: 'headersMovedDown' }),
+    row('collections[].…settings.headers[+]', { note: 'headersMovedDown' }),
+    row('collections[].…settings.headers[].meta', { note: 'lineDetailsDropped' }),
+    row('collections[].…settings.headers[].required', { note: 'lineDetailsDropped' }),
+    row('collections[].…settings.headers[].schema', { note: 'schemasDropped' }),
+    row('collections[].settings.scripts', { note: 'scriptsNotCarried' }),
+    row('collections[].…settings.scripts', { note: 'disabledScriptsDropped' }),
+    row('collections[].…settings.variables[]', { note: 'disabledVariablesDropped' }),
+    row('collections[].settings.variables', { note: 'globalsMovedDown' }),
+    row('collections[].settings.variables[+]', { note: 'globalsMovedDown' }),
+    row('environments[].variables[]', { note: 'disabledVariablesDropped' }),
+    row('environments[].variables[].secret', { note: 'secretMarkDropped' }),
+    row('globals', { note: 'globalsMovedDown' }),
+    row('auth', { note: 'authMovedDown' }),
+    row('docs', { note: 'noWorkspaceNotes' }),
+    row('graphqlSchemas', { note: 'graphqlSchemaDropped' }),
+    row('name', { note: 'workspaceNameDropped' }),
+];
+
+/** The rows of the headers and of the query a connection dials with, which Insomnia has no place for the details of. */
+const CONNECTION_TABLES = ['headers', 'params'] as const;
+
+/**
+ * What Insomnia does not keep of the sample of Realtime. The WebSocket connections it keeps, with
+ * their rows and their auth; what only a connection of Mandor holds, and the messages, it says.
+ */
+export const INSOMNIA_ASYNC_LOSSES: readonly LossRow[] = [
+    ...CONNECTION_TABLES.flatMap((table) => [
+        row(`connections[].${table}[].meta`, { note: 'lineDetailsDropped' }),
+        row(`connections[].${table}[].required`, { note: 'lineDetailsDropped' }),
+        row(`connections[].${table}[].schema`, { note: 'schemasDropped' }),
+    ]),
+    row('connections[]', { note: 'socketioOwnKind' }),
+    row('connections[]', { note: 'noGraphqlSockets' }),
+    row('connections[].auth', { note: 'authMovedDown' }),
+    row('connections[].autoConnect', { note: 'connectionSettingsDropped' }),
+    row('connections[].environmentId', { note: 'connectionSettingsDropped' }),
+    row('connections[].handshake', { note: 'connectionSettingsDropped' }),
+    row('connections[].keepalive', { note: 'connectionSettingsDropped' }),
+    row('connections[].retry', { note: 'connectionSettingsDropped' }),
+    row('connections[].websocket.maximumMessageSizeKiB', { note: 'connectionSettingsDropped' }),
+    row('connections[].websocket.verifyCertificate', { note: 'connectionSettingsDropped' }),
+    row('connections[].scripts', { note: 'scriptsNotCarried' }),
+    row('collections[].…items', { note: 'noWebsocketMessages' }),
+    row('collections[].…sequence', { note: 'noWebsocketMessages' }),
+    row('collections[].settings.scripts', { note: 'scriptsNotCarried' }),
+    row('collections[].…settings.scripts', { note: 'disabledScriptsDropped' }),
+    row('collections[].…settings.variables[]', { note: 'disabledVariablesDropped' }),
+    row('collections[].settings.variables', { note: 'globalsMovedDown' }),
+    row('collections[].…settings.variables[+]', { note: 'globalsMovedDown' }),
+    row('environments[].variables[]', { note: 'disabledVariablesDropped' }),
+    row('environments[].variables[].secret', { note: 'secretMarkDropped' }),
+    row('globals', { note: 'globalsMovedDown' }),
+    row('auth', { note: 'authMovedDown' }),
+    row('docs', { note: 'noWorkspaceNotes' }),
+    // The saved schemas serve the GraphQL connections, which leave, and the schemas with them.
+    row('graphqlSchemas', { note: 'noGraphqlSockets' }),
+    row('name', { note: 'workspaceNameDropped' }),
+];

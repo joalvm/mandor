@@ -168,3 +168,36 @@ describe('requestBodyOf: GraphQL', () => {
         },
     );
 });
+
+describe('requestBodyOf: what a row of a table says of itself', () => {
+    it('keeps the description of a field of a form that is urlencoded', () => {
+        const body = bodyOf('application/x-www-form-urlencoded', {
+            params: [rowOf('a', '1', { description: 'Qué es' }), rowOf('b', '2')],
+        });
+
+        expect(requestBodyOf(body).body).toEqual({
+            type: 'urlencoded',
+            fields: [
+                { key: 'a', value: '1', enabled: true, description: 'Qué es' },
+                { key: 'b', value: '2', enabled: true },
+            ],
+        });
+    });
+
+    it('keeps the description of a text field and of a file field of a multipart form', () => {
+        const body = bodyOf('multipart/form-data', {
+            params: [
+                rowOf('n', 'ana', { description: 'Nombre' }),
+                rowOf('f', '', { type: 'file', fileName: 'a.png', description: 'Foto' }),
+            ],
+        });
+
+        expect(requestBodyOf(body).body).toEqual({
+            type: 'form',
+            fields: [
+                { key: 'n', value: 'ana', enabled: true, kind: 'text', description: 'Nombre' },
+                { key: 'f', value: 'a.png', enabled: true, kind: 'file', description: 'Foto' },
+            ],
+        });
+    });
+});

@@ -186,7 +186,8 @@ const GRAPHQL_REQUEST: CollectionItem = {
         pathParams: [line('id', '7'), ...sampleLines('gp')],
         graphql: {
             query: 'query Pedidos($n: Int) { pedidos(first: $n) { id estado } }',
-            variables: '{"n":5}',
+            // The text a JSON object keeps once it is read and written as the object it is.
+            variables: '{\n  "n": 5\n}',
             operationName: 'Pedidos',
         },
         schema: 'tienda',

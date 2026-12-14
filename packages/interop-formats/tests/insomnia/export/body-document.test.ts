@@ -22,6 +22,7 @@ function insomniaBodyOf(document: Record<string, unknown> | undefined): Insomnia
         params: rows.map((row) => ({
             name: textOf(row['name']),
             value: textOf(row['value']),
+            description: textOf(row['description']),
             disabled: row['disabled'] === true,
             type: textOf(row['type']),
             fileName: textOf(row['fileName']),
@@ -102,26 +103,73 @@ describe('bodyDocumentOf', () => {
         });
     });
 
-    it.each(['', 'not json'])('writes empty variables when the variables are %j', (variables) => {
-        const document = bodyDocumentOf({ type: 'graphql', query: '{ a }', variables });
+    it('writes no variables when there are none, and keeps as text what is not JSON', () => {
+        const none = bodyDocumentOf({ type: 'graphql', query: '{ a }', variables: '  ' });
+        const text = bodyDocumentOf({ type: 'graphql', query: '{ a }', variables: 'not json' });
 
-        expect(JSON.parse(String(document?.['text']))).toEqual({ query: '{ a }', variables: {} });
+        expect(JSON.parse(String(none?.['text']))).toEqual({ query: '{ a }' });
+        expect(JSON.parse(String(text?.['text']))).toEqual({
+            query: '{ a }',
+            variables: 'not json',
+        });
+    });
+
+    it('writes what each row of a table says of itself', () => {
+        const note = { description: 'Qué es' };
+
+        expect(
+            bodyDocumentOf({
+                type: 'urlencoded',
+                fields: [
+                    { key: 'a', value: '1', enabled: true, ...note },
+                    { key: 'b', value: '2', enabled: true, description: '' },
+                ],
+            }),
+        ).toEqual({
+            mimeType: 'application/x-www-form-urlencoded',
+            params: [
+                { name: 'a', value: '1', ...note },
+                { name: 'b', value: '2' },
+            ],
+        });
+        expect(
+            bodyDocumentOf({
+                type: 'form',
+                fields: [
+                    { key: 'n', value: 'ana', enabled: true, kind: 'text', ...note },
+                    { key: 'f', value: 'a.png', enabled: true, kind: 'file', ...note },
+                    { key: 'm', value: 'x', enabled: true, kind: 'text', description: '' },
+                ],
+            }),
+        ).toEqual({
+            mimeType: 'multipart/form-data',
+            params: [
+                { name: 'n', value: 'ana', ...note },
+                { name: 'f', value: '', type: 'file', fileName: 'a.png', ...note },
+                { name: 'm', value: 'x' },
+            ],
+        });
     });
 
     it.each<SendableBody>([
         { type: 'json', content: '{"a":1}' },
         { type: 'text', content: 'plain' },
         { type: 'xml', content: '<a/>' },
-        { type: 'urlencoded', fields: [{ key: 'a', value: '1', enabled: false }] },
+        {
+            type: 'urlencoded',
+            fields: [{ key: 'a', value: '1', enabled: false, description: 'Qué es' }],
+        },
         {
             type: 'form',
             fields: [
-                { key: 'n', value: 'ana', enabled: true, kind: 'text' },
-                { key: 'f', value: 'a.png', enabled: true, kind: 'file' },
+                { key: 'n', value: 'ana', enabled: true, kind: 'text', description: 'Nombre' },
+                { key: 'f', value: 'a.png', enabled: true, kind: 'file', description: 'Foto' },
             ],
         },
         { type: 'binary', file: 'data.bin' },
         { type: 'graphql', query: '{ a }', variables: '{\n  "x": 1\n}', operationName: 'Op' },
+        { type: 'graphql', query: '{ a }', variables: 'not json' },
+        { type: 'graphql', query: '{ a }', variables: '' },
     ])('reads back as the same body when the import reads what it wrote: %j', (body) => {
         const read = requestBodyOf(insomniaBodyOf(bodyDocumentOf(body)));
 

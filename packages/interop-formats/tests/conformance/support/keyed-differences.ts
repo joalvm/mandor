@@ -8,8 +8,8 @@ const REASSIGNED = new Set([
     'docs[].name',
 ]);
 
-/** Lists whose entries the import numbers again: they are matched by position, never by name. */
-const BY_POSITION = new Set(['connections', 'environments', 'graphqlSchemas', 'docs']);
+/** Lists whose entries the import names again, so no name tells them apart: matched by position. */
+const BY_POSITION = new Set(['docs']);
 
 function isList(value: unknown): value is readonly unknown[] {
     return Array.isArray(value);

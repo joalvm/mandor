@@ -1,4 +1,4 @@
-import type { Connection } from '@mandor/schema';
+import type { Connection, RequestLine } from '@mandor/schema';
 
 import { namedRowsOf, type NamedRow } from './named-rows-of.js';
 
@@ -6,18 +6,17 @@ import { namedRowsOf, type NamedRow } from './named-rows-of.js';
 export const SUBPROTOCOL_HEADER = 'Sec-WebSocket-Protocol';
 
 /**
- * The headers of the handshake as a document lists them: the ones that are sent, then the
- * subprotocols the connection offers as the one header the handshake carries them in, then the
- * ones switched off.
+ * The headers of the handshake as a document lists them: the ones the connection has, in their
+ * order and the ones switched off where they are, then the subprotocols it offers as the one
+ * header the handshake carries them in. `rowsOf` writes each row the way the format keeps it.
  */
 export function websocketHeaderRows(
     connection: Pick<Connection, 'headers' | 'websocket'>,
+    rowsOf: (lines: readonly RequestLine[]) => NamedRow[] = namedRowsOf,
 ): NamedRow[] {
     const protocols = connection.websocket?.subprotocols ?? [];
-    const sent = namedRowsOf(connection.headers.filter((line) => line.enabled));
     const offered =
         protocols.length === 0 ? [] : [{ name: SUBPROTOCOL_HEADER, value: protocols.join(', ') }];
-    const off = namedRowsOf(connection.headers.filter((line) => !line.enabled));
 
-    return [...sent, ...offered, ...off];
+    return [...rowsOf(connection.headers), ...offered];
 }

@@ -190,7 +190,7 @@ test.
 **Cierre.** `npm run ci:test -- packages/interop-formats/tests/conformance packages/interop-formats/tests/postman`
 y `npm run ci:check -- packages/interop-formats packages/interop-core packages/i18n`.
 
-### [ ] Fase 3b: Insomnia: cada pérdida está declarada o arreglada
+### [x] Fase 3b: Insomnia: cada pérdida está declarada o arreglada
 
 **Objetivo.** Lo mismo que 3a para Insomnia, con la muestra de Request y la de Realtime (lleva
 WebSocket).

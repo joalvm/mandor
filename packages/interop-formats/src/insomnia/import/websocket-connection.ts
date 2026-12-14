@@ -4,15 +4,11 @@ import {
     websocketConnectionOf,
     type ImportResource,
 } from '@mandor/interop-core';
-import type { RequestLine } from '@mandor/schema';
 
-import type { InsomniaRow, InsomniaWebSocket } from '../document/insomnia-tree.js';
+import type { InsomniaWebSocket } from '../document/insomnia-tree.js';
 import { authOf } from './auth-of.js';
+import { linesOf } from './request-resource.js';
 import { withTemplates } from './template-of.js';
-
-function linesOf(rows: readonly InsomniaRow[]): RequestLine[] {
-    return rows.map((row) => ({ key: row.name, value: row.value, enabled: !row.disabled }));
-}
 
 /**
  * Insomnia keeps a path parameter's value apart and sends it in the url; a connection has no

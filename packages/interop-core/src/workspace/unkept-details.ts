@@ -8,6 +8,7 @@ import type { OutlineLoss } from './outline-kind.js';
  * it; an auth has a prefix and a place; and so on.
  */
 const REQUEST_DETAILS = [
+    'authCookie',
     'authPlace',
     'authPrefix',
     'cookieSameSite',
@@ -18,6 +19,8 @@ const REQUEST_DETAILS = [
     'lineRequired',
     'lineSchema',
     'operationName',
+    'pathParamDescription',
+    'pathParamOff',
 ] as const;
 
 type RequestDetail = (typeof REQUEST_DETAILS)[number];
@@ -28,12 +31,13 @@ export type LostDetails = Partial<Record<RequestDetail, OutlineLoss>>;
 /** What a table row says beyond its key and value; one that does not read says nothing. */
 const lineSchema = z
     .object({
+        enabled: z.boolean().default(true).catch(true),
         description: z.string().default('').catch(''),
         meta: z.unknown().optional(),
         required: z.boolean().optional().catch(undefined),
         schema: z.string().default('').catch(''),
     })
-    .catch({ description: '', schema: '' });
+    .catch({ enabled: true, description: '', schema: '' });
 
 const linesSchema = z.array(lineSchema).default([]).catch([]);
 
@@ -86,9 +90,6 @@ type Held = z.output<typeof requestSchema>;
 
 type Line = z.output<typeof lineSchema>;
 
-/** Where a key may travel that no document of the formats here has a place for. */
-const PLACES_WITH_NOWHERE = new Set(['cookie', 'subprotocol']);
-
 /** Every row of every table a request, or an example of it, keeps. */
 function linesOf({ query, headers, pathParams, body }: Parts): Line[] {
     return [...query, ...headers, ...pathParams, ...body.fields];
@@ -105,7 +106,8 @@ function someLine(held: Held, hasIt: (line: Line) => boolean): boolean {
 
 /** One test per detail: whether the request holds it. */
 const HOLDS: Readonly<Record<RequestDetail, (held: Held) => boolean>> = {
-    authPlace: (held) => partsOf(held).some(({ auth }) => PLACES_WITH_NOWHERE.has(auth.in)),
+    authCookie: (held) => partsOf(held).some(({ auth }) => auth.in === 'cookie'),
+    authPlace: (held) => partsOf(held).some(({ auth }) => auth.in === 'subprotocol'),
     authPrefix: (held) => partsOf(held).some(({ auth }) => auth.prefix !== ''),
     cookieSameSite: (held) =>
         held.examples.some(({ cookies }) => cookies.some(({ sameSite }) => sameSite !== undefined)),
@@ -117,7 +119,22 @@ const HOLDS: Readonly<Record<RequestDetail, (held: Held) => boolean>> = {
     lineRequired: (held) => someLine(held, ({ required }) => required !== undefined),
     lineSchema: (held) => someLine(held, ({ schema }) => schema !== ''),
     operationName: (held) => partsOf(held).some(({ graphql }) => graphql.operationName !== ''),
+    pathParamDescription: (held) =>
+        partsOf(held).some(({ pathParams }) =>
+            pathParams.some(({ description }) => description !== ''),
+        ),
+    pathParamOff: (held) =>
+        partsOf(held).some(({ pathParams }) => pathParams.some(({ enabled }) => !enabled)),
 };
+
+/** What the format says of the details of a row: by what it says of schemas, and of each detail. */
+export function lostDetailsOf(
+    request: { schemas?: OutlineLoss | undefined; lost?: LostDetails | undefined } | undefined,
+): LostDetails {
+    const ofSchemas = request?.schemas === undefined ? {} : { lineSchema: request.schemas };
+
+    return { ...ofSchemas, ...request?.lost };
+}
 
 /**
  * What the format loses of a request that holds the details it names. `fields` is the request as

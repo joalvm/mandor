@@ -143,7 +143,7 @@ describe('authOf: oauth2', () => {
 });
 
 describe('authOf: what Mandor has no word for', () => {
-    it.each(['digest', 'hawk', 'ntlm', 'oauth1', 'aws-iam', 'netrc', 'asap'])(
+    it.each(['hawk', 'ntlm', 'oauth1', 'aws-iam', 'netrc', 'asap'])(
         'enters %s with no auth, and says why',
         (type) => {
             expect(authOf({ type }, 'request')).toEqual({

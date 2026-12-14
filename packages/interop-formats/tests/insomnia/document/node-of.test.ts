@@ -67,6 +67,15 @@ describe('requestOf', () => {
         });
     });
 
+    it('keeps what a row says of itself, and an empty text when it says nothing', () => {
+        const request = requestOf(
+            { headers: [{ name: 'A', description: 'Qué es' }, { name: 'B' }] },
+            '',
+        );
+
+        expect(request.headers.map(({ description }) => description)).toEqual(['Qué es', '']);
+    });
+
     it('names a row that came without a name with an empty one', () => {
         expect(requestOf({ headers: [{ value: 'x' }] }, '').headers).toMatchObject([
             { name: '', value: 'x' },

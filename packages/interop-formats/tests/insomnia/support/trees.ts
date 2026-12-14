@@ -10,7 +10,7 @@ const NO_SCRIPTS = { preRequest: '', afterResponse: '' };
 
 /** A row of a header, a parameter or a form, with what it says and nothing else. */
 export function rowOf(name: string, value = '', extra: Partial<InsomniaRow> = {}): InsomniaRow {
-    return { name, value, disabled: false, type: '', fileName: '', ...extra };
+    return { name, value, description: '', disabled: false, type: '', fileName: '', ...extra };
 }
 
 /** A request of the tree with what the test names; the rest is what an empty request holds. */

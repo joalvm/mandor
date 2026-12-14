@@ -1,7 +1,8 @@
 import { hasOwnScripts, type RequestSettings } from '@mandor/schema';
 
+import { isRecord } from '../ir/is-record.js';
 import type { OutlineLoss, UnwrittenKinds } from './outline-kind.js';
-import type { LostDetails } from './unkept-details.js';
+import { detailLossesOf, lostDetailsOf, type LostDetails } from './unkept-details.js';
 import type {
     WorkspaceData,
     WorkspaceFolderNode,
@@ -32,8 +33,16 @@ export type UnkeptLevels = {
     workspaceAuth?: OutlineLoss;
     /** Set when the document has no field for the name of the workspace. */
     workspaceName?: OutlineLoss;
+    /** Set when the document has no global variables: they end up in the collection. */
+    globals?: OutlineLoss;
     environments?: OutlineLoss;
+    /** Set when a variable cannot be marked secret: its value does not leave and the mark is gone. */
+    secretMark?: OutlineLoss;
     connectionQueryOff?: OutlineLoss;
+    /** Set when a connection has no place for its reconnection, keep-alive, size or environment. */
+    connectionSettings?: OutlineLoss;
+    /** Set when a script cannot be switched off: the ones that are off do not leave. */
+    disabledScripts?: OutlineLoss;
     messagesNeedConnection?: OutlineLoss;
     /**
      * Whether it writes the scripts of a request and of its levels, as they are. Absent for the
@@ -111,6 +120,31 @@ function connectionScriptsLossOf(
     return writesScripts !== undefined && hasOwnScripts(held) ? ['scriptsNotCarried'] : [];
 }
 
+/** Whether a script of the level or the request is switched off. */
+function hasSwitchedOffScripts(held: unknown): boolean {
+    return (
+        isRecord(held) &&
+        Object.values(held).some((entry) => isRecord(entry) && entry['enabled'] === false)
+    );
+}
+
+/**
+ * What a format says of the scripts of a level or of a request: that it takes none, or, when it
+ * takes them but cannot switch one off, that the ones switched off do not leave.
+ */
+export function scriptsLossesOf(
+    held: Record<string, unknown> | undefined,
+    unkept: UnkeptLevels,
+): OutlineLoss[] {
+    const dropped = ownScriptsLossOf(held, unkept);
+
+    if (dropped.length > 0 || unkept.disabledScripts === undefined) {
+        return dropped;
+    }
+
+    return hasSwitchedOffScripts(held) ? [unkept.disabledScripts] : [];
+}
+
 /** The note of a level, when the format loses something it holds. */
 export function levelNoteOf(
     level: WorkspaceFolderNode,
@@ -119,7 +153,7 @@ export function levelNoteOf(
 ): LevelNote {
     const losses = [
         ...(unkeptOf(level, parts) ?? []),
-        ...ownScriptsLossOf(level.settings.scripts, unkept),
+        ...(parts.scripts === undefined ? scriptsLossesOf(level.settings.scripts, unkept) : []),
     ];
 
     return losses.length === 0 ? {} : { unkept: [...new Set(losses)] };
@@ -134,14 +168,17 @@ export function unkeptIn(data: WorkspaceData, unkept: UnkeptLevels): UnkeptLevel
         : { ...unkept, message: { ...unkept.message, byName: undefined } };
 }
 
-/** The note of what holds variables and no level, when the format cannot switch one off. */
+/** The note of what holds variables and no level: those switched off, and the ones marked secret. */
 export function variablesNoteOf(
-    variables: readonly { enabled: boolean }[],
+    variables: readonly { enabled: boolean; secret: boolean }[],
     unkept: UnkeptLevels,
 ): LevelNote {
-    return unkept.environments !== undefined && variables.some(({ enabled }) => !enabled)
-        ? { unkept: [unkept.environments] }
-        : {};
+    const losses = [
+        ...(variables.some(({ enabled }) => !enabled) ? [unkept.environments] : []),
+        ...(variables.some(({ secret }) => secret) ? [unkept.secretMark] : []),
+    ].filter((loss) => loss !== undefined);
+
+    return losses.length === 0 ? {} : { unkept: losses };
 }
 
 /** Whether the workspace has settings to show: an auth, globals, or a name the format cannot keep. */
@@ -154,23 +191,44 @@ export function settingsNoteOf(data: WorkspaceData, unkept: UnkeptLevels): Level
     const losses = [
         unkept.workspaceName,
         ...(data.auth === undefined ? [] : [unkept.workspaceAuth]),
+        ...(data.globals.length === 0 ? [] : [unkept.globals]),
         ...(variablesNoteOf(data.globals, unkept).unkept ?? []),
     ].filter((loss) => loss !== undefined);
 
     return losses.length === 0 ? {} : { unkept: losses };
 }
 
-/** Where the connections go when no level holds them and several collections could. */
+type OneConnection = WorkspaceData['connections'][number];
+
+/** Whether the connection holds a setting beside its address, rows and auth. */
+function holdsSettings(connection: OneConnection): boolean {
+    const { autoConnect, handshake, keepalive, retry, websocket, environmentId } = connection;
+
+    return [
+        autoConnect,
+        handshake,
+        keepalive,
+        retry,
+        websocket?.maximumMessageSizeKiB,
+        websocket?.verifyCertificate,
+        environmentId,
+    ].some((setting) => setting !== undefined && setting !== null);
+}
+
+/** What a format loses of a connection: where it ends up, what it holds, and the rows it keeps. */
 export function connectionNoteOf(
     data: WorkspaceData,
-    connection: WorkspaceData['connections'][number],
+    connection: OneConnection,
     unkept: UnkeptLevels,
 ): LevelNote {
     const queryOff = (connection.params ?? []).some(({ enabled }) => !enabled);
+    const rows = { query: connection.params, headers: connection.headers, auth: connection.auth };
     const losses = [
         ...connectionScriptsLossOf(connection.scripts, unkept),
         ...(data.collections.length > 1 ? [unkept.connections] : []),
         ...(queryOff ? [unkept.connectionQueryOff] : []),
+        ...(holdsSettings(connection) ? [unkept.connectionSettings] : []),
+        ...detailLossesOf(rows, lostDetailsOf(unkept.request)),
     ].filter((loss) => loss !== undefined);
 
     return losses.length === 0 ? {} : { unkept: losses };

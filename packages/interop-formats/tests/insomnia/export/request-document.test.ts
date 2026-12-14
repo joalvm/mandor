@@ -140,3 +140,25 @@ describe('requestDocumentOf', () => {
         expect(document['scripts']).toEqual({ afterResponse: 'a("{{b}}");' });
     });
 });
+
+describe('requestDocumentOf: what a row says of itself', () => {
+    it('writes the description of each parameter and each header, and none for a blank one', () => {
+        const document = requestDocumentOf(
+            requestOf('alta', {
+                query: [{ key: 'page', value: '1', enabled: true, description: 'Cuál' }],
+                headers: [
+                    { key: 'X-Key', value: '1', enabled: true, description: 'Quién' },
+                    { key: 'X-Off', value: '2', enabled: false, description: '' },
+                ],
+            }),
+            ['Tienda'],
+            undefined,
+        );
+
+        expect(document['parameters']).toEqual([{ name: 'page', value: '1', description: 'Cuál' }]);
+        expect(document['headers']).toEqual([
+            { name: 'X-Key', value: '1', description: 'Quién' },
+            { name: 'X-Off', value: '2', disabled: true },
+        ]);
+    });
+});

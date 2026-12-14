@@ -46,7 +46,7 @@ export { collectionsToWrite } from './workspace/collections-to-write.js';
 export { colonPathOf } from './export/colon-path-of.js';
 export { concreteAuthOf } from './export/concrete-auth-of.js';
 export { listedRows } from './export/listed-rows.js';
-export { namedRowsOf } from './export/named-rows-of.js';
+export { describedRowsOf, namedRowsOf } from './export/named-rows-of.js';
 export { variablesOverGlobals } from './export/variables-over-globals.js';
 export { SUBPROTOCOL_HEADER, websocketHeaderRows } from './export/websocket-header-rows.js';
 export { loopbackRedirectOf } from './export/loopback-redirect-of.js';

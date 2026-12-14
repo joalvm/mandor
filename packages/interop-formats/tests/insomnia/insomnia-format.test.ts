@@ -25,6 +25,25 @@ describe('insomniaFormat', () => {
         ]);
     });
 
+    it('says what it loses of a workspace, a connection, a variable, a script and a request', () => {
+        expect(insomniaFormat.unkept).toMatchObject({
+            connectionSettings: 'connectionSettingsDropped',
+            workspaceAuth: 'authMovedDown',
+            workspaceName: 'workspaceNameDropped',
+            globals: 'globalsMovedDown',
+            secretMark: 'secretMarkDropped',
+            disabledScripts: 'disabledScriptsDropped',
+        });
+        expect(insomniaFormat.unkept.request?.lost).toEqual({
+            authPlace: 'authDetailsDropped',
+            graphqlSchema: 'graphqlSchemaDropped',
+            lineMeta: 'lineDetailsDropped',
+            lineRequired: 'lineDetailsDropped',
+            pathParamDescription: 'pathParamDetailsDropped',
+            pathParamOff: 'pathParamDetailsDropped',
+        });
+    });
+
     it('recognises the collections of v4 and v5 together, and nothing else', () => {
         const v4 = { path: 'c.json', text: fixtureText('collection-v4.json') };
         const v5 = { path: 'c.yaml', text: fixtureText('collection-v5.yaml') };

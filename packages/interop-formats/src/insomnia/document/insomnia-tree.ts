@@ -2,6 +2,8 @@
 export type InsomniaRow = {
     name: string;
     value: string;
+    /** What the row says of itself; blank when it says nothing. */
+    description: string;
     disabled: boolean;
     /** `file` for a field of a form that sends a file; absent for text. */
     type: string;

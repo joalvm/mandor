@@ -11,8 +11,8 @@ describe('websocketDocumentOf', () => {
                 url: 'wss://{{host}}/lobby?room=1',
                 headers: [
                     { name: 'x-room', value: '7' },
-                    { name: 'Sec-WebSocket-Protocol', value: 'chat, superchat' },
                     { name: 'x-off', value: '1', disabled: true },
+                    { name: 'Sec-WebSocket-Protocol', value: 'chat, superchat' },
                 ],
                 auth: { type: 'bearer', token: '{{token}}' },
             },

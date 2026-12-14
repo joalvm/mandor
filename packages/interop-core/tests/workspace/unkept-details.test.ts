@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { detailLossesOf, type LostDetails } from '../../src/workspace/unkept-details.js';
 
 const EVERYTHING: LostDetails = {
+    authCookie: 'authDetailsDropped',
     authPlace: 'authDetailsDropped',
     authPrefix: 'authDetailsDropped',
     cookieSameSite: 'exampleDetailsDropped',
@@ -71,6 +72,36 @@ describe('the details of a request a format may lose', () => {
         for (const place of ['header', 'query']) {
             expect(detailLossesOf({ auth: { type: 'apikey', in: place } }, EVERYTHING)).toEqual([]);
         }
+    });
+
+    it('tells a place a format has no word for apart from the others', () => {
+        const onlySubprotocol: LostDetails = { authPlace: 'authDetailsDropped' };
+        const onlyCookie: LostDetails = { authCookie: 'authDetailsDropped' };
+        const cookie = { auth: { type: 'apikey', in: 'cookie' } };
+        const subprotocol = { auth: { type: 'apikey', in: 'subprotocol' } };
+
+        expect(detailLossesOf(cookie, onlySubprotocol)).toEqual([]);
+        expect(detailLossesOf(subprotocol, onlySubprotocol)).toEqual(['authDetailsDropped']);
+        expect(detailLossesOf(cookie, onlyCookie)).toEqual(['authDetailsDropped']);
+        expect(detailLossesOf(subprotocol, onlyCookie)).toEqual([]);
+    });
+
+    it('tells a path variable that has a description or is switched off, in the request or an example', () => {
+        const lost: LostDetails = {
+            pathParamDescription: 'pathParamDetailsDropped',
+            pathParamOff: 'pathParamDetailsDropped',
+        };
+        const described = { pathParams: [{ ...ONLY_MARKS, description: 'Qué es' }] };
+        const off = { pathParams: [{ ...ONLY_MARKS, enabled: false }] };
+
+        expect(detailLossesOf(described, lost)).toEqual(['pathParamDetailsDropped']);
+        expect(detailLossesOf(off, lost)).toEqual(['pathParamDetailsDropped']);
+        expect(detailLossesOf({ examples: [{ request: off }] }, lost)).toEqual([
+            'pathParamDetailsDropped',
+        ]);
+        expect(detailLossesOf({ pathParams: [ONLY_MARKS] }, lost)).toEqual([]);
+        expect(detailLossesOf({ query: [{ ...ONLY_MARKS, enabled: false }] }, lost)).toEqual([]);
+        expect(detailLossesOf(described, {})).toEqual([]);
     });
 
     it('tells the name of the operation and the schema of a GraphQL request', () => {

@@ -11,6 +11,7 @@ const rowSchema = z
     .object({
         name: maybeText,
         value: maybeText,
+        description: maybeText,
         disabled: z.boolean().nullish(),
         type: maybeText,
         fileName: maybeText,
