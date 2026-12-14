@@ -16,7 +16,7 @@ propio sea un contrato que otros puedan leer y validar.
 | [02](02-conexiones-estables.md)            | Conectar se cancela, la conexión revive al volver la red y un test de caos lo sostiene     | 01            | pendiente |
 | [03](03-sesion-realtime-legible.md)        | Operaciones vivas distinguibles, eventos tardíos con nombre y actividad que dice qué soltó | 01            | pendiente |
 | [04](04-errores-que-dicen-que-paso.md)     | Cada fallo de GraphQL, de URL y de envío cortado tiene su código y su texto                | 01            | pendiente |
-| [05](05-graphql-variables-y-operacion.md)  | El editor revisa las variables contra la operación y nombra la que corre                   | ninguno       | pendiente |
+| [05](05-graphql-variables-y-operacion.md)  | El editor revisa las variables contra la operación y nombra la que corre                   | ninguno       | en curso  |
 | [06](06-intercambio-sin-perdida.md)        | Cada formato vuelve igual o declara lo que pierde; un archivo roto da un error con nombre  | ninguno       | pendiente |
 | [07](07-cli-veredicto-fiable.md)           | La CLI dice qué comprobó y qué no, con `--strict` y un solo veredicto en los informes      | ninguno       | hecho     |
 | [08](08-formato-contrato-estricto.md)      | El archivo de workspace se lee con tipos estrictos y errores con línea y columna           | 06            | pendiente |

@@ -1,4 +1,9 @@
-import { parse, type DefinitionNode, type OperationTypeNode } from 'graphql';
+import {
+    parse,
+    type DefinitionNode,
+    type OperationDefinitionNode,
+    type OperationTypeNode,
+} from 'graphql';
 
 import { errorMessage } from '../error-message.js';
 
@@ -9,12 +14,17 @@ export type OperationsResult =
     | { ok: true; operations: GraphqlOperation[]; fragments: string[] }
     | { ok: false; message: string };
 
+/** What a document says of one of its operations, out of the node that holds it. */
+export function summaryOf(definition: OperationDefinitionNode): GraphqlOperation {
+    return { name: definition.name?.value ?? null, kind: definition.operation };
+}
+
 function operationOf(definition: DefinitionNode): GraphqlOperation[] {
     if (definition.kind !== 'OperationDefinition') {
         return [];
     }
 
-    return [{ name: definition.name?.value ?? null, kind: definition.operation }];
+    return [summaryOf(definition)];
 }
 
 function fragmentOf(definition: DefinitionNode): string[] {

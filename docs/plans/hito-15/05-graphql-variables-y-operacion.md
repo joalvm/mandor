@@ -66,7 +66,7 @@ El plan no añade dependencias.
 
 Ningún paquete nuevo. Cada pieza nace con los dos consumidores.
 
-### [ ] Fase 1: `@mandor/graphql` da el esquema JSON de las variables de la operación
+### [x] Fase 1: `@mandor/graphql` da el esquema JSON de las variables de la operación
 
 **Objetivo.** Dado el documento, la operación que corre y el schema (o ninguno), sale el esquema
 JSON que sus variables deben cumplir.

@@ -20,6 +20,7 @@ export { INTROSPECTION_QUERY } from './introspection/introspection-query.js';
 export { schemaOf } from './introspection/schema-of.js';
 export { graphqlDiagnostics } from './editor/graphql-diagnostics.js';
 export { graphqlSuggestions } from './editor/graphql-suggestions.js';
+export { variablesSchemaOf } from './editor/variables-schema-of.js';
 export {
     MAX_SCHEMA_BYTES,
     schemaFromText,
