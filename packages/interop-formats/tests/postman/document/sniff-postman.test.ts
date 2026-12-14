@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { PostmanParseError } from '../../../src/postman/document/postman-parse-error.js';
-import { looksLikePostman, sniffPostman } from '../../../src/postman/document/sniff-postman.js';
+import {
+    looksLikePostman,
+    looksLikePostmanFiles,
+    sniffPostman,
+} from '../../../src/postman/document/sniff-postman.js';
+import { fixtureText } from '../support/fixture.js';
 
 const EXPORT_AGAIN = 'export it again from Postman as v2.1';
 
@@ -66,5 +71,21 @@ describe('looksLikePostman', () => {
         ['just words'],
     ])('does not take %s for a Postman file', (text) => {
         expect(looksLikePostman(text)).toBe(false);
+    });
+});
+
+describe('looksLikePostmanFiles', () => {
+    const collection = { path: 'a.json', text: fixtureText('collection-v2.1.json') };
+
+    it('takes the files that are all Postman, with or without a byte order mark', () => {
+        expect(looksLikePostmanFiles([collection])).toBe(true);
+        expect(looksLikePostmanFiles([{ ...collection, text: `\uFEFF${collection.text}` }])).toBe(
+            true,
+        );
+    });
+
+    it('wants every file to be Postman, and at least one', () => {
+        expect(looksLikePostmanFiles([collection, { path: 'x.json', text: '[]' }])).toBe(false);
+        expect(looksLikePostmanFiles([])).toBe(false);
     });
 });

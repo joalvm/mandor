@@ -80,6 +80,10 @@ describe('looksLikeInsomniaFiles', () => {
         expect(looksLikeInsomniaFiles([v4, v5])).toBe(true);
     });
 
+    it('does not let a byte order mark in front of the text hide the file', () => {
+        expect(looksLikeInsomniaFiles([{ ...v4, text: `\uFEFF${v4.text}` }])).toBe(true);
+    });
+
     it('wants every file to be Insomnia, and at least one', () => {
         expect(looksLikeInsomniaFiles([v4, { path: 'x.json', text: '[]' }])).toBe(false);
         expect(looksLikeInsomniaFiles([])).toBe(false);

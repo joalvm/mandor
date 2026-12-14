@@ -2,6 +2,7 @@ import {
     FormatInputError,
     nameOr,
     namedApart,
+    withoutByteOrderMark,
     type InteropFile,
     type InteropRead,
 } from '@mandor/interop-core';
@@ -12,7 +13,7 @@ import { connectionResourcesOf } from './connection-resources.js';
 import { workspaceResourcesOf } from './environment-resources.js';
 
 function readInsomnia(files: readonly InteropFile[]): InteropRead {
-    const parsed = files.flatMap((file) => parseInsomniaDocument(file.text));
+    const parsed = files.flatMap((file) => parseInsomniaDocument(withoutByteOrderMark(file).text));
     const [first] = parsed;
 
     if (first === undefined) {

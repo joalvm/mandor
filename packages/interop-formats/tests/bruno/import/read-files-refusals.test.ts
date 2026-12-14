@@ -49,7 +49,7 @@ describe('readFiles: what it refuses', () => {
     it('refuses a folder that holds no collection', async () => {
         const attempt = readFiles([{ path: 'notas.txt', text: 'x' }]);
 
-        await expect(attempt).rejects.toBeInstanceOf(FormatInputError);
+        await expect(attempt).rejects.toBeInstanceOf(BrunoParseError);
         await expect(attempt).rejects.toThrow('the folder holds no collection of Bruno');
     });
 

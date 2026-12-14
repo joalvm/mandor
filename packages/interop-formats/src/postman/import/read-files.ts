@@ -5,6 +5,7 @@ import {
     type InteropFile,
     type InteropRead,
     withDocumentNotes,
+    withoutByteOrderMark,
 } from '@mandor/interop-core';
 
 import { parsePostmanDocument, type PostmanDocument } from '../document/parse-postman-document.js';
@@ -30,7 +31,7 @@ function namedApart(collections: readonly InteropDocument[]): InteropDocument[] 
 }
 
 function readPostman(files: readonly InteropFile[]): InteropRead {
-    const documents = files.map((file) => parsePostmanDocument(file.text));
+    const documents = files.map((file) => parsePostmanDocument(withoutByteOrderMark(file).text));
     const collections = namedApart(ofKind(documents, 'collection'));
     const environments = ofKind(documents, 'environment');
     const globals = ofKind(documents, 'globals');

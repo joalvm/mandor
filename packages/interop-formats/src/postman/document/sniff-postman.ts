@@ -1,4 +1,9 @@
-import { documentRootOf, isRecord, type InteropFile } from '@mandor/interop-core';
+import {
+    documentRootOf,
+    isRecord,
+    withoutByteOrderMark,
+    type InteropFile,
+} from '@mandor/interop-core';
 
 import { PostmanParseError } from './postman-parse-error.js';
 
@@ -52,7 +57,9 @@ export function looksLikePostman(text: string): boolean {
 
 /** Whether every file is a Postman one: a collection with its environments is one import. */
 export function looksLikePostmanFiles(files: readonly InteropFile[]): boolean {
-    return files.length > 0 && files.every((file) => looksLikePostman(file.text));
+    return (
+        files.length > 0 && files.every((file) => looksLikePostman(withoutByteOrderMark(file).text))
+    );
 }
 
 function kindOfSchema(schema: string): PostmanKind {

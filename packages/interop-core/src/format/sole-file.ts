@@ -1,7 +1,11 @@
 import { FormatInputError } from './format-input-error.js';
 import type { InteropFile } from './interop-format.js';
+import { withoutByteOrderMark } from './without-byte-order-mark.js';
 
-/** The one file of a format that reads one; any other count is an input it does not take. */
+/**
+ * The one file of a format that reads one, without the mark an editor may have put in front of
+ * its text; any other count is an input it does not take.
+ */
 export function soleFileOf(files: readonly InteropFile[]): InteropFile {
     const [file] = files;
 
@@ -9,7 +13,7 @@ export function soleFileOf(files: readonly InteropFile[]): InteropFile {
         throw new FormatInputError([`the format reads one file, not ${String(files.length)}`]);
     }
 
-    return file;
+    return withoutByteOrderMark(file);
 }
 
 /** Lifts a look at one text to a look at the files of a format that reads one. */
@@ -19,6 +23,8 @@ export function sniffSoleFile(
     return (files) => {
         const [file] = files;
 
-        return file !== undefined && files.length === 1 && sniffText(file.text);
+        return (
+            file !== undefined && files.length === 1 && sniffText(withoutByteOrderMark(file).text)
+        );
     };
 }

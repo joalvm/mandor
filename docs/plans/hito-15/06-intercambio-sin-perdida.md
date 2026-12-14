@@ -275,7 +275,7 @@ contains packages/interop-formats/tests/conformance/spec-formats-ledger.test.ts 
 **Cierre.** `npm run ci:test -- packages/interop-formats/tests` y
 `npm run ci:check -- packages/interop-formats packages/interop-core packages/i18n`.
 
-### [ ] Fase 5: Un archivo roto termina en el error del formato, nunca en otra cosa
+### [x] Fase 5: Un archivo roto termina en el error del formato, nunca en otra cosa
 
 **Objetivo.** Para cada formato que lee, un documento cortado o con bytes cambiados se lee
 bien o lanza el error de lectura de ese formato.

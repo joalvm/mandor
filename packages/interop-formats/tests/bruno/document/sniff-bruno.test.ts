@@ -51,6 +51,11 @@ describe('looksLikeBrunoFiles', () => {
         expect(looksLikeBrunoFiles([BRU])).toBe(true);
     });
 
+    it('does not let a byte order mark in front of the root file hide the collection', () => {
+        expect(looksLikeBrunoFiles([{ ...OC, text: `\uFEFF${OC.text}` }])).toBe(true);
+        expect(looksLikeBrunoFiles([{ ...BRU, text: `\uFEFF${BRU.text}` }])).toBe(true);
+    });
+
     it('is false for files that hold none', () => {
         expect(looksLikeBrunoFiles([])).toBe(false);
         expect(looksLikeBrunoFiles([{ path: 'a.yml', text: 'a: 1' }])).toBe(false);

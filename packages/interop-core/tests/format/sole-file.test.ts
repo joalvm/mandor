@@ -11,6 +11,10 @@ describe('a format that reads one file', () => {
         expect(soleFileOf([ONE])).toBe(ONE);
     });
 
+    it('hands back its text without the byte order mark an editor wrote in front of it', () => {
+        expect(soleFileOf([{ path: 'api.yaml', text: '\uFEFFopenapi: 3.1.0' }])).toEqual(ONE);
+    });
+
     it('refuses no file and several, saying how many it got in problems', () => {
         expect(() => soleFileOf([])).toThrow(FormatInputError);
         expect(() => soleFileOf([ONE, OTHER])).toThrow(
@@ -23,6 +27,7 @@ describe('a format that reads one file', () => {
 
         expect(sniff([ONE])).toBe(true);
         expect(sniff([{ path: 'a.txt', text: 'hello' }])).toBe(false);
+        expect(sniff([{ path: 'api.yaml', text: '\uFEFFopenapi: 3.1.0' }])).toBe(true);
         expect(sniff([])).toBe(false);
         expect(sniff([ONE, OTHER])).toBe(false);
     });

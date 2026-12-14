@@ -1,4 +1,4 @@
-import { documentRootOf, type InteropFile } from '@mandor/interop-core';
+import { documentRootOf, withoutByteOrderMark, type InteropFile } from '@mandor/interop-core';
 
 /** The two layouts Bruno keeps a collection in: OpenCollection (YAML) and the `.bru` files. */
 export type BrunoLayout = 'opencollection' | 'bru';
@@ -52,7 +52,7 @@ export function brunoRootsOf(files: readonly InteropFile[]): BrunoRoot[] {
 
 /** Whether the files hold at least one collection of Bruno. */
 export function looksLikeBrunoFiles(files: readonly InteropFile[]): boolean {
-    return brunoRootsOf(files).length > 0;
+    return brunoRootsOf(files.map(withoutByteOrderMark)).length > 0;
 }
 
 /** The deepest root a file sits under: a collection kept inside another one is its own. */
