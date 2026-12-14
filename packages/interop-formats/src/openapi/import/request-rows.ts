@@ -10,7 +10,7 @@ export type RequestRows = {
 
 /**
  * The parameters of an operation as the rows the request edits. A row carries the contract of
- * its parameter, `schema` and `required`, for the day the document leaves again; `enabled` is
+ * its parameter, `schema`, `required` and `description`, for the day the document leaves again; `enabled` is
  * the person's, and it starts as the document's `required`. A path row is always on: the url
  * cannot be sent with the hole in it.
  */
@@ -35,6 +35,7 @@ function rowOf(parameter: InteropParameter, enabled: boolean): RequestLine {
         enabled,
         required: parameter.required,
         ...(parameter.schema === undefined ? {} : { schema: parameter.schema }),
+        ...(parameter.description === undefined ? {} : { description: parameter.description }),
     };
 }
 

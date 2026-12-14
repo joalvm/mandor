@@ -1,4 +1,5 @@
 import {
+    workspaceDataInScope,
     workspaceOutline,
     type Degradation,
     type InteropFormat,
@@ -7,9 +8,9 @@ import {
 } from '@mandor/interop-core';
 import type { WorkspaceKind } from '@mandor/schema';
 
-import { keyedDifferences } from './keyed-differences.js';
+import { keyedChanges, type Change } from './keyed-differences.js';
 import type { LossRow } from './loss-path.js';
-import { readBackWithLosses } from './read-back.js';
+import { readBackWithLosses, scopeOf } from './read-back.js';
 import { withoutSecretValues } from './without-secrets.js';
 
 /** What a ledger finds wrong, each as the lines a person would read to fix it. */
@@ -76,8 +77,16 @@ function unsaidBy(
         .map((row) => String(row.path));
 }
 
-function unshownBy(format: InteropFormat, rows: readonly LossRow[], data: WorkspaceData): string[] {
-    const shown = new Set(workspaceOutline(data, format.unwritten, format.unkept).flatMap(shownIn));
+function unshownBy(
+    format: InteropFormat,
+    rows: readonly LossRow[],
+    pieces: readonly WorkspaceData[],
+): string[] {
+    const shown = new Set(
+        pieces.flatMap((data) =>
+            workspaceOutline(data, format.unwritten, format.unkept).flatMap(shownIn),
+        ),
+    );
 
     return rows
         .filter((row) => 'note' in row && !shown.has(row.note))
@@ -85,28 +94,74 @@ function unshownBy(format: InteropFormat, rows: readonly LossRow[], data: Worksp
 }
 
 /**
+ * What the app writes of a sample in one go: the workspace whole for a format that carries it, and
+ * for a specification the one collection each of its doors opens on, cut the way that door cuts it.
+ */
+function exportsOf(format: InteropFormat, sample: WorkspaceData): WorkspaceData[] {
+    if (scopeOf(format) === 'workspace') {
+        return [sample];
+    }
+
+    return sample.collections.map((collection) =>
+        workspaceDataInScope({ ...sample, collections: [collection] }, 'collection'),
+    );
+}
+
+/** What a side holds at a place, short enough for a line of a report. */
+function shortOf(value: unknown): string {
+    const text = value === undefined ? 'nothing' : JSON.stringify(value);
+
+    return text.length > 90 ? `${text.slice(0, 90)}…` : text;
+}
+
+/** A difference as the report says it: where, and what each side holds there. */
+function toldAs({ path, was, now }: Change): string {
+    return `${path}  ${shortOf(was)} => ${shortOf(now)}`;
+}
+
+/** How a workspace is laid out for the comparison: as it is, unless the format has no tree to keep. */
+export type LedgerView = (data: WorkspaceData) => unknown;
+
+function asItIs(data: WorkspaceData): WorkspaceData {
+    return data;
+}
+
+/** A format in an app that lists it, with what the format declares to lose there. */
+export type LedgerCase = { format: InteropFormat; app: WorkspaceKind; rows: readonly LossRow[] };
+
+/**
  * The sample written with a format, read back, and every difference set against the rows that
  * declare it: each difference by a row, each row by a difference, each note by the format, and
  * each note shown to the person on the node it belongs to.
  */
 export async function ledgerOf(
-    format: InteropFormat,
-    app: WorkspaceKind,
+    { format, app, rows }: LedgerCase,
     sample: WorkspaceData,
-    rows: readonly LossRow[],
+    view: LedgerView = asItIs,
 ): Promise<LedgerFindings> {
-    const read = await readBackWithLosses(format, app, sample);
-    const differences = keyedDifferences(
-        withoutSecretValues(sample),
-        withoutSecretValues(read.data),
+    const pieces = exportsOf(format, sample);
+    const reads = await Promise.all(
+        pieces.map(async (piece) => ({
+            piece,
+            read: await readBackWithLosses(format, app, piece),
+        })),
+    );
+    const changes = reads.flatMap(({ piece, read }) =>
+        keyedChanges(view(withoutSecretValues(piece)), view(withoutSecretValues(read.data))),
     );
 
     return {
-        undeclared: differences.filter((path) => !rows.some((row) => row.path.test(path))),
+        undeclared: changes
+            .filter(({ path }) => !rows.some((row) => row.path.test(path)))
+            .map(toldAs),
         unneeded: rows
-            .filter((row) => !differences.some((path) => row.path.test(path)))
+            .filter((row) => !changes.some(({ path }) => row.path.test(path)))
             .map((row) => String(row.path)),
-        unsaid: unsaidBy(format, rows, read.degradations),
-        unshown: unshownBy(format, rows, sample),
+        unsaid: unsaidBy(
+            format,
+            rows,
+            reads.flatMap(({ read }) => read.degradations),
+        ),
+        unshown: unshownBy(format, rows, pieces),
     };
 }

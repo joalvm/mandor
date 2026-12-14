@@ -13,7 +13,7 @@ import type {
  * What a level holds and a format may lose: each of its settings, the folders under it, and those
  * of its variables that are switched off, for a format that cannot say that.
  */
-type LevelPart = keyof WorkspaceFolderSettings | 'folders' | 'disabledVariables';
+type LevelPart = keyof WorkspaceFolderSettings | 'folders' | 'items' | 'disabledVariables';
 
 /** What a format says of each part it does not keep. A part not named here is kept. */
 export type UnkeptParts = Partial<Record<LevelPart, OutlineLoss>>;
@@ -55,9 +55,21 @@ export type UnkeptLevels = {
     message?: UnkeptOfMessage;
 };
 
+/**
+ * A format that writes one operation for each method and address: the loss it names for a request
+ * that has no operation of its own, and the methods it has an operation for, in lower case.
+ */
+export type RoutesRule = { loss: OutlineLoss; methods: readonly string[] };
+
 /** What a format loses of a request. `settingsKept` lists the settings it has a place for. */
-type UnkeptOfRequest = {
+export type UnkeptOfRequest = {
     tags?: OutlineLoss;
+    /** Set when the document writes the path of a request and not the address in front of it. */
+    baseUrl?: OutlineLoss;
+    /** Set when a GraphQL request leaves as the HTTP request it sends. */
+    graphqlAsHttp?: OutlineLoss;
+    /** Set when the document has one operation for each method and address. */
+    routes?: RoutesRule;
     examples?: OutlineLoss;
     /** The examples of a GraphQL request, for a format that keeps them only on HTTP ones. */
     graphqlExamples?: OutlineLoss;
@@ -82,6 +94,7 @@ const HOLDS: Readonly<Record<LevelPart, (level: WorkspaceFolderNode) => boolean>
     scripts: ({ settings }) => hasOwnScripts(settings.scripts),
     disabledVariables: ({ settings }) => settings.variables.some(({ enabled }) => !enabled),
     folders: ({ folders }) => folders.length > 0,
+    items: ({ items }) => items.length > 0,
 };
 
 const IN_ORDER: readonly LevelPart[] = [
@@ -92,6 +105,7 @@ const IN_ORDER: readonly LevelPart[] = [
     'headers',
     'scripts',
     'folders',
+    'items',
 ];
 
 /** What a level would lose in a format: the losses of the parts it holds, and nothing if none. */

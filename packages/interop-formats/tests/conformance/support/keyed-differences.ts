@@ -1,5 +1,8 @@
 type Place = { path: string; shape: string };
 
+/** One place where two values do not say the same, with what each side holds there. */
+export type Change = { path: string; was: unknown; now: unknown };
+
 /** What the store assigns again when it imports: the person never sees it, so it is not a loss. */
 const REASSIGNED = new Set([
     'connections[].id',
@@ -80,15 +83,23 @@ function comparePositional(
     before: readonly unknown[],
     after: readonly unknown[],
     place: Place,
-    out: string[],
+    out: Change[],
 ): void {
     for (let index = 0; index < Math.max(before.length, after.length); index += 1) {
         if (index < before.length && index < after.length) {
             compare(before[index], after[index], entryOf(place, String(index)), out);
         } else if (index < before.length) {
-            out.push(entryOf(place, String(index)).path);
+            out.push({
+                path: entryOf(place, String(index)).path,
+                was: before[index],
+                now: undefined,
+            });
         } else {
-            out.push(entryOf(place, `+${String(index)}`).path);
+            out.push({
+                path: entryOf(place, `+${String(index)}`).path,
+                was: undefined,
+                now: after[index],
+            });
         }
     }
 }
@@ -104,7 +115,7 @@ function compareKeyed(
     before: readonly unknown[],
     after: readonly unknown[],
     place: Place,
-    out: string[],
+    out: Change[],
 ): void {
     const was = idsOf(before);
     const now = idsOf(after);
@@ -114,15 +125,23 @@ function compareKeyed(
         const other = now.indexOf(id);
 
         if (other === -1) {
-            out.push(entryOf(place, label).path);
+            out.push({ path: entryOf(place, label).path, was: before[index], now: undefined });
         } else {
             compare(before[index], after[other], entryOf(place, label), out);
         }
     });
-    out.push(...now.filter((id) => !was.includes(id)).map((id) => entryOf(place, `+${id}`).path));
+    out.push(
+        ...now
+            .filter((id) => !was.includes(id))
+            .map((id) => ({
+                path: entryOf(place, `+${id}`).path,
+                was: undefined,
+                now: after[now.indexOf(id)],
+            })),
+    );
 
     if (reordered(was, now)) {
-        out.push(`${place.path}<order>`);
+        out.push({ path: `${place.path}<order>`, was, now });
     }
 }
 
@@ -130,7 +149,7 @@ function compareLists(
     before: readonly unknown[],
     after: readonly unknown[],
     place: Place,
-    out: string[],
+    out: Change[],
 ): void {
     if (!BY_POSITION.has(place.shape) && isKeyed(before, after)) {
         compareKeyed(before, after, place, out);
@@ -167,14 +186,14 @@ function compareKey(
     key: string,
     [was, now]: readonly [unknown, unknown],
     child: Place,
-    out: string[],
+    out: Change[],
 ): void {
     if (REASSIGNED.has(child.shape) || (holdsNothing(key, was) && holdsNothing(key, now))) {
         return;
     }
 
     if (holdsNothing(key, was) || holdsNothing(key, now)) {
-        out.push(child.path);
+        out.push({ path: child.path, was, now });
     } else {
         compare(was, now, child, out);
     }
@@ -184,7 +203,7 @@ function compareRecords(
     before: Record<string, unknown>,
     after: Record<string, unknown>,
     place: Place,
-    out: string[],
+    out: Change[],
 ): void {
     const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
 
@@ -193,30 +212,35 @@ function compareRecords(
     }
 }
 
-function compare(before: unknown, after: unknown, place: Place, out: string[]): void {
+function compare(before: unknown, after: unknown, place: Place, out: Change[]): void {
     if (isList(before) && isList(after)) {
         compareLists(before, after, place, out);
     } else if (isRecord(before) && isRecord(after)) {
         compareRecords(before, after, place, out);
     } else if (!Object.is(before, after)) {
-        out.push(place.path);
+        out.push({ path: place.path, was: before, now: after });
     }
 }
 
 /**
- * The paths where two values do not say the same. A list whose entries have a name is read by
- * name: an entry one side has and the other lacks is one difference, `…headers[+Content-Type]`
- * for the one that appeared and `…headers[3:Accept]` for the one that went, and never the shift
- * of every entry after it. The same entries in another order are `…headers<order>`. A key that
- * holds nothing (`undefined`, an empty list, an empty record, an auth that defers, a body of
- * none, an `enabled` of true) is no key, and one only a side has content under is one
- * difference, whatever hangs from it. Two records both sides hold are compared key by key. What the store assigns at import is
- * not compared.
+ * The places where two values do not say the same, and what each side holds there. A list whose
+ * entries have a name is read by name: an entry one side has and the other lacks is one
+ * difference, `…headers[+Content-Type]` for the one that appeared and `…headers[3:Accept]` for
+ * the one that went, and never the shift of every entry after it. The same entries in another
+ * order are `…headers<order>`. A key that holds nothing (`undefined`, an empty list, an empty
+ * record, an auth that defers, a body of none, an `enabled` of true) is no key, and one only a
+ * side has content under is one difference, whatever hangs from it. Two records both sides hold
+ * are compared key by key. What the store assigns at import is not compared.
  */
-export function keyedDifferences(before: unknown, after: unknown): string[] {
-    const out: string[] = [];
+export function keyedChanges(before: unknown, after: unknown): Change[] {
+    const out: Change[] = [];
 
     compare(before, after, { path: '', shape: '' }, out);
 
     return out;
+}
+
+/** Only where the two values differ: the paths of `keyedChanges`. */
+export function keyedDifferences(before: unknown, after: unknown): string[] {
+    return keyedChanges(before, after).map(({ path }) => path);
 }

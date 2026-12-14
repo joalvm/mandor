@@ -22,7 +22,11 @@ export function irToDocument(ir: InteropDocument): Record<string, unknown> {
 
     return {
         openapi: '3.1.0',
-        info: { title: ir.name, version: DOCUMENT_VERSION },
+        info: {
+            title: ir.name,
+            ...(ir.description === undefined ? {} : { description: ir.description }),
+            version: DOCUMENT_VERSION,
+        },
         ...(tags.length === 0 ? {} : { tags }),
         ...(servers.length === 0 ? {} : { servers }),
         ...(security.security === undefined ? {} : { security: security.security }),

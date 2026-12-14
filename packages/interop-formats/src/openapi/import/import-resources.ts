@@ -28,6 +28,7 @@ export function importResourcesOf(
     const workspace = workspaceResourceOf(document);
     const collection = collectionResourceOf({
         name: document.name,
+        description: document.description,
         origin: { kind: 'openapi', sourceId: document.sourceId },
     });
     const folders = foldersOf(document, collection.route);

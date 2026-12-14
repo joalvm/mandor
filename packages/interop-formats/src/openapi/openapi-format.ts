@@ -1,12 +1,43 @@
 import { sniffSoleFile, type InteropFormat, type UnkeptParts } from '@mandor/interop-core';
 
 import { sniffOpenapi } from './document/sniff-openapi.js';
+import { HTTP_METHODS } from './http-methods.js';
 
 /** What OpenAPI does with the settings of any level: a document has no levels to keep them in. */
 const LEVEL_SETTINGS: UnkeptParts = {
     variables: 'noVariables',
     auth: 'authInEachOperation',
     headers: 'headersInEachOperation',
+};
+
+/**
+ * What OpenAPI does with a request. It keeps the tags, the schemas and the parts of an example it
+ * can say as an answer; it writes the path and not the address before it, a GraphQL request as the
+ * POST it sends, and one operation for each method and path. The rest of what it loses, by detail.
+ */
+const REQUEST: NonNullable<InteropFormat['unkept']['request']> = {
+    settingsKept: [],
+    baseUrl: 'baseUrlReplaced',
+    graphqlAsHttp: 'graphqlAsPost',
+    routes: { loss: 'routeNotWritten', methods: HTTP_METHODS },
+    lost: {
+        authAws: 'authNotWritten',
+        authDigest: 'authNotWritten',
+        authOauth: 'authOauthDropped',
+        authPlace: 'authNotWritten',
+        authPrefix: 'authDetailsDropped',
+        authValues: 'authValuesDropped',
+        bodyFile: 'binaryBodyDropped',
+        cookieSameSite: 'exampleDetailsDropped',
+        exampleAuth: 'exampleDetailsDropped',
+        exampleExtras: 'exampleDetailsDropped',
+        exampleSettings: 'exampleDetailsDropped',
+        formFieldDetails: 'formFieldDetailsDropped',
+        graphqlSchema: 'graphqlSchemaDropped',
+        lineMeta: 'lineDetailsDropped',
+        pathParamOff: 'rowsOnWhenRequired',
+        rowsOnOff: 'rowsOnWhenRequired',
+    },
 };
 
 /**
@@ -24,13 +55,13 @@ export const openapiFormat: InteropFormat = {
     input: 'file',
     unwritten: { message: 'messagesNotHttp' },
     unkept: {
-        collection: LEVEL_SETTINGS,
+        collection: { ...LEVEL_SETTINGS, items: 'collectionNameAsFolder' },
         folder: {
             ...LEVEL_SETTINGS,
             folders: 'foldersFlattened',
         },
         writesScripts: false,
-        request: { settingsKept: [] },
+        request: REQUEST,
     },
     sniff: sniffSoleFile(sniffOpenapi),
     load: async () => (await import('./openapi-codec.js')).openapiCodec,

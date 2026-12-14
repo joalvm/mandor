@@ -1,5 +1,13 @@
 import type { AuthConfig, RequestLine, RequestSettingsOverrides } from '@mandor/schema';
 
+/**
+ * The text of a JSON value as a body or an example holds it once it has been written as the value
+ * it is: a document keeps the value, not the way somebody laid its text out.
+ */
+export function jsonText(value: unknown): string {
+    return JSON.stringify(value, null, 2);
+}
+
 /** A row of a table with only what it must say; the rest of a row is what `fullLine` shows. */
 export function line(key: string, value: string, over: Partial<RequestLine> = {}): RequestLine {
     return { key, value, enabled: true, ...over };

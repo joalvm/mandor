@@ -67,4 +67,12 @@ describe('the parameters of an operation', () => {
     it('is empty when there is nothing to say', () => {
         expect(parametersOf({}, {})).toEqual([]);
     });
+
+    it('keeps what the document says the parameter is for, and nothing of an empty word', () => {
+        expect(one({ name: 'a', in: 'query', description: 'Cuántas' })?.description).toBe(
+            'Cuántas',
+        );
+        expect(one({ name: 'a', in: 'query', description: '' })?.description).toBeUndefined();
+        expect(one({ name: 'a', in: 'query' })?.description).toBeUndefined();
+    });
 });

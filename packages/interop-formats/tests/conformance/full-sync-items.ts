@@ -3,6 +3,7 @@ import type { CollectionItem, RequestLine } from '@mandor/schema';
 import {
     AUTHS,
     fullLine,
+    jsonText,
     line,
     sampleLines,
     script,
@@ -51,7 +52,7 @@ function exampleFull(request: Record<string, unknown>): Record<string, unknown> 
         name: 'Pedido creado',
         status: '201',
         contentType: 'application/json',
-        body: '{"id":42,"estado":"nuevo"}',
+        body: jsonText({ id: 42, estado: 'nuevo' }),
         headers: [
             ['X-Request-Id', 'abc'],
             ['Location', '/pedidos/42'],
@@ -62,7 +63,7 @@ function exampleFull(request: Record<string, unknown>): Record<string, unknown> 
             { ...COOKIE, name: 'tema', sameSite: 'none' },
         ],
         request: { ...EXAMPLE_CHANGES, ...request },
-        schema: '{"type":"object","properties":{"id":{"type":"integer"}}}',
+        schema: jsonText({ type: 'object', properties: { id: { type: 'integer' } } }),
     };
 }
 
@@ -114,7 +115,7 @@ const FULL_REQUEST: CollectionItem = {
         query: sampleLines('q'),
         headers: [...sampleLines('h'), line('Content-Type', 'application/json')],
         pathParams: [line('id', '42', { description: 'El pedido' }), ...sampleLines('p')],
-        body: { type: 'json', content: '{"cliente":"Ñandú","total":12.5}' },
+        body: { type: 'json', content: jsonText({ cliente: 'Ñandú', total: 12.5 }) },
         bodySchema: '{"type":"object","properties":{"cliente":{"type":"string"}}}',
         examples: [EXAMPLE_HTTP, EXAMPLE_ERROR, ...EXAMPLES_BY_BODY],
         settings: SETTINGS,
@@ -146,14 +147,16 @@ function requestOf(name: string, body: Record<string, unknown>): CollectionItem 
         kind: 'request',
         name,
         tags: [],
-        body: { method: 'POST', url: '{{baseUrl}}/x', ...body },
+        body: { method: 'POST', url: `{{baseUrl}}/x/${name}`, ...body },
     };
 }
 
 /** One request per kind of body, the parts of a form of both kinds included. */
 const BODY_ITEMS: readonly CollectionItem[] = [
     requestOf('cuerpo-ninguno', { body: { type: 'none' } }),
-    requestOf('cuerpo-json', { body: { type: 'json', content: '{"a":[1,2,{"b":null}]}' } }),
+    requestOf('cuerpo-json', {
+        body: { type: 'json', content: jsonText({ a: [1, 2, { b: null }] }) },
+    }),
     requestOf('cuerpo-texto', { body: { type: 'text', content: 'línea uno\nlínea dos\n' } }),
     requestOf('cuerpo-xml', { body: { type: 'xml', content: '<pedido id="1"><linea/></pedido>' } }),
     requestOf('cuerpo-urlencoded', { body: { type: 'urlencoded', fields: sampleLines('u') } }),
@@ -168,6 +171,11 @@ const BODY_ITEMS: readonly CollectionItem[] = [
         },
     }),
     requestOf('cuerpo-binario', { body: { type: 'binary', file: 'adjuntos/datos.bin' } }),
+    // The same method and address as `cuerpo-json`: a document with one operation for each keeps one.
+    requestOf('cuerpo-json-repetido', {
+        url: '{{baseUrl}}/x/cuerpo-json',
+        body: { type: 'json', content: jsonText({ otra: true }) },
+    }),
 ];
 
 /** One request per way to authenticate, each with the auth it says. */

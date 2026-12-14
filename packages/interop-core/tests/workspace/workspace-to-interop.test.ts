@@ -46,6 +46,13 @@ describe('reading a workspace as the intermediate model', () => {
         });
     });
 
+    it('says again what the workspace says of itself', () => {
+        expect(workspaceToIr(workspace({ description: 'Todo lo de la tienda.' })).description).toBe(
+            'Todo lo de la tienda.',
+        );
+        expect(workspaceToIr(workspace())).not.toHaveProperty('description');
+    });
+
     it('turns every connection into the server its url speaks', () => {
         const ir = workspaceToIr(
             workspace({

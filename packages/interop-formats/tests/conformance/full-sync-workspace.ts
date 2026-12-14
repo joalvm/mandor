@@ -53,7 +53,7 @@ const BODY_FOLDER: WorkspaceFolderNode = {
     },
     folders: [AUTH_FOLDER],
     items: SYNC_ITEMS.bodies,
-    sequence: mixed(2, 5),
+    sequence: mixed(2, 6),
 };
 
 const STORE: WorkspaceFolderNode = {

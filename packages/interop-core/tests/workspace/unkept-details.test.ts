@@ -19,6 +19,18 @@ const EVERYTHING: LostDetails = {
 
 const ONLY_MARKS = { key: 'a', value: '1', enabled: true };
 
+/** The details that tell each its own note, so a test can see which of them a request holds. */
+const EACH_ITS_OWN: LostDetails = {
+    authAws: 'authNotWritten',
+    authDigest: 'authNotWritten',
+    authOauth: 'authOauthDropped',
+    authValues: 'authValuesDropped',
+    bodyFile: 'binaryBodyDropped',
+    exampleExtras: 'exampleDetailsDropped',
+    formFieldDetails: 'formFieldDetailsDropped',
+    rowsOnOff: 'rowsOnWhenRequired',
+};
+
 describe('the details of a request a format may lose', () => {
     it('says nothing of a request with none of them', () => {
         const plain = { query: [ONLY_MARKS], headers: [], body: { type: 'json', content: '{}' } };
@@ -170,5 +182,77 @@ describe('the details of a request a format may lose', () => {
             'authDetailsDropped',
             'lineDetailsDropped',
         ]);
+    });
+
+    it('tells the auths a format has no place for, and any that carries credentials', () => {
+        const noteOf = (auth: Record<string, unknown>) => detailLossesOf({ auth }, EACH_ITS_OWN);
+
+        expect(noteOf({ type: 'awsv4' })).toEqual(['authNotWritten', 'authValuesDropped']);
+        expect(noteOf({ type: 'digest' })).toEqual(['authNotWritten', 'authValuesDropped']);
+        expect(noteOf({ type: 'oauth2-code-pkce' })).toEqual([
+            'authOauthDropped',
+            'authValuesDropped',
+        ]);
+        expect(noteOf({ type: 'basic' })).toEqual(['authValuesDropped']);
+        expect(noteOf({ type: 'none' })).toEqual([]);
+        expect(noteOf({ inherit: true })).toEqual([]);
+        expect(detailLossesOf({}, EACH_ITS_OWN)).toEqual([]);
+        expect(
+            detailLossesOf({ examples: [{ request: { auth: { type: 'awsv4' } } }] }, EACH_ITS_OWN),
+        ).toEqual(['exampleDetailsDropped']);
+    });
+
+    it('tells a body that is a file, whose content no document holds', () => {
+        const noteOf = (body: unknown) => detailLossesOf({ body }, EACH_ITS_OWN);
+
+        expect(noteOf({ type: 'binary', file: 'adjuntos/datos.bin' })).toEqual([
+            'binaryBodyDropped',
+        ]);
+        expect(noteOf({ type: 'json', content: '{}' })).toEqual([]);
+        expect(noteOf('binary')).toEqual([]);
+    });
+
+    it('tells an example that holds cookies, headers or changes to the request', () => {
+        const cookie = { name: 'a', value: '1' };
+        const noteOf = (example: Record<string, unknown>) =>
+            detailLossesOf({ examples: [example] }, EACH_ITS_OWN);
+
+        expect(noteOf({ cookies: [cookie] })).toEqual(['exampleDetailsDropped']);
+        expect(noteOf({ headers: [['X-A', '1']] })).toEqual(['exampleDetailsDropped']);
+        expect(noteOf({ request: { description: 'Qué' } })).toEqual(['exampleDetailsDropped']);
+        expect(noteOf({ cookies: [], headers: [], request: {} })).toEqual([]);
+        expect(noteOf({})).toEqual([]);
+    });
+
+    it('tells a form field that says more than its name and value, or is off', () => {
+        const noteOf = (field: Record<string, unknown>) =>
+            detailLossesOf(
+                { body: { type: 'form', fields: [{ ...ONLY_MARKS, ...field }] } },
+                EACH_ITS_OWN,
+            );
+        const told = ['formFieldDetailsDropped'];
+
+        expect(noteOf({ description: 'Qué' })).toEqual(told);
+        expect(noteOf({ meta: { type: 'string' } })).toEqual(told);
+        expect(noteOf({ schema: '{}' })).toEqual(told);
+        expect(noteOf({ required: false })).toEqual(told);
+        expect(noteOf({ enabled: false })).toEqual(told);
+        expect(noteOf({ kind: 'file' })).toEqual(told);
+        expect(noteOf({ kind: 'text' })).toEqual([]);
+        expect(noteOf({})).toEqual([]);
+    });
+
+    it('tells a query or header row whose switch is not what the document would make of it', () => {
+        const noteOf = (row: Record<string, unknown>) =>
+            detailLossesOf({ query: [{ ...ONLY_MARKS, ...row }] }, EACH_ITS_OWN);
+        const told = ['rowsOnWhenRequired'];
+
+        expect(noteOf({})).toEqual(told);
+        expect(noteOf({ enabled: false, required: true })).toEqual(told);
+        expect(noteOf({ enabled: true, required: true })).toEqual([]);
+        expect(noteOf({ enabled: false })).toEqual([]);
+        expect(noteOf({ enabled: false, required: false })).toEqual([]);
+        expect(detailLossesOf({ headers: [ONLY_MARKS] }, EACH_ITS_OWN)).toEqual(told);
+        expect(detailLossesOf({ pathParams: [ONLY_MARKS] }, EACH_ITS_OWN)).toEqual([]);
     });
 });

@@ -45,7 +45,12 @@ function parameterOf(node: Record<string, unknown>): InteropParameter | undefine
         required: place === 'path' || node['required'] === true,
         value: exampleText(valueOf(node, schema)),
         schema: Object.keys(schema).length > 0 ? JSON.stringify(schema) : undefined,
+        description: nonEmpty(textAt(node, 'description')),
     };
+}
+
+function nonEmpty(text: string | undefined): string | undefined {
+    return text === '' ? undefined : text;
 }
 
 /** The value a parameter starts with, the most specific the document gives first. */

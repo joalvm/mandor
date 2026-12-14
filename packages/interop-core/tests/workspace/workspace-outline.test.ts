@@ -1,12 +1,9 @@
 import type { CollectionItem, Connection, Environment } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
+import type { OutlineNode } from '../../src/workspace/outline-node.js';
 import type { WorkspaceData } from '../../src/workspace/workspace-data.js';
-import {
-    outlineNodeSchema,
-    workspaceOutline,
-    type OutlineNode,
-} from '../../src/workspace/workspace-outline.js';
+import { outlineNodeSchema, workspaceOutline } from '../../src/workspace/workspace-outline.js';
 
 function item(kind: string, name: string): CollectionItem {
     return { kind, name, tags: [], body: {} };

@@ -12,6 +12,12 @@ describe('the model as the OpenAPI 3.1 document it describes', () => {
         });
     });
 
+    it('says what the document says of itself, between the title and the version', () => {
+        expect(irToDocument(documentOf({ description: 'Todo lo de la tienda.' }))).toMatchObject({
+            info: { title: 'Pasarela', description: 'Todo lo de la tienda.', version: '1.0.0' },
+        });
+    });
+
     it('unfolds the servers, the security and the schemes when the model speaks them', () => {
         const ir = documentOf({
             servers: [

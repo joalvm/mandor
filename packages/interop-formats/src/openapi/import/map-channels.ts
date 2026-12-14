@@ -2,7 +2,7 @@ import type { InteropChannel } from '@mandor/interop-core';
 
 import { asRecord, recordAt, textAt } from '../document/node-access.js';
 import { unknownKeys } from '../document/unknown-keys.js';
-import { HTTP_METHODS } from './http-methods.js';
+import { HTTP_METHODS } from '../http-methods.js';
 
 const KNOWN = [...HTTP_METHODS, 'description', 'parameters', '$ref'];
 

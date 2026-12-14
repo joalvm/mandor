@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { keyedDifferences } from './support/keyed-differences.js';
+import { keyedChanges, keyedDifferences } from './support/keyed-differences.js';
 
 describe('keyedDifferences', () => {
     it('finds nothing between two values that say the same, whatever the order of keys', () => {
@@ -183,5 +183,30 @@ describe('keyedDifferences', () => {
     it('names a list that goes by position and is empty on a side as that one list', () => {
         expect(keyedDifferences({ docs: [{ title: 'a' }] }, { docs: [] })).toEqual(['docs']);
         expect(keyedDifferences({ docs: [] }, { docs: [{ title: 'a' }] })).toEqual(['docs']);
+    });
+
+    it('tells what each side holds where they differ', () => {
+        const changes = keyedChanges(
+            {
+                n: 1,
+                headers: [
+                    { name: 'A', value: '1' },
+                    { name: 'B', value: '2' },
+                ],
+            },
+            {
+                n: 2,
+                headers: [
+                    { name: 'B', value: '2' },
+                    { name: 'C', value: '3' },
+                ],
+            },
+        );
+
+        expect(changes).toEqual([
+            { path: 'headers[0:A]', was: { name: 'A', value: '1' }, now: undefined },
+            { path: 'headers[+C]', was: undefined, now: { name: 'C', value: '3' } },
+            { path: 'n', was: 1, now: 2 },
+        ]);
     });
 });

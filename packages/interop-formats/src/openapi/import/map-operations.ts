@@ -2,7 +2,7 @@ import type { InteropOperation } from '@mandor/interop-core';
 
 import { asRecord, listAt, recordAt, textAt } from '../document/node-access.js';
 import { unknownKeys } from '../document/unknown-keys.js';
-import { HTTP_METHODS } from './http-methods.js';
+import { HTTP_METHODS } from '../http-methods.js';
 import { parametersOf } from './map-parameters.js';
 import { requestBodyOf } from './map-request-body.js';
 import { responsesOf } from './map-responses.js';

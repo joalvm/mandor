@@ -81,4 +81,22 @@ describe('the rows of a request as the parameters the document names', () => {
 
         expect(parameters).toEqual([{ name: 'limit', in: 'query', required: false, value: '10' }]);
     });
+
+    it('carries what a row says it is for, and nothing of a row that says nothing', () => {
+        const parameters = parametersOf(
+            parseRequestItem(
+                requestItem({
+                    query: [
+                        { key: 'limit', value: '10', enabled: true, description: 'Cuántas' },
+                        { key: 'page', value: '1', enabled: true, description: '' },
+                    ],
+                }),
+            ),
+        );
+
+        expect(parameters).toEqual([
+            { name: 'limit', in: 'query', required: false, value: '10', description: 'Cuántas' },
+            { name: 'page', in: 'query', required: false, value: '1' },
+        ]);
+    });
 });

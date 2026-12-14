@@ -232,7 +232,7 @@ contains packages/interop-formats/tests/conformance/client-formats-ledger.test.t
 **Cierre.** `npm run ci:test -- packages/interop-formats/tests` y
 `npm run ci:check -- packages/interop-formats packages/interop-core packages/i18n`.
 
-### [ ] Fase 4a: OpenAPI: lo que una especificación no lleva, se dice
+### [x] Fase 4a: OpenAPI: lo que una especificación no lleva, se dice
 
 **Objetivo.** Lo mismo que 3a para OpenAPI (muestra de Request), que pierde más por naturaleza.
 Lo que escribe con la muestra completa pasa además el esquema oficial.

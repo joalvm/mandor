@@ -5,6 +5,7 @@ import {
     type Degradation,
     type FolderSetting,
     type InteropFormat,
+    type InteropScope,
     type StorableKind,
     type WorkspaceData,
 } from '@mandor/interop-core';
@@ -25,6 +26,14 @@ const KEEPS: Record<
     async: { stores: ['message', 'connection'], folderSettings: ['description', 'variables'] },
 };
 
+/**
+ * What a format covers when the app opens its door: the workspace when it can carry it whole, the
+ * collection otherwise, which is the only door a specification has.
+ */
+export function scopeOf(format: InteropFormat): InteropScope {
+    return format.scopes.includes('workspace') ? 'workspace' : 'collection';
+}
+
 /** The ids an import mints for what is new: any, as long as each is its own. */
 function counter(): () => string {
     let next = 0;
@@ -40,9 +49,9 @@ function counter(): () => string {
 type ReadBack = { data: WorkspaceData; degradations: Degradation[] };
 
 /**
- * A workspace written with a format and read back the way an import reads it: text out, the
- * codec's read, the plan against an empty workspace, what the app keeps, and the workspace that
- * leaves. No disk in between.
+ * What was written with a format, read back the way an import reads it: text out, the codec's
+ * read in the scope the format is opened at, the plan against an empty workspace, what the app
+ * keeps, and the workspace that leaves. No disk in between.
  */
 export async function readBackWithLosses(
     format: InteropFormat,
@@ -53,9 +62,10 @@ export async function readBackWithLosses(
     const files = codec
         .documentsOf(data)
         .map(({ path, document }) => ({ path, text: codec.textOf(document) }));
-    const read = await codec.read(files, 'workspace');
+    const scope = scopeOf(format);
+    const read = await codec.read(files, scope);
     const { stores, folderSettings } = KEEPS[app];
-    const plan = importPlan(resourcesInScope(read.resources, 'workspace'), [], counter());
+    const plan = importPlan(resourcesInScope(read.resources, scope), [], counter());
     const left = leaveOutUnstored(plan, stores, folderSettings);
 
     return {

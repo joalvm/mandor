@@ -64,6 +64,18 @@ describe('an OpenAPI document as the resources of a workspace', () => {
         expect(new Set(resources.map((resource) => resource.origin.sourceId)).size).toBe(1);
     });
 
+    it('describes the collection as the document describes itself', () => {
+        const resources = importResourcesOf(
+            { ...documentWith([]), description: 'Todo lo de la tienda.' },
+            'collection',
+        );
+
+        expect(byRoute(resources, 'collection', 'doc')?.fields).toMatchObject({
+            name: 'Doc',
+            description: 'Todo lo de la tienda.',
+        });
+    });
+
     it('files a request with no tag at the top of the collection, not inside a folder', () => {
         const resources = importResourcesOf(
             documentWith([operation('list-orders', [])]),

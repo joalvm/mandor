@@ -150,6 +150,32 @@ describe('what a format loses of an item', () => {
         expect(itemNoteOf(request({ auth: { type: 'bearer', token: 't' } }), rules)).toEqual({});
     });
 
+    it('says the url of a request only when something goes before its path', () => {
+        const rules: UnkeptLevels = {
+            ...NOTHING_KEPT_BACK,
+            request: { baseUrl: 'baseUrlReplaced' },
+        };
+        const noteOf = (url: string) => itemNoteOf(request({ url }), rules).unkept;
+
+        expect(noteOf('{{baseUrl}}/pedidos')).toEqual(['baseUrlReplaced']);
+        expect(noteOf('https://api.test/pedidos')).toEqual(['baseUrlReplaced']);
+        expect(noteOf('/pedidos')).toBeUndefined();
+        expect(noteOf('')).toBeUndefined();
+        expect(itemNoteOf(request({ url: '{{baseUrl}}/a' }), NOTHING_KEPT_BACK)).toEqual({});
+    });
+
+    it('says a GraphQL request that leaves as the POST it sends, and not an HTTP one', () => {
+        const rules: UnkeptLevels = {
+            ...NOTHING_KEPT_BACK,
+            request: { graphqlAsHttp: 'graphqlAsPost' },
+        };
+        const graphql = { graphql: { query: '{ a }', variables: '' } };
+
+        expect(itemNoteOf(graphqlRequest(graphql), rules).unkept).toEqual(['graphqlAsPost']);
+        expect(itemNoteOf(request({ method: 'POST', url: '/a' }), rules)).toEqual({});
+        expect(itemNoteOf(graphqlRequest(graphql), NOTHING_KEPT_BACK)).toEqual({});
+    });
+
     it('reads the details of a GraphQL request as the item keeps them', () => {
         const rules: UnkeptLevels = {
             ...NOTHING_KEPT_BACK,

@@ -1,0 +1,80 @@
+import type { DegradationCode, OutlineLoss } from '@mandor/interop-core';
+
+import { at, type LossRow } from '../support/loss-path.js';
+
+type Answer = { note: OutlineLoss } | { degradation: DegradationCode };
+
+/** The request the way a specification keeps it: by name, with the level that holds it. */
+const REQUEST = 'items[].body';
+
+function row(template: string, answer: Answer): LossRow {
+    return { path: at(template), ...answer };
+}
+
+/** The tables of rows an operation says as parameters: the switch of a row is the document's `required`. */
+const PARAMETERS = ['query', 'headers', 'pathParams'] as const;
+
+/** What an auth carries that a security scheme does not: the credentials are the person's. */
+const CREDENTIALS = ['clientId', 'clientSecret', 'password', 'username'] as const;
+
+/** What an OAuth carries beyond the urls and the scopes of its flow. */
+const OAUTH_DETAILS = ['audience', 'clientAuth', 'redirectPort'] as const;
+
+/** What a GraphQL request turns into when it is written as the POST it sends. */
+const GRAPHQL_AS_POST = [
+    'items[].kind',
+    `${REQUEST}.body`,
+    `${REQUEST}.graphql`,
+    `${REQUEST}.method`,
+] as const;
+
+/** What a form field says beyond its name and its value. */
+const FIELD_DETAILS = ['description', 'enabled', 'kind', 'meta', 'required', 'schema'] as const;
+
+/** What an example says that an answer of the document has no place for. */
+const EXAMPLE_DETAILS = ['cookies', 'headers', 'request'] as const;
+
+/**
+ * What OpenAPI does not keep of the sample of Request, field family by field family: each is a
+ * difference between the sample and what is read back, and each is a loss the format declares,
+ * in an outline note before the export or in a degradation when it is read. A document has no
+ * levels: its folders are tags, only the first one stays, and what a level decides is written in
+ * each operation or not at all.
+ */
+export const OPENAPI_LOSSES: readonly LossRow[] = [
+    row('items[]', { note: 'routeNotWritten' }),
+    row('items[].at', { note: 'foldersFlattened' }),
+    row('items[].at', { note: 'collectionNameAsFolder' }),
+    row('items[].position', { note: 'foldersFlattened' }),
+    row('items[].position', { note: 'collectionNameAsFolder' }),
+    row('levels[]', { note: 'foldersFlattened' }),
+    row('levels[+]', { note: 'collectionNameAsFolder' }),
+    row('levels[].settings.auth', { note: 'authInEachOperation' }),
+    row('levels[].settings.headers', { note: 'headersInEachOperation' }),
+    row('levels[].settings.scripts', { note: 'scriptsNotCarried' }),
+    row('levels[].settings.variables', { note: 'noVariables' }),
+    row(`${REQUEST}.url`, { note: 'baseUrlReplaced' }),
+    row(`${REQUEST}.headers`, { note: 'headersInEachOperation' }),
+    row(`${REQUEST}.headers[+]`, { note: 'headersInEachOperation' }),
+    ...PARAMETERS.flatMap((table) => [
+        row(`${REQUEST}.${table}[].enabled`, { note: 'rowsOnWhenRequired' }),
+        row(`${REQUEST}.${table}[].meta`, { note: 'lineDetailsDropped' }),
+    ]),
+    row(`${REQUEST}.auth`, { note: 'authNotWritten' }),
+    row(`${REQUEST}.auth`, { note: 'authInEachOperation' }),
+    row(`${REQUEST}.auth.prefix`, { note: 'authDetailsDropped' }),
+    ...CREDENTIALS.map((name) => row(`${REQUEST}.auth.${name}`, { note: 'authValuesDropped' })),
+    ...OAUTH_DETAILS.map((name) => row(`${REQUEST}.auth.${name}`, { note: 'authOauthDropped' })),
+    ...GRAPHQL_AS_POST.map((path) => row(path, { note: 'graphqlAsPost' })),
+    row(`${REQUEST}.schema`, { note: 'graphqlSchemaDropped' }),
+    row(`${REQUEST}.body`, { note: 'binaryBodyDropped' }),
+    ...FIELD_DETAILS.map((name) =>
+        row(`${REQUEST}.body.fields[].${name}`, { note: 'formFieldDetailsDropped' }),
+    ),
+    row(`${REQUEST}.settings`, { note: 'settingsDropped' }),
+    row(`${REQUEST}.scripts`, { note: 'scriptsNotCarried' }),
+    row(`${REQUEST}.examples<order>`, { note: 'exampleDetailsDropped' }),
+    ...EXAMPLE_DETAILS.map((name) =>
+        row(`${REQUEST}.examples[].${name}`, { note: 'exampleDetailsDropped' }),
+    ),
+];

@@ -8,12 +8,19 @@ import type { OutlineLoss } from './outline-kind.js';
  * it; an auth has a prefix and a place; and so on.
  */
 const REQUEST_DETAILS = [
+    'authAws',
     'authCookie',
+    'authDigest',
+    'authOauth',
     'authPlace',
     'authPrefix',
+    'authValues',
+    'bodyFile',
     'cookieSameSite',
     'exampleAuth',
+    'exampleExtras',
     'exampleSettings',
+    'formFieldDetails',
     'graphqlSchema',
     'lineDescription',
     'lineMeta',
@@ -22,6 +29,7 @@ const REQUEST_DETAILS = [
     'operationName',
     'pathParamDescription',
     'pathParamOff',
+    'rowsOnOff',
 ] as const;
 
 type RequestDetail = (typeof REQUEST_DETAILS)[number];
@@ -37,6 +45,7 @@ const lineSchema = z
         meta: z.unknown().optional(),
         required: z.boolean().optional().catch(undefined),
         schema: z.string().default('').catch(''),
+        kind: z.string().optional().catch(undefined),
     })
     .catch({ enabled: true, description: '', schema: '' });
 
@@ -49,7 +58,7 @@ const partsSchema = z.object({
     query: linesSchema,
     headers: linesSchema,
     pathParams: linesSchema,
-    body: z.object({ fields: linesSchema }).catch({ fields: [] }),
+    body: z.object({ type: text, fields: linesSchema }).catch({ type: '', fields: [] }),
     auth: z.object({ type: text, in: text, prefix: text }).catch({ type: '', in: '', prefix: '' }),
     graphql: z.object({ operationName: text }).catch({ operationName: '' }),
     settings: z.record(z.string(), z.unknown()).catch({}),
@@ -61,29 +70,34 @@ const NO_PARTS: Parts = {
     query: [],
     headers: [],
     pathParams: [],
-    body: { fields: [] },
+    body: { type: '', fields: [] },
     auth: { type: '', in: '', prefix: '' },
     graphql: { operationName: '' },
     settings: {},
 };
 
+/** A saved answer: its cookies and headers, and what it changes of the request it answers. */
+const exampleSchema = z
+    .object({
+        cookies: z
+            .array(z.object({ sameSite: z.string().optional().catch(undefined) }))
+            .default([])
+            .catch([]),
+        headers: z.array(z.unknown()).default([]).catch([]),
+        request: z.record(z.string(), z.unknown()).default({}).catch({}),
+    })
+    .catch({ cookies: [], headers: [], request: {} })
+    .transform(({ cookies, headers, request }) => ({
+        cookies,
+        headers,
+        overrides: request,
+        request: partsSchema.catch(NO_PARTS).parse(request),
+    }));
+
 const requestSchema = z
     .object({
         schema: text,
-        examples: z
-            .array(
-                z
-                    .object({
-                        cookies: z
-                            .array(z.object({ sameSite: z.string().optional().catch(undefined) }))
-                            .default([])
-                            .catch([]),
-                        request: partsSchema.default(NO_PARTS).catch(NO_PARTS),
-                    })
-                    .catch({ cookies: [], request: NO_PARTS }),
-            )
-            .default([])
-            .catch([]),
+        examples: z.array(exampleSchema).default([]).catch([]),
     })
     .and(partsSchema);
 
@@ -105,16 +119,39 @@ function someLine(held: Held, hasIt: (line: Line) => boolean): boolean {
     return partsOf(held).some((parts) => linesOf(parts).some(hasIt));
 }
 
+/** Whether a field of a form says anything beside its name and its value, or is switched off. */
+function hasFieldDetails(field: Line): boolean {
+    return (
+        field.description !== '' ||
+        field.meta !== undefined ||
+        field.schema !== '' ||
+        field.required !== undefined ||
+        !field.enabled ||
+        field.kind === 'file'
+    );
+}
+
 /** One test per detail: whether the request holds it. */
 const HOLDS: Readonly<Record<RequestDetail, (held: Held) => boolean>> = {
+    authAws: (held) => held.auth.type === 'awsv4',
+    authDigest: (held) => held.auth.type === 'digest',
     authCookie: (held) => partsOf(held).some(({ auth }) => auth.in === 'cookie'),
+    authOauth: (held) => held.auth.type.startsWith('oauth2'),
     authPlace: (held) => partsOf(held).some(({ auth }) => auth.in === 'subprotocol'),
     authPrefix: (held) => partsOf(held).some(({ auth }) => auth.prefix !== ''),
+    authValues: (held) => held.auth.type !== '' && held.auth.type !== 'none',
+    bodyFile: (held) => held.body.type === 'binary',
     cookieSameSite: (held) =>
         held.examples.some(({ cookies }) => cookies.some(({ sameSite }) => sameSite !== undefined)),
     exampleAuth: (held) => held.examples.some(({ request }) => request.auth.type !== ''),
+    exampleExtras: (held) =>
+        held.examples.some(
+            ({ cookies, headers, overrides }) =>
+                cookies.length > 0 || headers.length > 0 || Object.keys(overrides).length > 0,
+        ),
     exampleSettings: (held) =>
         held.examples.some(({ request }) => Object.keys(request.settings).length > 0),
+    formFieldDetails: (held) => held.body.fields.some(hasFieldDetails),
     graphqlSchema: (held) => held.schema !== '',
     lineDescription: (held) => someLine(held, ({ description }) => description !== ''),
     lineMeta: (held) => someLine(held, ({ meta }) => meta !== undefined),
@@ -127,6 +164,10 @@ const HOLDS: Readonly<Record<RequestDetail, (held: Held) => boolean>> = {
         ),
     pathParamOff: (held) =>
         partsOf(held).some(({ pathParams }) => pathParams.some(({ enabled }) => !enabled)),
+    rowsOnOff: (held) =>
+        [...held.query, ...held.headers].some(
+            ({ enabled, required }) => enabled !== (required === true),
+        ),
 };
 
 /** What the format says of the details of a row: by what it says of schemas, and of each detail. */

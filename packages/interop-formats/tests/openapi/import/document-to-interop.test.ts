@@ -15,6 +15,21 @@ describe('an OpenAPI document as the shared model', () => {
         expect(document.payloadSchemas).toEqual({});
     });
 
+    it('keeps what the document says of itself, and nothing when it says none', async () => {
+        const text = JSON.stringify({
+            openapi: '3.1.0',
+            info: { title: 'Tienda', description: 'Todo lo de la tienda.', version: '1' },
+            paths: {
+                '/pedidos': { get: { responses: { '200': { description: 'Los pedidos' } } } },
+            },
+        });
+
+        expect((await documentToInterop(text)).description).toBe('Todo lo de la tienda.');
+        expect(await documentToInterop(fixtureText('sample-3.1.yaml'))).not.toHaveProperty(
+            'description',
+        );
+    });
+
     it('offers each server, with the variables of its url', async () => {
         const { servers } = await documentToInterop(fixtureText('sample-3.1.yaml'));
 

@@ -61,6 +61,11 @@ export type WorkspaceDoc = {
 export type WorkspaceData = {
     /** What the workspace calls itself, as the document will want to when it leaves. */
     name: string;
+    /**
+     * What the workspace says of itself, for a document that has a place for it. A collection
+     * export gives it the description of the one collection it was opened on; absent when there is none.
+     */
+    description?: string | undefined;
     connections: readonly Connection[];
     environments: readonly Environment[];
     /**
