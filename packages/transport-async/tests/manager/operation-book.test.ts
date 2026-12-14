@@ -23,6 +23,7 @@ function silent(): { operation: LiveOperation; failure: () => unknown } {
             },
             answered: false,
         },
+        resume: false,
     };
 
     return { operation, failure: () => failure };
@@ -34,7 +35,7 @@ describe('the book of live operations', () => {
         const waiting = silent();
         const book: OperationBook = new Map([
             ['question', waiting.operation],
-            ['listening', { payload: PAYLOAD, origin: 'Pulso', answer: undefined }],
+            ['listening', { payload: PAYLOAD, origin: 'Pulso', answer: undefined, resume: true }],
         ]);
 
         rejectAnswers(book);
@@ -48,7 +49,7 @@ describe('the book of live operations', () => {
         const waiting = silent();
         const book: OperationBook = new Map([
             ['question', waiting.operation],
-            ['listening', { payload: PAYLOAD, origin: undefined, answer: undefined }],
+            ['listening', { payload: PAYLOAD, origin: undefined, answer: undefined, resume: true }],
         ]);
 
         forgetOperations(book);

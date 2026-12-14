@@ -87,6 +87,7 @@ describe('the operations a socket lost', () => {
             operationId: 'sub-2',
             payload: { query: 'subscription { ticks }' },
             origin: 'Pulso',
+            resume: true,
         });
         await waitFor(() => {
             expect(server.started()).toBe(1);
@@ -139,6 +140,7 @@ describe('the operations a socket lost', () => {
             connectionId: 'api',
             operationId: 'sub-3',
             payload: { query: 'subscription { ticks }' },
+            resume: true,
         });
         await waitFor(() => {
             expect(server.started()).toBe(1);

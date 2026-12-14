@@ -24,7 +24,7 @@ import {
 } from './live-connection.js';
 import { recordIncoming, recordSent } from './frame-records.js';
 import { forgetOperations, rejectAnswers } from './operation-book.js';
-import { resendOperations, startOperation, stopOperation } from './operations.js';
+import { loseOperations, resendOperations, startOperation, stopOperation } from './operations.js';
 import { retireConnection, takeOverId } from './retire-connection.js';
 import {
     cancelRetry,
@@ -222,6 +222,7 @@ export class ConnectionManager {
         const reason = socketFailureReasonOf(connection.lastError);
 
         rejectAnswers(connection.operations);
+        loseOperations(connection);
 
         refusePendingOpen(connection, reason, closure);
 

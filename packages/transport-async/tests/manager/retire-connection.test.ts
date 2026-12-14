@@ -61,6 +61,7 @@ describe('a connection silenced for good (retireConnection)', () => {
             },
             origin: undefined,
             payload: { query: '{ hello }' },
+            resume: false,
         });
 
         retireConnection(connection);

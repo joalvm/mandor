@@ -60,8 +60,10 @@ export function startOperation(
         throw new WsClientError('send', connection.client.state);
     }
 
+    const resume = request.resume ?? false;
+
     if (request.silent !== true) {
-        const operation = { payload, origin, answer: undefined };
+        const operation = { payload, origin, answer: undefined, resume };
 
         connection.operations.set(operationId, operation);
         writeStart(connection, operationId, operation);
@@ -84,7 +86,7 @@ export function startOperation(
             },
             answered: false,
         };
-        const operation = { payload, origin, answer };
+        const operation = { payload, origin, answer, resume };
 
         connection.operations.set(operationId, operation);
         writeStart(connection, operationId, operation);
@@ -165,6 +167,21 @@ export function answerOperation(connection: LiveConnection, event: GraphqlEvent)
     settle(operation.answer, event);
 
     return true;
+}
+
+/**
+ * What a socket that dropped leaves behind: the operations that do not resume are given up, each
+ * with a local frame on the timeline. Nobody knows if the server ran them, and asking again would
+ * run them twice, so the window is told the result is unknown instead. The silent ones are not
+ * here: their caller already heard the loss.
+ */
+export function loseOperations(connection: LiveConnection): void {
+    for (const [id, operation] of connection.operations) {
+        if (operation.answer === undefined && !operation.resume) {
+            connection.operations.delete(id);
+            recordFrame(connection, '', { kind: 'lost', operationId: id }, operation.origin);
+        }
+    }
 }
 
 /** A new socket asks again for what the lost one was carrying, under the names it had. */

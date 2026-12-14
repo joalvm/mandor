@@ -76,6 +76,13 @@ export type StartOperationRequest = {
     silent?: boolean | undefined;
     /** How long a silent operation waits for its answer; the manager's own wait when absent. */
     timeoutMs?: number | undefined;
+    /**
+     * Whether a new socket asks for the operation again once the lost one is replaced. Only an
+     * operation that can be asked twice without writing twice resumes, a subscription; absent, it
+     * does not, and the one that was running is given up as lost. The caller that knows what the
+     * operation does says so, here: `apps/async/src/main/ws/resolve-ws-operation.ts`.
+     */
+    resume?: boolean | undefined;
 };
 
 /** The operation to stop, by the name it was started with. */

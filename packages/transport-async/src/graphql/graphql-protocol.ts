@@ -21,7 +21,9 @@ export type GraphqlFrameKind =
     | 'error'
     | 'complete'
     | 'stop'
-    | 'terminate';
+    | 'terminate'
+    /** Local, never on the wire: an operation the dropped socket left without an answer. */
+    | 'lost';
 
 /** What a frame says, read apart from the protocol that wrote it. */
 export type GraphqlEvent = {

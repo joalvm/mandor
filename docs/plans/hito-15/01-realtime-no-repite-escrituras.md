@@ -91,7 +91,7 @@ matches packages/graphql/tests/request /runOperationKind/
 **Cierre.** `npm run ci:test -- packages/graphql/tests/request` y
 `npm run ci:check -- packages/graphql`.
 
-### [ ] Fase 2: El transporte reanuda solo lo marcado y da el resto por perdido
+### [x] Fase 2: El transporte reanuda solo lo marcado y da el resto por perdido
 
 **Objetivo.** Al volver el socket, solo las operaciones con `resume` se piden otra vez; las
 demás salieron del libro al caer y dejaron un marco `lost` en la línea de tiempo.

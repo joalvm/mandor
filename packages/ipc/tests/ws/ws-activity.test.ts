@@ -87,6 +87,25 @@ describe('ws:activity push', () => {
         expect(wsActivityPushSchema.parse(push)).toEqual(push);
     });
 
+    /** The window says an operation was lost with a frame of its own, which no server ever wrote. */
+    it('carries the frame that says an operation was lost with its socket', () => {
+        const push = {
+            connectionId: 'gateway',
+            environmentId: 'local',
+            records: [
+                {
+                    direction: 'out',
+                    data: '',
+                    at: 3,
+                    origin: 'Save order',
+                    graphql: { message: 'lost', operationId: 'op-1' },
+                },
+            ],
+        };
+
+        expect(wsActivityPushSchema.parse(push)).toEqual(push);
+    });
+
     it('rejects a frame kind the GraphQL protocols do not have, and an operation without a name', () => {
         const record = { direction: 'in', data: '{}', at: 1 };
         const parse = (graphql: unknown) =>
