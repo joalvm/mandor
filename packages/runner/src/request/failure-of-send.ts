@@ -25,6 +25,21 @@ const CODE_OF_REASON: Record<SyncSendReason, ErrorCode> = {
     unknown: 'request-failed',
 };
 
+/** One code for each reason a GraphQL payload cannot be built: the window says which one it was. */
+const CODE_OF_PAYLOAD: Record<GraphqlPayloadError['reason'], ErrorCode> = {
+    variables: 'graphql-variables-invalid',
+    syntax: 'graphql-query-syntax',
+    subscription: 'graphql-subscription-over-http',
+};
+
+/**
+ * The code a GraphQL payload that cannot be built crosses the bridge with, here and over a socket.
+ * The detail, such as the line and column of a syntax error, still travels as the message.
+ */
+export function graphqlPayloadCode(error: GraphqlPayloadError): ErrorCode {
+    return CODE_OF_PAYLOAD[error.reason];
+}
+
 /**
  * The refusal a failed send comes back with. The transport it was handed says whether the error
  * is its own and why; the reason decides the code. The rest is an error of any run.
@@ -40,7 +55,7 @@ export function failureOfSend(error: unknown, reasonOf: SyncTransport['sendReaso
     }
 
     if (error instanceof GraphqlPayloadError) {
-        return failure('bad-request', error.message);
+        return failure(graphqlPayloadCode(error), error.message);
     }
 
     if (error instanceof RepoFileError) {

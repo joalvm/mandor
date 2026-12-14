@@ -63,7 +63,7 @@ El plan no añade dependencias.
 
 Ningún paquete nuevo.
 
-### [ ] Fase 1: Cada causa de un GraphQL que no sale tiene su código y su frase
+### [x] Fase 1: Cada causa de un GraphQL que no sale tiene su código y su frase
 
 **Objetivo.** Variables rotas, sintaxis rota y suscripción por HTTP contestan cada una con su
 código, en la ventana de las dos apps, en la CLI y en el MCP.
@@ -74,7 +74,7 @@ contains packages/ipc/src/result/error-code.ts "graphql-query-syntax"
 contains packages/ipc/src/result/error-code.ts "graphql-subscription-over-http"
 absent packages/graphql/src/request/graphql-operation-request.ts "not sent from Sync"
 contains packages/runner/src/request/failure-of-send.ts "graphql-subscription-over-http"
-contains apps/async/src/main/ws/socket-attempt.ts "graphql-query-syntax"
+contains packages/runner/src/request/failure-of-send.ts "graphql-query-syntax"
 contains packages/i18n/src/lang/en/errors.json "graphql-subscription-over-http"
 contains packages/i18n/src/lang/es/errors.json "graphql-subscription-over-http"
 ```

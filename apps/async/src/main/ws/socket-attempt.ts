@@ -10,7 +10,12 @@ import {
 
 import { failureOf } from '@mandor/host';
 import { GraphqlPayloadError } from '@mandor/graphql';
-import { AuthTokenError, NetworkFileError, UnsupportedProxyError } from '@mandor/runner';
+import {
+    AuthTokenError,
+    graphqlPayloadCode,
+    NetworkFileError,
+    UnsupportedProxyError,
+} from '@mandor/runner';
 import { OperationError, SocketOpenCancelledError, SocketOpenError } from '@mandor/transport-async';
 
 import { GraphqlConnectionParamsError } from './graphql-connection-params-error.js';
@@ -18,20 +23,34 @@ import { GraphqlConnectionParamsError } from './graphql-connection-params-error.
 /** The failures with a code of their own: the interface says why, not just that. */
 const SAID_BY_HOST = [AuthTokenError, NetworkFileError, UnsupportedProxyError];
 
-type CodedBy = { error: abstract new (...args: never[]) => Error; code: ErrorCode };
+/** What gives a failure its code when it is of a class it knows, and nothing when it is not. */
+type CodeOf = (error: unknown) => ErrorCode | undefined;
+
+/** A class of failure and the code each one thrown is told with: a fixed one, or its reason's. */
+function ofClass<E extends Error>(
+    error: abstract new (...args: never[]) => E,
+    codeOf: (thrown: E) => ErrorCode,
+): CodeOf {
+    return (thrown) => (thrown instanceof error ? codeOf(thrown) : undefined);
+}
 
 /**
  * What a GraphQL connection refuses with a code of its own: parameters that are no object stop
- * the open, and an operation the payload cannot be built for, or sent over a connection that
- * speaks no GraphQL, is a bad request. A socket the person closed while it dialled was not
+ * the open, a payload that cannot be built is told by what is wrong with it, and an operation
+ * the socket cannot carry is a bad request. A socket the person closed while it dialled was not
  * refused by anyone: the window reads that code as a choice, not as a fault.
  */
-const CODE_OF_CLASS: readonly CodedBy[] = [
-    { error: SocketOpenCancelledError, code: 'ws-open-cancelled' },
-    { error: GraphqlConnectionParamsError, code: 'graphql-connection-params-invalid' },
-    { error: GraphqlPayloadError, code: 'bad-request' },
-    { error: OperationError, code: 'bad-request' },
+const CODE_OF_CLASS: readonly CodeOf[] = [
+    ofClass(SocketOpenCancelledError, () => 'ws-open-cancelled'),
+    ofClass(GraphqlConnectionParamsError, () => 'graphql-connection-params-invalid'),
+    ofClass(GraphqlPayloadError, graphqlPayloadCode),
+    ofClass(OperationError, () => 'bad-request'),
 ];
+
+/** The code a failure of one of the classes above is told with, if it is one of them. */
+function codeOfClass(error: unknown): ErrorCode | undefined {
+    return CODE_OF_CLASS.map((codeOf) => codeOf(error)).find((code) => code !== undefined);
+}
 
 /**
  * What a socket that never opened is explained by: the code the server closed it with, when the
@@ -61,10 +80,10 @@ export async function socketAttempt(
             return failure(openFailureCode(error), error.message);
         }
 
-        const coded = CODE_OF_CLASS.find((entry) => error instanceof entry.error);
+        const coded = codeOfClass(error);
 
         if (coded !== undefined) {
-            return failure(coded.code, error instanceof Error ? error.message : String(error));
+            return failure(coded, error instanceof Error ? error.message : String(error));
         }
 
         return said ? failureOf(error) : failure(code, String(error));

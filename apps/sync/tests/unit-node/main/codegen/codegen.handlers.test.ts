@@ -157,7 +157,10 @@ describe('writing a request as code', () => {
             },
         });
 
-        expect(answer).toMatchObject({ ok: false, error: { code: 'bad-request' } });
+        expect(answer).toMatchObject({
+            ok: false,
+            error: { code: 'graphql-subscription-over-http' },
+        });
     });
 
     it('refuses while no origin is open', async () => {

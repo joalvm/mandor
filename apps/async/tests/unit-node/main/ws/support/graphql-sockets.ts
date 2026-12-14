@@ -18,7 +18,7 @@ export type GraphqlSockets = ScriptSockets & {
     /** Opens it and waits until the server has confirmed the greeting. */
     openAndWait: (graphql?: Record<string, unknown>) => Promise<void>;
     /** One operation of the connection `echo`, as the window sends it. */
-    start: (query: string, operationId?: string) => Promise<Result<Empty>>;
+    start: (query: string, operationId?: string, variables?: string) => Promise<Result<Empty>>;
     stopOperation: (operationId: string) => Promise<Result<Empty>>;
 };
 
@@ -47,12 +47,12 @@ export async function startGraphqlSockets(): Promise<GraphqlSockets> {
                 { timeout: 5_000 },
             );
         },
-        start: (query, operationId = randomUUID()) =>
+        start: (query, operationId = randomUUID(), variables = '') =>
             sockets.ipc.call(CHANNELS.wsOperationStart, {
                 connectionId: 'echo',
                 workspaceId: 'payments',
                 operationId,
-                block: { query, variables: '' },
+                block: { query, variables },
                 origin: 'Watch orders',
                 itemPath: null,
             }) as Promise<Result<Empty>>,

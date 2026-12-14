@@ -99,7 +99,10 @@ export function graphqlOperationRequest(
         !limits.subscriptions &&
         chosenOf(parsed.operations, operationName)?.kind === 'subscription'
     ) {
-        throw new GraphqlPayloadError('subscription', 'Subscriptions are not sent from Sync');
+        throw new GraphqlPayloadError(
+            'subscription',
+            'Subscriptions are sent over a socket, not over HTTP',
+        );
     }
 
     return {

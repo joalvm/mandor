@@ -65,7 +65,16 @@ describe('the operations of an open GraphQL connection', () => {
 
         await expect(sockets.start('query {')).resolves.toMatchObject({
             ok: false,
-            error: { code: 'bad-request' },
+            error: { code: 'graphql-query-syntax' },
+        });
+    });
+
+    it('refuses variables that are no JSON object before they reach the server', async () => {
+        await sockets.openAndWait();
+
+        await expect(sockets.start('{ hello }', undefined, '[1]')).resolves.toMatchObject({
+            ok: false,
+            error: { code: 'graphql-variables-invalid' },
         });
     });
 

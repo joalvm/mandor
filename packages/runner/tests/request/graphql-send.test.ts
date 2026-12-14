@@ -133,15 +133,16 @@ describe('the bytes of a graphql body', () => {
 });
 
 describe('the code a graphql body that cannot be sent crosses the bridge with', () => {
-    it.each(['variables', 'subscription', 'syntax'] as const)(
-        'names `%s` a bad request',
-        (reason) => {
-            expect(failureOfSend(new GraphqlPayloadError(reason, 'boom'), sendReasonOf)).toEqual({
-                ok: false,
-                error: { code: 'bad-request', message: 'boom' },
-            });
-        },
-    );
+    it.each([
+        ['variables', 'graphql-variables-invalid'],
+        ['subscription', 'graphql-subscription-over-http'],
+        ['syntax', 'graphql-query-syntax'],
+    ] as const)('names `%s` by its own code, %s', (reason, code) => {
+        expect(failureOfSend(new GraphqlPayloadError(reason, 'boom'), sendReasonOf)).toEqual({
+            ok: false,
+            error: { code, message: 'boom' },
+        });
+    });
 });
 
 describe('the errors of a graphql answer', () => {

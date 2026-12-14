@@ -44,6 +44,18 @@ describe('graphqlOperationRequest', () => {
         expect(reasonOf(() => graphqlOperationRequest(input, OVER_HTTP))).toBe('subscription');
     });
 
+    /** The text reaches the window, the terminal and the report: it names the fact, never an app. */
+    it('says over HTTP that a subscription goes over a socket, naming no app', () => {
+        expect(() =>
+            graphqlOperationRequest({ query: 'subscription S { t }', variables: '' }, OVER_HTTP),
+        ).toThrow(
+            new GraphqlPayloadError(
+                'subscription',
+                'Subscriptions are sent over a socket, not over HTTP',
+            ),
+        );
+    });
+
     /** Over HTTP the server is who says a query is wrong: it answers the error, as Postman lets it. */
     it('lets a query that does not parse go over HTTP as written, with the name it was given', () => {
         const typed = graphqlOperationRequest(

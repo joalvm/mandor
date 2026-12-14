@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { GraphqlPayloadError } from '@mandor/graphql';
-import { failure } from '@mandor/ipc';
+import { failure, type ErrorCode } from '@mandor/ipc';
 import { sendReasonOf, SyncSendError, type SyncSendReason } from '@mandor/transport-sync';
 
 import { NetworkFileError } from '../../src/network/network-file-error.js';
@@ -41,10 +41,14 @@ describe('the code a failed send comes back with', () => {
         expect(failureOfSend(new RepoFileError('x'), sendReasonOf).error.code).toBe('request-file');
     });
 
-    it('calls a GraphQL payload that cannot be built a bad request', () => {
-        const error = new GraphqlPayloadError('variables', 'not a JSON object');
+    it.each<[GraphqlPayloadError['reason'], ErrorCode]>([
+        ['variables', 'graphql-variables-invalid'],
+        ['syntax', 'graphql-query-syntax'],
+        ['subscription', 'graphql-subscription-over-http'],
+    ])('names a GraphQL payload that cannot be built by its `%s`', (reason, code) => {
+        const error = new GraphqlPayloadError(reason, 'line 1, column 8');
 
-        expect(failureOfSend(error, sendReasonOf).error.code).toBe('bad-request');
+        expect(failureOfSend(error, sendReasonOf)).toEqual(failure(code, 'line 1, column 8'));
     });
 
     it('leaves what is not of the send to the codes of any run', () => {
