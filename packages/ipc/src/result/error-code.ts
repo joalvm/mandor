@@ -33,6 +33,8 @@ export const errorCodeSchema = z.enum([
     'graphql-variables-invalid',
     'graphql-query-syntax',
     'graphql-subscription-over-http',
+    'graphql-connection-not-graphql',
+    'graphql-operation-rejected',
     'record-active',
     'request-failed',
     'request-aborted',

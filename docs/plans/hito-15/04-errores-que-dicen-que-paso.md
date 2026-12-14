@@ -112,7 +112,7 @@ contains packages/i18n/src/lang/es/errors.json "graphql-subscription-over-http"
 **Cierre.** `npm run ci:test -- packages/graphql/tests packages/runner/tests/request apps/async/tests/unit-node/main/ws apps/cli/tests/unit-node packages/ipc/tests packages/i18n/tests`
 y `npm run ci:check -- packages/graphql packages/runner packages/ipc packages/i18n apps/async/src/main/ws apps/cli`.
 
-### [ ] Fase 2: Una operación que el socket no puede llevar dice por qué
+### [x] Fase 2: Una operación que el socket no puede llevar dice por qué
 
 **Objetivo.** Operación por una conexión que no es GraphQL y operación rechazada por el servidor
 tienen su código; la conexión perdida usa el que ya existe.

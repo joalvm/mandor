@@ -35,16 +35,29 @@ function ofClass<E extends Error>(
 }
 
 /**
+ * The code an operation that got no answer is told with, by why it got none. `stopped` and
+ * `timeout` only come from the silent operations of the schema, which the interface words as the
+ * socket not answering.
+ */
+const CODE_OF_OPERATION: Record<OperationError['reason'], ErrorCode> = {
+    'connection-not-graphql': 'graphql-connection-not-graphql',
+    'connection-lost': 'ws-connection-lost',
+    rejected: 'graphql-operation-rejected',
+    stopped: 'ws-send-failed',
+    timeout: 'request-timeout',
+};
+
+/**
  * What a GraphQL connection refuses with a code of its own: parameters that are no object stop
  * the open, a payload that cannot be built is told by what is wrong with it, and an operation
- * the socket cannot carry is a bad request. A socket the person closed while it dialled was not
+ * the socket cannot carry is told by why. A socket the person closed while it dialled was not
  * refused by anyone: the window reads that code as a choice, not as a fault.
  */
 const CODE_OF_CLASS: readonly CodeOf[] = [
     ofClass(SocketOpenCancelledError, () => 'ws-open-cancelled'),
     ofClass(GraphqlConnectionParamsError, () => 'graphql-connection-params-invalid'),
     ofClass(GraphqlPayloadError, graphqlPayloadCode),
-    ofClass(OperationError, () => 'bad-request'),
+    ofClass(OperationError, ({ reason }) => CODE_OF_OPERATION[reason]),
 ];
 
 /** The code a failure of one of the classes above is told with, if it is one of them. */

@@ -26,6 +26,8 @@
     "graphql-variables-invalid": "Las variables deben ser un objeto JSON.",
     "graphql-query-syntax": "La query tiene un error de sintaxis.",
     "graphql-subscription-over-http": "Una suscripción va por un socket. Ábrela en Mandor Realtime.",
+    "graphql-connection-not-graphql": "Esta conexión no habla GraphQL.",
+    "graphql-operation-rejected": "El servidor rechazó la operación.",
     "graphql-introspection": "El servidor no entregó su schema. Comprueba que sirve GraphQL y permite la introspección.",
     "graphql-schema-empty": "El archivo está vacío: no tiene un schema GraphQL.",
     "graphql-schema-not-json": "El archivo empieza como JSON pero no es JSON válido.",
