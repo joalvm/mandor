@@ -215,7 +215,6 @@ del margen, y `npm run ci:verify`.
 
 ## Deudas
 
-- Dueño: la ventana retiene 9.2 MB de sus 20.0 MB porque `warmEditorWhenIdle` carga el editor y el
-  comprobador de schemas al arrancar; sin él el mismo arranque mide 10.8 MB, y el primer documento
-  espera su carga. Se dejó el calentamiento y el techo subió a 24 con la medición escrita; quitarlo
-  o abaratarlo es decisión de producto.
+Ninguna. El calentamiento del editor se queda por decisión del dueño: la memoria que retiene se
+paga igual al abrir el primer documento, y sin él ese documento espera la carga. El techo de 24
+queda con la medición y el motivo escritos.
