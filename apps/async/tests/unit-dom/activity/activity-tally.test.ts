@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ActivityEntry } from '../../../src/renderer/activity/activity-entry.js';
-import { tallyOf } from '../../../src/renderer/activity/activity-tally.js';
+import { directionOf, tallyOf } from '../../../src/renderer/activity/activity-tally.js';
 import { faultEntryOf, messageEntryOf, scriptEntryOf } from '../support/activity-entries.js';
 
 function frame(id: string, direction: 'in' | 'out', bytes: number): ActivityEntry {
@@ -29,5 +29,22 @@ describe('the foot of a timeline', () => {
 
         expect(tally.inbound).toEqual({ bytes: 10, count: 1 });
         expect(tally.outbound).toEqual({ bytes: 0, count: 0 });
+    });
+
+    it('leaves out the lines the app writes itself: a lost operation, a wait that ran out', () => {
+        const lost = messageEntryOf(
+            { data: '', direction: 'out', graphql: { message: 'lost', operationId: 'op-1' } },
+            'lost',
+        );
+        const ranOut = messageEntryOf(
+            { data: '', direction: 'in', replyTo: 'ack-1', timedOut: true },
+            'ran-out',
+        );
+        const tally = tallyOf([frame('a', 'out', 4), lost, ranOut]);
+
+        expect(tally.outbound).toEqual({ bytes: 4, count: 1 });
+        expect(tally.inbound).toEqual({ bytes: 0, count: 0 });
+        expect(directionOf(lost)).toBeUndefined();
+        expect(directionOf(ranOut)).toBeUndefined();
     });
 });
