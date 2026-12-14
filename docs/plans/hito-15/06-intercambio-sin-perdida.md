@@ -70,7 +70,7 @@ El plan no añade dependencias.
 Ningún paquete nuevo. Todo vive en tests, salvo los arreglos de pérdidas en
 `packages/interop-formats/src/` y `packages/interop-core/src/`.
 
-### [ ] Fase 1: Una muestra completa por app, y un guard que la mantiene completa
+### [x] Fase 1: Una muestra completa por app, y un guard que la mantiene completa
 
 **Objetivo.** Existe un workspace de Request y uno de Realtime que usan todo el dominio, y un
 test que falla si el dominio gana un campo o una variante que la muestra no tiene.
@@ -254,4 +254,5 @@ y `npm run ci:verify`.
 
 ## Deudas
 
-Ninguna todavía.
+- `packages/store-fs/src/import/write-connection-entry.ts` escribe de una conexión solo nombre, url, transporte y `connectionExtrasOf`: al importar se pierden `environmentId`, `autoConnect`, `handshake` y `scripts`, y el transporte `graphql` se escribe como `websocket`. La prueba de ida y vuelta de este plan lee hasta el plan de importación, no hasta el disco, y no lo ve.
+- `placeCollection` (`packages/interop-core/src/plan/place-collection.ts`) reubica solo la primera colección de un documento con varias: las demás conservan la ruta que traen.

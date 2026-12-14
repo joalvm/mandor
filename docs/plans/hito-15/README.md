@@ -17,7 +17,7 @@ propio sea un contrato que otros puedan leer y validar.
 | [03](03-sesion-realtime-legible.md)        | Operaciones vivas distinguibles, eventos tardíos con nombre y actividad que dice qué soltó | 01            | hecho     |
 | [04](04-errores-que-dicen-que-paso.md)     | Cada fallo de GraphQL, de URL y de envío cortado tiene su código y su texto                | 01            | hecho     |
 | [05](05-graphql-variables-y-operacion.md)  | El editor revisa las variables contra la operación y nombra la que corre                   | ninguno       | hecho     |
-| [06](06-intercambio-sin-perdida.md)        | Cada formato vuelve igual o declara lo que pierde; un archivo roto da un error con nombre  | ninguno       | pendiente |
+| [06](06-intercambio-sin-perdida.md)        | Cada formato vuelve igual o declara lo que pierde; un archivo roto da un error con nombre  | ninguno       | en curso  |
 | [07](07-cli-veredicto-fiable.md)           | La CLI dice qué comprobó y qué no, con `--strict` y un solo veredicto en los informes      | ninguno       | hecho     |
 | [08](08-formato-contrato-estricto.md)      | El archivo de workspace se lee con tipos estrictos y errores con línea y columna           | 06            | pendiente |
 | [09](09-formato-json-schema-y-validate.md) | JSON Schema generado, casos de conformidad, `mandor validate` y `mandor schema`            | 08            | pendiente |

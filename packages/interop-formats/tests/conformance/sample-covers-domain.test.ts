@@ -1,0 +1,187 @@
+import type { WorkspaceData, WorkspaceFolderNode } from '@mandor/interop-core';
+import {
+    type CollectionItem,
+    graphqlRequestItemSchema,
+    messageItemSchema,
+    operationItemSchema,
+    requestItemSchema,
+    type WorkspaceKind,
+    workspaceBundleSchema,
+} from '@mandor/schema';
+import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+
+import { documentsOf } from '../../src/mandor/export/documents-of.js';
+import { FULL_ASYNC_WORKSPACE } from './full-async-workspace.js';
+import { FULL_SYNC_WORKSPACE } from './full-sync-workspace.js';
+import { type SchemaTarget, uncoveredLeaves } from './support/schema-leaves.js';
+
+/**
+ * What no sample can hold, and why. A path starts at the name of its schema: `bundle` is what a
+ * workspace leaves as, the others the body of an item of that kind.
+ */
+const EXEMPT_EVERYWHERE = [
+    // The app a bundle names is the one it was made in: a sample is of one app.
+    'bundle.app',
+    // What bundles written before environments and scripts joined the workspace left behind:
+    // read and moved, never written.
+    'bundle.workspace.variables',
+    'bundle.workspace.importedScripts',
+    'bundle.collections[].importedScripts',
+    // The claim of the import that wrote an environment: not the user's, the file never carries it.
+    'bundle.environments[].origin',
+];
+
+type AppSample = {
+    app: WorkspaceKind;
+    data: WorkspaceData;
+    /** The schema of the body of each kind of item the app has. */
+    itemSchemas: Readonly<Record<string, z.ZodType>>;
+    exempt: readonly string[];
+};
+
+const SAMPLES: readonly AppSample[] = [
+    {
+        app: 'sync',
+        data: FULL_SYNC_WORKSPACE,
+        itemSchemas: { request: requestItemSchema, graphql: graphqlRequestItemSchema },
+        exempt: [
+            ...EXEMPT_EVERYWHERE,
+            // Request has no connections.
+            'bundle.connections',
+            // The way files kept the schema of a response before the example owned it: read, never written.
+            'request.responseSchemas',
+            'graphql.responseSchemas',
+        ],
+    },
+    {
+        app: 'async',
+        data: FULL_ASYNC_WORKSPACE,
+        itemSchemas: { message: messageItemSchema, operation: operationItemSchema },
+        exempt: [
+            ...EXEMPT_EVERYWHERE,
+            // The claim of the import that wrote a connection: the bundle never carries it.
+            'bundle.connections[].origin',
+            // Realtime keeps no auth and no headers on a collection or a folder (`folderSettings`
+            // of its formats), so no workspace of it holds them.
+            'bundle.collections[].auth',
+            'bundle.collections[].headers',
+        ],
+    },
+];
+
+function itemsOf(level: WorkspaceFolderNode): CollectionItem[] {
+    return [...level.items, ...level.folders.flatMap(itemsOf)];
+}
+
+function allItems(data: WorkspaceData): CollectionItem[] {
+    return data.collections.flatMap(itemsOf);
+}
+
+/** The body of each item of a kind as its schema reads it: flat, the name of the item among its keys. */
+function bodiesOf(items: readonly CollectionItem[], kind: string): Record<string, unknown>[] {
+    return items
+        .filter((item) => item.kind === kind)
+        .map((item) => ({ name: item.name, ...item.body }));
+}
+
+function jsonSchemaOf(schema: z.ZodType): unknown {
+    return z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' });
+}
+
+function targetsOf({ app, data, itemSchemas }: AppSample): SchemaTarget[] {
+    const [file] = documentsOf(data, app);
+    const items = allItems(data);
+
+    return [
+        {
+            name: 'bundle',
+            schema: jsonSchemaOf(workspaceBundleSchema),
+            instances: [file?.document],
+        },
+        ...Object.entries(itemSchemas).map(([kind, schema]) => ({
+            name: kind,
+            schema: jsonSchemaOf(schema),
+            instances: bodiesOf(items, kind),
+        })),
+    ];
+}
+
+describe.each(SAMPLES)('the full sample of $app', (sample) => {
+    it('is a valid workspace: its bundle and the body of each item read as the domain reads them', () => {
+        const [file] = documentsOf(sample.data, sample.app);
+        const items = allItems(sample.data);
+
+        expect(workspaceBundleSchema.safeParse(file?.document).success).toBe(true);
+
+        for (const [kind, schema] of Object.entries(sample.itemSchemas)) {
+            for (const body of bodiesOf(items, kind)) {
+                expect(schema.safeParse(body).error?.issues ?? []).toEqual([]);
+            }
+        }
+    });
+
+    it('holds no item of a kind that no schema of the app reads', () => {
+        const kinds = new Set(allItems(sample.data).map((item) => item.kind));
+
+        expect([...kinds].sort()).toEqual(Object.keys(sample.itemSchemas).sort());
+    });
+
+    it('uses every field of the domain and takes every variant of it at least once', () => {
+        expect(uncoveredLeaves(targetsOf(sample), sample.exempt)).toEqual([]);
+    });
+});
+
+describe('the guard that walks the schemas', () => {
+    const MINI = z.object({
+        name: z.string(),
+        mode: z.enum(['a', 'b']),
+        auth: z.discriminatedUnion('type', [
+            z.object({ type: z.literal('x'), value: z.string() }),
+            z.object({ type: z.literal('y') }),
+        ]),
+        tags: z.array(z.string()),
+        level: z.number().default(3),
+        child: z.object({ note: z.string() }).optional(),
+    });
+
+    function problemsOf(instance: unknown, exempt: readonly string[] = []): string[] {
+        return uncoveredLeaves(
+            [{ name: 'mini', schema: jsonSchemaOf(MINI), instances: [instance] }],
+            exempt,
+        );
+    }
+
+    const TAKEN = { name: 'n', mode: 'a', auth: { type: 'x', value: 'v' }, tags: [], level: 3 };
+
+    it('names what an instance leaves out: a path, a default left alone, a variant, an enum member', () => {
+        expect(problemsOf(TAKEN)).toEqual([
+            'mini.auth<type=y>: never appears',
+            'mini.child: never appears',
+            'mini.level: only its default or empty values appear',
+            'mini.mode: b never appears',
+            'mini.tags[]: never appears',
+        ]);
+    });
+
+    it('is satisfied by an instance that takes all of it, and by two that take it between them', () => {
+        const whole = {
+            name: 'n',
+            mode: 'a',
+            auth: { type: 'x', value: 'v' },
+            tags: ['t'],
+            level: 4,
+        };
+        const other = { ...whole, mode: 'b', auth: { type: 'y' }, child: { note: 'z' } };
+        const targets = [{ name: 'mini', schema: jsonSchemaOf(MINI), instances: [whole, other] }];
+
+        expect(uncoveredLeaves(targets)).toEqual([]);
+    });
+
+    it('leaves out the paths it is told to and what hangs from them', () => {
+        expect(problemsOf(TAKEN, ['mini.auth', 'mini.child', 'mini.tags'])).toEqual([
+            'mini.level: only its default or empty values appear',
+            'mini.mode: b never appears',
+        ]);
+    });
+});
