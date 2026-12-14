@@ -330,7 +330,7 @@ Decididos por el usuario. No se reabren; lo que choque con uno se pregunta.
 | Socket.IO por polling                   | 16 MiB                                                                                                             |
 | Keepalive de Realtime                   | encendido por defecto: ping cada 30 s, caída si no hay pong en 10 s                                                |
 | Esquemas GraphQL guardados              | 256 MiB por workspace; al pasarse se borran los menos usados y se vuelven a pedir                                  |
-| Reconexión                              | 500 ms a 8 s, 5 intentos, cuenta a cero tras 5 s abierta                                                           |
+| Reconexión                              | 500 ms a 8 s, 5 intentos, cuenta a cero tras 5 s abierta; agotados, la conexión se abre otra vez al volver la red  |
 | `content-encoding` apilados             | 5                                                                                                                  |
 | Respuesta de token OAuth                | 1 MiB                                                                                                              |
 | ReDoS en `pattern`                      | motor lineal de V8 en las ventanas; patrón que no acepta queda fuera y el veredicto lo dice. Main sin motor lineal |

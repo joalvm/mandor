@@ -44,6 +44,8 @@ export async function openSocket(
     way: OpenSocketWay = {},
 ): Promise<boolean> {
     connectionsStore.getState().setConnectionError(connection.id, null);
+    // The person asked, or the network did for them: either way the connection is no longer waiting.
+    connectionsStore.getState().setRevivable(connection.id, false);
     await settlePendingWrites();
 
     const opened = await asyncBridge.ws.open({

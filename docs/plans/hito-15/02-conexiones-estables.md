@@ -140,7 +140,7 @@ matches packages/transport-async/tests/manager/connection-manager-reconnect.test
 **Cierre.** `npm run ci:test -- packages/transport-async/tests/manager packages/ipc/tests/ws apps/async/tests/unit-node/main/ws`
 y `npm run ci:check -- packages/transport-async packages/ipc apps/async/src/main/ws`.
 
-### [ ] Fase 3: Al volver la red, lo que se rindió se abre solo
+### [x] Fase 3: Al volver la red, lo que se rindió se abre solo
 
 **Objetivo.** Una conexión que agotó sus intentos se vuelve a abrir cuando la red vuelve, sin
 que nadie pulse nada; una cerrada por el usuario o rechazada por el servidor no.

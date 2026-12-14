@@ -2,6 +2,7 @@ import { fireAndForget, useFailureToast, useRepoChanged } from '@mandor/shell';
 import { useEffect, useEffectEvent } from 'react';
 
 import { connectionsStore } from '../../connections-store.js';
+import { useReviveOnReturn } from '../../hooks/useReviveOnReturn.js';
 import { useWorkspaceScope } from '../../hooks/useWorkspaceScope.js';
 import { loadConnections } from '../../lib/load-connections.js';
 import { reloadConnections } from '../../lib/reload-connections.js';
@@ -27,6 +28,8 @@ type WorkspaceConnectionsProps = {
 export function WorkspaceConnections({ reloadWhen }: WorkspaceConnectionsProps): null {
     const notifyFailure = useEffectEvent(useFailureToast());
     const scope = useWorkspaceScope();
+
+    useReviveOnReturn();
 
     useRepoChanged(
         (entity) =>
