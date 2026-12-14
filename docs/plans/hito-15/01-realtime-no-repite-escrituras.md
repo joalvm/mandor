@@ -145,7 +145,7 @@ reintentos (plan 02).
 **Cierre.** `npm run ci:test -- packages/transport-async/tests/manager packages/ipc/tests` y
 `npm run ci:check -- packages/transport-async packages/ipc`.
 
-### [ ] Fase 3: El main de Realtime marca solo las suscripciones
+### [x] Fase 3: El main de Realtime marca solo las suscripciones
 
 **Objetivo.** Lo que sale de `wsOperationStart` lleva `resume` verdadero solo si la operación que
 corre es una suscripción.

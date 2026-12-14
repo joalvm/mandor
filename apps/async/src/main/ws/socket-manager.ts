@@ -75,6 +75,8 @@ export type SocketStartOperation = {
     origin?: string | undefined;
     /** A silent operation answers its caller and leaves no frame on the timeline. */
     silent?: boolean | undefined;
+    /** Whether a new socket asks for it again; only a subscription does, never a write. */
+    resume?: boolean | undefined;
 };
 
 type SocketStopOperation = { connectionId: string; operationId: string };

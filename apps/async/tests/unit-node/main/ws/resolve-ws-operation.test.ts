@@ -80,6 +80,7 @@ describe('building the operation a GraphQL socket carries', () => {
                 variables: { id: '7' },
             },
             origin: undefined,
+            resume: false,
         });
     });
 
@@ -105,6 +106,44 @@ describe('building the operation a GraphQL socket carries', () => {
         );
 
         expect(operation.payload.query).toBe('subscription { count }');
+    });
+
+    /** A write asked for twice is done twice: only what listens comes back with the socket. */
+    it.each([
+        { query: 'subscription { count }', resume: true },
+        { query: 'query { order { id } }', resume: false },
+        { query: 'mutation { save }', resume: false },
+    ])('resumes $query: $resume', async ({ query, resume }) => {
+        const operation = await resolveWsOperation(place(), startOf({ query }), LOCAL);
+
+        expect(operation.resume).toBe(resume);
+    });
+
+    it('takes the kind of the operation the document runs, not of the first one', async () => {
+        const query = 'subscription Ticks { count } mutation Save { save }';
+        const save = await resolveWsOperation(
+            place(),
+            startOf({ query, operationName: 'Save' }),
+            LOCAL,
+        );
+        const ticks = await resolveWsOperation(
+            place(),
+            startOf({ query, operationName: 'Ticks' }),
+            LOCAL,
+        );
+
+        expect(save.resume).toBe(false);
+        expect(ticks.resume).toBe(true);
+    });
+
+    it('does not resume a document whose operation cannot be told, as the server refuses it', async () => {
+        const operation = await resolveWsOperation(
+            place(),
+            startOf({ query: '{ a } mutation { b }' }),
+            LOCAL,
+        );
+
+        expect(operation.resume).toBe(false);
     });
 
     it('picks the named operation of a document that holds several', async () => {
