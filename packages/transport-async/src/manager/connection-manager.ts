@@ -236,10 +236,12 @@ export class ConnectionManager {
         const outcome = scheduleRetry(connection, fatal ? NO_RETRIES : connection.policy, () => {
             this.retry(connection);
         });
+        // A fatal close also ends the tries, but the window must not open it again by itself.
+        const gaveUp = outcome === 'exhausted' && !fatal ? { exhausted: true } : {};
         const push = retryStatePush(connection.request.connectionId, connection, outcome);
 
         if (push !== undefined) {
-            this.events.onState({ ...push, closure, ...(dropped ? {} : { reason }) });
+            this.events.onState({ ...push, closure, ...(dropped ? {} : { reason }), ...gaveUp });
         }
 
         if (outcome !== 'scheduled') {

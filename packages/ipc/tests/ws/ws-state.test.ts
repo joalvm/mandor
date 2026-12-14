@@ -26,6 +26,28 @@ describe('ws:state push', () => {
         expect(wsStatePushSchema.parse(push)).toEqual(push);
     });
 
+    it('carries that the tries ran out, so the window can open the connection again', () => {
+        const push = {
+            attempt: 5,
+            closure: { code: 1006, reason: '' },
+            connectionId: 'gateway',
+            exhausted: true,
+            state: 'error',
+        };
+
+        expect(wsStatePushSchema.parse(push)).toEqual(push);
+    });
+
+    it('rejects an exhausted mark that is not a boolean', () => {
+        const result = wsStatePushSchema.safeParse({
+            connectionId: 'gateway',
+            exhausted: 'yes',
+            state: 'error',
+        });
+
+        expect(result.success).toBe(false);
+    });
+
     it('rejects a closure whose code is not a whole number', () => {
         const result = wsStatePushSchema.safeParse({
             closure: { code: 'forbidden', reason: '' },

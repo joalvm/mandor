@@ -31,6 +31,12 @@ export type WsStatePush = {
     /** How the socket the retry push follows ended: its close code and the reason it came with. */
     closure?: WsClosure | undefined;
     connectionId: string;
+    /**
+     * The tries ran out on a socket that had been open, and the server did not end them with a
+     * close that no retry mends. The window reads it to open the connection again once the
+     * network is back.
+     */
+    exhausted?: boolean | undefined;
     /** Why the attempt a retry push follows could not open. Absent: a live socket dropped. */
     reason?: WsFailureReason | undefined;
     state: WsState;
@@ -40,6 +46,7 @@ export const wsStatePushSchema = z.object({
     attempt: z.number().optional(),
     closure: wsClosureSchema.optional(),
     connectionId: slugSchema,
+    exhausted: z.boolean().optional(),
     reason: wsFailureReasonSchema.optional(),
     state: wsStateSchema,
 }) satisfies z.ZodType<WsStatePush>;

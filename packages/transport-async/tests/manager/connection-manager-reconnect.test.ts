@@ -192,6 +192,51 @@ describe('ConnectionManager reconnect', () => {
         flapping.close();
     });
 
+    /** The window opens again a connection that gave up, by this mark and no other. */
+    it('marks the push of the last try exhausted, and no push before it', async () => {
+        const flapping = new WebSocketServer({ host: '127.0.0.1', port: 0 });
+
+        flapping.on('connection', (socket) => {
+            socket.close(1008);
+        });
+        await once(flapping, 'listening');
+        const watched = watchManager({
+            reconnect: { baseMs: 1, ceilingMs: 2, maxAttempts: 5, spread: 0 },
+        });
+        const { port } = flapping.address() as AddressInfo;
+
+        await watched.manager.open({
+            ...WS_OPEN,
+            connectionId: 'gateway',
+            url: `ws://127.0.0.1:${String(port)}`,
+        });
+        await waitFor(() => {
+            expect(watched.states.at(-1)?.state).toBe('error');
+        });
+
+        expect(watched.states.filter((push) => push.state === 'reconnecting')).toHaveLength(5);
+        expect(watched.states.filter((push) => push.exhausted !== undefined)).toEqual([
+            expect.objectContaining({ attempt: 5, exhausted: true, state: 'error' }),
+        ]);
+        watched.manager.disposeAll();
+        flapping.close();
+    });
+
+    it('does not mark exhausted the end of a connection the user closed', async () => {
+        server = await startEchoServer();
+        const watched = watchManager({ reconnect: NO_RECONNECT });
+
+        await watched.manager.open({ ...WS_OPEN, connectionId: 'gateway', url: server.url });
+        await watched.manager.close({ connectionId: 'gateway' });
+        await waitFor(() => {
+            expect(watched.states.at(-1)?.state).toBe('closed');
+        });
+
+        expect(watched.states.map((push) => push.state)).not.toContain('error');
+        expect(watched.states.filter((push) => push.exhausted !== undefined)).toEqual([]);
+        watched.manager.disposeAll();
+    });
+
     it('gives up after two exhausted attempts', async () => {
         server = await startEchoServer();
         const watched = watchManager({

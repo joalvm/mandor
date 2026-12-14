@@ -112,7 +112,7 @@ y `npm run ci:check -- packages/transport-async apps/async/src/renderer/features
 Con `npm run dev:async`: conectar a `ws://10.255.255.1` (no contesta) y pulsar «Cancelar»: vuelve
 a «Conectar» al instante.
 
-### [ ] Fase 2: El push de estado dice cuándo se agotaron los intentos
+### [x] Fase 2: El push de estado dice cuándo se agotaron los intentos
 
 **Objetivo.** La ventana distingue una conexión que se rindió tras reintentar de una que el
 servidor cerró para siempre.
