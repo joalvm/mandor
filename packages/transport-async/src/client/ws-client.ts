@@ -83,6 +83,12 @@ export class WsClient {
             throw new WsClientError('send', this.current);
         }
 
+        // The closing frame of the server moves the socket to closing a turn before this client
+        // says so, and `ws` drops without a word what is written to a socket in that state.
+        if (this.socket.readyState !== WebSocket.OPEN) {
+            throw new WsClientError('send', 'closing');
+        }
+
         this.socket.send(data);
     }
 

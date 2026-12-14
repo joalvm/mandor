@@ -182,7 +182,7 @@ consola ya cuenta la apertura.
 `npm run dev:async`: conectar a un servidor local, apagar la red del sistema 30 s (queda en
 error), encenderla: conecta sola.
 
-### [ ] Fase 4: Cincuenta cortes seguidos no dejan nada roto
+### [x] Fase 4: Cincuenta cortes seguidos no dejan nada roto
 
 **Objetivo.** Un test con semilla fija corta el socket cincuenta veces, con envíos en medio, y
 comprueba las invariantes de la conexión.

@@ -9,6 +9,8 @@ import {
 import { useServer } from 'graphql-ws/use/ws';
 import { WebSocketServer } from 'ws';
 
+import { socketTally } from './socket-tally.js';
+
 /** Three counts, each on a tick of its own: a subscription answers when the server has something to say. */
 async function* counts(): AsyncGenerator<{ count: number }> {
     for (const count of [1, 2, 3]) {
@@ -28,6 +30,12 @@ export type GraphqlServer = {
     stopped(): number;
     /** The long subscriptions the server started, a reconnection that asks again included. */
     started(): number;
+    /** The sockets nobody has ended yet, the most there were at once, and how many were accepted. */
+    live(): number;
+    peakLive(): number;
+    accepted(): number;
+    /** The id of every operation a client asked for, in the order the server received them. */
+    operations(): string[];
     /** Closes every client with the code and the reason, the way a server that refuses one does. */
     closeClients(code: number, reason: string): void;
     close(): Promise<void>;
@@ -76,6 +84,8 @@ export async function startGraphqlServer(
     const sockets = new WebSocketServer({ host: '127.0.0.1', port: 0 });
     const params: unknown[] = [];
     const protocols: string[] = [];
+    const operations: string[] = [];
+    const tally = socketTally();
     let stops = 0;
     let starts = 0;
     const schema = new GraphQLSchema({
@@ -114,6 +124,10 @@ export async function startGraphqlServer(
 
     sockets.on('connection', (socket) => {
         protocols.push(socket.protocol);
+        tally.enter(socket);
+        socket.on('close', () => {
+            tally.leave(socket);
+        });
     });
 
     const served = useServer(
@@ -121,6 +135,9 @@ export async function startGraphqlServer(
             schema,
             execute,
             subscribe,
+            onSubscribe: (_context, id) => {
+                operations.push(id);
+            },
             onConnect: (context) => {
                 params.push(context.connectionParams);
 
@@ -146,8 +163,13 @@ export async function startGraphqlServer(
         protocols: () => protocols,
         stopped: () => stops,
         started: () => starts,
+        live: tally.live,
+        peakLive: tally.peakLive,
+        accepted: tally.accepted,
+        operations: () => operations,
         closeClients: (code, reason) => {
             for (const client of sockets.clients) {
+                tally.leave(client);
                 client.close(code, reason);
             }
         },
