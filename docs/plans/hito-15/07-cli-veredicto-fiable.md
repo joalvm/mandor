@@ -65,7 +65,7 @@ El plan no añade dependencias.
 
 Ningún paquete nuevo.
 
-### [ ] Fase 1: El runner calcula un veredicto con su motivo
+### [x] Fase 1: El runner calcula un veredicto con su motivo
 
 **Objetivo.** Cada paso dice si lo comprobó algún test, por qué falló si falló, y qué operación
 GraphQL corrió; el total cuenta los no comprobados.

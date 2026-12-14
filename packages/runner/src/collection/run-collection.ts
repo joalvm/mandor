@@ -44,6 +44,11 @@ export type CollectionRunInput = {
     /** Stops at the first request that does not pass. */
     bail?: boolean | undefined;
     /**
+     * A request no test checked fails on its status, 400 and up, and on the errors of GraphQL in
+     * its answer. Wired by `apps/cli/src/run/run-command.ts` and `apps/cli/src/mcp/agent-run.ts`.
+     */
+    strict?: boolean | undefined;
+    /**
      * Values an agent hands the run: they resolve as if a script had set them, so a destination
      * they move takes no secret and asks no token. The person's go in the place, as `handed`.
      */
@@ -137,6 +142,7 @@ function runOf(
             failed,
             tests: tests.length,
             testsFailed: tests.filter((test) => !test.passed).length,
+            unverified: steps.filter((step) => !step.verified).length,
         },
         durationMs: Math.round(performance.now() - started),
         stopped,
@@ -177,6 +183,7 @@ function requestRun(
         workspaceId: input.workspaceId,
         environmentId: input.environmentId,
         skipScripts: input.skipScripts === true,
+        strict: input.strict === true,
         told,
         signal,
     };

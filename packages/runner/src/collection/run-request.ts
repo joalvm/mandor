@@ -1,5 +1,14 @@
+import { runOperationName } from '@mandor/graphql';
 import { type RequestScriptOutput, type Result, success } from '@mandor/ipc';
-import { type HttpResponse, parseSendableItem, type SendableItem } from '@mandor/schema';
+import {
+    GRAPHQL_REQUEST_ITEM_KIND,
+    type HttpResponse,
+    parseSendableItem,
+    REQUEST_ITEM_KIND,
+    type SendableItem,
+    type SendableKind,
+    type SendableOf,
+} from '@mandor/schema';
 import { SCRIPT_LIMITS } from '@mandor/script';
 import { readItem } from '@mandor/store-fs';
 
@@ -17,6 +26,7 @@ import {
     requestAnswerSchema,
 } from './collection-run.js';
 import type { RunTarget } from './run-targets.js';
+import { stepVerdict } from './step-verdict.js';
 import { withoutRoot } from './without-root.js';
 
 /** What every request of one run is sent with, and where what its scripts said is gathered. */
@@ -26,6 +36,8 @@ export type RequestRun = {
     workspaceId: string;
     environmentId: string | null;
     skipScripts: boolean;
+    /** A request no test checked fails on its status and its GraphQL errors. */
+    strict: boolean;
     /** What the scripts of each send said, by the id of the send, until its step takes it. */
     told: Map<string, RequestScriptOutput[]>;
     signal: AbortSignal;
@@ -45,19 +57,18 @@ async function requestOf(run: RequestRun, id: string): Promise<Result<SendableIt
     }
 }
 
+/** What a send came to: the answer, and the request that was read to send it, when it was read. */
+type Sent = { answer: Result<HttpResponse>; item: SendableItem | null };
+
 /**
  * Sends the request of a target, then waits for the scripts of its answer: the send lets them run
  * on, and what they test belongs to this request, not to the next.
  */
-async function answerOf(
-    run: RequestRun,
-    target: RunTarget,
-    sendId: string,
-): Promise<Result<HttpResponse>> {
+async function sentOf(run: RequestRun, target: RunTarget, sendId: string): Promise<Sent> {
     const read = await requestOf(run, target.id);
 
     if (!read.ok) {
-        return read;
+        return { answer: read, item: null };
     }
 
     const input = {
@@ -76,7 +87,30 @@ async function answerOf(
         run.signal,
     );
 
-    return answer;
+    return { answer, item: read.value };
+}
+
+/** The operation each kind of request runs: a request of HTTP none, GraphQL the one its query names. */
+const OPERATION_OF_KIND: {
+    [K in SendableKind]: (item: SendableOf<K>) => string | undefined;
+} = {
+    [REQUEST_ITEM_KIND]: () => undefined,
+    [GRAPHQL_REQUEST_ITEM_KIND]: ({ graphql }) =>
+        runOperationName(graphql.query, graphql.operationName),
+};
+
+function operationOfKind<K extends SendableKind>(item: SendableOf<K>): string | undefined {
+    return OPERATION_OF_KIND[item.kind](item);
+}
+
+/**
+ * The operation of a GraphQL request, named the way its history names it, from the query as it
+ * was written. A request of HTTP, or one that could not be read, has none: its step has no key.
+ */
+function operationNameOf(item: SendableItem | null): { operationName?: string } {
+    const operationName = item === null ? undefined : operationOfKind(item);
+
+    return operationName === undefined ? {} : { operationName };
 }
 
 /** Why a request did not pass beside its tests: no answer, or a script of its answer that ended. */
@@ -105,16 +139,24 @@ export type RequestRan = { step: CollectionRunStep } & RequestAnswer;
 export async function runRequest(run: RequestRun, target: RunTarget): Promise<RequestRan> {
     const sendId = crypto.randomUUID();
     const started = performance.now();
-    const answer = await answerOf(run, target, sendId);
+    const { answer, item } = await sentOf(run, target, sendId);
     const outputs = run.told.get(sendId) ?? [];
     const tests = outputs.flatMap((output) => output.tests);
     const error = errorOf(answer, outputs);
     const place = { root: run.place.root, workspaceId: run.workspaceId };
+    const verdict = stepVerdict({
+        errored: error !== null,
+        tests,
+        status: answer.ok ? answer.value.status : null,
+        graphqlErrors: answer.ok ? answer.value.graphqlErrors : undefined,
+        strict: run.strict,
+    });
 
     run.told.delete(sendId);
 
     const step = {
         ...target,
+        ...operationNameOf(item),
         status: answer.ok ? answer.value.status : null,
         durationMs: Math.round(performance.now() - started),
         tests,
@@ -123,7 +165,10 @@ export async function runRequest(run: RequestRun, target: RunTarget): Promise<Re
             error === null
                 ? null
                 : { code: error.code, message: withoutRoot(error.message, place) },
-        passed: error === null && tests.every((test) => test.passed),
+        verified: verdict.verified,
+        failure: verdict.failure,
+        scriptsSkipped: run.skipScripts,
+        passed: verdict.failure === null,
     };
 
     const answered = {

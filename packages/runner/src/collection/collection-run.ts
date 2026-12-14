@@ -7,6 +7,8 @@ import {
 } from '@mandor/schema';
 import { z } from 'zod';
 
+import { STEP_FAILURES } from './step-verdict.js';
+
 /** Why a request of a run did not answer, or what ended the scripts of its answer. */
 const stepErrorSchema = z.object({ code: errorCodeSchema, message: z.string() }).strict();
 
@@ -31,7 +33,15 @@ export const collectionRunStepSchema = z
         /** What its scripts wrote to the console, and what the run said of them, in order. */
         logs: z.array(chainLogSchema),
         error: stepErrorSchema.nullable(),
-        /** An answer came, no test of it failed and no script of it ended in an error. */
+        /** A test of it ran. A request no test checked is not verified, however it answered. */
+        verified: z.boolean(),
+        /** Why it did not pass; null when it did. */
+        failure: z.enum(STEP_FAILURES).nullable(),
+        /** The operation a GraphQL request ran, as its history names it; absent for any other request. */
+        operationName: z.string().optional(),
+        /** The run sent without scripts, so no test of it ran. */
+        scriptsSkipped: z.boolean(),
+        /** It has no failure: the verdict a terminal, a JSON, a JUnit and an agent all tell. */
         passed: z.boolean(),
     })
     .strict();
@@ -56,6 +66,8 @@ export const collectionRunSchema = z
                 failed: z.number().int().nonnegative(),
                 tests: z.number().int().nonnegative(),
                 testsFailed: z.number().int().nonnegative(),
+                /** The requests no test checked, the ones that passed on nothing but being sent. */
+                unverified: z.number().int().nonnegative(),
             })
             .strict(),
         /** In whole milliseconds: a fraction of one is noise a report only carries. */

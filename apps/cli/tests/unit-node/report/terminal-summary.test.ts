@@ -43,7 +43,7 @@ describe('the sum of a run, once it ends', () => {
                 ...RUN,
                 steps: [PASSED],
                 unreadable: [],
-                totals: { requests: 1, failed: 0, tests: 1, testsFailed: 0 },
+                totals: { requests: 1, failed: 0, tests: 1, testsFailed: 0, unverified: 0 },
                 durationMs: 120,
                 passed: true,
             },

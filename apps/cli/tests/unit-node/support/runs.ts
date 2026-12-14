@@ -13,6 +13,9 @@ export const PASSED: CollectionRunStep = {
     tests: [{ name: 'is created', passed: true }],
     logs: [{ level: 'log', text: 'created 42' }],
     error: null,
+    verified: true,
+    failure: null,
+    scriptsSkipped: false,
     passed: true,
 };
 
@@ -26,6 +29,9 @@ export const FAILED: CollectionRunStep = {
     tests: [{ name: 'has items', passed: false, message: 'expected 1, got 0' }],
     logs: [],
     error: { code: 'request-unreachable', message: 'connect ECONNREFUSED' },
+    verified: true,
+    failure: 'error',
+    scriptsSkipped: false,
     passed: false,
 };
 
@@ -33,7 +39,7 @@ export const FAILED: CollectionRunStep = {
 export const RUN: CollectionRun = {
     steps: [PASSED, FAILED],
     unreadable: [{ id: 'orders/broken', name: 'broken', message: 'not yaml' }],
-    totals: { requests: 2, failed: 1, tests: 2, testsFailed: 1 },
+    totals: { requests: 2, failed: 1, tests: 2, testsFailed: 1, unverified: 0 },
     durationMs: 1234,
     stopped: null,
     passed: false,

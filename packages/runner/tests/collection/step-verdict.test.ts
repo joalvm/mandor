@@ -1,0 +1,156 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+    type StepFailure,
+    stepVerdict,
+    type StepVerdictInput,
+} from '../../src/collection/step-verdict.js';
+
+const PASSING = [{ name: 'is fine', passed: true }];
+const FAILING = [{ name: 'is fine', passed: false, message: 'it is not' }];
+const BROKEN = { count: 1, messages: ['no such hero'] };
+
+const ANSWER_FAILURES = new Set<StepFailure | null>(['status', 'graphql-errors']);
+
+/** A request that answered 200, no test ran and the answer says nothing is wrong. */
+const QUIET: StepVerdictInput = {
+    errored: false,
+    tests: [],
+    status: 200,
+    graphqlErrors: undefined,
+    strict: false,
+};
+
+function verdictOf(changes: Partial<StepVerdictInput>) {
+    return stepVerdict({ ...QUIET, ...changes });
+}
+
+describe('what a step of a run is checked by', () => {
+    it('is verified once a test of it ran, and by nothing else', () => {
+        expect(verdictOf({ tests: PASSING }).verified).toBe(true);
+        expect(verdictOf({ tests: FAILING }).verified).toBe(true);
+        expect(verdictOf({}).verified).toBe(false);
+        expect(verdictOf({ status: 500, graphqlErrors: BROKEN, strict: true }).verified).toBe(
+            false,
+        );
+        expect(verdictOf({ errored: true, status: null }).verified).toBe(false);
+    });
+});
+
+describe('why a step fails', () => {
+    it.each<{ name: string; changes: Partial<StepVerdictInput>; failure: StepFailure | null }>([
+        { name: 'nothing is wrong and no test ran', changes: {}, failure: null },
+        { name: 'its tests pass', changes: { tests: PASSING }, failure: null },
+        { name: 'a test fails', changes: { tests: FAILING }, failure: 'tests' },
+        {
+            name: 'a test fails among tests that pass',
+            changes: { tests: [...PASSING, ...FAILING] },
+            failure: 'tests',
+        },
+        { name: 'no answer came', changes: { errored: true, status: null }, failure: 'error' },
+        { name: 'a script of its answer ended', changes: { errored: true }, failure: 'error' },
+        {
+            name: 'it ended in an error, whatever its tests say',
+            changes: { errored: true, tests: FAILING, status: 500, strict: true },
+            failure: 'error',
+        },
+    ])('says $failure when $name, strict or not', ({ changes, failure }) => {
+        expect(verdictOf({ ...changes, strict: false }).failure).toBe(failure);
+        expect(verdictOf({ ...changes, strict: true }).failure).toBe(failure);
+    });
+
+    it.each([400, 404, 500, 503])('lets a %s with no test pass unless it is strict', (status) => {
+        expect(verdictOf({ status }).failure).toBeNull();
+        expect(verdictOf({ status, strict: true }).failure).toBe('status');
+    });
+
+    it.each([200, 201, 204, 302, 399])('lets a %s with no test pass, strict or not', (status) => {
+        expect(verdictOf({ status, strict: true }).failure).toBeNull();
+    });
+
+    it('fails a 200 whose GraphQL errors no test checked only when it is strict', () => {
+        expect(verdictOf({ graphqlErrors: BROKEN }).failure).toBeNull();
+        expect(verdictOf({ graphqlErrors: BROKEN, strict: true }).failure).toBe('graphql-errors');
+    });
+
+    it('reads no errors of GraphQL from a count of none', () => {
+        expect(
+            verdictOf({ graphqlErrors: { count: 0, messages: [] }, strict: true }).failure,
+        ).toBeNull();
+    });
+
+    it('tells the status before the GraphQL errors when both are there', () => {
+        expect(verdictOf({ status: 400, graphqlErrors: BROKEN, strict: true }).failure).toBe(
+            'status',
+        );
+    });
+
+    /** With tests, the tests rule: the request chose what to check, and strict adds nothing. */
+    it.each([200, 404, 500])('lets tests that pass rule over a %s, strict or not', (status) => {
+        const input = { status, tests: PASSING, graphqlErrors: BROKEN };
+
+        expect(verdictOf({ ...input, strict: false }).failure).toBeNull();
+        expect(verdictOf({ ...input, strict: true }).failure).toBeNull();
+    });
+});
+
+/** Every way the five facts of a step can combine: the rules hold in all, not only in a row. */
+function combinations(): StepVerdictInput[] {
+    const tests = [[], PASSING, FAILING];
+    const statuses = [200, 404, 500];
+    const errors = [undefined, BROKEN];
+
+    return [false, true].flatMap((errored) =>
+        tests.flatMap((ran) =>
+            statuses.flatMap((status) =>
+                errors.flatMap((graphqlErrors) =>
+                    [false, true].map((strict) => ({
+                        errored,
+                        tests: ran,
+                        status,
+                        graphqlErrors,
+                        strict,
+                    })),
+                ),
+            ),
+        ),
+    );
+}
+
+describe('every combination of what a step knows', () => {
+    it('fails for the status or the GraphQL errors only when it is strict and nothing else decided', () => {
+        const byAnswer = combinations().filter((input) =>
+            ANSWER_FAILURES.has(stepVerdict(input).failure),
+        );
+
+        expect(byAnswer).toHaveLength(5);
+
+        for (const input of byAnswer) {
+            expect(input).toMatchObject({ strict: true, errored: false, tests: [] });
+        }
+    });
+
+    it('fails every step that errored or whose test failed, in both modes', () => {
+        const decided = combinations().filter(
+            ({ errored, tests }) => errored || tests.some((test) => !test.passed),
+        );
+
+        expect(decided).toHaveLength(48);
+
+        for (const input of decided) {
+            expect(stepVerdict(input).failure).not.toBeNull();
+        }
+    });
+
+    it('is the same verdict in both modes for a step with tests, which strict leaves alone', () => {
+        const checked = combinations().filter(({ tests }) => tests.length > 0);
+
+        expect(checked).toHaveLength(48);
+
+        for (const input of checked) {
+            expect(stepVerdict({ ...input, strict: true })).toEqual(
+                stepVerdict({ ...input, strict: false }),
+            );
+        }
+    });
+});
