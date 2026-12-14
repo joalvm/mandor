@@ -89,6 +89,11 @@ export const ACTIVITY_WINDOW_BYTES = 2 * 1024 * 1024;
 /** Activity travels in batches: a busy socket must not become one IPC per frame. */
 export type WsActivityPush = {
     connectionId: string;
+    /**
+     * How many frames of the front of the batch main left behind: past the caps of the window,
+     * they would have been dropped on arrival. The window counts them with the ones it drops.
+     */
+    dropped?: number | undefined;
     /** The concrete environment used when this socket was opened. */
     environmentId: string | null;
     records: ActivityRecord[];
@@ -96,6 +101,7 @@ export type WsActivityPush = {
 
 export const wsActivityPushSchema = z.object({
     connectionId: slugSchema,
+    dropped: z.number().int().positive().optional(),
     environmentId: slugSchema.nullable(),
     records: z.array(activityRecordSchema),
 }) satisfies z.ZodType<WsActivityPush>;

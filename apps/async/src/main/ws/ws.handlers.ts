@@ -27,7 +27,7 @@ import { newScriptEvents, type ScriptEvents, type ScriptEventsDeps } from './scr
 import { socketAttempt } from './socket-attempt.js';
 import { socketRequestOf } from './socket-request.js';
 import type { CreateSocketManager, SocketManager } from './socket-manager.js';
-import { windowTail } from './window-tail.js';
+import { windowBatch } from './window-tail.js';
 import { registerWsGraphqlHandlers } from './ws-graphql.handlers.js';
 
 export type WsHandlerDeps = {
@@ -118,7 +118,7 @@ export function registerWsHandlers(ipc: HandlerIpc, deps: WsHandlerDeps): () => 
             pushToWindow(deps.window, CHANNELS.wsActivity, {
                 ...push,
                 environmentId: opened.get(push.connectionId)?.environmentId ?? null,
-                records: windowTail(push.records),
+                ...windowBatch(push.records),
             });
             // onMessage queues what arrived and never makes the port wait.
             events.arrived(push.connectionId, push.records);

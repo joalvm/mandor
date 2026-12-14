@@ -18,7 +18,15 @@ import type { TimelineNarrowing } from './lib/timeline-narrowing.js';
  */
 
 type ActivityActions = {
-    appendActivity: (resource: ResourceUri, entries: readonly NewActivityEntry[]) => void;
+    /**
+     * Takes in a batch for a resource. `dropped` is how many frames main left behind before the
+     * batch crossed: they count with the ones the buffer itself lets go of.
+     */
+    appendActivity: (
+        resource: ResourceUri,
+        entries: readonly NewActivityEntry[],
+        dropped?: number,
+    ) => void;
     clearActivity: (resource: ResourceUri) => void;
     /** Drops from every resource what is past the count kept now, as a lower setting asks. */
     trimActivity: () => void;
@@ -101,7 +109,7 @@ function actionsFor(set: ActivityStoreApi['setState']): ActivityActions {
     }
 
     return {
-        appendActivity: (resource, batch) => {
+        appendActivity: (resource, batch, before = 0) => {
             if (batch.length === 0) {
                 return;
             }
@@ -112,7 +120,7 @@ function actionsFor(set: ActivityStoreApi['setState']): ActivityActions {
                 const { dropped, kept } = trimmed([...(state.entries[resource] ?? []), ...arrived]);
 
                 return {
-                    droppedCount: counted(state.droppedCount, resource, dropped),
+                    droppedCount: counted(state.droppedCount, resource, before + dropped),
                     entries: { ...state.entries, [resource]: kept },
                 };
             });

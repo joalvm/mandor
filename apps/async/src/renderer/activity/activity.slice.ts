@@ -11,8 +11,9 @@ import type { TimelineNarrowing } from './lib/timeline-narrowing.js';
 export type ActivitySlice = {
     /**
      * How many entries the buffer of each resource let go of, past its caps, since it was last
-     * cleared: the list says it, so a timeline that begins later than the connection did is never
-     * read as the whole of it. The entries themselves are not kept.
+     * cleared, with the frames main left behind before a batch crossed: the list says it, so a
+     * timeline that begins later than the connection did is never read as the whole of it. The
+     * entries themselves are not kept.
      */
     droppedCount: Record<ResourceUri, number>;
     entries: Record<ResourceUri, ActivityEntry[]>;

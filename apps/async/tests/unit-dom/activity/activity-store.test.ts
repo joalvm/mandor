@@ -175,6 +175,15 @@ describe('what the activity buffer let go of', () => {
         expect(store.getState().droppedCount[ALPHA]).toBe(10);
     });
 
+    /** Main cuts a flood before it crosses: those frames are missing from the timeline too. */
+    it('adds the frames main left behind to what the buffer itself let go of', () => {
+        const store = createActivityStore();
+
+        store.getState().appendActivity(ALPHA, batch(ACTIVITY_KEPT_AT_FIRST + 10), 40);
+
+        expect(store.getState().droppedCount[ALPHA]).toBe(50);
+    });
+
     it('adds what each later batch pushed out to what it already counted', () => {
         const store = createActivityStore();
 

@@ -186,4 +186,5 @@ recibir 300 eventos: la lista empieza con «100 eventos anteriores ya no se guar
 
 ## Deudas
 
-- `windowTail` (main) quita sin contar lo que sobra de un lote único de más de 2000 entradas o 2 MiB: la línea de la actividad no lo incluye. El push tendría que llevar el número.
+Ninguna. Lo que main deja atrás de un lote que pasa los topes viaja en el push (`dropped`) y la
+actividad lo cuenta con lo que ella misma suelta.

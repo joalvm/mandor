@@ -31,6 +31,20 @@ describe('ws:activity push', () => {
         expect(wsActivityPushSchema.parse(push)).toEqual(push);
     });
 
+    /** Main sends only the tail of a flood, and says how many frames of its front stayed behind. */
+    it('carries how many frames main left behind, a positive whole number', () => {
+        const push = {
+            connectionId: 'gateway',
+            dropped: 12,
+            environmentId: null,
+            records: [{ direction: 'in', data: 'hola', at: 1_700_000_000_000 }],
+        };
+
+        expect(wsActivityPushSchema.parse(push)).toEqual(push);
+        expect(wsActivityPushSchema.safeParse({ ...push, dropped: 0 }).success).toBe(false);
+        expect(wsActivityPushSchema.safeParse({ ...push, dropped: 1.5 }).success).toBe(false);
+    });
+
     /** Bytes cross the bridge as text, and the flag is what says the text is not the frame. */
     it('carries a frame that was never text as the base64 of its bytes', () => {
         const push = {

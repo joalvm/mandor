@@ -115,6 +115,7 @@ function followActivity(): () => void {
             trackOperationFrames(push.connectionId, push.records).map((record) =>
                 messageEntry(record, push.environmentId),
             ),
+            push.dropped,
         );
     });
 }

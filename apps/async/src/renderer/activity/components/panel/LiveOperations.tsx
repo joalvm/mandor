@@ -18,9 +18,10 @@ type LiveOperationsProps = {
 /**
  * The operations still alive on a connection, in a line over its timeline, each with the time it
  * started and the way to stop it. Two subscriptions of one name tell apart by that time: an
- * ordinal would change meaning the moment the first one ended. A subscription goes on until somebody says so, and a list that hid it would leave the
- * way out to whoever remembered to look. The line is there only while one runs, in the gray of
- * the rest of the chrome: nothing here is a state to alarm about.
+ * ordinal would change meaning the moment the first one ended. A subscription goes on until
+ * somebody says so, and a list that hid it would leave the way out to whoever remembered to look.
+ * The line is there only while one runs, in the gray of the rest of the chrome: nothing here is a
+ * state to alarm about.
  */
 export function LiveOperations({ connectionId }: LiveOperationsProps) {
     const messages = useMessages('connections');
