@@ -1,7 +1,7 @@
 import { MessagesProvider } from '@mandor/i18n';
-import { success, type AppAbout } from '@mandor/ipc';
+import { failure, success, type AppAbout } from '@mandor/ipc';
 import { bridge } from '@mandor/shell';
-import { TooltipProvider } from '@mandor/ui';
+import { ToastProvider, TooltipProvider } from '@mandor/ui';
 import { allByPart, byPart } from '@mandor/ui/testing';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -38,7 +38,9 @@ async function draw(about: AppAbout = ABOUT): Promise<void> {
     render(
         <MessagesProvider preferences={{ language: 'en' }}>
             <TooltipProvider>
-                <AboutSection />
+                <ToastProvider messages={{ close: 'Close', more: (count) => String(count) }}>
+                    <AboutSection />
+                </ToastProvider>
             </TooltipProvider>
         </MessagesProvider>,
     );
@@ -94,6 +96,55 @@ describe('the about section of the settings', () => {
                 'Electron 33.2.0 · Chromium 130.0.1 · Node 22.9.0',
                 'Platform win32 10.0.26100 x64',
             ].join('\n'),
+        );
+    });
+
+    /** Main composes the text, with the secrets out of it: the window puts it where it is read. */
+    it('copies the diagnostics main composed, as they came, and says it did', async () => {
+        const text = 'Mandor Realtime 0.1.0\n\nNo log lines.';
+        const diagnostics = vi
+            .spyOn(bridge.app, 'diagnostics')
+            .mockResolvedValue(success({ text }));
+
+        await draw();
+        fireEvent.click(screen.getByRole('button', { name: 'Copy diagnostics' }));
+
+        expect(await screen.findByRole('button', { name: 'Copied' })).toBeVisible();
+        expect(diagnostics).toHaveBeenCalledTimes(1);
+        expect(writeText).toHaveBeenCalledWith(text);
+        expect(screen.getByRole('button', { name: 'Copy information' })).toBeVisible();
+    });
+
+    it('tells the failure the way the app tells them, and copies nothing', async () => {
+        vi.spyOn(bridge.app, 'diagnostics').mockResolvedValue(failure('unknown', 'disk gone'));
+
+        await draw();
+        fireEvent.click(screen.getByRole('button', { name: 'Copy diagnostics' }));
+
+        expect(await screen.findByText('Mandor could not complete the operation.')).toBeVisible();
+        expect(writeText).not.toHaveBeenCalled();
+        expect(screen.queryByRole('button', { name: 'Copied' })).toBeNull();
+    });
+
+    it('says what the diagnostics carry and that nothing is sent', async () => {
+        await draw();
+
+        expect(byPart('about-diagnostics')).toHaveTextContent(
+            'Version, system and the last lines of the log. Secret values are removed. Nothing is sent',
+        );
+    });
+
+    /** The report goes to the page of the repo that asks for it; main opens it in the browser. */
+    it('opens the page where a problem is reported, outside the window', async () => {
+        const open = vi.spyOn(window, 'open').mockReturnValue(null);
+
+        await draw();
+        fireEvent.click(screen.getByRole('button', { name: 'Report a problem' }));
+
+        expect(open).toHaveBeenCalledWith(
+            'https://github.com/joalvm/mandor/issues/new/choose',
+            '_blank',
+            'noopener,noreferrer',
         );
     });
 

@@ -132,7 +132,7 @@ matches packages/host/tests/about /appDiagnostics/
 **Cierre.** `npm run ci:test -- packages/host/tests packages/ipc/tests` y
 `npm run ci:check -- packages/host packages/ipc`.
 
-### [ ] Fase 3: «Acerca de» copia el diagnóstico y enlaza a reportar
+### [x] Fase 3: «Acerca de» copia el diagnóstico y enlaza a reportar
 
 **Objetivo.** En las dos apps, «Acerca de» tiene «Copiar diagnóstico» y un enlace «Reportar un
 problema».
