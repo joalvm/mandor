@@ -1,7 +1,6 @@
 import { type CollectionRun, type CollectionRunStep, redactedText } from '@mandor/runner';
 
 import { consoleText } from './console-text.js';
-import { scriptsSkippedOf } from './scripts-skipped-of.js';
 import { failureReason, TRAIL } from './terminal-step.js';
 import { xmlAttribute, xmlText } from './xml-text.js';
 
@@ -66,6 +65,21 @@ function reasonFailures(step: CollectionRunStep): number {
     return failureReason(step) === null ? 0 : 1;
 }
 
+/**
+ * What JUnit has no element for, said of one request inside its suite, the one place JUnit takes
+ * properties: whether a test checked it, and whether its scripts were left out. Added up over
+ * the suites, they give the totals the terminal and the JSON tell.
+ */
+function properties(step: CollectionRunStep): string {
+    const pairs = [
+        { name: 'verified', value: String(step.verified) },
+        { name: 'scriptsSkipped', value: String(step.scriptsSkipped) },
+    ];
+    const lines = pairs.map((pair) => `      <property${attributes(pair)}/>\n`).join('');
+
+    return `    <properties>\n${lines}    </properties>\n`;
+}
+
 /** One request as a suite: the request is a case that errs when no answer came, each test another. */
 function stepSuite(step: CollectionRunStep): string {
     const name = step.trail.join(TRAIL);
@@ -89,7 +103,7 @@ function stepSuite(step: CollectionRunStep): string {
             errors: String(step.error === null ? 0 : 1),
             time: seconds(step.durationMs),
         },
-        [request, ...tests],
+        [properties(step), request, ...tests],
         systemOut(step),
     );
 }
@@ -114,17 +128,6 @@ function unreadableSuite(run: CollectionRun): string {
     );
 }
 
-/** What the run adds to JUnit, which has no place for it: how many requests no test checked. */
-function properties(run: CollectionRun): string {
-    const pairs = [
-        { name: 'unverified', value: String(run.totals.unverified) },
-        { name: 'scriptsSkipped', value: String(scriptsSkippedOf(run)) },
-    ];
-    const lines = pairs.map((pair) => `    <property${attributes(pair)}/>\n`).join('');
-
-    return `  <properties>\n${lines}  </properties>\n`;
-}
-
 /**
  * The run as JUnit XML, the file CI systems draw test results from. Written by hand: the format
  * is a dozen elements, and every text in it goes through the same escape and the same redaction.
@@ -142,5 +145,5 @@ export function junitReport(run: CollectionRun): string {
     });
     const suites = run.steps.map(stepSuite).join('');
 
-    return `<?xml version="1.0" encoding="UTF-8"?>\n<testsuites${head}>\n${properties(run)}${suites}${unreadableSuite(run)}</testsuites>\n`;
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<testsuites${head}>\n${suites}${unreadableSuite(run)}</testsuites>\n`;
 }

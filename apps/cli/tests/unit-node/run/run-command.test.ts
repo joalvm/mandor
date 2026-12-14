@@ -278,7 +278,7 @@ describe('mandor run --strict', () => {
 
         expect(junit).toContain('<testsuites name="mandor" tests="2" failures="1" errors="0"');
         expect(junit).toContain('<failure type="status" message="HTTP 500, no test checked it"');
-        expect(junit).toContain('<property name="unverified" value="2"/>');
+        expect(junit.split('<property name="verified" value="false"/>')).toHaveLength(3);
     });
 
     it('exits 0 with --strict when a test checked the 500, the tests deciding', async () => {

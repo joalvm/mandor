@@ -218,8 +218,9 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
   `reportVersion: 1` arriba) y nada más. `--out <carpeta>` escribe `mandor-results.json` y
   `mandor-junit.xml`; `--reporter` deja uno. Los tres informes leen el veredicto del runner y
   cuentan lo mismo: pasados, fallados y `unverified`. JUnit cuenta el fallo de `--strict` en su
-  suite y en el total, avisa `not verified` en el `system-out` del request, y lleva `unverified` y
-  `scriptsSkipped` como `properties` de la corrida; nunca `<skipped>`, porque el request corrió.
+  suite y en el total, avisa `not verified` en el `system-out` del request, y cada suite lleva como
+  `properties` el `verified` y el `scriptsSkipped` de su request (JUnit solo admite propiedades
+  dentro de una suite); nunca `<skipped>`, porque el request corrió.
   `reportVersion` sube solo si se quita un campo o cambia su sentido; añadir uno no lo sube.
 - **Qué es pasar**: un request pasa si respondió y ningún test falló. Uno sin tests pasa aunque
   responda 500: nadie lo comprobó, y el informe lo cuenta como no comprobado (`verified` falso en

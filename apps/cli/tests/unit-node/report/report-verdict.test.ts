@@ -25,8 +25,8 @@ describe('the verdict of a run, told by the terminal, the JSON and the JUnit', (
             `${String(requests - failed)} passed  ${String(failed)} failed  ${String(requests)} total`,
         );
         expect(out.text()).toContain(`${String(unverified)} not verified`);
-        expect(junitReport(FOUR)).toContain(
-            `<property name="unverified" value="${String(unverified)}"/>`,
+        expect(junitReport(FOUR).split('<property name="verified" value="false"/>')).toHaveLength(
+            unverified + 1,
         );
         expect(junitReport(FOUR)).toContain(`errors="0" time="0.800">`);
         expect(failed).toBe(report.steps.filter((step) => !step.passed).length);
