@@ -214,7 +214,7 @@ file packages/transport-async/tests/support/seeded-random.ts
 **Cierre.** `npm run ci:test -- packages/transport-async/tests/manager/connection-manager-chaos.test.ts`
 tres veces seguidas en verde, y `npm run ci:check -- packages/transport-async`.
 
-### [ ] Fase 5: Un workflow repite un test en Windows hasta verlo fallar
+### [x] Fase 5: Un workflow repite un test en Windows hasta verlo fallar
 
 **Objetivo.** Se puede lanzar a mano la repetición de un e2e o de un test de vitest en
 `windows-latest` y bajar la traza del fallo.

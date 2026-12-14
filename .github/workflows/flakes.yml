@@ -1,0 +1,105 @@
+# Repeats one test on Windows until it fails, and keeps the trace of the failure.
+#
+# A test that fails now and then on a hosted Windows runner cannot be chased from a pull request:
+# it passes on the retry and the run goes green. This runs the same file over and over, with no
+# retry to hide it, and hands the trace of the runs that failed. It is not a check of anything:
+# nothing waits for it, and it never starts by itself.
+#
+# Two ways to start it, because GitHub only lets a person start by hand a workflow that is already
+# on the default branch:
+#   - `gh workflow run flakes -f spec=<path> -f repeat=<n>`, for a file that is on `main`;
+#   - a push to a branch `flakes/**` whose last commit reads exactly `flakes: <path> x<n>`, for a
+#     file that is still on a work branch. The branch is deleted when the hunt ends.
+#
+# What either way asks for reaches the script through the environment and is checked there
+# (`tools/ci/flakes-target.mjs`): a path and a count that look like a path and a count, or the job
+# ends before a command reads them.
+name: flakes
+
+on:
+    workflow_dispatch:
+        inputs:
+            spec:
+                description: Path of the end-to-end spec or the vitest file to repeat.
+                required: true
+                type: string
+            repeat:
+                description: How many times to repeat it.
+                required: false
+                default: '30'
+                type: string
+    push:
+        branches: ['flakes/**']
+
+permissions:
+    contents: read
+
+concurrency:
+    group: flakes-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    flakes:
+        name: flakes (windows-latest)
+        # Deleting the branch when the hunt ends is also a push, and it carries no commit to read.
+        if: github.event.deleted != true
+        runs-on: windows-latest
+        timeout-minutes: 60
+        env:
+            TURBO_TELEMETRY_DISABLED: 1
+        steps:
+            - uses: actions/checkout@v7
+            - id: target
+              shell: bash
+              env:
+                  COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+                  EVENT_NAME: ${{ github.event_name }}
+                  INPUT_REPEAT: ${{ inputs.repeat }}
+                  INPUT_SPEC: ${{ inputs.spec }}
+              run: node tools/ci/flakes-target.mjs
+            - uses: ./.github/actions/unscanned-workspace
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 26
+                  cache: npm
+            # A window needs Electron, so its scripts run; a file of vitest needs none of them.
+            # Both workspaces install the same Electron dist; serialize their lifecycle scripts.
+            - if: steps.target.outputs.kind == 'e2e'
+              shell: bash
+              run: npm ci --foreground-scripts
+            - if: steps.target.outputs.kind != 'e2e'
+              shell: bash
+              run: npm ci --ignore-scripts
+            # No retry: a run that needed one would be reported as flaky and count as passed.
+            - if: steps.target.outputs.kind == 'e2e'
+              shell: bash
+              env:
+                  APP: ${{ steps.target.outputs.app }}
+                  REPEAT: ${{ steps.target.outputs.repeat }}
+                  SPEC: ${{ steps.target.outputs.spec }}
+              run: |
+                  npm run build -w "apps/$APP"
+                  cd "apps/$APP"
+                  npx playwright test --config playwright.config.ts "$(basename "$SPEC")" \
+                      --repeat-each="$REPEAT" --retries=0 --max-failures=5 --trace=retain-on-failure
+            # Every pass runs, and the step fails if any of them did: how often it fails is the
+            # first thing to know about a flake.
+            - if: steps.target.outputs.kind == 'vitest'
+              shell: bash
+              env:
+                  REPEAT: ${{ steps.target.outputs.repeat }}
+                  SPEC: ${{ steps.target.outputs.spec }}
+              run: |
+                  failed=0
+                  for pass in $(seq 1 "$REPEAT"); do
+                      npx vitest run "$SPEC" || failed=$((failed + 1))
+                  done
+                  echo "$failed of $REPEAT passes failed"
+                  test "$failed" -eq 0
+            - if: failure() && steps.target.outputs.kind == 'e2e'
+              uses: actions/upload-artifact@v7
+              with:
+                  name: flakes-test-results
+                  path: apps/${{ steps.target.outputs.app }}/test-results
+                  if-no-files-found: warn
+                  retention-days: 7
