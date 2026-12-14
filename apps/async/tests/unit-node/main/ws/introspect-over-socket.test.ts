@@ -113,10 +113,11 @@ describe('asking an open GraphQL socket for its schema', () => {
         expect(JSON.stringify(sockets.window.sent)).not.toContain('__schema');
     });
 
-    it('has nobody to ask when the socket is not open', async () => {
+    /** The window says what to do about it: the schema is asked over the open connection. */
+    it('says to connect first when the socket is not open', async () => {
         await expect(introspect()).resolves.toMatchObject({
             ok: false,
-            error: { code: 'ws-send-failed' },
+            error: { code: 'graphql-schema-closed' },
         });
         await expect(kept()).resolves.toEqual({ ok: true, value: null });
     });

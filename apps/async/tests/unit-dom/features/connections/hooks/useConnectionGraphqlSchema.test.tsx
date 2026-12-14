@@ -1,5 +1,5 @@
 import type { GraphqlSchemaAsk } from '@mandor/graphql-editor';
-import { success } from '@mandor/ipc';
+import { failure, success } from '@mandor/ipc';
 import { defaultSavedGraphqlSchemas, windowBridge } from '@mandor/ipc/testing';
 import { parseConnection, type Connection } from '@mandor/schema';
 import { shellStore } from '@mandor/shell';
@@ -7,6 +7,7 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { asyncBridge } from '../../../../../src/renderer/app/async-bridge.js';
+import { connectionsStore } from '../../../../../src/renderer/features/connections/connections-store.js';
 import { useConnectionGraphqlSchema } from '../../../../../src/renderer/features/connections/hooks/useConnectionGraphqlSchema.js';
 import { AppProviders } from '../../../support/app-providers.js';
 import { flush } from '../../../support/flush.js';
@@ -36,6 +37,7 @@ function cacheOf(ask: GraphqlSchemaAsk): unknown {
 }
 
 beforeEach(() => {
+    connectionsStore.getState().reset();
     shellStore.getState().reset();
     shellStore.setState({ activeOriginId: 'demo', activeWorkspaceId: 'events' });
 });
@@ -43,6 +45,7 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    connectionsStore.getState().reset();
     shellStore.getState().reset();
 });
 
@@ -80,6 +83,33 @@ describe('the schema of the server of a GraphQL connection', () => {
 
         expect(introspect).toHaveBeenCalledWith(ASKED);
         expect(read).toHaveBeenCalledOnce();
+    });
+
+    /** The error told the person to connect first; it must not outlive the connection opening. */
+    it('says to connect first while the socket is shut, and forgets it when the connection opens', async () => {
+        const introspect = vi
+            .spyOn(asyncBridge.ws, 'introspectGraphqlSchema')
+            .mockResolvedValue(failure('graphql-schema-closed', 'the socket is not open'));
+        const { result } = renderHook(() => useConnectionGraphqlSchema(connectionOf()), {
+            wrapper: AppProviders,
+        });
+
+        await waitFor(() => {
+            expect(result.current.facts.loading).toBe(false);
+        });
+        act(() => {
+            result.current.refresh();
+        });
+        await waitFor(() => {
+            expect(result.current.facts.error).toBe('graphql-schema-closed');
+        });
+
+        act(() => {
+            connectionsStore.getState().setConnectionState('feed', 'open');
+        });
+
+        expect(result.current.facts.error).toBeNull();
+        expect(introspect).toHaveBeenCalledOnce();
     });
 
     it('reads and asks nothing while the connection reads a schema saved in the workspace', async () => {

@@ -50,6 +50,7 @@ export const errorCodeSchema = z.enum([
     'graphql-schema-no-schema',
     'graphql-schema-invalid',
     'graphql-schema-too-large',
+    'graphql-schema-closed',
     'graphql-schema-missing',
     'script-failed',
     'auth-token-failed',

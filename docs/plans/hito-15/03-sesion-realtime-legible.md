@@ -121,7 +121,7 @@ matches apps/async/tests/unit-dom/operation-composer/track-operation-frames.test
 **Cierre.** `npm run ci:test -- apps/async/tests/unit-dom/operation-composer apps/async/tests/unit-dom/activity`
 y `npm run ci:check -- apps/async/src/renderer packages/i18n`.
 
-### [ ] Fase 3: Pedir el schema con la conexión cerrada dice que hay que conectar
+### [x] Fase 3: Pedir el schema con la conexión cerrada dice que hay que conectar
 
 **Objetivo.** «Fetch schema» sin socket abierto contesta con un texto que dice qué hacer, y el
 error desaparece al abrir la conexión.

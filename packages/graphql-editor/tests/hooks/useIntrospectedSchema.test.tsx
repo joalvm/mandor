@@ -1,4 +1,4 @@
-import { failure, success, type GraphqlSchemaKept, type Result } from '@mandor/ipc';
+import { failure, success, type ErrorCode, type GraphqlSchemaKept, type Result } from '@mandor/ipc';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -197,5 +197,65 @@ describe('the schema of the server a request or a connection points at', () => {
 
         expect(other.result.current.facts.version).not.toBe(one.result.current.facts.version);
         expect(none.result.current.facts.version).not.toBe(one.result.current.facts.version);
+    });
+});
+
+describe('a schema asked while the socket that answers it is shut', () => {
+    /** The hook as the connection wires it: the ask fails with the code given, and it can be asked or not. */
+    function wireSocket(code: ErrorCode) {
+        const introspect = vi.fn<() => Promise<Result<GraphqlSchemaKept>>>(() =>
+            Promise.resolve(failure(code, 'no socket')),
+        );
+        const read = vi.fn<() => Promise<Result<GraphqlSchemaKept | null>>>(() =>
+            Promise.resolve(success(KEPT)),
+        );
+        const view = renderHook(
+            (askable: boolean) =>
+                useIntrospectedSchema({ askable, asking: true, introspect, place: 'a', read }),
+            { initialProps: false },
+        );
+
+        return { introspect, ...view };
+    }
+
+    async function askedWhileShut(code: ErrorCode) {
+        const wired = wireSocket(code);
+
+        await waitFor(() => {
+            expect(wired.result.current.facts.loading).toBe(false);
+        });
+        act(() => {
+            wired.result.current.refresh();
+        });
+        await waitFor(() => {
+            expect(wired.result.current.facts.error).toBe(code);
+        });
+
+        return wired;
+    }
+
+    it('drops the «connect first» error once it can be asked, and does not ask by itself', async () => {
+        const { introspect, rerender, result } = await askedWhileShut('graphql-schema-closed');
+
+        rerender(true);
+
+        expect(result.current.facts).toMatchObject({ cache: KEPT.cache, error: null });
+        expect(introspect).toHaveBeenCalledOnce();
+    });
+
+    it('keeps the error while it still cannot be asked', async () => {
+        const { rerender, result } = await askedWhileShut('graphql-schema-closed');
+
+        rerender(false);
+
+        expect(result.current.facts.error).toBe('graphql-schema-closed');
+    });
+
+    it('keeps any other error when it can be asked: only this one was about the shut socket', async () => {
+        const { rerender, result } = await askedWhileShut('graphql-introspection');
+
+        rerender(true);
+
+        expect(result.current.facts.error).toBe('graphql-introspection');
     });
 });

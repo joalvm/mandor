@@ -12,6 +12,12 @@ type IntrospectedFacts = GraphqlSchemaFacts & { source: 'introspection' };
 type PlacedFacts = IntrospectedFacts & { place: string };
 
 type IntrospectedSchemaOptions = {
+    /**
+     * Whether the server can be asked right now: `false` while the socket that asks it is shut.
+     * When it turns true, the error that said to connect first is gone; nothing is asked. Left out
+     * it is always true, as for the request, whose ask does not wait on a connection.
+     */
+    askable?: boolean;
     /** Off for what reads a schema of the workspace instead: nothing is read and nothing asked. */
     asking: boolean;
     /** Asks the server for its schema, the way the app asks. */
@@ -93,14 +99,27 @@ function answered(learned: PlacedFacts, answer: GraphqlSchemaKept | ErrorCode): 
  * socket.
  */
 export function useIntrospectedSchema({
+    askable = true,
     asking,
     introspect,
     place,
     read,
 }: IntrospectedSchemaOptions): GraphqlSchemaAsk & { facts: IntrospectedFacts } {
     const [learned, setLearned] = useState<PlacedFacts | null>(null);
+    const [wasAskable, setWasAskable] = useState(askable);
     /** Which ask is the current one: a later answer to an earlier one is dropped. */
     const turn = useRef(0);
+
+    // The answer «connect first» is true only while the socket is shut: the render that finds it
+    // open drops it, so it is never seen beside an open connection.
+    if (askable !== wasAskable) {
+        setWasAskable(askable);
+
+        if (askable && learned?.error === 'graphql-schema-closed') {
+            setLearned({ ...learned, error: null });
+        }
+    }
+
     // Off, nothing is asked of any server: what was learned for it is not shown either.
     const at = asking ? place : null;
     const facts = factsAt(learned, at);

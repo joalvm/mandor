@@ -152,9 +152,9 @@ export async function introspectOverSocket(
 
     const { data: input, place } = asked.value;
 
-    // A socket main does not hold has nobody to ask: what the window says is no answer.
+    // A socket main does not hold has nobody to ask: the window says to connect first.
     if (!deps.opened.has(input.connectionId)) {
-        return failure('ws-send-failed', 'the socket is not open');
+        return failure('graphql-schema-closed', 'the socket is not open');
     }
 
     try {
