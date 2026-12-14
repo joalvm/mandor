@@ -1,6 +1,7 @@
 import type { ActivityRecord } from '@mandor/ipc';
 
-import { liveOperationsStore, type LiveOperation } from './live-operations-store.js';
+import type { FollowedRecord } from '../activity/activity-entry.js';
+import { liveOperationsStore } from './live-operations-store.js';
 
 /**
  * The frames that end an operation: the server finished it or failed it, or the app wrote that
@@ -16,25 +17,55 @@ function isFollowed(record: ActivityRecord): boolean {
     return record.direction === 'in' || record.graphql?.message === 'lost';
 }
 
-/** A frame is signed with its operation's name unless it already carries one or the operation has none. */
-function signed(record: ActivityRecord, live: LiveOperation | undefined): ActivityRecord {
-    if (live === undefined || live.name === null || record.origin !== undefined) {
+/** What the window knows of the operation a frame belongs to: its name, and whether it already ended. */
+type KnownOperation = { late: boolean; name: string | null };
+
+/**
+ * The operation a frame belongs to: one alive, or one that ended lately and still has its name. An
+ * operation no list holds is unknown: the server may speak of one this window never started.
+ */
+function knownOperation(connectionId: string, operationId: string): KnownOperation | undefined {
+    const { byConnection, recentlyEnded } = liveOperationsStore.getState();
+    const live = byConnection[connectionId]?.find((each) => each.operationId === operationId);
+
+    if (live !== undefined) {
+        return { late: false, name: live.name };
+    }
+
+    const ended = recentlyEnded[connectionId]?.get(operationId);
+
+    return ended === undefined ? undefined : { late: true, name: ended };
+}
+
+/**
+ * A frame is signed with its operation's name unless it already carries one or the operation has
+ * none, and it is marked late when the operation had ended: hiding it would hide what the server
+ * did, and an unmarked one would read as if the operation still ran.
+ */
+function signed(record: FollowedRecord, known: KnownOperation | undefined): FollowedRecord {
+    if (known === undefined) {
         return record;
     }
 
-    return { ...record, origin: live.name };
+    const named =
+        known.name === null || record.origin !== undefined
+            ? record
+            : { ...record, origin: known.name };
+
+    return known.late ? { ...named, late: true } : named;
 }
 
 /**
  * Follows the frames a connection delivered against the operations alive on it. A frame that
  * answers an operation is named after it, so the timeline reads `Tick` on every `next` and not
- * an id, and the frame that ends it, or says it was lost, takes it off the list. A frame of no live operation passes
- * as it came: the server may speak of one this window never started.
+ * an id, and the frame that ends it, or says it was lost, takes it off the list. A frame that
+ * crosses its operation's end is still named, and marked late. A frame of no operation the window
+ * knows passes as it came.
  */
 export function trackOperationFrames(
     connectionId: string,
     records: readonly ActivityRecord[],
-): ActivityRecord[] {
+): FollowedRecord[] {
     return records.map((record) => {
         const operationId = record.graphql?.operationId;
 
@@ -42,14 +73,12 @@ export function trackOperationFrames(
             return record;
         }
 
-        const live = liveOperationsStore
-            .getState()
-            .byConnection[connectionId]?.find((each) => each.operationId === operationId);
+        const known = knownOperation(connectionId, operationId);
 
         if (ENDING.has(record.graphql?.message ?? '')) {
             liveOperationsStore.getState().end(connectionId, operationId);
         }
 
-        return signed(record, live);
+        return signed(record, known);
     });
 }

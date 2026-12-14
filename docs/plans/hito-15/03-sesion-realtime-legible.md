@@ -89,7 +89,7 @@ matches apps/async/tests/unit-dom/activity/live-operations.test.tsx /liveOperati
 `npm run ci:check -- apps/async/src/renderer/activity packages/i18n`. Con la app: dos
 suscripciones iguales, dos fichas con horas distintas.
 
-### [ ] Fase 2: Un evento que llega tras detener conserva el nombre y lo dice
+### [x] Fase 2: Un evento que llega tras detener conserva el nombre y lo dice
 
 **Objetivo.** El marco de una operación ya terminada se pinta con el nombre que tuvo y la marca
 «después de detener».

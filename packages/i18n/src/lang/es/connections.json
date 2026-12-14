@@ -103,6 +103,7 @@
     "openFolder": "Mostrar en la carpeta",
     "operation": "Operación",
     "operationAnonymous": "Operación anónima",
+    "operationLate": "después de detener",
     "operationLost": "Resultado desconocido: la conexión se cayó antes de la respuesta. No se envió otra vez.",
     "panelLabel": "Panel de la conexión",
     "payload": "Mensaje",

@@ -117,6 +117,7 @@ function FrameRow({ entry }: ConnectionMessageRowProps) {
                     record={record}
                 />
                 <FrameName name={name} />
+                <FrameLate late={record.late} />
                 <FrameEvent event={record.event} />
                 <span
                     className="min-w-0 flex-1 truncate text-text-secondary"
@@ -145,6 +146,21 @@ function FrameName({ name }: { name: string | null }) {
     return (
         <span className="max-w-45 shrink-0 truncate font-semibold" data-part="activity-name">
             {name}
+        </span>
+    );
+}
+
+/** The mark of a frame that came after its operation ended: the server spoke after the stop. */
+function FrameLate({ late }: { late: boolean | undefined }) {
+    const messages = useMessages('connections');
+
+    if (late !== true) {
+        return null;
+    }
+
+    return (
+        <span className="shrink-0 text-text-secondary" data-part="activity-late">
+            {messages('operationLate')}
         </span>
     );
 }

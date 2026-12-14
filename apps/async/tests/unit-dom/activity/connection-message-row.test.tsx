@@ -59,6 +59,33 @@ describe('one row of the timeline', () => {
         expect(screen.queryByText('Operación anónima')).toBeNull();
     });
 
+    /** The server spoke after the stop: the row says so, beside the name the operation had. */
+    it('says «after stop» on a frame that came after its operation ended', () => {
+        render(
+            <MessagesProvider preferences={{ language: 'es' }}>
+                <ConnectionMessageRow
+                    entry={messageEntryOf({
+                        graphql: { message: 'next', operationId: 'op-1' },
+                        late: true,
+                        origin: 'Tick',
+                    })}
+                />
+            </MessagesProvider>,
+        );
+
+        expect(screen.getByText('Tick')).toBeVisible();
+        expect(screen.getByText('después de detener')).toHaveAttribute(
+            'data-part',
+            'activity-late',
+        );
+    });
+
+    it('says nothing of a stop on a frame of an operation that is still alive', () => {
+        draw('hola');
+
+        expect(screen.queryByText('después de detener')).toBeNull();
+    });
+
     it('carries the time and the size of the frame', () => {
         draw('hola');
 

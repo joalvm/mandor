@@ -72,4 +72,51 @@ describe('tracking the frames of the operations of a connection', () => {
 
         expect(trackOperationFrames('alpha', [named])[0]?.origin).toBe('Other');
     });
+
+    /** The server may answer an operation in the same breath as the stop: the frame crossed it. */
+    it('names a frame that arrives after its operation ended, and marks it late', () => {
+        liveOperationsStore.getState().end('alpha', 'op-1');
+
+        const [tracked] = trackOperationFrames('alpha', [frame('next', 'op-1')]);
+
+        expect(tracked).toMatchObject({ late: true, origin: 'Tick' });
+    });
+
+    it('marks late the frame of an operation nobody named too, with no name to give it', () => {
+        liveOperationsStore.getState().end('alpha', 'op-2');
+
+        const [tracked] = trackOperationFrames('alpha', [frame('next', 'op-2')]);
+
+        expect(tracked).toMatchObject({ late: true });
+        expect(tracked?.origin).toBeUndefined();
+    });
+
+    it('does not mark late the frame that ends the operation, nor the ones before it', () => {
+        const [answer, ending, after] = trackOperationFrames('alpha', [
+            frame('next', 'op-1'),
+            frame('complete', 'op-1'),
+            frame('next', 'op-1'),
+        ]);
+
+        expect(answer?.late).toBeUndefined();
+        expect(ending?.late).toBeUndefined();
+        expect(after).toMatchObject({ late: true, origin: 'Tick' });
+    });
+
+    it('passes as it came a frame of an operation no list holds', () => {
+        const unknown = frame('next', 'op-9');
+
+        expect(trackOperationFrames('alpha', [unknown])[0]).toEqual(unknown);
+        expect(trackOperationFrames('beta', [frame('next', 'op-1')])[0]?.late).toBeUndefined();
+    });
+
+    it('stops naming the late frames of a connection that forgot its operations', () => {
+        liveOperationsStore.getState().end('alpha', 'op-1');
+        liveOperationsStore.getState().clear('alpha');
+
+        const [tracked] = trackOperationFrames('alpha', [frame('next', 'op-1')]);
+
+        expect(tracked?.late).toBeUndefined();
+        expect(tracked?.origin).toBeUndefined();
+    });
 });

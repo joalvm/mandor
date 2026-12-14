@@ -1,6 +1,8 @@
-import type { ActivityRecord } from '@mandor/ipc';
-
-import type { ConnectionMessage, NewActivityEntry } from '../../../activity/activity-entry.js';
+import type {
+    ConnectionMessage,
+    FollowedRecord,
+    NewActivityEntry,
+} from '../../../activity/activity-entry.js';
 import { frameByteLength } from '../../../activity/lib/frame-payload.js';
 
 /**
@@ -9,7 +11,7 @@ import { frameByteLength } from '../../../activity/lib/frame-payload.js';
  * more than what it holds.
  */
 export function messageEntry(
-    record: ActivityRecord,
+    record: FollowedRecord,
     environmentId: string | null = null,
 ): NewActivityEntry {
     const message: ConnectionMessage = { ...record, environmentId };

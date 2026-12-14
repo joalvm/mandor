@@ -1,7 +1,14 @@
 import type { ActivityRecord, ErrorCode, WsScriptNote } from '@mandor/ipc';
 
+/**
+ * A frame the window followed against the operations alive on its connection. `late` says it
+ * arrived after its operation ended — the server answered in the same breath as the stop — and it
+ * is the window's to say: main never sends it.
+ */
+export type FollowedRecord = ActivityRecord & { late?: boolean | undefined };
+
 /** A recorded frame plus the environment main used when it opened the socket. */
-export type ConnectionMessage = ActivityRecord & { environmentId: string | null };
+export type ConnectionMessage = FollowedRecord & { environmentId: string | null };
 
 /** A network failure with the moment it happened: the activity log needs both. */
 export type ConnectionFault = {

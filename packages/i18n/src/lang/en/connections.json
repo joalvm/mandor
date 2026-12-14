@@ -103,6 +103,7 @@
     "openFolder": "Show in folder",
     "operation": "Operation",
     "operationAnonymous": "Anonymous operation",
+    "operationLate": "after stop",
     "operationLost": "Result unknown: the connection dropped before the server answered. It was not sent again.",
     "panelLabel": "Connection panel",
     "payload": "Message",
