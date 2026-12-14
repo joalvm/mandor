@@ -1,4 +1,5 @@
 import { operationsOf, type GraphqlOperation } from '../document/operations-of.js';
+import type { OperationKind } from '../docs/roots-of.js';
 
 /**
  * The name that goes with the document: the chosen one, or the first named operation of several,
@@ -41,4 +42,22 @@ export function runOperationName(query: string, chosen: string | undefined): str
     const name = sentNameOf(parsed.operations, chosen ?? '');
 
     return chosenOf(parsed.operations, name)?.name ?? undefined;
+}
+
+/**
+ * What the operation a send of the document runs does, chosen by the same rule as its name.
+ * Nothing when the document does not parse, has no operations, or none of them can be told: the
+ * server runs nothing then, or refuses it, and a caller that has to decide on the kind takes the
+ * safe side.
+ */
+export function runOperationKind(query: string, chosen: string | undefined): OperationKind | null {
+    const parsed = operationsOf(query);
+
+    if (!parsed.ok) {
+        return null;
+    }
+
+    const name = sentNameOf(parsed.operations, chosen ?? '');
+
+    return chosenOf(parsed.operations, name)?.kind ?? null;
 }

@@ -63,7 +63,7 @@ El plan no añade dependencias.
 Ningún paquete nuevo. `runOperationKind` entra en `@mandor/graphql` con un consumidor hoy
 (Realtime) y el segundo fechado en el plan 04 de este hito.
 
-### [ ] Fase 1: `@mandor/graphql` dice de qué tipo es la operación que corre
+### [x] Fase 1: `@mandor/graphql` dice de qué tipo es la operación que corre
 
 **Objetivo.** Dado un documento y el nombre elegido, se sabe si lo que corre es query, mutation
 o subscription, con la misma regla que elige el nombre enviado.
