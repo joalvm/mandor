@@ -86,17 +86,16 @@ Ordenado por valor sobre costo.
 
 Paridad, no diferencia. Entra cuando un usuario lo pida.
 
-| Hueco                                       | App      | Nota                                                                                                                                                                          |
-| ------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Diagnóstico sin telemetría                  | las dos  | `mandor.log` existe y nada en la interfaz lo abre. Falta «Copiar diagnóstico» (versión, sistema, últimas líneas redactadas) y plantilla de issue. Va antes del primer release |
-| Runner de colección en la ventana           | Request  | `@mandor/runner` ya corre colecciones para la CLI; falta la superficie en la app                                                                                              |
-| SSE                                         | Realtime | Yaak y Hoppscotch lo tienen. `undici` ya está                                                                                                                                 |
-| Snippets de conexión                        | Realtime | Request genera código; Realtime no (wscat, cliente JS, Python)                                                                                                                |
-| Exportar HAR                                | Request  | HAR entra y no sale; el historial ya tiene los datos                                                                                                                          |
-| Reimportar un OpenAPI sin perder lo editado | Request  | Bruno lo tiene con cupo por plan                                                                                                                                              |
-| Accesibilidad automática                    | las dos  | `npm run design` comprueba marcado; nada corre axe ni prueba contraste por tema                                                                                               |
-| Comparar dos versiones de un schema GraphQL | las dos  | Qué cambió entre el schema guardado y el que llega, y qué operaciones guardadas dejan de validar contra él. Hoy el schema nuevo reemplaza al anterior sin decir qué cambió    |
-| Más idiomas                                 | las dos  | Solo `en` y `es`. `npm run i18n` ya admite más                                                                                                                                |
+| Hueco                                       | App      | Nota                                                                                                                                                                       |
+| ------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Runner de colección en la ventana           | Request  | `@mandor/runner` ya corre colecciones para la CLI; falta la superficie en la app                                                                                           |
+| SSE                                         | Realtime | Yaak y Hoppscotch lo tienen. `undici` ya está                                                                                                                              |
+| Snippets de conexión                        | Realtime | Request genera código; Realtime no (wscat, cliente JS, Python)                                                                                                             |
+| Exportar HAR                                | Request  | HAR entra y no sale; el historial ya tiene los datos                                                                                                                       |
+| Reimportar un OpenAPI sin perder lo editado | Request  | Bruno lo tiene con cupo por plan                                                                                                                                           |
+| Accesibilidad automática                    | las dos  | `npm run design` comprueba marcado; nada corre axe ni prueba contraste por tema                                                                                            |
+| Comparar dos versiones de un schema GraphQL | las dos  | Qué cambió entre el schema guardado y el que llega, y qué operaciones guardadas dejan de validar contra él. Hoy el schema nuevo reemplaza al anterior sin decir qué cambió |
+| Más idiomas                                 | las dos  | Solo `en` y `es`. `npm run i18n` ya admite más                                                                                                                             |
 
 ## 6. Horizonte
 

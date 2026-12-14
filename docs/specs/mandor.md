@@ -489,7 +489,13 @@ design` comprueba marcado y tokens. Estándar de interfaz e iconos: skills `ui-d
   sangría, cierre de llaves y ajuste de línea), Temas, lo propio de cada app (defaults y
   retención), Scripts, Proxy, Certificados, Actualizaciones, Atajos y Acerca de. Acerca de no
   lleva título: la marca y el nombre de la app lo encabezan, debajo versión, runtimes, sistema y
-  arquitectura, copiar informe, sitio y licencias.
+  arquitectura, copiar informe, copiar diagnóstico, reportar un problema, sitio y licencias.
+- Copiar diagnóstico (Acerca de, las dos apps): main compone el texto al pedirlo y la ventana solo
+  lo lleva al portapapeles. Lleva versión, runtimes, sistema, idioma, canal de actualización y las
+  últimas 200 líneas de `mandor.log`. Quita los secretos de la sesión, también los marcados
+  después de escribirse la línea, y la carpeta personal (`~`); la ruta del log no sale de main.
+  Nada se envía: la persona lo lee y lo pega donde quiera, por ejemplo en el formulario de bug
+  del repo, que el enlace «Reportar un problema» abre en su navegador.
 - La línea de estado alterna el diseño de paneles vertical u horizontal (también en la paleta).
   Consola (errores, en gris) y campana (sin leer, en acento) marcan su cuenta de 1 a 9+ en la
   esquina del icono. Barras de 4 px.

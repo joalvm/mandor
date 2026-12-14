@@ -1,0 +1,38 @@
+name: Bug report
+description: Something does not work as it should.
+labels:
+    - bug
+body:
+    - type: dropdown
+      id: app
+      attributes:
+          label: App
+          description: Which app, or the CLI, is the problem in.
+          options:
+              - Mandor Request
+              - Mandor Realtime
+              - CLI
+      validations:
+          required: true
+    - type: textarea
+      id: what
+      attributes:
+          label: What happened
+          description: What you saw, in your own words.
+      validations:
+          required: true
+    - type: textarea
+      id: steps
+      attributes:
+          label: Steps
+          description: What you did, one step per line, from a fresh window if you can.
+    - type: textarea
+      id: expected
+      attributes:
+          label: What you expected
+    - type: textarea
+      id: diagnostics
+      attributes:
+          label: Diagnostics
+          description: 'Settings → About → Copy diagnostics. Read it first: it is yours.'
+          render: text

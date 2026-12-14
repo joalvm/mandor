@@ -172,7 +172,7 @@ app.
 `npm run ci:check -- packages/prefs packages/i18n`. Con `npm run dev:sync` y
 `npm run dev:async`: Ajustes → Acerca de → Copiar diagnóstico, pegar en un editor y leer.
 
-### [ ] Fase 4: El repo recibe el reporte con forma, y un e2e prueba que no sale un secreto
+### [x] Fase 4: El repo recibe el reporte con forma, y un e2e prueba que no sale un secreto
 
 **Objetivo.** Hay plantilla de issue con campo de diagnóstico; un e2e marca un secreto, provoca
 una línea de log y comprueba que el diagnóstico copiado no lo contiene.
