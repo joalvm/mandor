@@ -133,8 +133,12 @@ function messageLossesOf(item: CollectionItem, unkept: UnkeptLevels): (OutlineLo
     const { channel, description, schema, expectAck } = messagePartsSchema.parse(item.body);
     const hasDetails = [channel, description, schema].some((text) => text !== '');
 
+    const addressed = channel !== '' && channel !== item.name;
+
     return [
         unkept.message?.byName,
+        ...(addressed ? [unkept.message?.named] : []),
+        ...(expectAck === undefined ? [] : [unkept.message?.acknowledgement]),
         ...(hasDetails || expectAck !== undefined ? [unkept.message?.details] : []),
     ];
 }

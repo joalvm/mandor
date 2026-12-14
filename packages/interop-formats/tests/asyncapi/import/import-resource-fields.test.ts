@@ -66,11 +66,27 @@ describe('the fields an imported item carries', () => {
         expect(fields?.['x-interno']).toEqual({ cola: 'primaria' });
     });
 
-    it('writes the direction the operation flows, so the workspace can answer with it', async () => {
+    it('writes no direction: what the client sends is what an item says when it says nothing', async () => {
         const fields = await fieldsOfFixture('pasarela-3.yaml');
 
-        expect(fields[0]?.['direction']).toBe('outgoing');
-        expect(fields[1]?.['direction']).toBe('outgoing');
+        expect(fields).toHaveLength(2);
+        expect(fields.every((field) => !('direction' in field))).toBe(true);
+    });
+
+    it('reads as text and as binary what the content type of the message says', () => {
+        const sent = (payloadType: 'text' | 'binary') =>
+            fieldsOfDocument(
+                documentOf({
+                    operations: [
+                        operationOf({
+                            message: { payloadType, examples: ['hola'], extras: {} },
+                        }),
+                    ],
+                }),
+            );
+
+        expect(sent('text')).toMatchObject({ payloadType: 'text', payload: 'hola' });
+        expect(sent('binary')).toMatchObject({ payloadType: 'binary' });
     });
 
     it('keeps the name of the message apart from the id of the operation when they differ', async () => {

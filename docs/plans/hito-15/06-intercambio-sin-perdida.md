@@ -255,7 +255,7 @@ quien quiere ida y vuelta exacta usa el formato propio.
 **Cierre.** `npm run ci:test -- packages/interop-formats/tests` y
 `npm run ci:check -- packages/interop-formats packages/interop-core packages/i18n`.
 
-### [ ] Fase 4b: AsyncAPI: lo que una especificación no lleva, se dice
+### [x] Fase 4b: AsyncAPI: lo que una especificación no lleva, se dice
 
 **Objetivo.** Lo mismo que 4a para AsyncAPI (muestra de Realtime).
 

@@ -22,6 +22,7 @@ export function irToDocument(ir: InteropDocument): Record<string, unknown> {
         asyncapi: '3.0.0',
         info: {
             title: ir.name,
+            ...(ir.description === undefined ? {} : { description: ir.description }),
             version: DOCUMENT_VERSION,
             ...(tags.length === 0 ? {} : { tags }),
         },

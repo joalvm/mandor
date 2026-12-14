@@ -80,8 +80,18 @@ export type UnkeptOfRequest = {
     lost?: LostDetails;
 };
 
-/** What a format loses of a message: where it ends up, and the details it has no place for. */
-type UnkeptOfMessage = { byName?: OutlineLoss | undefined; details?: OutlineLoss };
+/**
+ * What a format loses of a message: where it ends up, the details it has no place for, the name
+ * it may be given by the address it travels on, and the acknowledgement it waits for.
+ */
+type UnkeptOfMessage = {
+    byName?: OutlineLoss | undefined;
+    details?: OutlineLoss;
+    /** Set when the document names a message by its address, unless another one shares it. */
+    named?: OutlineLoss;
+    /** Set when the document has no place for the acknowledgement a message waits for. */
+    acknowledgement?: OutlineLoss;
+};
 
 /** What a node of the outline says it loses, when it loses anything. */
 export type LevelNote = { unkept?: OutlineLoss[] };

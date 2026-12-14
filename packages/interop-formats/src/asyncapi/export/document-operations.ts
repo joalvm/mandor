@@ -1,3 +1,4 @@
+import type { MessagePayloadType } from '@mandor/schema';
 import type {
     InteropChannel,
     InteropDirection,
@@ -7,12 +8,23 @@ import type {
     InteropPayloadSchema,
 } from '@mandor/interop-core';
 
+import { CONTENT_TYPES } from '../document/content-types.js';
 import { groupTagOf } from '../document/group-tag.js';
 
 type Message = Record<string, unknown>;
 
 /** The AsyncAPI action each direction of the IR is written as. */
 const ACTIONS: Record<InteropDirection, string> = { incoming: 'send', outgoing: 'receive' };
+
+/**
+ * The sample of a message as the document carries it. A JSON payload is the value its text says;
+ * a text one, and a binary one in the base64 its text is, are the string itself.
+ */
+const SAMPLES: Readonly<Record<MessagePayloadType, (text: string) => unknown>> = {
+    json: parseOf,
+    text: (text) => text,
+    binary: (text) => text,
+};
 
 /**
  * What the traffic section shares while it is written: which schemas several operations
@@ -180,10 +192,18 @@ function messageOf(
         written['payload'] = parseOf(schemas[schema]?.text);
     }
 
+    const type = message.payloadType ?? 'json';
+
+    if (type !== 'json') {
+        written['contentType'] = CONTENT_TYPES[type];
+    }
+
     if (message.examples.length > 0) {
         // The import unwrapped the `payload` an example carries and kept the sample alone;
         // the format wants the envelope back, so out it goes wrapped the same way.
-        written['examples'] = message.examples.map((sample) => ({ payload: parseOf(sample) }));
+        written['examples'] = message.examples.map((sample) => ({
+            payload: SAMPLES[type](sample),
+        }));
     }
 
     Object.assign(written, message.extras);

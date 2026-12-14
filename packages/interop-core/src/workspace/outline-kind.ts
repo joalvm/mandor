@@ -26,6 +26,7 @@ export const OUTLINE_KINDS = [
 export type OutlineKind = (typeof OUTLINE_KINDS)[number];
 
 export const OUTLINE_LOSSES = [
+    'acknowledgementDropped',
     'authDetailsDropped',
     'authInEachOperation',
     'authMovedDown',
@@ -54,6 +55,7 @@ export const OUTLINE_LOSSES = [
     'headersMovedDown',
     'lineDetailsDropped',
     'messageDetailsDropped',
+    'messageNamedByAddress',
     'messagesInConnectionOfName',
     'messagesNeedConnection',
     'messagesNotHttp',

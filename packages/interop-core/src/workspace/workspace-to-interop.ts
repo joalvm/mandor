@@ -25,6 +25,7 @@ import { defaultSecurityOf, ownAuthOf, schemesOf } from './security-of-auth.js';
 import { serverOfConnection } from './servers-of-connections.js';
 import { serversOfEnvironments } from './servers-of-environments.js';
 import { walkedFolders, type WalkedFolder, type WalkedLevel } from './walked-folders.js';
+import { withoutOperations } from './without-operations.js';
 import type {
     WorkspaceCollectionSource,
     WorkspaceData,
@@ -38,7 +39,7 @@ import type {
  * always was — the servers of the connections, no security, no default.
  */
 export function workspaceToIr(source: WorkspaceData): InteropDocument {
-    const workspace = withFoldersApart(source);
+    const workspace = withFoldersApart(withoutOperations(source));
     const schemas: Record<string, InteropPayloadSchema> = {};
     const http = httpOf(workspace);
     const operations = operationsOf(workspace, http, schemas);

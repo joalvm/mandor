@@ -4,6 +4,7 @@
     "export": "Export",
     "formatChosen": "Format: {{format}}",
     "loss": {
+        "acknowledgementDropped": "{{format}} does not keep the acknowledgement this message waits for",
         "authDetailsDropped": "{{format}} does not keep all of the auth of this request: its prefix, or where a key travels",
         "authInEachOperation": "{{format}} writes this auth in each operation",
         "authMovedDown": "{{format}} moves this auth down to the first level",
@@ -32,6 +33,7 @@
         "headersMovedDown": "{{format}} moves these headers down to the first level",
         "lineDetailsDropped": "{{format}} does not keep the type or whether the rows of this request are required",
         "messageDetailsDropped": "{{format}} keeps only the title of a message and what it sends: the rest does not leave",
+        "messageNamedByAddress": "{{format}} names a message by the address it travels on, unless another message shares it",
         "messagesInConnectionOfName": "{{format}} keeps this message in the connection of its name, or in the first one",
         "messagesNeedConnection": "{{format}} keeps messages inside a connection, and none is written here",
         "messagesNotHttp": "{{format}} describes HTTP requests, not messages",

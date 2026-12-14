@@ -161,6 +161,31 @@ describe('reading a workspace as the intermediate model', () => {
         ]);
     });
 
+    it('says nothing of a GraphQL operation of a socket: no operation, no channel', () => {
+        const ir = workspaceToIr(
+            workspace({
+                collections: [
+                    {
+                        name: 'tienda',
+                        settings: { variables: [], headers: [] },
+                        folders: [],
+                        items: [
+                            item({ name: 'saludo', body: { channel: 'saludos' } }),
+                            item({
+                                kind: 'operation',
+                                name: 'contar',
+                                body: { graphql: { query: 'subscription { n }' } },
+                            }),
+                        ],
+                    },
+                ],
+            }),
+        );
+
+        expect(ir.operations.map(({ name }) => name)).toEqual(['saludo']);
+        expect(ir.channels.map(({ name }) => name)).toEqual(['saludos']);
+    });
+
     /** The channel an item answers for is the same the document turns into a channel. */
     it('answers the channel an item is named after: its address, or its name', () => {
         expect(

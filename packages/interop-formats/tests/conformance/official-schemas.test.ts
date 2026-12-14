@@ -4,12 +4,15 @@ import { workspaceDataInScope, type FormatFile, type WorkspaceData } from '@mand
 import { compileSchema, loadSchemaChecker, validateValue } from '@mandor/validate';
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { parseAsyncapiDocument } from '../../src/asyncapi/document/parse-asyncapi-document.js';
+import { asyncapiCodec } from '../../src/asyncapi/asyncapi-codec.js';
 import { documentsOf as brunoDocuments } from '../../src/bruno/export/documents-of.js';
 import { documentsOf as insomniaDocuments } from '../../src/insomnia/export/documents-of.js';
 import { parseOpenapiDocument } from '../../src/openapi/document/parse-openapi-document.js';
 import { openapiCodec } from '../../src/openapi/openapi-codec.js';
 import { documentsOf as postmanDocuments } from '../../src/postman/export/documents-of.js';
 import { insomniaCollectionSchema } from './official/insomnia-v5.js';
+import { FULL_ASYNC_WORKSPACE } from './full-async-workspace.js';
 import { FULL_SYNC_WORKSPACE } from './full-sync-workspace.js';
 import { OFFICIAL_SAMPLE } from './official/sample-workspace.js';
 
@@ -140,6 +143,26 @@ describe.each(SAMPLES)(
         });
     },
 );
+
+describe('what a format writes of the full sample of Realtime, against the format', () => {
+    it('asyncapi: every collection leaves as a document the official parser accepts', async () => {
+        for (const collection of FULL_ASYNC_WORKSPACE.collections) {
+            const cut = workspaceDataInScope(
+                { ...FULL_ASYNC_WORKSPACE, collections: [collection] },
+                'collection',
+            );
+            const documents = asyncapiCodec.documentsOf(cut);
+
+            expect(documents).toHaveLength(1);
+
+            for (const { document } of documents) {
+                await expect(
+                    parseAsyncapiDocument(asyncapiCodec.textOf(document)),
+                ).resolves.toBeTruthy();
+            }
+        }
+    });
+});
 
 describe('what a format writes of the minimal sample, beyond the schema', () => {
     it('insomnia: the environments travel inside the collection', () => {

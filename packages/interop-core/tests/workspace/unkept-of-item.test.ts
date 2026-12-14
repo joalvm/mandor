@@ -88,6 +88,31 @@ describe('what a format loses of an item', () => {
         ).toContain('messageDetailsDropped');
     });
 
+    it('says the name of a message that the address it travels on may replace', () => {
+        const rules: UnkeptLevels = {
+            ...NOTHING_KEPT_BACK,
+            message: { named: 'messageNamedByAddress' },
+        };
+
+        expect(itemNoteOf(message({ channel: 'pedidos' }), rules).unkept).toEqual([
+            'messageNamedByAddress',
+        ]);
+        expect(itemNoteOf(message({ channel: 'Saluda' }), rules)).toEqual({});
+        expect(itemNoteOf(message({ payload: 'a' }), rules)).toEqual({});
+    });
+
+    it('says the acknowledgement a message waits for when the format has no place for it', () => {
+        const rules: UnkeptLevels = {
+            ...NOTHING_KEPT_BACK,
+            message: { acknowledgement: 'acknowledgementDropped' },
+        };
+
+        expect(
+            itemNoteOf(message({ expectAck: { enabled: false, timeoutMs: 1 } }), rules).unkept,
+        ).toEqual(['acknowledgementDropped']);
+        expect(itemNoteOf(message({ channel: 'a' }), rules)).toEqual({});
+    });
+
     it('has nothing to say of an item of any other kind', () => {
         const other: CollectionItem = { kind: 'grpc', name: 'Otro', tags: ['a'], body: {} };
 

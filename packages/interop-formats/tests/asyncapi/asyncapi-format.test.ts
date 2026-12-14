@@ -33,6 +33,13 @@ describe('AsyncAPI as a format the app lists', () => {
         });
     });
 
+    it('says what a message loses in a document: the name its address may replace, and its acknowledgement', () => {
+        expect(asyncapiFormat.unkept.message).toEqual({
+            named: 'messageNamedByAddress',
+            acknowledgement: 'acknowledgementDropped',
+        });
+    });
+
     it('writes the workspace as an AsyncAPI 3 document, and the document as its text', () => {
         const [file] = asyncapiCodec.documentsOf({
             name: 'Pasarela',

@@ -19,7 +19,12 @@ const MESSAGES: readonly CollectionItem[] = [
         payload: '{"id":1,"cliente":"Ñandú"}',
         payloadType: 'json',
         description: 'Registra un pedido.\n\nCon **markdown**.',
-        schema: '{"type":"object","properties":{"id":{"type":"integer"}}}',
+        // Pretty-printed as a schema editor shows it: a spec format keeps the structure, not the text.
+        schema: JSON.stringify(
+            { type: 'object', properties: { id: { type: 'integer' } } },
+            null,
+            2,
+        ),
         expectAck: { enabled: true, timeoutMs: 2500 },
     }),
     message('saludo', [], {
