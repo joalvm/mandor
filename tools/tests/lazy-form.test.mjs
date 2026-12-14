@@ -45,10 +45,39 @@ describe('the form of a component loaded apart', () => {
         expect(check(text)).toHaveLength(1);
     });
 
+    /** Each of these loads a component the run of the tests cannot see arrive. */
+    it.each([
+        [
+            'through the whole of react',
+            "import * as React from 'react';\nconst P = React.lazy(async () => ({ default: (await import('./P.js')).P }));",
+            2,
+        ],
+        [
+            'through the default of react',
+            "import React, { Suspense } from 'react';\nconst P = React.lazy(() => import('./P.js'));",
+            2,
+        ],
+        [
+            'with the type of its props',
+            "const P = lazy<Props>(async () => ({ default: (await import('./P.js')).P }));",
+            1,
+        ],
+        [
+            'under another name',
+            "import { lazy as load, Suspense } from 'react';\nconst P = load(async () => ({ default: (await import('./P.js')).P }));",
+            1,
+        ],
+    ])('is caught when a component is loaded %s', (_way, text, line) => {
+        expect(check(text)).toEqual([expect.stringMatching(`${PATH}:${String(line)}: `)]);
+    });
+
     it('leaves the lazy of a schema alone, and what is not source', () => {
         const text = 'const node = z.lazy(() => z.object({ children: z.array(node) }));';
+        const whole =
+            "import * as z from 'zod';\nimport React from 'react';\nconst n = z.lazy(() => n);";
 
         expect(check(text)).toEqual([]);
+        expect(check(whole)).toEqual([]);
         expect(
             check(
                 "const Plain = lazy(() => import('./Plain.js'));",
