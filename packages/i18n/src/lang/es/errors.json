@@ -60,6 +60,7 @@
     "ws-open-rejected": "El servidor rechazó la conexión. Revisa la URL, los headers y la autenticación.",
     "ws-connection-lost": "Se perdió la conexión con el servidor.",
     "ws-send-failed": "No se pudo enviar el mensaje porque el socket no está abierto.",
+    "ws-url-scheme": "Esta dirección no encaja con el tipo de conexión: WebSocket y GraphQL usan direcciones ws o wss; Socket.IO usa http o https.",
     "network-file": "No se pudo leer un archivo de certificado de los ajustes de red. Vuelve a elegirlo.",
     "network-proxy": "Mandor no puede pasar por este proxy. Los requests hablan HTTP, HTTPS y SOCKS5; las conexiones, también SOCKS4.",
     "request-too-large": "La response supera el tamaño que este request permite.",

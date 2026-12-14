@@ -16,7 +16,12 @@ import {
     NetworkFileError,
     UnsupportedProxyError,
 } from '@mandor/runner';
-import { OperationError, SocketOpenCancelledError, SocketOpenError } from '@mandor/transport-async';
+import {
+    OperationError,
+    SocketOpenCancelledError,
+    SocketOpenError,
+    SocketUrlError,
+} from '@mandor/transport-async';
 
 import { GraphqlConnectionParamsError } from './graphql-connection-params-error.js';
 
@@ -48,13 +53,15 @@ const CODE_OF_OPERATION: Record<OperationError['reason'], ErrorCode> = {
 };
 
 /**
- * What a GraphQL connection refuses with a code of its own: parameters that are no object stop
- * the open, a payload that cannot be built is told by what is wrong with it, and an operation
- * the socket cannot carry is told by why. A socket the person closed while it dialled was not
- * refused by anyone: the window reads that code as a choice, not as a fault.
+ * What a socket refuses with a code of its own: parameters that are no object stop the open, an
+ * address of a scheme the connection type does not take never reaches a socket, a payload that
+ * cannot be built is told by what is wrong with it, and an operation the socket cannot carry is
+ * told by why. A socket the person closed while it dialled was not refused by anyone: the window
+ * reads that code as a choice, not as a fault.
  */
 const CODE_OF_CLASS: readonly CodeOf[] = [
     ofClass(SocketOpenCancelledError, () => 'ws-open-cancelled'),
+    ofClass(SocketUrlError, () => 'ws-url-scheme'),
     ofClass(GraphqlConnectionParamsError, () => 'graphql-connection-params-invalid'),
     ofClass(GraphqlPayloadError, graphqlPayloadCode),
     ofClass(OperationError, ({ reason }) => CODE_OF_OPERATION[reason]),

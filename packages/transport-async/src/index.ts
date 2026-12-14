@@ -11,3 +11,4 @@ export type {
 } from './graphql/graphql-protocol.js';
 
 export { assertSocketUrl } from './url/assert-socket-url.js';
+export { SocketUrlError } from './url/socket-url-error.js';

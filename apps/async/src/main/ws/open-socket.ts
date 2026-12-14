@@ -27,7 +27,7 @@ import {
 import { noteOfChain, type EventNote } from './event-note.js';
 import { resolveWsOpen, type AssertSocketUrl, type SecretsOff } from './resolve-ws-open.js';
 import { socketAttempt } from './socket-attempt.js';
-import { socketRequestOf } from './socket-request.js';
+import { socketRequestOf, type ToldAt } from './socket-request.js';
 import type { SocketManager, SocketOpenRequest } from './socket-manager.js';
 
 /** What one live socket opened with; the send path reads it back instead of guessing. */
@@ -62,6 +62,12 @@ type OpenDeps = {
     /** How what `onBeforeConnect` said reaches the window. */
     onScriptNote?: ((note: EventNote) => void) | undefined;
 };
+
+/**
+ * The address of an open the contract refuses is one the connection type does not take: the person
+ * is told which addresses fit, the same words a scheme a variable carried is told with at the dial.
+ */
+const ADDRESS_REFUSED: ToldAt = { path: ['template', 'url'], code: 'ws-url-scheme' };
 
 /** A socket whose script ran does not retry on its own: it would reuse what the script fetched. */
 const NO_RECONNECT = { baseMs: 0, ceilingMs: 0, maxAttempts: 0 };
@@ -167,7 +173,7 @@ async function guardOf(
  * cancelled opens nothing.
  */
 export async function openSocket(deps: OpenDeps, raw: unknown): Promise<Result<Empty>> {
-    const request = socketRequestOf(wsOpenRequestSchema, raw, deps.readSecret);
+    const request = socketRequestOf(wsOpenRequestSchema, raw, deps.readSecret, ADDRESS_REFUSED);
 
     if (!request.ok) {
         return request;

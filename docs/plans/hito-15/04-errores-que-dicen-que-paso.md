@@ -144,7 +144,7 @@ contains packages/i18n/src/lang/es/errors.json "graphql-operation-rejected"
 **Cierre.** `npm run ci:test -- apps/async/tests/unit-node/main/ws packages/ipc/tests packages/i18n/tests`
 y `npm run ci:check -- apps/async/src/main/ws packages/ipc packages/i18n`.
 
-### [ ] Fase 3: Una dirección con esquema equivocado dice cuáles valen
+### [x] Fase 3: Una dirección con esquema equivocado dice cuáles valen
 
 **Objetivo.** Abrir `http://…` como WebSocket, o `ws://…` como Socket.IO, contesta con los
 esquemas que acepta cada tipo de conexión. La validación en main no cambia.

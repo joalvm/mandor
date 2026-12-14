@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { GraphqlPayloadError } from '@mandor/graphql';
 import type { Empty, ErrorCode, Result } from '@mandor/ipc';
-import { OperationError } from '@mandor/transport-async';
+import { OperationError, SocketUrlError } from '@mandor/transport-async';
 
 import { socketAttempt } from '../../../../src/main/ws/socket-attempt.js';
 
@@ -35,6 +35,17 @@ describe('what an operation that got no answer is told as', () => {
         await expect(toldOf(new OperationError(reason))).resolves.toEqual({
             ok: false,
             error: { code, message: `operation failed: ${reason}` },
+        });
+    });
+});
+
+describe('what an address no socket may dial is told as', () => {
+    it('tells the schemes the connection type takes and keeps the reason for the log', async () => {
+        await expect(
+            toldOf(new SocketUrlError('refused the scheme file: for websocket')),
+        ).resolves.toEqual({
+            ok: false,
+            error: { code: 'ws-url-scheme', message: 'refused the scheme file: for websocket' },
         });
     });
 });
