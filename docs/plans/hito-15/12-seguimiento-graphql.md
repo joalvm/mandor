@@ -139,7 +139,7 @@ no-match docs/specs/pendiente.md /Cargas perezosas que los tests no esperan/
 y `npm run ci:check -- tools vitest.config.ts`. Prueba del guard: quitar a mano un
 `lazyLoaded` de la fase 1, correr ese test, ver que falla él; devolverlo.
 
-### [ ] Fase 3: Los cuatro nombres repetidos quedan resueltos
+### [x] Fase 3: Los cuatro nombres repetidos quedan resueltos
 
 **Objetivo.** `npm run depcruise` no avisa de ningún nombre repetido que la spec no liste.
 

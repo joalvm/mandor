@@ -1,6 +1,6 @@
 import { getNodeValue, parseTree, type ParseError } from 'jsonc-parser';
 
-import { nodeAt } from './range-of-pointer.js';
+import { textNodeAt } from './range-of-pointer.js';
 
 /** What a JSON Pointer names in a text: the line it starts on, and the value it holds. */
 export type PointerPlace = {
@@ -27,7 +27,7 @@ export function placesIn(text: string): (pointer: string) => PointerPlace | unde
     }
 
     return (pointer) => {
-        const node = nodeAt(root, pointer);
+        const node = textNodeAt(root, pointer);
 
         if (node === undefined) {
             return undefined;

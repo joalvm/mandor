@@ -2,7 +2,7 @@ import { getNodeValue, parseTree, type Node, type ParseError } from 'jsonc-parse
 
 import { compileSchema } from '../compile-schema/compile-schema.js';
 import { maskedTemplates, templateRanges } from '../template-mask/template-mask.js';
-import { closestRangeOf, nodeAt, type TextRange } from '../text-range/range-of-pointer.js';
+import { closestRangeOf, textNodeAt, type TextRange } from '../text-range/range-of-pointer.js';
 import type { SchemaIssue } from '../validate-value/schema-issue.js';
 import { validateValue } from '../validate-value/validate-value.js';
 
@@ -24,7 +24,7 @@ function overlaps(range: TextRange, template: TextRange): boolean {
 
 /** Whether an issue speaks of a value a template stands for, which only the send will know. */
 function aboutTemplate(root: Node, issue: SchemaIssue, templates: readonly TextRange[]): boolean {
-    const node = nodeAt(root, issue.path);
+    const node = textNodeAt(root, issue.path);
     const range = closestRangeOf(root, issue.path);
 
     return (

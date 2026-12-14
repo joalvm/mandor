@@ -55,7 +55,7 @@ function walk(root: Node, path: string): { node: Node; whole: boolean } {
 }
 
 /** The node a JSON Pointer names in the document, or nothing when the walk runs out of it. */
-export function nodeAt(root: Node, path: string): Node | undefined {
+export function textNodeAt(root: Node, path: string): Node | undefined {
     const reached = walk(root, path);
 
     return reached.whole ? reached.node : undefined;
@@ -77,7 +77,7 @@ export function closestRangeOf(root: Node, path: string): TextRange {
 export function rangeOfPointer(text: string, pointer: string): TextRange | undefined {
     const errors: ParseError[] = [];
     const root = parseTree(text, errors, { allowTrailingComma: true });
-    const node = root === undefined || errors.length > 0 ? undefined : nodeAt(root, pointer);
+    const node = root === undefined || errors.length > 0 ? undefined : textNodeAt(root, pointer);
 
     return node === undefined ? undefined : rangeOf(node);
 }

@@ -134,17 +134,3 @@ tocar.
   archivo y la regla que ya dice su comentario; nunca para que el test pase.
 - **Cerrado cuando**: dos corridas medidas en Linux dejan el heap con el margen que fija la regla
   del archivo, y la medición queda escrita junto al techo.
-
-### 7.2 Cuatro nombres repetidos sin fila
-
-`npm run depcruise` los avisa y [§Repetidos a propósito](mandor.md) no los nombra:
-
-| Nombre           | Dónde                                                                                                                                             | Qué hacer                                                                                           |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `deleteDoc`      | `packages/docs/src/lib/delete-doc.ts`, `packages/store-fs/src/doc/delete-doc.ts`                                                                  | Entra en la fila de `createDoc`, `renameDoc`: mismo verbo en capas distintas                        |
-| `RequestScripts` | `packages/schema/src/script/own-scripts.ts` (tipo), `apps/sync/src/renderer/features/requests/components/scripts/RequestScripts.tsx` (componente) | Entra en la fila «El componente se llama como el dato que muestra»                                  |
-| `VariableTrace`  | `packages/vars/src/resolution/trace-variable.ts` (tipo), `packages/env/src/components/field/VariableTrace.tsx` (componente)                       | Misma fila que `RequestScripts`                                                                     |
-| `nodeAt`         | `packages/collections/src/lib/node-at.ts` (nodo de la colección), `packages/validate/src/text-range/range-of-pointer.ts` (nodo del texto)         | **Decidir**: son dos cosas con un nombre. Renombrar una por lo que hace, o fila nueva con su motivo |
-
-- **Cerrado cuando**: `npm run depcruise` no avisa de ningún nombre repetido que esa tabla no
-  liste.
