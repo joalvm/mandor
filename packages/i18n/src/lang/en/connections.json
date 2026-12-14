@@ -86,6 +86,7 @@
     "interval": "Interval",
     "keepaliveHelp": "If the pong does not arrive within the timeout, the connection is taken as dropped.",
     "keepaliveSetting": "Send a periodic ping",
+    "liveOperationSince": "{{name}}, started at {{time}}",
     "liveOperations": "Running operations",
     "maximumMessageSize": "Maximum message size",
     "maximumMessageSizeHelp": "A larger frame closes the connection instead of reserving memory for it.",

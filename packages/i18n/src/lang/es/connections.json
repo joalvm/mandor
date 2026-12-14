@@ -86,6 +86,7 @@
     "interval": "Intervalo",
     "keepaliveHelp": "Si el pong no llega dentro del plazo, la conexión se toma por caída.",
     "keepaliveSetting": "Enviar un ping periódico",
+    "liveOperationSince": "{{name}}, iniciada a las {{time}}",
     "liveOperations": "Operaciones en curso",
     "maximumMessageSize": "Tamaño máximo de mensaje",
     "maximumMessageSizeHelp": "Un frame mayor cierra la conexión en vez de reservar memoria para él.",

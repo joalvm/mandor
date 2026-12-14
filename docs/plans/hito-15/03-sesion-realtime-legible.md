@@ -61,7 +61,7 @@ El plan no añade dependencias.
 
 Ningún paquete nuevo.
 
-### [ ] Fase 1: Cada operación viva lleva su hora de inicio
+### [x] Fase 1: Cada operación viva lleva su hora de inicio
 
 **Objetivo.** Dos operaciones con el mismo nombre se distinguen a la vista y para un lector de
 pantalla, y se sabe cuál detiene cada botón.
