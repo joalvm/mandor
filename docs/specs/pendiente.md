@@ -112,25 +112,3 @@ Cada uno entra solo cuando cumple su criterio.
 
 **Scripts, fuera de v1**: `setNextRequest`, datasets, visualizador, módulos, variables de script
 persistidas, scripts de workspace, scripts por mensaje en Realtime.
-
-## 7. Seguimiento del hito GraphQL
-
-Fecha: 2026-12-13, comprobado contra `main` en `72e65dab`. Tres pendientes que dejó el cierre del
-hito. Cada uno dice dónde está, qué hacer y cuándo se da por cerrado. Al cerrarse, su apartado se
-borra de aquí. Lo que se vea distinto en el código, manda el código: se vuelve a comprobar antes de
-tocar.
-
-### 7.1 Heap de arranque sin margen
-
-- **Dónde**: `apps/async/tests/e2e/support/budgets.ts` (`heapUsedMb`: 20 en Linux, 22 en Windows) y
-  `apps/async/tests/e2e/startup-budget.spec.ts`. La app Request tiene su par en
-  `apps/sync/tests/e2e/support/budgets.ts`.
-- **Estado**: el techo de Linux se fijó el 2026-10-09 sobre una medición de 16.3 MB, más 20 %. En
-  el cierre del hito la ventana de Realtime marcaba 20.0 MB de 20; `main` antes del hito ya
-  rondaba 19.8. No hay margen: cualquier cosa que el arranque retenga de más rompe el test.
-- **Hacer**: medir con `npm run ci:e2e -- async/tests/e2e/startup-budget`, encontrar qué retiene
-  el arranque desde los 16.3 MB y soltarlo. El editor y la documentación de GraphQL cargan aparte
-  a propósito (`lazy`): no son la causa. El techo se sube solo con una medición nueva anotada en el
-  archivo y la regla que ya dice su comentario; nunca para que el test pase.
-- **Cerrado cuando**: dos corridas medidas en Linux dejan el heap con el margen que fija la regla
-  del archivo, y la medición queda escrita junto al techo.

@@ -173,6 +173,8 @@ aparte y dice qué medición la confirma.
   `workload-memory` (2000 envíos), `typing-budget`, `script-memory`. El valor sale en la anotación
   `measured`; el heap de main en `mainHeapUsedMb`.
 - Localizar una retención: diff de `v8.writeHeapSnapshot` desde `app.evaluate`, antes y después.
+- Quién retiene el heap de la ventana: `startup-budget` adjunta el informe `heap-retainers`
+  (constructores y scripts que más pesan, por URL) cuando el heap pasa del 90 % del techo.
 - Bundle: un config fuera del repo que envuelve `appBuildConfig` de
   `tools/workspace/app-build-config.mjs` y añade un plugin con `generateBundle` que suma
   `renderedLength` por módulo de los chunks `isEntry`.

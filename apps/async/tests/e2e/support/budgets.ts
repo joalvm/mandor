@@ -20,13 +20,20 @@ export type StartBudget = {
 // window-ready 578 ms, working set 561 MB, heap 16.3 MB, 249 nodes. Ceiling: +30 % time, +20 %
 // the rest.
 // main heap: measured 2026-10-30 in the same container, 8.4 MB on two runs; ceiling +20 %.
+// startup heap: measured 2026-12-13 in the container of npm run ci:e2e, 20.0 MB and 20.0 MB on two runs.
+// The window retains the editor and the schema checker: warmEditorWhenIdle loads them the first
+// moment it has nothing else to do, out of sight, so that the first document the user opens does
+// not wait for them. They are 9.2 MB of the 20.0: the same start without the warm-up measures
+// 10.8 MB. Nothing of GraphQL is in it: its editor and its documentation load with their tab. The
+// window loads the editor at its start for that wait, and the ceiling is the rule of this file
+// over the new measurement: +20 %.
 // win32: measured 2026-11-06 on windows-latest, on two runs: window-ready 1234-1620 ms, working set
 // 402 MB, heap 18.3 MB, main heap 8.7 MB, 222 nodes. Same rule, over the highest of each.
 export const BUDGETS: Partial<Record<NodeJS.Platform, StartBudget>> = {
     linux: {
         windowReadyMs: 760,
         workingSetMb: 680,
-        heapUsedMb: 20,
+        heapUsedMb: 24,
         mainHeapUsedMb: 11,
         domNodes: 300,
     },

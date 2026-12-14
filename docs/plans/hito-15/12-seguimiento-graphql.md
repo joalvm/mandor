@@ -168,7 +168,7 @@ no-match docs/specs/pendiente.md /Cuatro nombres repetidos/
 **Cierre.** `npm run ci:test -- packages/validate/tests` y `npm run ci:verify` (depcruise sin
 avisos de nombres fuera de la tabla: leer su salida en el informe).
 
-### [ ] Fase 4: El arranque de Realtime vuelve a tener margen de heap
+### [x] Fase 4: El arranque de Realtime vuelve a tener margen de heap
 
 **Objetivo.** Dos corridas en Linux dejan el heap de la ventana dentro del margen que fija la
 regla del archivo, y la medición queda escrita junto al techo.
@@ -215,4 +215,7 @@ del margen, y `npm run ci:verify`.
 
 ## Deudas
 
-Ninguna todavía.
+- Dueño: la ventana retiene 9.2 MB de sus 20.0 MB porque `warmEditorWhenIdle` carga el editor y el
+  comprobador de schemas al arrancar; sin él el mismo arranque mide 10.8 MB, y el primer documento
+  espera su carga. Se dejó el calentamiento y el techo subió a 24 con la medición escrita; quitarlo
+  o abaratarlo es decisión de producto.
