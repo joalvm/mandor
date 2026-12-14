@@ -205,7 +205,7 @@ y `npm run ci:check -- apps/async/src/renderer packages/i18n`. Con `npm run dev:
 una mutación a un servidor que no contesta, matar el servidor, levantarlo: la operación sale de
 «vivas», la fila dice «Resultado desconocido» y el servidor no recibe nada más.
 
-### [ ] Fase 5: La regla queda probada de punta a punta y escrita
+### [x] Fase 5: La regla queda probada de punta a punta y escrita
 
 **Objetivo.** Un e2e con servidor real cuenta escrituras, y la spec dice la regla.
 

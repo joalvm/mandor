@@ -1,6 +1,4 @@
-import { rm } from 'node:fs/promises';
-
-import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { diskTree, itemNamed, onDisk } from '../../../../tools/workspace/disk-by-name.mjs';
 import { startScriptedServer } from '../../../../packages/transport-async/tests/support/graphql-scripted-server.js';
@@ -15,7 +13,6 @@ import {
     createConnection,
     createGraphqlConnection,
     defaultWorkspaceDir,
-    expectFirstRun,
 } from './support/first-run.js';
 import {
     connect,
@@ -26,37 +23,10 @@ import {
     writeConnectionParams,
     writeOperation,
 } from './support/graphql-flow.js';
-import { launch, makeSandbox } from './support/launch-app.js';
+import { inAnApp } from './support/in-an-app.js';
 
 const TOKEN = 'abc123';
 const REFUSED = 'The server refused the connection: forbidden';
-
-/** The server a run talks to: it is closed with the app, whatever happens. */
-type Closable = { close(): Promise<void> };
-
-/** Runs the body against a fresh app, and leaves nothing of it behind whatever happens. */
-async function inAnApp(
-    server: Closable,
-    body: (page: Page, repoRoot: string) => Promise<void>,
-): Promise<void> {
-    const sandbox = await makeSandbox();
-    let running: ElectronApplication | undefined;
-
-    try {
-        const launched = await launch(sandbox.userDataDir, sandbox.defaultRepoRoot);
-
-        running = launched.app;
-        await expectFirstRun(launched.page);
-        await body(launched.page, sandbox.repoRoot);
-    } finally {
-        if (running !== undefined) {
-            await running.close();
-        }
-
-        await server.close();
-        await rm(sandbox.root, { force: true, maxRetries: 10, recursive: true });
-    }
-}
 
 test('talks graphql-transport-ws with the params of the environment and says why a server refused it', async () => {
     const server = await startGraphqlServer({
