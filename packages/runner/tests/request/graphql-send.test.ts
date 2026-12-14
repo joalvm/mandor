@@ -138,7 +138,9 @@ describe('the code a graphql body that cannot be sent crosses the bridge with', 
         ['subscription', 'graphql-subscription-over-http'],
         ['syntax', 'graphql-query-syntax'],
     ] as const)('names `%s` by its own code, %s', (reason, code) => {
-        expect(failureOfSend(new GraphqlPayloadError(reason, 'boom'), sendReasonOf)).toEqual({
+        expect(
+            failureOfSend(new GraphqlPayloadError(reason, 'boom'), sendReasonOf, { writes: false }),
+        ).toEqual({
             ok: false,
             error: { code, message: 'boom' },
         });

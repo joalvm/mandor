@@ -65,5 +65,7 @@
     "network-proxy": "Mandor cannot go through this proxy. Requests speak HTTP, HTTPS and SOCKS5; connections also SOCKS4.",
     "request-too-large": "The response is larger than the limit this request allows.",
     "request-closed": "The server closed the connection before it answered.",
+    "request-closed-unsure": "The connection closed before the answer came. The server may have applied the change: check before you send again.",
+    "request-timeout-unsure": "The request ran out of time before the answer came. The server may have applied the change: check before you send again.",
     "request-invalid": "The request carries something HTTP does not allow. The detail says what."
 }

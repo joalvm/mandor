@@ -136,7 +136,8 @@ export function registerGraphqlHandlers(ipc: HandlerIpc, deps: SendDeps): () => 
             try {
                 return await work(context, input, controller.signal);
             } catch (error) {
-                return failureOfSend(error, deps.transport.sendReasonOf);
+                // Asking a server for its schema is a query: it writes nothing, cut or not.
+                return failureOfSend(error, deps.transport.sendReasonOf, { writes: false });
             } finally {
                 inflight.delete(controller);
             }

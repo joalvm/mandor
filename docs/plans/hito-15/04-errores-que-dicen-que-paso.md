@@ -179,7 +179,7 @@ matches apps/async/tests/unit-node/main/ws /ws-url-scheme/
 **Cierre.** `npm run ci:test -- apps/async/tests/unit-node/main/ws packages/ipc/tests packages/i18n/tests`
 y `npm run ci:check -- apps/async/src/main/ws packages/ipc packages/i18n`.
 
-### [ ] Fase 4: Un envío que escribe y se corta avisa de que pudo aplicarse
+### [x] Fase 4: Un envío que escribe y se corta avisa de que pudo aplicarse
 
 **Objetivo.** Un POST, PUT, PATCH, DELETE o una mutación GraphQL que termina en corte o en
 tiempo agotado tras conectar dice que el servidor pudo aplicar el cambio. Un GET no.

@@ -78,7 +78,7 @@ async function snippet(deps: CodegenHandlerDeps, raw: unknown): Promise<Result<S
         return await snippetOfInput(deps, input.data);
     } catch (error) {
         // The same refusals a send gives for the same request, from the same function.
-        return failureOfSend(error, notSent);
+        return failureOfSend(error, notSent, { writes: false });
     }
 }
 

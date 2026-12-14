@@ -47,6 +47,8 @@ export const errorCodeSchema = z.enum([
     'request-file',
     'request-too-large',
     'request-closed',
+    'request-closed-unsure',
+    'request-timeout-unsure',
     'request-invalid',
     'network-file',
     'network-proxy',
