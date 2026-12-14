@@ -5,6 +5,8 @@
     "ackUnanswered": "Unanswered ack",
     "ackUnansweredFor": "{{event}} — Unanswered ack",
     "activityDetail": "Detail",
+    "activityDropped_one": "{{count, number}} earlier event is no longer kept",
+    "activityDropped_other": "{{count, number}} earlier events are no longer kept",
     "activityLog": "Activity",
     "addHeader": "Add header",
     "appliesOnNextConnect": "Changes apply when the connection reconnects.",

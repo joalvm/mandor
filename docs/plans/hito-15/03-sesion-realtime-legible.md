@@ -154,7 +154,7 @@ matches apps/async/tests/unit-node/main/ws/introspect-over-socket.test.ts /graph
 **Cierre.** `npm run ci:test -- apps/async/tests/unit-node/main/ws apps/async/tests/unit-dom/features/connections packages/ipc/tests packages/i18n/tests`
 y `npm run ci:check -- apps/async/src packages/ipc packages/i18n`.
 
-### [ ] Fase 4: La actividad dice cuántos eventos descartó
+### [x] Fase 4: La actividad dice cuántos eventos descartó
 
 **Objetivo.** Cuando los topes quitaron eventos viejos, la lista empieza con una línea que dice
 cuántos faltan.
@@ -186,4 +186,4 @@ recibir 300 eventos: la lista empieza con «100 eventos anteriores ya no se guar
 
 ## Deudas
 
-Ninguna todavía.
+- `windowTail` (main) quita sin contar lo que sobra de un lote único de más de 2000 entradas o 2 MiB: la línea de la actividad no lo incluye. El push tendría que llevar el número.

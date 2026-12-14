@@ -9,10 +9,12 @@ import { activityStore } from '../../activity-store.js';
 import { DockCloseContext } from '../../dock-close.js';
 import { useActivityStore } from '../../hooks/useActivityStore.js';
 import { useSchemaOffenders } from '../../hooks/useSchemaOffenders.js';
+import { selectDroppedFor } from '../../select-dropped-for.js';
 import { selectNarrowingFor } from '../../select-narrowing-for.js';
 import { narrowTimeline, SHOW_ALL_NARROWING } from '../../lib/timeline-narrowing.js';
 import { ActivityDetail } from '../dock/ActivityDetail.js';
 
+import { ActivityDropped } from './ActivityDropped.js';
 import { ActivityFoot } from './ActivityFoot.js';
 import { ActivityHead } from './ActivityHead.js';
 import { ActivityLog } from './ActivityLog.js';
@@ -75,6 +77,7 @@ export function ActivityPanel({
     const [split, setSplit] = useState(dockShare);
     const layout = usePaneLayout();
     const narrowing = useActivityStore(selectNarrowingFor(resource));
+    const dropped = useActivityStore(selectDroppedFor(resource));
     const offenders = useSchemaOffenders(entries, narrowing.schemaOnly);
     const selected = entries.find((entry) => entry.id === selectedId);
     // The foot counts what the connection moved, the timeline draws what the head leaves it:
@@ -126,6 +129,7 @@ export function ActivityPanel({
                             {children}
                         </ActivityHead>
                         <LiveOperations connectionId={connectionId} />
+                        <ActivityDropped count={dropped} />
                         <div className="min-h-0 flex-1" data-part="activity-body">
                             <ActivityLog
                                 entries={visible}

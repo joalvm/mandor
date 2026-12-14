@@ -37,25 +37,56 @@ function weightOf(buffer: readonly ActivityEntry[]): number {
     return buffer.reduce((total, each) => total + each.bytes, 0);
 }
 
+/** What a buffer holds once trimmed, and how many entries the trimming let go of. */
+type Trimmed = { dropped: number; kept: ActivityEntry[] };
+
 /**
  * Drops from the front until both caps hold. The newest entry is never dropped: one frame
  * larger than the whole cap is still the frame that just arrived, and hiding it would be
- * losing the very thing the panel is for.
+ * losing the very thing the panel is for. It says how many it dropped, for the list to say.
  */
-function trimmed(buffer: readonly ActivityEntry[]): ActivityEntry[] {
-    const kept = activityKept.getState().entries;
+function trimmed(buffer: readonly ActivityEntry[]): Trimmed {
+    const limit = activityKept.getState().entries;
     let held = weightOf(buffer);
     let start = 0;
 
     while (
         start < buffer.length - 1 &&
-        (buffer.length - start > kept || held > ACTIVITY_WINDOW_BYTES)
+        (buffer.length - start > limit || held > ACTIVITY_WINDOW_BYTES)
     ) {
         held -= buffer[start]?.bytes ?? 0;
         start += 1;
     }
 
-    return buffer.slice(start);
+    return { dropped: start, kept: buffer.slice(start) };
+}
+
+/** The counts with one more resource's dropped entries added, the same object when none were. */
+function counted(
+    counts: Record<ResourceUri, number>,
+    resource: ResourceUri,
+    dropped: number,
+): Record<ResourceUri, number> {
+    return dropped === 0 ? counts : { ...counts, [resource]: (counts[resource] ?? 0) + dropped };
+}
+
+/** Every buffer past `limit` trimmed, with what that dropped added to the counts. */
+function trimmedAll(
+    state: ActivitySlice,
+    limit: number,
+): Pick<ActivitySlice, 'droppedCount' | 'entries'> {
+    const pruned = Object.entries(state.entries).map(([resource, buffer]) => ({
+        resource,
+        ...(buffer.length > limit ? trimmed(buffer) : { dropped: 0, kept: buffer }),
+    }));
+
+    return {
+        droppedCount: pruned.reduce(
+            (counts, each) => counted(counts, each.resource, each.dropped),
+            state.droppedCount,
+        ),
+        entries: Object.fromEntries(pruned.map((each) => [each.resource, each.kept])),
+    };
 }
 
 function actionsFor(set: ActivityStoreApi['setState']): ActivityActions {
@@ -77,28 +108,26 @@ function actionsFor(set: ActivityStoreApi['setState']): ActivityActions {
 
             const arrived = named(batch);
 
-            set((state) => ({
-                entries: {
-                    ...state.entries,
-                    [resource]: trimmed([...(state.entries[resource] ?? []), ...arrived]),
-                },
-            }));
+            set((state) => {
+                const { dropped, kept } = trimmed([...(state.entries[resource] ?? []), ...arrived]);
+
+                return {
+                    droppedCount: counted(state.droppedCount, resource, dropped),
+                    entries: { ...state.entries, [resource]: kept },
+                };
+            });
         },
         /** What arrived while the view was open goes with the view. Nothing on disk moves. */
         clearActivity: (resource) => {
-            set((state) => ({ entries: without(state.entries, resource) }));
+            set((state) => ({
+                droppedCount: without(state.droppedCount, resource),
+                entries: without(state.entries, resource),
+            }));
         },
         trimActivity: () => {
-            const kept = activityKept.getState().entries;
+            const limit = activityKept.getState().entries;
 
-            set((state) => ({
-                entries: Object.fromEntries(
-                    Object.entries(state.entries).map(([resource, buffer]) => [
-                        resource,
-                        buffer.length > kept ? trimmed(buffer) : buffer,
-                    ]),
-                ),
-            }));
+            set((state) => trimmedAll(state, limit));
         },
         setNarrowing: (resource, narrowing) => {
             set((state) => ({

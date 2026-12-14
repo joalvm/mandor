@@ -112,6 +112,29 @@ describe('the timeline of a resource', () => {
         expect(onClear).toHaveBeenCalledOnce();
     });
 
+    /** The line is a note over the list, not a row of it: nothing selects it and no filter hides it. */
+    it('starts the list with the count of events the buffer let go of, outside rows and filters', async () => {
+        activityStore.setState({ droppedCount: { [RESOURCE]: 100 } });
+        draw();
+
+        expect(byPart('activity-dropped')).toHaveTextContent(
+            '100 eventos anteriores ya no se guardan',
+        );
+        expect(rows()).toHaveLength(ENTRIES.length);
+
+        openFilterMenu();
+        fireEvent.click(await screen.findByRole('menuitem', { name: 'Recibido' }));
+
+        expect(rows()).toHaveLength(1);
+        expect(byPart('activity-dropped')).toHaveTextContent('100 eventos anteriores');
+    });
+
+    it('says nothing of dropped events while the buffer kept every one', () => {
+        draw();
+
+        expect(document.querySelector('[data-part="activity-dropped"]')).toBeNull();
+    });
+
     it('opens the filter menu with the three sides and the way back to all of them', async () => {
         draw();
 
