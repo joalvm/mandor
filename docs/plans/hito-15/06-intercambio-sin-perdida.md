@@ -111,7 +111,7 @@ file packages/interop-formats/tests/conformance/support/schema-leaves.ts
 **Cierre.** `npm run ci:test -- packages/interop-formats/tests/conformance` y
 `npm run ci:check -- packages/interop-formats/tests/conformance`.
 
-### [ ] Fase 2: El formato propio vuelve idéntico, en las dos apps
+### [x] Fase 2: El formato propio vuelve idéntico, en las dos apps
 
 **Objetivo.** Exportar la muestra completa al formato de Mandor y leerla de vuelta da el mismo
 workspace, campo por campo, sin excepción.
