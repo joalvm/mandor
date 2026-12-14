@@ -1,7 +1,7 @@
 import type { RequestScripts } from '@mandor/schema';
 
-/** A header, a parameter or a field of a form, as Bruno lists it. */
-export type BrunoRow = { name: string; value: string; disabled: boolean };
+/** A header, a parameter or a field of a form, as Bruno lists it; the note is empty when it says none. */
+export type BrunoRow = { name: string; value: string; description: string; disabled: boolean };
 
 /** A field of a form: `file` names the file it sends, and is empty when the field sends text. */
 export type BrunoFormRow = BrunoRow & { file: string };

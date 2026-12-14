@@ -23,6 +23,7 @@ import {
 } from './outline-kind.js';
 import { itemNoteOf } from './unkept-of-item.js';
 import {
+    collectionNoteOf,
     connectionNoteOf,
     hasSettings,
     levelNoteOf,
@@ -151,7 +152,7 @@ function collectionNode(
             id,
             kind: 'collection',
             label: source.name,
-            ...levelNoteOf(source, rules.unkept.collection, rules.unkept),
+            ...collectionNoteOf(source, rules.unkept),
         },
         childrenOf(id, source, rules),
         rules.unwritten,

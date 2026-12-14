@@ -36,6 +36,18 @@ describe('pathParamsOf', () => {
         expect(pathParamsOf('/a/:v1.0', [rowOf('v1.0', 'x')]).url).toBe('/a/{v1.0}');
     });
 
+    it('keeps what a row says of itself: its note, and that it is switched off', () => {
+        const result = pathParamsOf('/a/:id/:other', [
+            { name: 'id', value: '1', description: 'El pedido', disabled: true },
+            { name: 'other', value: '2', description: '', disabled: false },
+        ]);
+
+        expect(result.lines).toEqual([
+            { key: 'id', value: '1', enabled: false, description: 'El pedido' },
+            { key: 'other', value: '2', enabled: true },
+        ]);
+    });
+
     it('ignores a row with no name', () => {
         expect(pathParamsOf('/a', [rowOf('', 'x')])).toEqual({ url: '/a', lines: [] });
     });

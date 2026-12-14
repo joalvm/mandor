@@ -31,6 +31,23 @@ describe('what a request writes of where it goes', () => {
         });
     });
 
+    it('writes the note of each row, and the path variable that is off', () => {
+        const part = requestPartOf({
+            ...REQUEST,
+            query: [{ key: 'q', value: '1', enabled: true, description: 'Búsqueda' }],
+            headers: [{ key: 'a', value: 'b', enabled: false, description: 'Cabecera' }],
+            pathParams: [{ key: 'id', value: '7', enabled: false, description: 'El pedido' }],
+        });
+
+        expect(part['headers']).toEqual([
+            { name: 'a', value: 'b', description: 'Cabecera', disabled: true },
+        ]);
+        expect(part['params']).toEqual([
+            { name: 'q', value: '1', description: 'Búsqueda', type: 'query' },
+            { name: 'id', value: '7', description: 'El pedido', disabled: true, type: 'path' },
+        ]);
+    });
+
     it('writes no list for a request with no rows', () => {
         expect(
             requestPartOf({ ...REQUEST, url: 'https://x', query: [], headers: [], pathParams: [] }),

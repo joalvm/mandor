@@ -12,6 +12,7 @@ const REQUEST_DETAILS = [
     'authPlace',
     'authPrefix',
     'cookieSameSite',
+    'exampleAuth',
     'exampleSettings',
     'graphqlSchema',
     'lineDescription',
@@ -49,7 +50,7 @@ const partsSchema = z.object({
     headers: linesSchema,
     pathParams: linesSchema,
     body: z.object({ fields: linesSchema }).catch({ fields: [] }),
-    auth: z.object({ in: text, prefix: text }).catch({ in: '', prefix: '' }),
+    auth: z.object({ type: text, in: text, prefix: text }).catch({ type: '', in: '', prefix: '' }),
     graphql: z.object({ operationName: text }).catch({ operationName: '' }),
     settings: z.record(z.string(), z.unknown()).catch({}),
 });
@@ -61,7 +62,7 @@ const NO_PARTS: Parts = {
     headers: [],
     pathParams: [],
     body: { fields: [] },
-    auth: { in: '', prefix: '' },
+    auth: { type: '', in: '', prefix: '' },
     graphql: { operationName: '' },
     settings: {},
 };
@@ -111,6 +112,7 @@ const HOLDS: Readonly<Record<RequestDetail, (held: Held) => boolean>> = {
     authPrefix: (held) => partsOf(held).some(({ auth }) => auth.prefix !== ''),
     cookieSameSite: (held) =>
         held.examples.some(({ cookies }) => cookies.some(({ sameSite }) => sameSite !== undefined)),
+    exampleAuth: (held) => held.examples.some(({ request }) => request.auth.type !== ''),
     exampleSettings: (held) =>
         held.examples.some(({ request }) => Object.keys(request.settings).length > 0),
     graphqlSchema: (held) => held.schema !== '',

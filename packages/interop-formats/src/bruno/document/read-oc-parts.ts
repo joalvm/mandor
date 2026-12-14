@@ -16,6 +16,7 @@ export function rowsOf(rows: readonly Row[] | null | undefined): BrunoRow[] {
     return (rows ?? []).map((row) => ({
         name: row.name ?? '',
         value: row.value ?? '',
+        description: descriptionTextOf(row.description),
         disabled: row.disabled === true,
     }));
 }

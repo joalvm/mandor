@@ -7,6 +7,7 @@ const EVERYTHING: LostDetails = {
     authPlace: 'authDetailsDropped',
     authPrefix: 'authDetailsDropped',
     cookieSameSite: 'exampleDetailsDropped',
+    exampleAuth: 'exampleDetailsDropped',
     exampleSettings: 'exampleDetailsDropped',
     graphqlSchema: 'graphqlSchemaDropped',
     lineDescription: 'lineDetailsDropped',
@@ -114,6 +115,15 @@ describe('the details of a request a format may lose', () => {
         expect(detailLossesOf({ schema: 'tienda' }, EVERYTHING)).toEqual(['graphqlSchemaDropped']);
     });
 
+    it('tells an example that changes the auth of the request, and not one that leaves it', () => {
+        const onlyAuth: LostDetails = { exampleAuth: 'exampleDetailsDropped' };
+        const changes = { examples: [{ request: { auth: { type: 'digest' } } }] };
+
+        expect(detailLossesOf(changes, onlyAuth)).toEqual(['exampleDetailsDropped']);
+        expect(detailLossesOf({ auth: { type: 'digest' } }, onlyAuth)).toEqual([]);
+        expect(detailLossesOf({ examples: [{ request: {} }] }, onlyAuth)).toEqual([]);
+    });
+
     it('tells a cookie that says its site, and an example that changes the settings', () => {
         const cookie = { name: 'a', value: '1' };
 
@@ -141,6 +151,7 @@ describe('the details of a request a format may lose', () => {
 
         expect(detailLossesOf({ examples: [{ request: change }] }, EVERYTHING)).toEqual([
             'authDetailsDropped',
+            'exampleDetailsDropped',
             'lineDetailsDropped',
             'operationNameDropped',
         ]);

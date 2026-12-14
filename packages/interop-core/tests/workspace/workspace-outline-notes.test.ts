@@ -75,6 +75,29 @@ describe('the notes of the outline', () => {
         ).toEqual(['connectionsInFirstCollection']);
     });
 
+    it('says the collections come by name, only when there are several to order', () => {
+        const rules: UnkeptLevels = {
+            collection: { description: 'authMovedDown' },
+            folder: {},
+            collectionOrder: 'collectionsByName',
+        };
+        const notesOf = (collections: WorkspaceData['collections']) =>
+            workspaceOutline({ ...DATA, collections }, {}, rules).map((node) => node.unkept);
+        const described = {
+            ...EMPTY_LEVEL,
+            settings: { description: 'doc', variables: [], headers: [] },
+        };
+
+        expect(notesOf([{ name: 'Una', ...EMPTY_LEVEL }])).toEqual([undefined]);
+        expect(notesOf([{ name: 'Una', ...described }])).toEqual([['authMovedDown']]);
+        expect(
+            notesOf([
+                { name: 'Una', ...described },
+                { name: 'Otra', ...EMPTY_LEVEL },
+            ]),
+        ).toEqual([['collectionsByName', 'authMovedDown'], ['collectionsByName']]);
+    });
+
     it('notes an environment or the globals with a variable off, where a format loses it', () => {
         const held: WorkspaceData = {
             ...DATA,

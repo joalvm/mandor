@@ -20,6 +20,24 @@ describe('websocketDocumentOf', () => {
         });
     });
 
+    it('writes the note of a header, and that it is off', () => {
+        const document = websocketDocumentOf(
+            {
+                id: 'noted',
+                name: 'Noted',
+                transport: 'websocket',
+                url: 'wss://x.test',
+                headers: [{ key: 'x-a', value: '1', enabled: false, description: 'Qué es' }],
+                environmentId: null,
+            },
+            { seq: 1, inherited: undefined },
+        );
+
+        expect(document['websocket']).toMatchObject({
+            headers: [{ name: 'x-a', value: '1', description: 'Qué es', disabled: true }],
+        });
+    });
+
     it('answers to the auth of the workspace when the connection has none of its own', () => {
         const document = websocketDocumentOf(
             { ...LOBBY, auth: undefined },

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { requestBodyOf } from '../../../src/bruno/import/body-of.js';
 import { bodyNode } from '../support/trees.js';
 
-const FIELD = { name: 'a', value: '1', disabled: false, file: '' };
+const FIELD = { name: 'a', value: '1', description: '', disabled: false, file: '' };
 
 describe('requestBodyOf: bodies that are text', () => {
     it('has no body when the request wrote none', () => {

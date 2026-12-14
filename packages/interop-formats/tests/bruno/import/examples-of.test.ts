@@ -1,8 +1,12 @@
 import type { RequestItem } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
-import type { BrunoExample } from '../../../src/bruno/document/bruno-tree.js';
+import type { BrunoExample, BrunoRow } from '../../../src/bruno/document/bruno-tree.js';
 import { examplesOf } from '../../../src/bruno/import/examples-of.js';
+
+function headerRow(name: string, value: string): BrunoRow {
+    return { name, value, description: '', disabled: false };
+}
 
 const PARENT: RequestItem = {
     name: 'Pide',
@@ -41,9 +45,9 @@ describe('the examples of a request of Bruno', () => {
         expect(examplesFrom({ bodyType: 'raro' })[0]?.contentType).toBe('');
     });
 
-    it('takes the type from the headers, and keeps them only if they say more', () => {
-        const type = { name: 'Content-Type', value: 'text/csv', disabled: false };
-        const other = { name: 'x-a', value: '1', disabled: false };
+    it('takes the type from the headers, and keeps the others, not the type again', () => {
+        const type = headerRow('Content-Type', 'text/csv');
+        const other = headerRow('x-a', '1');
 
         expect(examplesFrom({ headers: [type] })[0]).toEqual({
             name: 'Ok',
@@ -51,9 +55,30 @@ describe('the examples of a request of Bruno', () => {
             contentType: 'text/csv',
             body: '{}',
         });
-        expect(examplesFrom({ headers: [type, other] })[0]?.headers).toEqual([
-            ['Content-Type', 'text/csv'],
+        expect(examplesFrom({ headers: [type, other] })[0]).toEqual({
+            name: 'Ok',
+            status: '200',
+            contentType: 'text/csv',
+            body: '{}',
+            headers: [['x-a', '1']],
+        });
+    });
+
+    it('reads the headers that set a cookie as the cookies of the answer', () => {
+        const answer = examplesFrom({
+            headers: [
+                headerRow('Set-Cookie', 'sid=abc; Path=/; HttpOnly; Secure; SameSite=Lax'),
+                headerRow('x-a', '1'),
+                headerRow('Set-Cookie', 'raro'),
+            ],
+        })[0];
+
+        expect(answer?.cookies).toEqual([
+            { name: 'sid', value: 'abc', path: '/', httpOnly: true, secure: true, sameSite: 'lax' },
+        ]);
+        expect(answer?.headers).toEqual([
             ['x-a', '1'],
+            ['Set-Cookie', 'raro'],
         ]);
     });
 

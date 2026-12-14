@@ -212,7 +212,7 @@ contains packages/interop-formats/tests/conformance/client-formats-ledger.test.t
 **Cierre.** `npm run ci:test -- packages/interop-formats/tests` y
 `npm run ci:check -- packages/interop-formats packages/interop-core packages/i18n`.
 
-### [ ] Fase 3c: Bruno: cada pérdida está declarada o arreglada
+### [x] Fase 3c: Bruno: cada pérdida está declarada o arreglada
 
 **Objetivo.** Lo mismo que 3a para Bruno, con la muestra de Request y la de Realtime.
 

@@ -12,7 +12,12 @@ export const descriptionSchema = z
     .union([z.string(), z.object({ content: text, type: text })])
     .nullish();
 
-const headerSchema = z.object({ name: text, value: text, disabled: flag });
+const headerSchema = z.object({
+    name: text,
+    value: text,
+    description: descriptionSchema,
+    disabled: flag,
+});
 const paramSchema = headerSchema.extend({ type: text });
 
 /** A field of a form: a text, or a file when `type` says so (and then the value is its path). */
@@ -20,6 +25,7 @@ export const formEntrySchema = z.object({
     name: text,
     value: z.union([z.string(), z.array(z.string())]).nullish(),
     type: text,
+    description: descriptionSchema,
     disabled: flag,
 });
 
@@ -45,6 +51,9 @@ const graphqlBodiesSchema = z
     ])
     .nullish();
 
+/** A parameter added to a request of the oauth2 flow. */
+const parameterSchema = z.object({ name: text, value: text, placement: text });
+
 /** `inherit`, or a scheme with the fields of every one: the `type` says which are meant. */
 export const authSchema = z
     .union([
@@ -57,6 +66,11 @@ export const authSchema = z
             key: text,
             value: text,
             placement: text,
+            accessKeyId: text,
+            secretAccessKey: text,
+            sessionToken: text,
+            service: text,
+            region: text,
             flow: text,
             accessTokenUrl: text,
             authorizationUrl: text,
@@ -66,6 +80,13 @@ export const authSchema = z
                 .object({ clientId: text, clientSecret: text, placement: text })
                 .nullish(),
             pkce: z.object({ disabled: flag }).nullish(),
+            additionalParameters: z
+                .object({
+                    authorizationRequest: z.array(parameterSchema).nullish(),
+                    accessTokenRequest: z.array(parameterSchema).nullish(),
+                    refreshTokenRequest: z.array(parameterSchema).nullish(),
+                })
+                .nullish(),
         }),
     ])
     .nullish();

@@ -7,6 +7,7 @@
         "authDetailsDropped": "{{format}} does not keep all of the auth of this request: its prefix, or where a key travels",
         "authInEachOperation": "{{format}} writes this auth in each operation",
         "authMovedDown": "{{format}} moves this auth down to the first level",
+        "collectionsByName": "{{format}} lists the collections by name, not in the order of the workspace",
         "connectionQueryOffDropped": "{{format}} keeps the query in the url: parameters switched off do not leave",
         "connectionSettingsDropped": "{{format}} does not keep the settings of this connection: reconnection, keep-alive, size, environment",
         "connectionsInFirstCollection": "{{format}} writes the connections with the first collection",

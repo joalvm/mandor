@@ -58,6 +58,23 @@ describe('folderFilesOf', () => {
         });
     });
 
+    it('writes the note of a header and that it is off', () => {
+        const [folder] = folderFilesOf(
+            folderOf({
+                settings: {
+                    variables: [],
+                    headers: [{ key: 'X-A', value: '1', enabled: false, description: 'Qué es' }],
+                },
+            }),
+            1,
+            root(),
+        );
+
+        expect(folder?.document['request']).toMatchObject({
+            headers: [{ name: 'X-A', value: '1', description: 'Qué es', disabled: true }],
+        });
+    });
+
     it('takes the directory from the names its parent already holds', () => {
         const taken = ['admin'];
         const files = folderFilesOf(folderOf(), 1, root(taken));

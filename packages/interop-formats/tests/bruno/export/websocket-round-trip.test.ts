@@ -35,7 +35,8 @@ describe('a WebSocket connection through the files of Bruno', () => {
             name: 'Lobby',
             fields: {
                 transport: 'websocket',
-                url: 'wss://{{host}}/lobby?room=1',
+                url: 'wss://{{host}}/lobby',
+                params: [{ key: 'room', value: '1', enabled: true }],
                 headers: [
                     { key: 'x-room', value: '7', enabled: true },
                     { key: 'x-off', value: '1', enabled: false },

@@ -32,6 +32,49 @@ describe('opencollection-schema', () => {
         expect(() => authSchema.parse('basic')).toThrow();
     });
 
+    it('reads the note of a header and of a field of a form', () => {
+        expect(
+            httpSchema.parse({ headers: [{ name: 'a', description: 'Texto' }] }).headers?.[0]
+                ?.description,
+        ).toBe('Texto');
+        expect(formEntrySchema.parse({ name: 'a', description: 'Texto' }).description).toBe(
+            'Texto',
+        );
+    });
+
+    it('reads the keys of AWS Signature and the parameters of a token request', () => {
+        expect(
+            authSchema.parse({
+                type: 'awsv4',
+                accessKeyId: 'AK',
+                secretAccessKey: 'SK',
+                sessionToken: 'T',
+                service: 's3',
+                region: 'eu',
+            }),
+        ).toEqual({
+            type: 'awsv4',
+            accessKeyId: 'AK',
+            secretAccessKey: 'SK',
+            sessionToken: 'T',
+            service: 's3',
+            region: 'eu',
+        });
+        expect(
+            authSchema.parse({
+                type: 'oauth2',
+                additionalParameters: {
+                    accessTokenRequest: [{ name: 'audience', value: 'x', placement: 'body' }],
+                },
+            }),
+        ).toEqual({
+            type: 'oauth2',
+            additionalParameters: {
+                accessTokenRequest: [{ name: 'audience', value: 'x', placement: 'body' }],
+            },
+        });
+    });
+
     it('reads the fields of a form: a text, or a list of the files it sends', () => {
         expect(formEntrySchema.parse({ name: 'a', value: 'x' }).value).toBe('x');
         expect(formEntrySchema.parse({ name: 'a', type: 'file', value: ['f.png'] }).value).toEqual([

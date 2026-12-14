@@ -9,7 +9,7 @@ import type {
 
 /** A row of a header or a parameter, with what it says and nothing else. */
 export function rowOf(name: string, value = '', extra: Partial<BrunoRow> = {}): BrunoRow {
-    return { name, value, disabled: false, ...extra };
+    return { name, value, description: '', disabled: false, ...extra };
 }
 
 /** A body of the tree with what the test names; the rest is what an empty body holds. */

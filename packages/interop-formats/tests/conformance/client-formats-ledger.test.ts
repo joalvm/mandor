@@ -2,9 +2,10 @@ import type { InteropFormat, WorkspaceData } from '@mandor/interop-core';
 import type { WorkspaceKind } from '@mandor/schema';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { insomniaFormat, postmanFormat } from '../../src/index.js';
+import { brunoFormat, insomniaFormat, postmanFormat } from '../../src/index.js';
 import { FULL_ASYNC_WORKSPACE } from './full-async-workspace.js';
 import { FULL_SYNC_WORKSPACE } from './full-sync-workspace.js';
+import { BRUNO_ASYNC_LOSSES, BRUNO_SYNC_LOSSES } from './losses/bruno-losses.js';
 import { INSOMNIA_ASYNC_LOSSES, INSOMNIA_SYNC_LOSSES } from './losses/insomnia-losses.js';
 import { POSTMAN_LOSSES } from './losses/postman-losses.js';
 import { ledgerOf, type LedgerFindings } from './support/ledger.js';
@@ -22,6 +23,8 @@ const CASES: readonly Case[] = [
     { format: postmanFormat, app: 'sync', rows: POSTMAN_LOSSES },
     { format: insomniaFormat, app: 'sync', rows: INSOMNIA_SYNC_LOSSES },
     { format: insomniaFormat, app: 'async', rows: INSOMNIA_ASYNC_LOSSES },
+    { format: brunoFormat, app: 'sync', rows: BRUNO_SYNC_LOSSES },
+    { format: brunoFormat, app: 'async', rows: BRUNO_ASYNC_LOSSES },
 ];
 
 describe.each(CASES)('what $format.label loses in $app, against what it declares', (held) => {

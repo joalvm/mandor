@@ -39,7 +39,7 @@ describe('folderResourceOf', () => {
             folderNode({
                 description: 'Notes',
                 headers: [rowOf('X-A', '1')],
-                auth: { type: 'digest' },
+                auth: { type: 'ntlm' },
                 leftOut: ['scripts'],
             }),
             'collection:c',
@@ -47,7 +47,7 @@ describe('folderResourceOf', () => {
         );
 
         expect(resource.degradations).toEqual([
-            degradation('authNoEquivalentFolder', { type: 'digest' }),
+            degradation('authNoEquivalentFolder', { type: 'ntlm' }),
             degradation('noPlaceFolder', { names: 'scripts' }),
         ]);
         expect(resource.fields).toEqual({

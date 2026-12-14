@@ -1,5 +1,6 @@
 import {
     concreteAuthOf,
+    describedRowsOf,
     listedRows,
     websocketHeaderRows,
     type FormatDocument,
@@ -34,7 +35,7 @@ export function websocketDocumentOf(
         info: { name: connection.name, type: 'websocket', seq },
         websocket: {
             url: urlWithQuery(connection.url, connection.params ?? []),
-            ...listedRows('headers', websocketHeaderRows(connection)),
+            ...listedRows('headers', websocketHeaderRows(connection, describedRowsOf)),
             ...(messages.length === 0 ? {} : { message: messages }),
             ...authEntryOf(auth),
         },

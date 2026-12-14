@@ -34,12 +34,14 @@ describe('the examples of a .bru file', () => {
             status: '201',
             bodyType: 'text',
             body: 'hola',
-            headers: [{ name: 'content-type', value: 'text/plain', disabled: false }],
+            headers: [
+                { name: 'content-type', value: 'text/plain', description: '', disabled: false },
+            ],
             request: {
                 url: 'http://x/a',
-                headers: [{ name: 'a', value: 'b', disabled: true }],
-                params: [{ name: 'q', value: '1', disabled: false }],
-                pathParams: [{ name: 'id', value: '7', disabled: false }],
+                headers: [{ name: 'a', value: 'b', description: '', disabled: true }],
+                params: [{ name: 'q', value: '1', description: '', disabled: false }],
+                pathParams: [{ name: 'id', value: '7', description: '', disabled: false }],
                 body: { type: 'json' },
             },
         });

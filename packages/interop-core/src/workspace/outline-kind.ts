@@ -29,6 +29,7 @@ export const OUTLINE_LOSSES = [
     'authDetailsDropped',
     'authInEachOperation',
     'authMovedDown',
+    'collectionsByName',
     'connectionQueryOffDropped',
     'connectionSettingsDropped',
     'connectionsInFirstCollection',

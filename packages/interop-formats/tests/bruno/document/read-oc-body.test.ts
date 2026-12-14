@@ -23,10 +23,10 @@ describe('httpBodyOf', () => {
         expect(httpBodyOf({ type: 'multipart-form', data })).toEqual(
             bodyNode('multipart-form', {
                 rows: [
-                    { name: 'a', value: '1', disabled: false, file: '' },
-                    { name: 'photo', value: '', disabled: true, file: './x.png' },
-                    { name: 'empty', value: '', disabled: false, file: '' },
-                    { name: '', value: '', disabled: false, file: '' },
+                    { name: 'a', value: '1', description: '', disabled: false, file: '' },
+                    { name: 'photo', value: '', description: '', disabled: true, file: './x.png' },
+                    { name: 'empty', value: '', description: '', disabled: false, file: '' },
+                    { name: '', value: '', description: '', disabled: false, file: '' },
                 ],
             }),
         );
@@ -34,9 +34,20 @@ describe('httpBodyOf', () => {
             httpBodyOf({ type: 'form-urlencoded', data: [{ name: 'a', value: ['b'] }] }),
         ).toEqual(
             bodyNode('form-urlencoded', {
-                rows: [{ name: 'a', value: 'b', disabled: false, file: '' }],
+                rows: [{ name: 'a', value: 'b', description: '', disabled: false, file: '' }],
             }),
         );
+    });
+
+    it('reads the note of a field, in either form of a description', () => {
+        const data = [
+            { name: 'a', value: '1', description: 'Texto' },
+            { name: 'b', value: '2', description: { content: 'Doc', type: 'text/markdown' } },
+        ];
+
+        expect(
+            httpBodyOf({ type: 'form-urlencoded', data })?.rows.map((row) => row.description),
+        ).toEqual(['Texto', 'Doc']);
     });
 
     it('reads no field for a form whose data is no list of fields', () => {

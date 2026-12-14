@@ -28,6 +28,8 @@ export type UnkeptParts = Partial<Record<LevelPart, OutlineLoss>>;
 export type UnkeptLevels = {
     collection: UnkeptParts;
     folder: UnkeptParts;
+    /** Set when the document keeps no order of the collections: with several, they come by name. */
+    collectionOrder?: OutlineLoss | undefined;
     connections?: OutlineLoss;
     /** Where the auth of the workspace ends up, for a format with no level above the collection. */
     workspaceAuth?: OutlineLoss;
@@ -159,13 +161,29 @@ export function levelNoteOf(
     return losses.length === 0 ? {} : { unkept: [...new Set(losses)] };
 }
 
-/** Where a message goes says something only when there is more than one place it could go. */
+/** The note of a collection: what it loses as a level, and its place when there are several. */
+export function collectionNoteOf(level: WorkspaceFolderNode, unkept: UnkeptLevels): LevelNote {
+    const own = levelNoteOf(level, unkept.collection, unkept).unkept ?? [];
+    const losses = [
+        ...(unkept.collectionOrder === undefined ? [] : [unkept.collectionOrder]),
+        ...own,
+    ];
+
+    return losses.length === 0 ? {} : { unkept: losses };
+}
+
+/**
+ * What a format says of where a message goes, and of the order of the collections, matters only
+ * when there is more than one place a message could go and more than one collection to order.
+ */
 export function unkeptIn(data: WorkspaceData, unkept: UnkeptLevels): UnkeptLevels {
     const sockets = data.connections.filter(({ transport }) => transport === 'websocket');
+    const ordered =
+        data.collections.length > 1 ? unkept : { ...unkept, collectionOrder: undefined };
 
-    return sockets.length > 1 || unkept.message === undefined
-        ? unkept
-        : { ...unkept, message: { ...unkept.message, byName: undefined } };
+    return sockets.length > 1 || ordered.message === undefined
+        ? ordered
+        : { ...ordered, message: { ...ordered.message, byName: undefined } };
 }
 
 /** The note of what holds variables and no level: those switched off, and the ones marked secret. */

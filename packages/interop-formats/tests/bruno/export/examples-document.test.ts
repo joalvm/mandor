@@ -139,10 +139,7 @@ describe('the examples of a request in OpenCollection', () => {
     it('reads back what it wrote', () => {
         const example: RequestExample<SendableBody> = {
             ...EXAMPLE,
-            headers: [
-                ['Content-Type', 'application/json'],
-                ['x-a', '1'],
-            ],
+            headers: [['x-a', '1']],
             request: { query: [{ key: 'q', value: '1', enabled: true }], description: 'Otra' },
         };
         const { examples: written } = examplesDocumentOf(withExamples(example));

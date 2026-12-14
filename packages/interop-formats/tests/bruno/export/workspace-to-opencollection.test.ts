@@ -100,6 +100,24 @@ describe('collectionFilesOf: what the collection asks of every request', () => {
     });
 });
 
+describe('collectionFilesOf: the headers of the collection', () => {
+    it('writes the note of a header and that it is off', () => {
+        const [root] = collectionFilesOf(
+            collectionOf({
+                settings: {
+                    variables: [],
+                    headers: [{ key: 'X-A', value: '1', enabled: false, description: 'Qué es' }],
+                },
+            }),
+            WORKSPACE,
+        );
+
+        expect(root?.document['request']).toEqual({
+            headers: [{ name: 'X-A', value: '1', description: 'Qué es', disabled: true }],
+        });
+    });
+});
+
 describe('collectionFilesOf: what the collection itself says', () => {
     it('writes its headers, and its variables over the globals: the collection wins', () => {
         const [root] = collectionFilesOf(

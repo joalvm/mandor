@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { authOfOpenCollection } from '../../../src/bruno/document/read-oc-auth.js';
+import { authOfOpenCollection, requestAuthOf } from '../../../src/bruno/document/read-oc-auth.js';
 
 describe('authOfOpenCollection', () => {
     it('says nothing for a level that writes no auth', () => {
@@ -25,6 +25,51 @@ describe('authOfOpenCollection', () => {
         expect(
             authOfOpenCollection({ type: 'apikey', key: 'k', value: 'v', placement: 'query' }),
         ).toEqual({ type: 'apikey', key: 'k', value: 'v', placement: 'query' });
+    });
+
+    it('keeps the user and password of digest, and the keys of AWS Signature', () => {
+        expect(authOfOpenCollection({ type: 'digest', username: 'a', password: 'b' })).toEqual({
+            type: 'digest',
+            username: 'a',
+            password: 'b',
+        });
+        expect(
+            authOfOpenCollection({
+                type: 'awsv4',
+                accessKeyId: 'AK',
+                secretAccessKey: 'SK',
+                sessionToken: 'T',
+                service: 's3',
+                region: 'eu',
+            }),
+        ).toEqual({
+            type: 'awsv4',
+            accessKeyId: 'AK',
+            secretAccessKey: 'SK',
+            sessionToken: 'T',
+            service: 's3',
+            region: 'eu',
+        });
+    });
+
+    it('reads the audience from the parameters of the token request', () => {
+        const parameters = [
+            { name: 'resource', value: 'x', placement: 'body' },
+            { name: 'audience', value: 'https://api.test', placement: 'body' },
+        ];
+
+        expect(
+            authOfOpenCollection({
+                type: 'oauth2',
+                additionalParameters: { accessTokenRequest: parameters },
+            }),
+        ).toMatchObject({ audience: 'https://api.test' });
+        expect(
+            authOfOpenCollection({
+                type: 'oauth2',
+                additionalParameters: { accessTokenRequest: [parameters[0] ?? {}] },
+            }),
+        ).not.toHaveProperty('audience');
     });
 
     it('flattens the credentials of oauth2 and tells whether it uses PKCE', () => {
@@ -58,5 +103,20 @@ describe('authOfOpenCollection', () => {
             pkce: false,
         });
         expect(authOfOpenCollection({ type: 'oauth2' })).toMatchObject({ pkce: false });
+    });
+});
+
+describe('requestAuthOf', () => {
+    it('takes a request that writes no auth for one that asks for none', () => {
+        expect(requestAuthOf(undefined)).toEqual({ type: 'none' });
+        expect(requestAuthOf(null)).toEqual({ type: 'none' });
+    });
+
+    it('keeps the word inherit, and the scheme a request wrote', () => {
+        expect(requestAuthOf('inherit')).toEqual({ type: 'inherit' });
+        expect(requestAuthOf({ type: 'bearer', token: 't' })).toEqual({
+            type: 'bearer',
+            token: 't',
+        });
     });
 });

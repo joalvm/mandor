@@ -38,10 +38,10 @@ describe('bodyOfBru', () => {
         expect(bodyOfBru('multipartForm', { multipartForm: rows })).toEqual(
             bodyNode('multipart-form', {
                 rows: [
-                    { name: 'a', value: '1', disabled: false, file: '' },
-                    { name: 'f', value: '', disabled: true, file: 'x.png' },
-                    { name: 'g', value: '', disabled: false, file: '' },
-                    { name: '', value: '', disabled: false, file: '' },
+                    { name: 'a', value: '1', description: '', disabled: false, file: '' },
+                    { name: 'f', value: '', description: '', disabled: true, file: 'x.png' },
+                    { name: 'g', value: '', description: '', disabled: false, file: '' },
+                    { name: '', value: '', description: '', disabled: false, file: '' },
                 ],
             }),
         );
@@ -49,7 +49,7 @@ describe('bodyOfBru', () => {
             bodyOfBru('formUrlEncoded', { formUrlEncoded: [{ name: 'a', value: 'b' }] }),
         ).toEqual(
             bodyNode('form-urlencoded', {
-                rows: [{ name: 'a', value: 'b', disabled: false, file: '' }],
+                rows: [{ name: 'a', value: 'b', description: '', disabled: false, file: '' }],
             }),
         );
         expect(bodyOfBru('multipartForm', {})).toEqual(bodyNode('multipart-form'));

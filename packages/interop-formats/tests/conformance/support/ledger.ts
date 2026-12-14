@@ -45,6 +45,10 @@ function declaredNotes(format: InteropFormat): Set<string> {
         notes.add('settingsDropped');
     }
 
+    if (format.unkept.writesScripts !== undefined) {
+        notes.add('scriptsNotCarried');
+    }
+
     return notes;
 }
 

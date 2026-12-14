@@ -1,6 +1,7 @@
 import {
     chooseByKey,
-    namedRowsOf,
+    describedRowsOf,
+    optionalField,
     type FormatDocument,
     type KeyHandlers,
 } from '@mandor/interop-core';
@@ -32,7 +33,7 @@ const BODIES: KeyHandlers<'type', SendableBody, BodyDocument> = {
     json: raw('json'),
     text: raw('text'),
     xml: raw('xml'),
-    urlencoded: (body) => http({ type: 'form-urlencoded', data: namedRowsOf(body.fields) }),
+    urlencoded: (body) => http({ type: 'form-urlencoded', data: describedRowsOf(body.fields) }),
     form: (body) =>
         http({
             type: 'multipart-form',
@@ -42,6 +43,7 @@ const BODIES: KeyHandlers<'type', SendableBody, BodyDocument> = {
                     name: field.key,
                     type: field.kind,
                     value: FIELD_VALUES[field.kind](field.value),
+                    ...optionalField('description', field.description ?? ''),
                     ...(field.enabled ? {} : { disabled: true }),
                 })),
         }),

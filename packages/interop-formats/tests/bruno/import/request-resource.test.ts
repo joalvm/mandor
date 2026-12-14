@@ -64,12 +64,12 @@ describe('requestResourceOf', () => {
     it('says what it could not hold, each sentence once, auth and body first', () => {
         const resource = resourceOf({
             body: bodyNode('sparql', { text: 'ASK {}' }),
-            auth: { type: 'digest' },
+            auth: { type: 'ntlm' },
             leftOut: ['scripts', 'tags'],
         });
 
         expect(resource.degradations).toEqual([
-            degradation('authNoEquivalentRequest', { type: 'digest' }),
+            degradation('authNoEquivalentRequest', { type: 'ntlm' }),
             degradation('bodySparqlAsText'),
             degradation('noPlaceRequest', { names: 'scripts, tags' }),
         ]);

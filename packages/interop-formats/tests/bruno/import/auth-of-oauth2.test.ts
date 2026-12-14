@@ -28,6 +28,12 @@ describe('authOf: oauth2 client credentials', () => {
         });
     });
 
+    it('keeps the audience of the token request', () => {
+        expect(
+            authOf({ ...CLIENT_CREDENTIALS, audience: 'https://api.test' }, 'request').auth,
+        ).toMatchObject({ audience: 'https://api.test' });
+    });
+
     it('leaves out the scope that was not written', () => {
         const result = authOf({ type: 'oauth2', flow: 'client_credentials' }, 'request');
 

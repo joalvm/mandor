@@ -36,6 +36,21 @@ describe('bodyDocumentOf', () => {
         });
     });
 
+    it('writes the note of a field, in a urlencoded body and in a form', () => {
+        const noted = { key: 'a', value: '1', enabled: true, description: 'Qué es' };
+
+        expect(bodyDocumentOf({ type: 'urlencoded', fields: [noted] }).body).toEqual({
+            type: 'form-urlencoded',
+            data: [{ name: 'a', value: '1', description: 'Qué es' }],
+        });
+        expect(bodyDocumentOf({ type: 'form', fields: [{ ...noted, kind: 'text' }] }).body).toEqual(
+            {
+                type: 'multipart-form',
+                data: [{ name: 'a', type: 'text', value: '1', description: 'Qué es' }],
+            },
+        );
+    });
+
     it('writes the text and the file fields of a form, the file as a list of paths', () => {
         expect(
             bodyDocumentOf({

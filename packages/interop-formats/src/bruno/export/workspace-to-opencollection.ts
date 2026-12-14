@@ -1,6 +1,6 @@
 import {
+    describedRowsOf,
     listedRows,
-    namedRowsOf,
     variablesOverGlobals,
     type FormatDocument,
     type FormatFile,
@@ -35,7 +35,7 @@ function defaultsOf(
         variablesOverGlobals(collection.settings.variables, workspace.globals),
     );
     const defaults = {
-        ...listedRows('headers', namedRowsOf(collection.settings.headers)),
+        ...listedRows('headers', describedRowsOf(collection.settings.headers)),
         ...(document === undefined ? {} : { auth: document }),
         ...(variables.length === 0 ? {} : { variables }),
         ...listedRows('scripts', scriptBlocksOf(collection.settings.scripts)),

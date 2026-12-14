@@ -8,6 +8,7 @@ import {
 
 import type { BrunoExample, BrunoRow } from '../document/bruno-tree.js';
 import { requestBodyOf } from './body-of.js';
+import { cookiesOfHeaders } from './example-cookies.js';
 import { queryOfUrl } from './query-of-url.js';
 import { linesOf } from './request-lines.js';
 
@@ -25,11 +26,11 @@ function isContentType({ name }: BrunoRow): boolean {
     return name.toLowerCase() === 'content-type';
 }
 
-/** The headers it answers with, when they say more than the type, which has its own field. */
+/** The headers it answers with besides the type, which has its own field. */
 function headersOf(rows: readonly BrunoRow[]): Pick<RequestExample, 'headers'> {
-    const named = rows.filter(({ name }) => name.trim() !== '');
+    const named = rows.filter((row) => row.name.trim() !== '' && !isContentType(row));
 
-    return named.every(isContentType)
+    return named.length === 0
         ? {}
         : { headers: named.map(({ name, value }): [string, string] => [name, value]) };
 }
@@ -60,15 +61,18 @@ function requestOf(example: BrunoExample, parent: HttpSend): ExampleMapping {
     };
 }
 
+/** The cookies an answer sets are the `Set-Cookie` headers, as OpenCollection keeps no cookies. */
 function answerOf({ name, status, headers, bodyType, body }: BrunoExample): RequestExample {
-    const said = headers.find(isContentType)?.value;
+    const { cookies, rest } = cookiesOfHeaders(headers);
+    const said = rest.find(isContentType)?.value;
 
     return {
         name: name === '' ? status : name,
         status: status === '' ? 'default' : status,
         contentType: said ?? TYPE_OF_BODY.get(bodyType) ?? '',
         body,
-        ...headersOf(headers),
+        ...headersOf(rest),
+        ...(cookies.length === 0 ? {} : { cookies }),
     };
 }
 

@@ -53,13 +53,11 @@ describe('folderSettingsOf', () => {
 
     it('says what it cannot hold of the auth, in the place it stands', () => {
         const { settings, degradations } = folderSettingsOf(
-            folderNode({ auth: { type: 'digest' } }),
+            folderNode({ auth: { type: 'ntlm' } }),
             'collection',
         );
 
         expect(settings.auth).toEqual({ type: 'none' });
-        expect(degradations).toEqual([
-            degradation('authNoEquivalentCollection', { type: 'digest' }),
-        ]);
+        expect(degradations).toEqual([degradation('authNoEquivalentCollection', { type: 'ntlm' })]);
     });
 });

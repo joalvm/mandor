@@ -139,11 +139,11 @@ describe('collectionResourcesOf: what the collection left out', () => {
     });
 
     it('enters with no auth a collection whose scheme Mandor has no word for, and says so', () => {
-        const [collection] = collectionResourcesOf(documentNode({ auth: { type: 'digest' } }));
+        const [collection] = collectionResourcesOf(documentNode({ auth: { type: 'ntlm' } }));
 
         expect(collection?.fields).toMatchObject({ auth: { type: 'none' } });
         expect(collection?.degradations).toEqual([
-            degradation('authNoEquivalentCollection', { type: 'digest' }),
+            degradation('authNoEquivalentCollection', { type: 'ntlm' }),
         ]);
     });
 

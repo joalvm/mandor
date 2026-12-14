@@ -7,6 +7,7 @@ import {
     type graphqlSchema,
     type httpSchema,
 } from './opencollection-schema.js';
+import { descriptionTextOf } from './read-oc-parts.js';
 
 type Bodies = z.output<typeof httpSchema>['body'];
 type GraphqlBodies = z.output<typeof graphqlSchema>['body'];
@@ -37,6 +38,7 @@ function rowOf(entry: Entry): BrunoFormRow {
     return {
         name: entry.name ?? '',
         value: isFile ? '' : value,
+        description: descriptionTextOf(entry.description),
         disabled: entry.disabled === true,
         file: isFile ? value : '',
     };
