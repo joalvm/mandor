@@ -10,6 +10,8 @@ import { format } from 'node:util';
 
 import { afterAll, afterEach, vi } from 'vitest';
 
+import { forgetLazyLoads, pendingLazyLoads } from './lazy-loads.js';
+
 const SAID = Symbol.for('mandor.console.said');
 
 // What the console holds under its mark: the lines written so far, once it was wrapped.
@@ -64,6 +66,22 @@ afterEach(() => {
             'The test left the clock stopped: it calls vi.useRealTimers() on its way out.',
         );
     }
+});
+
+// A component the window loads apart, drawn by a test that ended before it arrived, is a load still
+// running. The files of a worker share their modules, so it finishes inside another test, which
+// fails for something it never did and only when the clock lets the load end there. The test that
+// drew it fails instead, and the next one starts with none (`tools/vitest/lazy-loads.ts`).
+afterEach(() => {
+    if (pendingLazyLoads() === 0) {
+        return;
+    }
+
+    forgetLazyLoads();
+
+    throw new Error(
+        'A lazy component was drawn and the test ended before it loaded. Await it: lazyLoaded(…) or findBy…',
+    );
 });
 
 // What lands after the last test, an update or a rejection the file left running, fails the file.

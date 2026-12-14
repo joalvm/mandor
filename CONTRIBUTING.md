@@ -219,6 +219,8 @@ Project rules (`tools/eslint-rules/`; the ones about file shape apply to `src/` 
 - Every test reaches an assertion. Anything written to `console.error` or `console.warn` fails it.
   In an e2e, the same goes for the console of a window, and for what it throws with nobody to
   catch it: the close of the app fails the test on it.
+- A test that draws a `lazy` component waits for its load; if it does not, the test fails, not
+  whichever one the load lands in (`lazyLoaded(…)` in the `support/` of each app, or a `findBy…`).
 - Pure packages are covered at 100 %, measured by the node tests alone.
 - Every new `.ts`/`.tsx` under `packages/*/src` or `apps/*/src` is named by a test of its package.
 

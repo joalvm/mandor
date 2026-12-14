@@ -96,7 +96,7 @@ matches apps/sync/tests/unit-dom /lazyLoaded\(/
 **Cierre.** `npm run ci:test -- --maxWorkers=1 apps/async/tests/unit-dom apps/sync/tests/unit-dom`
 sin avisos de `act`, y `npm run ci:check -- apps/async/tests apps/sync/tests`.
 
-### [ ] Fase 2: Un test que deja una carga en vuelo falla él, con su nombre
+### [x] Fase 2: Un test que deja una carga en vuelo falla él, con su nombre
 
 **Objetivo.** La corrida rastrea cada `lazy` de `packages` y `apps`; al terminar un test con
 una carga sin resolver, ese test falla.

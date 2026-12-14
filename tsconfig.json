@@ -4,6 +4,7 @@
         "vitest.config.ts",
         "tools/vitest/setup.ts",
         "tools/vitest/hygiene.ts",
+        "tools/vitest/lazy-loads.ts",
         "tools/vitest/stores.ts",
         "tools/vitest/electron.ts",
         "tools/vitest/main.ts",

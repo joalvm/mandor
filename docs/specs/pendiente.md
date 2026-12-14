@@ -148,27 +148,3 @@ tocar.
 
 - **Cerrado cuando**: `npm run depcruise` no avisa de ningún nombre repetido que esa tabla no
   liste.
-
-### 7.3 Cargas perezosas que los tests no esperan
-
-- **Qué pasa**: un test que dibuja un componente `lazy` de forma síncrona y termina sin esperarlo
-  deja la carga pendiente. Los archivos de un worker comparten módulos (`isolate: false`): cuando
-  el `import()` en frío termina, segundos después, cae dentro de otro test y
-  `tools/vitest/hygiene.ts` lo hace fallar con «A suspended resource finished loading inside a
-  test, but the event was not wrapped in act(...)». Falla en un test que no hizo nada, y solo
-  cuando el reloj lo permite. Costó dos rojos en CI del hito.
-- **Dónde**: los cuatro sitios `lazy` del hito: `GraphqlSchemaRowLoaded`
-  (`apps/async/src/renderer/features/connections/components/dialog/GraphqlSettingsRows.tsx`), `GraphqlOperationHalfLoaded`
-  (`apps/async/src/renderer/features/connections/components/panel/EventHalf.tsx`), `OperationPanelLoaded`
-  (`apps/async/src/renderer/features/operations/OperationItemKind.tsx`) y `GraphqlSectionsLoaded`
-  (`apps/sync/src/renderer/features/requests/components/panel/RequestSections.tsx`).
-- **Hacer**: cada test que dibuja uno de los cuatro espera su carga por condición, con
-  `await act(async () => { await import('…módulo.js'); })` o con `findBy`/`waitFor`. Una carga en
-  frío pasa de 1 s y la espera por defecto de Testing Library (1000 ms, no se configura en el
-  repo) se queda corta: ya falló a 1173 ms. No se sube ese tiempo ni se añaden reintentos. Un
-  ayudante compartido por app en `tests/unit-dom/support/` evita repetir el `import()`; y un guard
-  que falle un test que dibuja un `lazy` sin esperarlo cierra la clase entera.
-- **Cómo reproducir**: `npm run ci:test -- --maxWorkers=1 <test que dibuja el lazy> <otro test de
-dom>`: sin esperar, el segundo falla.
-- **Cerrado cuando**: ningún test de dom dibuja un `lazy` sin esperarlo, y `npm run ci:test --
---maxWorkers=1 apps/async/tests/unit-dom apps/sync/tests/unit-dom` pasa sin avisos de `act`.

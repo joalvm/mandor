@@ -6,6 +6,7 @@
 
 import { sourceFiles } from '../design/source-files.mjs';
 import { interfaceLanguageProblems } from './interface-language.mjs';
+import { lazyFormProblems } from './lazy-form.mjs';
 import { productionOnlyProblems } from './production-only.mjs';
 import { storeScopeProblems } from './store-scope.mjs';
 import { testFiles } from './test-files.mjs';
@@ -16,6 +17,7 @@ const problems = [
     ...productionOnlyProblems(files),
     ...interfaceLanguageProblems(files),
     ...storeScopeProblems(files),
+    ...lazyFormProblems(files),
     ...testRuleProblems(testFiles(process.cwd())),
 ];
 
