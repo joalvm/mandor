@@ -30,6 +30,12 @@ export const RUN_INPUT = z.object({
     tags: z.array(z.string()).optional().describe('Runs only the requests with one of these tags.'),
     excludeTags: z.array(z.string()).optional().describe('Leaves out requests with these tags.'),
     bail: z.boolean().optional().describe('Stops at the first request that does not pass.'),
+    strict: z
+        .boolean()
+        .optional()
+        .describe(
+            'Fails a request no test checked when it answers 400 or more, or with errors of GraphQL. Absent, only a failed test or an error fails a request.',
+        ),
 });
 
 export type RunInput = z.infer<typeof RUN_INPUT>;
@@ -101,6 +107,7 @@ export async function agentRun(
             variables: values.variables,
             tags: tagsOf(input),
             bail: input.bail,
+            strict: input.strict,
         },
         AbortSignal.any([context.io.signal, signal]),
     );

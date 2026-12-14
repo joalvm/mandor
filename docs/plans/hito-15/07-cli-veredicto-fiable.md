@@ -179,7 +179,7 @@ matches apps/cli/tests/unit-node/report /unverified/
 `npm run ci:check -- apps/cli`. A mano: `mandor run` sobre una colección sin tests muestra «N
 not verified».
 
-### [ ] Fase 4: El MCP y la documentación dicen lo mismo que la terminal
+### [x] Fase 4: El MCP y la documentación dicen lo mismo que la terminal
 
 **Objetivo.** `run_collection` y `send_request` devuelven el veredicto nuevo; la guía, la skill
 y la spec explican qué significa pasar.

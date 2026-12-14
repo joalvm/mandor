@@ -15,6 +15,7 @@ description: Install mandor, run the collections of Mandor Request in a terminal
             <li><a href="#install">Install it</a></li>
             <li><a href="#where">Where it reads from</a></li>
             <li><a href="#run">Run a collection</a></li>
+            <li><a href="#passing">What passing means</a></li>
             <li><a href="#secrets">Variables and secrets</a></li>
             <li><a href="#ci">In CI</a></li>
             <li><a href="#import">Import a document</a></li>
@@ -75,8 +76,15 @@ description: Install mandor, run the collections of Mandor Request in a terminal
                         <td>Stop at the first request that does not pass.</td>
                     </tr>
                     <tr>
+                        <th scope="row"><code>--strict</code></th>
+                        <td>
+                            Fail a request no test checked when it answers 400 or more, or with
+                            errors of GraphQL.
+                        </td>
+                    </tr>
+                    <tr>
                         <th scope="row"><code>--no-scripts</code></th>
-                        <td>Send without running the scripts.</td>
+                        <td>Send without running the scripts, so no test runs.</td>
                     </tr>
                     <tr>
                         <th scope="row"><code>--json</code></th>
@@ -87,6 +95,29 @@ description: Install mandor, run the collections of Mandor Request in a terminal
             <p>
                 Realtime does not run here: its messages go out through a connection open in the
                 app. <code>mandor run --help</code> lists every option.
+            </p>
+        </section>
+
+        <section id="passing">
+            <h2>What passing means</h2>
+            <p>
+                A request passes when it got an answer and none of its tests failed. A request with
+                no tests passes too, whatever it answered: nothing checked it. The report counts
+                those as <code>not verified</code>, and <code>--no-scripts</code> leaves every
+                request that way, since no test runs.
+            </p>
+            <p>
+                <code>--strict</code> is for when that is not enough. It fails a request no test
+                checked if it answers 400 or more, or with errors of GraphQL inside its 200. A
+                request a test checked is judged by its tests, strict or not.
+                <code>--strict</code> and <code>--no-scripts</code> do not go together: the command
+                stops with exit code 2 before it sends anything.
+            </p>
+            <p>
+                The terminal, <code>mandor-results.json</code> and <code>mandor-junit.xml</code> say
+                the same: how many requests passed, how many failed and how many were not verified.
+                The JSON starts with <code>reportVersion</code>, which changes only when a field is
+                removed or changes its meaning.
             </p>
         </section>
 
@@ -123,11 +154,18 @@ description: Install mandor, run the collections of Mandor Request in a terminal
                 <tbody>
                     <tr>
                         <th scope="row"><code>0</code></th>
-                        <td>Every request answered and every test passed.</td>
+                        <td>
+                            No request or test failed. A request no test checked passes, and the run
+                            says how many.
+                        </td>
                     </tr>
                     <tr>
                         <th scope="row"><code>1</code></th>
-                        <td>A request or a test failed, or a file could not be read.</td>
+                        <td>
+                            A request or a test failed, or a file could not be read. With
+                            <code>--strict</code>, also a request no test checked that answered 400
+                            or more, or with errors of GraphQL.
+                        </td>
                     </tr>
                     <tr>
                         <th scope="row"><code>2</code></th>
@@ -194,7 +232,9 @@ description: Install mandor, run the collections of Mandor Request in a terminal
                 </tbody>
             </table>
             <p>
-                What the agent reads goes to it and to whoever runs it, under their own terms. The
+                A run through the server says what the terminal says: which requests no test
+                checked, and <code>strict</code> fails those that answer 400 or more. What the agent
+                reads goes to it and to whoever runs it, under their own terms. The
                 <code>mandor</code> skill teaches it the CLI and the server:
             </p>
             <pre><code>npx skills add joalvm/mandor</code></pre>

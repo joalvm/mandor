@@ -15,6 +15,7 @@ description: Instala mandor, corre las colecciones de Mandor Request en una term
             <li><a href="#install">Instálala</a></li>
             <li><a href="#where">Dónde lee</a></li>
             <li><a href="#run">Corre una colección</a></li>
+            <li><a href="#passing">Qué significa pasar</a></li>
             <li><a href="#secrets">Variables y secretos</a></li>
             <li><a href="#ci">En CI</a></li>
             <li><a href="#import">Importa un documento</a></li>
@@ -77,8 +78,15 @@ description: Instala mandor, corre las colecciones de Mandor Request en una term
                         <td>Para en el primer request que no pasa.</td>
                     </tr>
                     <tr>
+                        <th scope="row"><code>--strict</code></th>
+                        <td>
+                            Falla el request que ningún test comprobó si responde 400 o más, o con
+                            errores de GraphQL.
+                        </td>
+                    </tr>
+                    <tr>
                         <th scope="row"><code>--no-scripts</code></th>
-                        <td>Envía sin correr los scripts.</td>
+                        <td>Envía sin correr los scripts, así que no corre ningún test.</td>
                     </tr>
                     <tr>
                         <th scope="row"><code>--json</code></th>
@@ -89,6 +97,29 @@ description: Instala mandor, corre las colecciones de Mandor Request en una term
             <p>
                 Realtime no corre aquí: sus mensajes salen por una conexión abierta en la app.
                 <code>mandor run --help</code> lista cada opción.
+            </p>
+        </section>
+
+        <section id="passing">
+            <h2>Qué significa pasar</h2>
+            <p>
+                Un request pasa cuando respondió y ninguno de sus tests falló. Uno sin tests también
+                pasa, responda lo que responda: nadie lo comprobó. El reporte lo cuenta como
+                <code>not verified</code>, y <code>--no-scripts</code> deja así a todos los
+                requests, porque no corre ningún test.
+            </p>
+            <p>
+                <code>--strict</code> es para cuando eso no basta. Falla el request que ningún test
+                comprobó si responde 400 o más, o con errores de GraphQL dentro de su 200. Un
+                request que un test comprobó lo juzgan sus tests, con strict o sin él.
+                <code>--strict</code> y <code>--no-scripts</code> no van juntos: el comando termina
+                con código 2 antes de enviar nada.
+            </p>
+            <p>
+                La terminal, <code>mandor-results.json</code> y <code>mandor-junit.xml</code> dicen
+                lo mismo: cuántos requests pasaron, cuántos fallaron y cuántos no se comprobaron. El
+                JSON empieza con <code>reportVersion</code>, que solo cambia si se quita un campo o
+                cambia su significado.
             </p>
         </section>
 
@@ -125,11 +156,18 @@ description: Instala mandor, corre las colecciones de Mandor Request en una term
                 <tbody>
                     <tr>
                         <th scope="row"><code>0</code></th>
-                        <td>Cada request respondió y cada test pasó.</td>
+                        <td>
+                            Ningún request ni test falló. Un request que ningún test comprobó pasa,
+                            y la corrida dice cuántos.
+                        </td>
                     </tr>
                     <tr>
                         <th scope="row"><code>1</code></th>
-                        <td>Falló un request o un test, o no se pudo leer un archivo.</td>
+                        <td>
+                            Falló un request o un test, o no se pudo leer un archivo. Con
+                            <code>--strict</code>, también un request que ningún test comprobó y
+                            respondió 400 o más, o con errores de GraphQL.
+                        </td>
                     </tr>
                     <tr>
                         <th scope="row"><code>2</code></th>
@@ -197,7 +235,9 @@ description: Instala mandor, corre las colecciones de Mandor Request en una term
                 </tbody>
             </table>
             <p>
-                Lo que el agente lee va a él y a quien lo ejecuta, bajo sus propias reglas. La skill
+                Una corrida por el servidor dice lo que dice la terminal: qué requests no comprobó
+                ningún test, y <code>strict</code> falla los que responden 400 o más. Lo que el
+                agente lee va a él y a quien lo ejecuta, bajo sus propias reglas. La skill
                 <code>mandor</code> le enseña la CLI y el servidor:
             </p>
             <pre><code>npx skills add joalvm/mandor</code></pre>

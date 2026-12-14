@@ -57,6 +57,22 @@ describe('the skill an agent learns mandor from', () => {
         ).toEqual([]);
     });
 
+    /** A pass that nothing checked is not one an agent may report as checked: the skill says so. */
+    it('teaches what passing means, and what to ask when that is not enough', async () => {
+        const { text } = await skill();
+
+        expect(
+            [
+                'What passing means',
+                '--strict',
+                'strict: true',
+                'verified',
+                'unverified',
+                'reportVersion',
+            ].filter((each) => !text.includes(each)),
+        ).toEqual([]);
+    });
+
     /** The CLI writes no skill anywhere: its help tells how a person installs it, if they want. */
     it.each([
         ['mandor --help', MAIN_USAGE],

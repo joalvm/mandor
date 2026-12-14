@@ -70,16 +70,30 @@ Tests are scripts on the request: `scripts.onResponse.source` holds
 `mandor.expect` is a subset of chai's `expect`; `mandor.response.json()` and `mandor.response.text()` read
 the body.
 
-- MCP: `send_request` sends one request and answers `status`, `tests` and `response` (the body
-  cut at 32 KB, marked `truncated`). `run_collection` runs a collection or folder in order and
-  answers each request's tests. The loop: register, send, read the tests, fix, send again.
-  `variables` holds values for that send only; a destination they move gets no secret and no
-  token.
-- CLI: `mandor run "Payments/Orders" --env Staging --json`, with `--tags`, `--bail` and
-  `--var name=value`. Exit 0: all passed; 1: a request or a test failed; 2: the command is wrong,
-  or the address reaches no request; 130: Ctrl+C, a SIGTERM or a closed terminal cut it.
+- MCP: `send_request` sends one request and answers `status`, `tests`, `verified` and `response`
+  (the body cut at 32 KB, marked `truncated`), and `graphqlErrors` when a GraphQL answer said
+  something went wrong inside its 200. `run_collection` runs a collection or folder in order and
+  answers each request's tests, `verified` and `failure`, and `totals.unverified`. The loop:
+  register, send, read the tests, fix, send again. `variables` holds values for that send only; a
+  destination they move gets no secret and no token.
+- CLI: `mandor run "Payments/Orders" --env Staging --json`, with `--tags`, `--bail`, `--strict` and
+  `--var name=value`. Exit 0: nothing failed; 1: a request or a test failed, and with `--strict`
+  also a request no test checked that answered 400 or more, or with errors of GraphQL; 2: the
+  command is wrong, or the address reaches no request; 130: Ctrl+C, a SIGTERM or a closed terminal
+  cut it.
 - `skippedScripts` not empty: those scripts did not run, and their tests were not checked. Say
   so; never report them as passing.
+
+### What passing means
+
+`passed` is true when a request answered and no test failed. A request no test checked passes too,
+whatever it answered: its `verified` is false, and `totals.unverified` and the terminal's
+`not verified` count it. Never say such a request was checked; read its `status` and
+`graphqlErrors` yourself, or run again with `strict: true` (CLI: `--strict`), which fails it with
+`failure: "status"` or `"graphql-errors"`. A request a test checked is judged by its tests alone.
+`--strict` with `--no-scripts` is refused: no test would run. Over MCP, without `--allow-scripts`
+no test runs either, so every request is unverified. The JSON report starts with `reportVersion`;
+its fields stay, and new ones are only added.
 
 ## CI
 

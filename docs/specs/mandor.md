@@ -197,20 +197,35 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
   llega a ningún request, o si es de Realtime: sus mensajes van por una conexión de la app. Lo
   que un script fija pasa al siguiente request y a ninguna otra corrida; cookies en memoria.
   `--env` (si no existe, sale 2 con los que hay y por qué no se leyó cada archivo roto),
-  `--var`, `--tags`, `--exclude-tags`, `--bail`, `--no-scripts`, `--insecure`, `--cacert`.
+  `--var`, `--tags`, `--exclude-tags`, `--bail`, `--strict`, `--no-scripts`, `--insecure`,
+  `--cacert`.
   `--out` se comprueba antes del primer envío. Un cuerpo grande va a una carpeta temporal de la
   corrida y se suelta al acabar su request; la carpeta se va al acabar la corrida o al salir el
   proceso a mitad, y un disco que falla a mitad de un cuerpo no tumba el proceso.
 - **Reporte para personas**, por defecto: encabezado, spinner en el request que corre, línea con
   método, nombres, estado con su texto y tiempo; tests, error y consola de scripts debajo; al
-  cerrar, los fallos repetidos y los totales. Nunca pregunta. Sin TTY, con `CI` o con
+  cerrar, los fallos repetidos y los totales, y cuántos requests no comprobó ningún test
+  (`not verified`; el paso que pasó sin comprobación lleva `○` y no `✓`). Nunca pregunta. Sin TTY, con `CI` o con
   `TERM=dumb`, no redibuja; sin TTY o con `NO_COLOR`, sin color. La línea viva mide columnas
   (CJK y emoji valen dos) y nunca se parte; cada aviso sale una vez por corrida. A la terminal
   solo llegan colores y saltos, ninguna secuencia que traiga el texto de una corrida.
-- **Para programas y CI**: `--json`, un documento en stdout (el resultado zod de `runner`) y nada
-  más. `--out <carpeta>` escribe `mandor-results.json` y `mandor-junit.xml`; `--reporter` deja
-  uno.
-- **Código de salida**: 0 todo pasó; 1 un request o un test falló, o un archivo no se leyó; 2
+- **Para programas y CI**: `--json`, un documento en stdout (el resultado zod de `runner`, con
+  `reportVersion: 1` arriba) y nada más. `--out <carpeta>` escribe `mandor-results.json` y
+  `mandor-junit.xml`; `--reporter` deja uno. Los tres informes leen el veredicto del runner y
+  cuentan lo mismo: pasados, fallados y `unverified`. JUnit cuenta el fallo de `--strict` en su
+  suite y en el total, avisa `not verified` en el `system-out` del request, y lleva `unverified` y
+  `scriptsSkipped` como `properties` de la corrida; nunca `<skipped>`, porque el request corrió.
+  `reportVersion` sube solo si se quita un campo o cambia su sentido; añadir uno no lo sube.
+- **Qué es pasar**: un request pasa si respondió y ningún test falló. Uno sin tests pasa aunque
+  responda 500: nadie lo comprobó, y el informe lo cuenta como no comprobado (`verified` falso en
+  su paso, `totals.unverified`). `--strict` falla el request que ningún test comprobó si
+  responde 400 o más (`failure: status`) o con errores de GraphQL dentro de su 200
+  (`failure: graphql-errors`); con tests mandan los tests. `--strict` con `--no-scripts` sale 2
+  antes de enviar nada: sin scripts no corre ningún test y todo request sin comprobar fallaría. Un
+  paso de GraphQL lleva el `operationName` que se envió.
+- **Código de salida**: 0 nada falló (un request sin tests pasa, y la corrida dice cuántos); 1 un
+  request o un test falló, o un archivo no se leyó, y con `--strict` también un request sin tests
+  con estado de 400 o más o con errores de GraphQL; 2
   comando mal escrito, o dirección que no coincide o no llega a ningún request; 130 Ctrl+C,
   SIGTERM o SIGHUP (la terminal se cerró): la corrida dice lo que corrió, y otro comando cortado antes de escribir no escribió
   nada. Un segundo Ctrl+C sale en el acto. Si quien lee la salida cierra la tubería, el código
@@ -255,9 +270,12 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
     - Ejecutar, solo con `--allow-execute` (sin él las tools no se listan): `send_request`
       envía un request y responde estado, headers, body (cortado a 32 KB de UTF-8 sin partir
       un carácter, con tamaño; binario o grande, solo tamaño y tipo) y tests; `run_collection`
-      corre colección, carpeta o request, con tags y bail, y responde cada paso sin body:
-      suelta cada respuesta al contarla, y de un script saltado guarda nombre, nivel, evento y
-      tamaño, no su código. El destino es el que el item tiene escrito. Realtime no ejecuta. Un
+      corre colección, carpeta o request, con tags, bail y `strict`, y responde cada paso sin
+      body, con `verified`, `failure` y `operationName`, y `totals.unverified`: suelta cada
+      respuesta al contarla, y de un script saltado guarda nombre, nivel, evento y tamaño, no su
+      código. `send_request` añade `verified` y los `graphqlErrors` si los hay; cada descripción
+      dice qué es `passed`. Sin `--allow-scripts` no corre ningún test y todo request queda sin
+      comprobar. El destino es el que el item tiene escrito. Realtime no ejecuta. Un
       token de OAuth se pide una vez por servidor, no en cada llamada. `variables` del agente
       valen solo para ese envío, por encima del entorno, pero resuelven como lo que fija un
       script: un nombre marcado secreto sigue secreto, y un destino que muevan no recibe ningún
