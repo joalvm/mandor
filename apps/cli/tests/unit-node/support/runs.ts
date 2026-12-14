@@ -44,3 +44,67 @@ export const RUN: CollectionRun = {
     stopped: null,
     passed: false,
 };
+
+/** A request no test checked, which answered 200: it passes, and nobody verified it. */
+export const UNVERIFIED: CollectionRunStep = {
+    id: 'orders/ping',
+    name: 'Ping',
+    trail: ['Orders', 'Ping'],
+    method: 'GET',
+    status: 200,
+    durationMs: 5,
+    tests: [],
+    logs: [],
+    error: null,
+    verified: false,
+    failure: null,
+    scriptsSkipped: false,
+    passed: true,
+};
+
+/** A request a test checked, and the test failed over an answer that came. */
+export const TEST_FAILED: CollectionRunStep = {
+    id: 'orders/get',
+    name: 'Get',
+    trail: ['Orders', 'Get'],
+    method: 'GET',
+    status: 200,
+    durationMs: 7,
+    tests: [{ name: 'has the id', passed: false, message: 'expected 42, got 41' }],
+    logs: [],
+    error: null,
+    verified: true,
+    failure: 'tests',
+    scriptsSkipped: false,
+    passed: false,
+};
+
+/** A request no test checked, which a strict run failed for its status. */
+export const STRICT_FAILED: CollectionRunStep = {
+    id: 'orders/delete',
+    name: 'Delete',
+    trail: ['Orders', 'Delete'],
+    method: 'DELETE',
+    status: 500,
+    durationMs: 9,
+    tests: [],
+    logs: [],
+    error: null,
+    verified: false,
+    failure: 'status',
+    scriptsSkipped: false,
+    passed: false,
+};
+
+/**
+ * Four requests, one of each way to end: passed on a test, failed on a test, passed on nothing a
+ * test checked, and failed on its status in a strict run. Two failed, two are not verified.
+ */
+export const FOUR: CollectionRun = {
+    steps: [PASSED, TEST_FAILED, UNVERIFIED, STRICT_FAILED],
+    unreadable: [],
+    totals: { requests: 4, failed: 2, tests: 2, testsFailed: 1, unverified: 2 },
+    durationMs: 800,
+    stopped: null,
+    passed: false,
+};

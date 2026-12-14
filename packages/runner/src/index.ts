@@ -115,6 +115,7 @@ export {
     collectionRunStepSchema,
     type RequestAnswer,
 } from './collection/collection-run.js';
+export type { StepFailure } from './collection/step-verdict.js';
 export {
     runCollection,
     type CollectionRunDeps,

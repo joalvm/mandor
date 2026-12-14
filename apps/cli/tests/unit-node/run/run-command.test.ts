@@ -1,7 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { collectionRunSchema } from '@mandor/runner';
 import { createEnvironment } from '@mandor/schema';
 import { globalsFile, writeEnvironment } from '@mandor/store-fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -9,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { CliIo } from '../../../src/cli/cli-io.js';
 import { runMandor } from '../../../src/cli/run-mandor.js';
 import { RUN_USAGE } from '../../../src/cli/usage.js';
+import { runReportSchema } from '../../../src/report/json-report.js';
 import {
     type CliFixture,
     onResponse,
@@ -40,15 +40,16 @@ afterEach(async () => {
 });
 
 describe('mandor run', () => {
-    it('sends the requests under the address in order and exits 0 when all pass', async () => {
+    it('sends the requests under the address in order and exits 0 when none failed, telling no test checked them', async () => {
         const { io, out } = run(['Payments/Orders']);
 
         await expect(runMandor(io)).resolves.toBe(0);
         expect(urls()).toEqual(['/echo?step=create', '/echo?step=list']);
         expect(out.text()).toMatch(
-            /^Payments {2}environment Local · 2 requests\n\n✓ POST {4}Orders › Create {2}200 OK {2}\d+ ms\n✓ GET {5}Orders › List {2}200 OK/u,
+            /^Payments {2}environment Local · 2 requests\n\n○ POST {4}Orders › Create {2}200 OK {2}\d+ ms\n○ GET {5}Orders › List {2}200 OK/u,
         );
         expect(out.text()).toContain('  Requests  2 passed  0 failed  2 total\n');
+        expect(out.text()).toContain('○ 2 not verified: no test checked them.\n');
         expect(out.text()).toMatch(/\n✓ Passed\n$/u);
     });
 
@@ -93,6 +94,20 @@ describe('mandor run', () => {
         expect(out.text()).toContain('no test runs');
     });
 
+    it('tells every request was not verified, and why, when it sends with --no-scripts', async () => {
+        await fixture.request('orders/list', { name: 'List', url: '{{baseUrl}}/echo', ...FAILING });
+
+        const reports = join(fixture.root, 'reports');
+        const { io, out } = run(['Payments/Orders', '--no-scripts', '--out', reports]);
+
+        await expect(runMandor(io)).resolves.toBe(0);
+        expect(out.text()).toContain('○ 2 not verified: no test checked them.\n');
+        expect(out.text()).toContain('Scripts were skipped: no test ran.\n');
+        await expect(readFile(join(reports, 'mandor-junit.xml'), 'utf8')).resolves.toContain(
+            '<property name="scriptsSkipped" value="true"/>',
+        );
+    });
+
     it('runs one request by its id, against the environment written with --env', async () => {
         const variables = [
             { name: 'baseUrl', value: `${fixture.origin}/staging`, enabled: true, secret: false },
@@ -115,7 +130,7 @@ describe('mandor run', () => {
         const { io, out, err } = run(['Payments/Orders', '--json']);
 
         await expect(runMandor(io)).resolves.toBe(0);
-        expect(collectionRunSchema.parse(JSON.parse(out.text()))).toMatchObject({
+        expect(runReportSchema.parse(JSON.parse(out.text()))).toMatchObject({
             passed: true,
             steps: [
                 { name: 'Create', method: 'POST', status: 200 },
@@ -238,6 +253,32 @@ describe('mandor run --strict', () => {
     it('exits 0 for a 500 no test checked, and 1 with --strict', async () => {
         await expect(runMandor(run(['Payments/Orders']).io)).resolves.toBe(0);
         await expect(runMandor(run(['Payments/Orders', '--strict']).io)).resolves.toBe(1);
+    });
+
+    /** What the terminal prints, a program reads and CI shows is one verdict of the one run. */
+    it('tells the terminal, the JSON and the JUnit the same verdict', async () => {
+        const reports = join(fixture.root, 'reports');
+        const { io, out } = run(['Payments/Orders', '--strict', '--out', reports]);
+
+        await expect(runMandor(io)).resolves.toBe(1);
+        expect(out.text()).toContain('○ POST    Orders › Create  200 OK');
+        expect(out.text()).toContain('✗ GET     Orders › List  500 Internal Server Error');
+        expect(out.text()).toContain('    HTTP 500, no test checked it\n');
+        expect(out.text()).toContain('  Requests  1 passed  1 failed  2 total\n');
+        expect(out.text()).toContain('○ 2 not verified: no test checked them.\n');
+
+        const json = runReportSchema.parse(
+            JSON.parse(await readFile(join(reports, 'mandor-results.json'), 'utf8')),
+        );
+
+        expect(json.totals).toMatchObject({ requests: 2, failed: 1, unverified: 2 });
+        expect(json.steps.map(({ failure }) => failure)).toEqual([null, 'status']);
+
+        const junit = await readFile(join(reports, 'mandor-junit.xml'), 'utf8');
+
+        expect(junit).toContain('<testsuites name="mandor" tests="2" failures="1" errors="0"');
+        expect(junit).toContain('<failure type="status" message="HTTP 500, no test checked it"');
+        expect(junit).toContain('<property name="unverified" value="2"/>');
     });
 
     it('exits 0 with --strict when a test checked the 500, the tests deciding', async () => {

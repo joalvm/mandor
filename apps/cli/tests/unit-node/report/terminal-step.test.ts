@@ -2,7 +2,7 @@ import { rememberSessionSecrets } from '@mandor/runner';
 import { describe, expect, it } from 'vitest';
 
 import { failureText, terminalStep } from '../../../src/report/terminal-step.js';
-import { FAILED, PASSED, SECRET } from '../support/runs.js';
+import { FAILED, PASSED, SECRET, STRICT_FAILED, UNVERIFIED } from '../support/runs.js';
 import { captured } from '../support/test-io.js';
 
 describe('what the terminal tells of a request as it ends', () => {
@@ -37,6 +37,47 @@ describe('what the terminal tells of a request as it ends', () => {
                 '    request-unreachable: connect ECONNREFUSED\n',
         );
         expect(out.tones).toContainEqual(['red', 'request-unreachable: connect ECONNREFUSED']);
+    });
+
+    /** A mark of its own, in text: a request that passed on nothing must not read as one a test checked. */
+    it('marks a request no test checked with a circle, not with the check of one that passed', () => {
+        const out = captured();
+
+        terminalStep(UNVERIFIED, out);
+
+        expect(out.text()).toBe('○ GET     Orders › Ping  200 OK  5 ms\n');
+        expect(out.tones).toContainEqual(['yellow', '○']);
+    });
+
+    it.each([
+        {
+            what: 'a status of 400 or more',
+            step: STRICT_FAILED,
+            line: 'HTTP 500, no test checked it',
+            head: '✗ DELETE  Orders › Delete  500 Internal Server Error  9 ms\n',
+        },
+        {
+            what: 'errors of GraphQL',
+            step: { ...STRICT_FAILED, status: 200, failure: 'graphql-errors' as const },
+            line: 'GraphQL errors, no test checked it',
+            head: '✗ DELETE  Orders › Delete  200 OK  9 ms\n',
+        },
+    ])('tells a strict run failed a request no test checked for $what', ({ step, line, head }) => {
+        const out = captured();
+
+        terminalStep(step, out);
+
+        expect(out.text()).toBe(`${head}    ${line}\n`);
+        expect(out.tones).toContainEqual(['red', line]);
+    });
+
+    it('names the operation of a request of GraphQL beside its names', () => {
+        const out = captured();
+
+        terminalStep({ ...PASSED, operationName: 'CreateOrder' }, out);
+
+        expect(out.text()).toContain('✓ POST    Orders › Create (CreateOrder)  201 Created');
+        expect(out.tones).toContainEqual(['dim', '(CreateOrder)']);
     });
 
     it('keeps a line of the console that breaks in its column, its level toned', () => {
@@ -85,6 +126,12 @@ describe('what the terminal tells of a request as it ends', () => {
 });
 
 describe('a failure told again at the end of a run', () => {
+    it('tells why a strict run failed a request no test checked', () => {
+        expect(failureText(STRICT_FAILED, captured())).toBe(
+            '✗ DELETE  Orders › Delete\n    HTTP 500, no test checked it\n',
+        );
+    });
+
     it('keeps the tests that failed and the error, and leaves the rest out', () => {
         const out = captured();
         const step = {

@@ -138,7 +138,7 @@ matches apps/cli/tests/unit-node/run/run-command.test.ts /--strict/
 **Cierre.** `npm run ci:test -- apps/cli/tests/unit-node/run apps/cli/tests/unit-node/cli` y
 `npm run ci:check -- apps/cli`.
 
-### [ ] Fase 3: Terminal, JSON y JUnit cuentan lo mismo
+### [x] Fase 3: Terminal, JSON y JUnit cuentan lo mismo
 
 **Objetivo.** Los tres informes dicen cuántos pasaron, cuántos fallaron y cuántos no comprobó
 nadie, leyendo el veredicto del runner; el JSON lleva versión.
