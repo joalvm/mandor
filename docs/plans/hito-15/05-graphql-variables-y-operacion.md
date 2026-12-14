@@ -198,7 +198,7 @@ contains packages/i18n/src/lang/en/graphql.json "runs"
 y `npm run ci:check -- packages/graphql-editor apps/sync/src/renderer apps/async/src/renderer packages/i18n`.
 Con cada app: documento con `query A` y `mutation B`, mover el cursor: el nombre cambia.
 
-### [ ] Fase 5: Las dos apps lo prueban de punta a punta y la spec lo dice
+### [x] Fase 5: Las dos apps lo prueban de punta a punta y la spec lo dice
 
 **Objetivo.** Un e2e por app cubre variables marcadas y nombre de operación; la spec lo recoge.
 

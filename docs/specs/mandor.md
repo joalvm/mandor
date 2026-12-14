@@ -85,6 +85,11 @@ Tres trampas que no se unifican: el ack de Socket.IO es un par enlazado en la ac
 request; la suscripción GraphQL es transporte de Realtime; gRPC, cuando entre, entra en Realtime
 aunque sea unary.
 
+El editor de GraphQL se escribe una vez para las dos apps: revisa las variables contra la operación
+que corre, que es la que eligió el cursor o la primera con nombre, y nombra la operación junto a
+enviar cuando el documento trae varias. Un problema en las variables se marca en el editor y nunca
+frena el envío; plegadas, la banda dice cuántas variables hay escritas.
+
 ## Disco
 
 Un repo por app (`Mandor/realtime/local/`, `Mandor/request/local/`). Un item, un archivo YAML;

@@ -173,6 +173,32 @@ test('keeps an operation in the collection and sends it from its own tab, by the
     });
 });
 
+/** As in GraphiQL: the operation the caret was last in goes out, and the button says which. */
+test('names the operation of the document the send runs, and sends that one', async () => {
+    const server = await startGraphqlServer();
+
+    await inAnApp(server, async (page, repoRoot) => {
+        await createGraphqlConnection(page, 'Pedidos', server.url, repoRoot);
+        await connect(page);
+
+        const named = page.locator(
+            '[data-part="connection-operation"]:visible [data-part="graphql-run-name"]',
+        );
+
+        await writeOperation(page, 'query Hi { hello } subscription Counting { count }');
+
+        await expect(named).toHaveText('Counting');
+
+        await page.keyboard.press('ControlOrMeta+Home');
+
+        await expect(named).toHaveText('Hi');
+
+        await sendComposed(page);
+        await expect(framesSaying(page, '"hello":"world"')).toHaveCount(1);
+        await expect(framesSaying(page, '"count"')).toHaveCount(0);
+    });
+});
+
 test('falls back to graphql-ws with a server that only speaks the old protocol', async () => {
     const old = await startScriptedServer('graphql-ws', speakLegacy);
 
