@@ -41,6 +41,26 @@ describe('postmanBodyOf', () => {
         expect(postmanBodyOf({ mode: 'raw' }).body?.value).toBe('');
     });
 
+    it('keeps what a row of a body says it is for, a text one and a file one alike', () => {
+        const urlencoded = postmanBodyOf({
+            mode: 'urlencoded',
+            urlencoded: [{ key: 'a', value: '1', description: 'La A' }],
+        });
+        const formdata = postmanBodyOf({
+            mode: 'formdata',
+            formdata: [
+                { key: 't', value: 'x', description: { content: 'El texto' } },
+                { key: 'f', type: 'file', src: 'a.png', description: 'El archivo' },
+            ],
+        });
+
+        expect(urlencoded.body?.fields?.map(({ description }) => description)).toEqual(['La A']);
+        expect(formdata.body?.fields?.map(({ description }) => description)).toEqual([
+            'El texto',
+            'El archivo',
+        ]);
+    });
+
     it('reads urlencoded as rows, the disabled one included', () => {
         const { body } = postmanBodyOf({
             mode: 'urlencoded',

@@ -39,7 +39,7 @@ function collectionOf(format: InteropFormat): OutlineNode | undefined {
         },
         format.unwritten,
         format.unkept,
-    )[0];
+    ).find(({ kind }) => kind === 'collection');
 }
 
 function notesOf(format: InteropFormat): Record<string, OutlineNode['unkept']> {

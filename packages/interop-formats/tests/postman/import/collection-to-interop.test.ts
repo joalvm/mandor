@@ -1,4 +1,4 @@
-import { degradation, interopDocumentSchema, type InteropDocument } from '@mandor/interop-core';
+import { interopDocumentSchema, type InteropDocument } from '@mandor/interop-core';
 import { describe, expect, it } from 'vitest';
 
 import { parsePostmanDocument } from '../../../src/postman/document/parse-postman-document.js';
@@ -193,7 +193,7 @@ describe('collectionToInterop: the fixture', () => {
         });
     });
 
-    it('notes what it leaves behind, each once', () => {
-        expect(fixture.notes).toEqual([degradation('descriptionsNotKept')]);
+    it('leaves nothing behind in the fixture: the description of a row is kept with the row', () => {
+        expect(fixture.notes).toEqual([]);
     });
 });

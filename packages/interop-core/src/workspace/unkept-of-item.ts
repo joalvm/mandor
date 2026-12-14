@@ -11,6 +11,7 @@ import {
 import { z } from 'zod';
 
 import type { OutlineLoss } from './outline-kind.js';
+import { detailLossesOf, type LostDetails } from './unkept-details.js';
 import { ownScriptsLossOf, type LevelNote, type UnkeptLevels } from './unkept-parts.js';
 
 /**
@@ -93,9 +94,17 @@ function sentBodyOf(item: CollectionItem): Record<string, unknown> {
     return sendable === undefined ? fields : requestItemBody(httpSendOf(sendable));
 }
 
+/** What the format says of the details of a row, by what it says of schemas and of each detail. */
+function lostOf({ request }: UnkeptLevels): LostDetails {
+    const lineSchema = request?.schemas === undefined ? {} : { lineSchema: request.schemas };
+
+    return { ...lineSchema, ...request?.lost };
+}
+
 function requestLossesOf(item: CollectionItem, unkept: UnkeptLevels): (OutlineLoss | undefined)[] {
     const parts = requestPartsSchema.parse(sentBodyOf(item));
     const { settings, scripts } = parts;
+    const { fields } = currentItemOf(item.kind, item.body);
 
     return [
         ...(item.tags.length > 0 ? [unkept.request?.tags] : []),
@@ -103,6 +112,7 @@ function requestLossesOf(item: CollectionItem, unkept: UnkeptLevels): (OutlineLo
         ...(holdsSchemas(parts) ? [unkept.request?.schemas] : []),
         ...settingsLossOf(settings, unkept),
         ...ownScriptsLossOf(scripts, unkept),
+        ...detailLossesOf(fields, lostOf(unkept)),
     ];
 }
 

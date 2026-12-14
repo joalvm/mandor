@@ -122,4 +122,52 @@ describe('what a format loses of an item', () => {
             itemNoteOf(request({ bodySchema: '{}', examples: [{ schema: '{}' }] }), rules).unkept,
         ).toEqual(['schemasDropped']);
     });
+
+    it('counts the schema of a row among the schemas a format loses', () => {
+        const rules: UnkeptLevels = {
+            ...NOTHING_KEPT_BACK,
+            request: { schemas: 'schemasDropped' },
+        };
+        const row = { key: 'a', value: '1', enabled: true, schema: '{"type":"string"}' };
+
+        expect(itemNoteOf(request({ query: [row] }), rules).unkept).toEqual(['schemasDropped']);
+    });
+
+    it('says the details a request holds and the format has no place for, once each', () => {
+        const rules: UnkeptLevels = {
+            ...NOTHING_KEPT_BACK,
+            request: {
+                lost: { authPrefix: 'authDetailsDropped', lineMeta: 'lineDetailsDropped' },
+            },
+        };
+        const row = { key: 'a', value: '1', enabled: true, meta: { type: 'string' } };
+        const held = { auth: { type: 'bearer', token: 't', prefix: 'Token' }, headers: [row] };
+
+        expect(itemNoteOf(request(held), rules).unkept).toEqual([
+            'authDetailsDropped',
+            'lineDetailsDropped',
+        ]);
+        expect(itemNoteOf(request({ auth: { type: 'bearer', token: 't' } }), rules)).toEqual({});
+    });
+
+    it('reads the details of a GraphQL request as the item keeps them', () => {
+        const rules: UnkeptLevels = {
+            ...NOTHING_KEPT_BACK,
+            request: {
+                lost: {
+                    operationName: 'operationNameDropped',
+                    graphqlSchema: 'graphqlSchemaDropped',
+                },
+            },
+        };
+        const held = {
+            graphql: { query: '{ a }', variables: '', operationName: 'Pide' },
+            schema: 'tienda',
+        };
+
+        expect(itemNoteOf(graphqlRequest(held), rules).unkept).toEqual([
+            'graphqlSchemaDropped',
+            'operationNameDropped',
+        ]);
+    });
 });

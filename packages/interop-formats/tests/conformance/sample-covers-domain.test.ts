@@ -52,6 +52,11 @@ const SAMPLES: readonly AppSample[] = [
             // The way files kept the schema of a response before the example owned it: read, never written.
             'request.responseSchemas',
             'graphql.responseSchemas',
+            // An example answers in the shape of its item: a form body on an HTTP request, a
+            // GraphQL query on a GraphQL one. The schema of the example is one for both, but the
+            // other kind's field is no state an item can be in.
+            'request.examples[].request.graphql',
+            'graphql.examples[].request.body',
         ],
     },
     {

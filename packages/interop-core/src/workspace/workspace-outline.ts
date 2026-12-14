@@ -24,7 +24,9 @@ import {
 import { itemNoteOf } from './unkept-of-item.js';
 import {
     connectionNoteOf,
+    hasSettings,
     levelNoteOf,
+    settingsNoteOf,
     unkeptIn,
     unwrittenIn,
     variablesNoteOf,
@@ -157,11 +159,12 @@ function collectionNode(
 }
 
 /**
- * The settings of the workspace, when it has any: its auth and the globals of its origin. The label is the
- * window's to say, because main knows no words; the node only says what it stands for.
+ * The settings of the workspace, when it has any: its auth, the globals of its origin, and the
+ * name a format cannot keep. The label is the window's to say, because main knows no words; the
+ * node only says what it stands for.
  */
 function settingsNodes(data: WorkspaceData, rules: OutlineRules): OutlineNode[] {
-    if (data.auth === undefined && data.globals.length === 0) {
+    if (!hasSettings(data, rules.unkept)) {
         return [];
     }
 
@@ -171,7 +174,7 @@ function settingsNodes(data: WorkspaceData, rules: OutlineRules): OutlineNode[] 
                 id: SETTINGS_ID,
                 kind: 'settings',
                 label: '',
-                ...variablesNoteOf(data.globals, rules.unkept),
+                ...settingsNoteOf(data, rules.unkept),
             },
             [],
             rules.unwritten,

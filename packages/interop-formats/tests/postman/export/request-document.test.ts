@@ -56,6 +56,24 @@ describe('request-document: a request as the item Postman lists', () => {
         });
     });
 
+    it('says of a path variable what it is for, and that it is switched off', () => {
+        const item = requestOf('una', {
+            url: '{{baseUrl}}/pets/{petId}/photos/{size}',
+            pathParams: [
+                { key: 'petId', value: '7', enabled: true, description: 'La mascota' },
+                { key: 'size', value: 'xl', enabled: false },
+            ],
+        });
+        const { url } = requestOfDocument(requestDocumentOf(item)) as {
+            url: Record<string, unknown>;
+        };
+
+        expect(url['variable']).toEqual([
+            { key: 'petId', value: '7', description: 'La mascota' },
+            { key: 'size', value: 'xl', disabled: true },
+        ]);
+    });
+
     it('writes the body, the headers and the notes of the request', () => {
         const item = requestOf('crear', {
             method: 'POST',

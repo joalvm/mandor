@@ -126,7 +126,7 @@ export function workspaceOfPlan(name: string, plan: ImportPlan): WorkspaceData {
     return {
         name,
         connections: placed(written, 'connection').map(({ fields, route }) =>
-            parseConnection({ ...fields, id: route }),
+            parseConnection({ environmentId: null, ...fields, id: route }),
         ),
         environments: placed(written, 'environment').map(({ fields, route }) =>
             environmentSchema.parse({ ...fields, id: route }),

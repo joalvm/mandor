@@ -49,7 +49,12 @@ function text(type: 'json' | 'xml' | 'text'): Builder {
 }
 
 function urlencoded(body: InteropRequestBody): BodyMapping {
-    const fields = (body.fields ?? []).map(({ key, value, enabled }) => ({ key, value, enabled }));
+    const fields = (body.fields ?? []).map(({ key, value, enabled, description }) => ({
+        key,
+        value,
+        enabled,
+        ...(description === undefined ? {} : { description }),
+    }));
 
     return { body: { type: 'urlencoded', fields }, degradations: [] };
 }
@@ -69,14 +74,25 @@ function formRow(row: InteropBodyField): FormRow {
                   }),
               ];
 
+    const described = row.description === undefined ? {} : { description: row.description };
+
     if (row.kind === 'text') {
         return {
-            field: { key: row.key, value: row.value, enabled: row.enabled, kind: 'text' },
+            field: {
+                key: row.key,
+                value: row.value,
+                enabled: row.enabled,
+                kind: 'text',
+                ...described,
+            },
             degradations,
         };
     }
 
-    return fileRowOf({ key: row.key, source: row.value, enabled: row.enabled }, degradations);
+    return fileRowOf(
+        { key: row.key, source: row.value, enabled: row.enabled, ...described },
+        degradations,
+    );
 }
 
 function binary(body: InteropRequestBody): BodyMapping {

@@ -55,5 +55,6 @@ export const interopBodyFieldSchema = z
         enabled: z.boolean(),
         kind: z.enum(['text', 'file']),
         contentType: z.string().optional(),
+        description: z.string().optional(),
     })
     .strict() satisfies z.ZodType<InteropBodyField>;

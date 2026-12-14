@@ -20,6 +20,37 @@ describe('urlOf', () => {
         });
     });
 
+    it('keeps what a path variable and a query row say they are for, and a variable switched off', () => {
+        const parts = urlOf({
+            raw: 'h/:id/:slug?q=1',
+            query: [{ key: 'q', value: '1', description: 'La búsqueda' }],
+            variable: [
+                { key: 'id', value: '7', description: 'El pedido' },
+                { key: 'slug', value: 's', disabled: true },
+            ],
+        });
+
+        expect(parts.parameters).toEqual([
+            {
+                name: 'id',
+                in: 'path',
+                required: true,
+                enabled: true,
+                value: '7',
+                description: 'El pedido',
+            },
+            { name: 'slug', in: 'path', required: true, enabled: false, value: 's' },
+            {
+                name: 'q',
+                in: 'query',
+                required: false,
+                enabled: true,
+                value: '1',
+                description: 'La búsqueda',
+            },
+        ]);
+    });
+
     it('builds the address from its parts when there is no raw text', () => {
         const parts = urlOf({
             protocol: 'https',

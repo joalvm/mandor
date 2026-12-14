@@ -2,6 +2,7 @@ import {
     importPlan,
     leaveOutUnstored,
     resourcesInScope,
+    type Degradation,
     type FolderSetting,
     type InteropFormat,
     type StorableKind,
@@ -35,16 +36,19 @@ function counter(): () => string {
     };
 }
 
+/** What an import reads back: the workspace that leaves, and every loss the import said on the way. */
+type ReadBack = { data: WorkspaceData; degradations: Degradation[] };
+
 /**
  * A workspace written with a format and read back the way an import reads it: text out, the
  * codec's read, the plan against an empty workspace, what the app keeps, and the workspace that
  * leaves. No disk in between.
  */
-export async function readBack(
+export async function readBackWithLosses(
     format: InteropFormat,
     app: WorkspaceKind,
     data: WorkspaceData,
-): Promise<WorkspaceData> {
+): Promise<ReadBack> {
     const codec = await format.load();
     const files = codec
         .documentsOf(data)
@@ -52,6 +56,19 @@ export async function readBack(
     const read = await codec.read(files, 'workspace');
     const { stores, folderSettings } = KEEPS[app];
     const plan = importPlan(resourcesInScope(read.resources, 'workspace'), [], counter());
+    const left = leaveOutUnstored(plan, stores, folderSettings);
 
-    return workspaceOfPlan(read.name, leaveOutUnstored(plan, stores, folderSettings));
+    return {
+        data: workspaceOfPlan(read.name, left),
+        degradations: left.entries.flatMap(({ resource }) => resource?.degradations ?? []),
+    };
+}
+
+/** The workspace an import reads back, with no word of what it lost. */
+export async function readBack(
+    format: InteropFormat,
+    app: WorkspaceKind,
+    data: WorkspaceData,
+): Promise<WorkspaceData> {
+    return (await readBackWithLosses(format, app, data)).data;
 }

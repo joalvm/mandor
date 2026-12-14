@@ -193,6 +193,8 @@ export type InteropParameter = {
     schema?: string | undefined;
     /** Absent: the same as `required`, the rule an OpenAPI import has always followed. */
     enabled?: boolean | undefined;
+    /** What the row is for, when the document says. */
+    description?: string | undefined;
 };
 
 export type InteropRequestBody = {
@@ -215,6 +217,8 @@ export type InteropBodyField = {
     enabled: boolean;
     kind: 'text' | 'file';
     contentType?: string | undefined;
+    /** What the row is for, when the document says. */
+    description?: string | undefined;
 };
 
 /** The request a response was saved with, in the same words as the request it hangs from. */

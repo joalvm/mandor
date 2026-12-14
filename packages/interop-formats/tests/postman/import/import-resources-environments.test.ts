@@ -57,13 +57,13 @@ describe('folder-resources: a document with little to say', () => {
         const [collection] = importResourcesOf({
             ...EMPTY,
             defaultSecurity: ['d'],
-            security: { d: { type: 'digest', extras: {} } },
+            security: { d: { type: 'hawk', extras: {} } },
         });
 
         expect(collection?.place).toBe('collection');
         expect(collection?.fields['auth']).toEqual({ type: 'none' });
         expect(collection?.degradations).toEqual([
-            degradation('authNoEquivalentCollection', { type: 'digest' }),
+            degradation('authNoEquivalentCollection', { type: 'hawk' }),
         ]);
     });
 

@@ -99,6 +99,34 @@ describe('the notes of the outline', () => {
         expect(workspaceOutline(held, {}).every((node) => node.unkept === undefined)).toBe(true);
     });
 
+    it('notes on the settings where a format puts the auth of the workspace', () => {
+        const held: WorkspaceData = { ...DATA, auth: { type: 'bearer', token: 't' } };
+        const rules: UnkeptLevels = { collection: {}, folder: {}, workspaceAuth: 'authMovedDown' };
+
+        expect(workspaceOutline(held, {}, rules).map((node) => [node.kind, node.unkept])).toEqual([
+            ['settings', ['authMovedDown']],
+        ]);
+        expect(workspaceOutline(held, {}).map((node) => node.unkept)).toEqual([undefined]);
+        expect(workspaceOutline(DATA, {}, rules)).toEqual([]);
+    });
+
+    it('notes on the settings that the format has no place for the name of the workspace', () => {
+        const rules: UnkeptLevels = {
+            collection: {},
+            folder: {},
+            workspaceName: 'workspaceNameDropped',
+        };
+        const held: WorkspaceData = { ...DATA, auth: { type: 'bearer', token: 't' } };
+
+        expect(workspaceOutline(DATA, {}, rules).map((node) => [node.kind, node.unkept])).toEqual([
+            ['settings', ['workspaceNameDropped']],
+        ]);
+        expect(workspaceOutline(held, {}, rules).map((node) => node.unkept)).toEqual([
+            ['workspaceNameDropped'],
+        ]);
+        expect(workspaceOutline(DATA, {})).toEqual([]);
+    });
+
     it('notes a connection with a query parameter off, where a format loses it', () => {
         const rules: UnkeptLevels = {
             collection: {},

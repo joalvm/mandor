@@ -18,10 +18,7 @@ describe('responsesOf', () => {
             status: '200',
             contentType: 'application/json',
             body: '{}',
-            headers: [
-                ['x', ''],
-                ['content-TYPE', 'application/json'],
-            ],
+            headers: [['x', '']],
         });
     });
 
@@ -62,6 +59,23 @@ describe('responsesOf', () => {
     it('answers none for no responses', () => {
         expect(responsesOf(undefined)).toEqual([]);
         expect(responsesOf(null)).toEqual([]);
+    });
+
+    it('keeps the headers that say more than the type, and not the type again', () => {
+        const [example] = responsesOf([
+            {
+                header: [
+                    { key: 'Content-Type', value: 'text/plain' },
+                    { key: 'X-Request-Id', value: 'abc' },
+                    { key: 'Location', value: '/a' },
+                ],
+            },
+        ]);
+
+        expect(example?.headers).toEqual([
+            ['X-Request-Id', 'abc'],
+            ['Location', '/a'],
+        ]);
     });
 
     it('keeps no headers when they only repeat the type, or have no name', () => {

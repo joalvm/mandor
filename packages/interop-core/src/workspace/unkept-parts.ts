@@ -1,6 +1,7 @@
 import { hasOwnScripts, type RequestSettings } from '@mandor/schema';
 
 import type { OutlineLoss, UnwrittenKinds } from './outline-kind.js';
+import type { LostDetails } from './unkept-details.js';
 import type {
     WorkspaceData,
     WorkspaceFolderNode,
@@ -27,6 +28,10 @@ export type UnkeptLevels = {
     collection: UnkeptParts;
     folder: UnkeptParts;
     connections?: OutlineLoss;
+    /** Where the auth of the workspace ends up, for a format with no level above the collection. */
+    workspaceAuth?: OutlineLoss;
+    /** Set when the document has no field for the name of the workspace. */
+    workspaceName?: OutlineLoss;
     environments?: OutlineLoss;
     connectionQueryOff?: OutlineLoss;
     messagesNeedConnection?: OutlineLoss;
@@ -48,6 +53,8 @@ type UnkeptOfRequest = {
     /** The JSON Schemas of its body and of its answers. */
     schemas?: OutlineLoss;
     settingsKept?: readonly (keyof RequestSettings)[];
+    /** The details a request holds and the format has no place for, and what it says of each. */
+    lost?: LostDetails;
 };
 
 /** What a format loses of a message: where it ends up, and the details it has no place for. */
@@ -135,6 +142,22 @@ export function variablesNoteOf(
     return unkept.environments !== undefined && variables.some(({ enabled }) => !enabled)
         ? { unkept: [unkept.environments] }
         : {};
+}
+
+/** Whether the workspace has settings to show: an auth, globals, or a name the format cannot keep. */
+export function hasSettings(data: WorkspaceData, unkept: UnkeptLevels): boolean {
+    return data.auth !== undefined || data.globals.length > 0 || unkept.workspaceName !== undefined;
+}
+
+/** The note of the settings of the workspace: what becomes of its auth, and of its variables. */
+export function settingsNoteOf(data: WorkspaceData, unkept: UnkeptLevels): LevelNote {
+    const losses = [
+        unkept.workspaceName,
+        ...(data.auth === undefined ? [] : [unkept.workspaceAuth]),
+        ...(variablesNoteOf(data.globals, unkept).unkept ?? []),
+    ].filter((loss) => loss !== undefined);
+
+    return losses.length === 0 ? {} : { unkept: losses };
 }
 
 /** Where the connections go when no level holds them and several collections could. */

@@ -1,4 +1,4 @@
-import type { CollectionItem } from '@mandor/schema';
+import type { CollectionItem, RequestLine } from '@mandor/schema';
 
 import {
     AUTHS,
@@ -11,6 +11,16 @@ import {
     SETTINGS_OLD,
 } from './support/sample-parts.js';
 
+/** The segments of a url that its path rows stand for: a row of the sample with no segment would be an orphan. */
+function segmentsOf(prefix: string): string {
+    return sampleLines(prefix)
+        .map(({ key }) => `/{${key}}`)
+        .join('');
+}
+
+const PATH_PARAMS = segmentsOf('p');
+const PATH_PARAMS_GRAPHQL = segmentsOf('gp');
+
 const COOKIE = {
     name: 'sesion',
     value: 'abc123',
@@ -21,33 +31,50 @@ const COOKIE = {
     secure: true,
 } as const;
 
-/** A saved response with all it can say, and the overrides of the request it answers. */
-const EXAMPLE_FULL = {
-    name: 'Pedido creado',
-    status: '201',
-    contentType: 'application/json',
-    body: '{"id":42,"estado":"nuevo"}',
-    headers: [
-        ['X-Request-Id', 'abc'],
-        ['Location', '/pedidos/42'],
-    ],
-    cookies: [
-        { ...COOKIE, sameSite: 'strict' },
-        { ...COOKIE, name: 'idioma', httpOnly: false, secure: false, sameSite: 'lax' },
-        { ...COOKIE, name: 'tema', sameSite: 'none' },
-    ],
-    request: {
-        query: sampleLines('ejq'),
-        headers: sampleLines('ejh'),
-        pathParams: [fullLine('id', 'integer')],
-        body: { type: 'urlencoded', fields: sampleLines('eju') },
-        graphql: { query: '{ pedidos { id } }', variables: '{"a":1}', operationName: 'Pedidos' },
-        auth: AUTHS.digest,
-        settings: SETTINGS,
-        description: 'El pedido que produjo esta respuesta.',
-    },
-    schema: '{"type":"object","properties":{"id":{"type":"integer"}}}',
+/** The path rows of an example: the ones its request has, as an example changes them. */
+function examplePathRows(prefix: string): RequestLine[] {
+    return [fullLine('id', 'integer'), ...sampleLines(prefix)];
+}
+
+/** What an example changes of every request: a body is for an HTTP request, a query for a GraphQL one. */
+const EXAMPLE_CHANGES = {
+    query: sampleLines('ejq'),
+    headers: sampleLines('ejh'),
+    auth: AUTHS.digest,
+    settings: SETTINGS,
+    description: 'El pedido que produjo esta respuesta.',
 } as const;
+
+/** A saved response with all it can say, and the overrides of the request it answers. */
+function exampleFull(request: Record<string, unknown>): Record<string, unknown> {
+    return {
+        name: 'Pedido creado',
+        status: '201',
+        contentType: 'application/json',
+        body: '{"id":42,"estado":"nuevo"}',
+        headers: [
+            ['X-Request-Id', 'abc'],
+            ['Location', '/pedidos/42'],
+        ],
+        cookies: [
+            { ...COOKIE, sameSite: 'strict' },
+            { ...COOKIE, name: 'idioma', httpOnly: false, secure: false, sameSite: 'lax' },
+            { ...COOKIE, name: 'tema', sameSite: 'none' },
+        ],
+        request: { ...EXAMPLE_CHANGES, ...request },
+        schema: '{"type":"object","properties":{"id":{"type":"integer"}}}',
+    };
+}
+
+const EXAMPLE_HTTP = exampleFull({
+    pathParams: examplePathRows('p'),
+    body: { type: 'urlencoded', fields: sampleLines('eju') },
+});
+
+const EXAMPLE_GRAPHQL = exampleFull({
+    pathParams: examplePathRows('gp'),
+    graphql: { query: '{ pedidos { id } }', variables: '{"a":1}', operationName: 'Pedidos' },
+});
 
 const EXAMPLE_ERROR = {
     name: 'Falta el cliente',
@@ -83,13 +110,13 @@ const FULL_REQUEST: CollectionItem = {
     tags: ['pedidos', 'escritura'],
     body: {
         method: 'POST',
-        url: '{{baseUrl}}/pedidos/:id?fuente=web',
+        url: `{{baseUrl}}/pedidos/{id}${PATH_PARAMS}`,
         query: sampleLines('q'),
         headers: [...sampleLines('h'), line('Content-Type', 'application/json')],
-        pathParams: [...sampleLines('p'), line('id', '42', { description: 'El pedido' })],
+        pathParams: [line('id', '42', { description: 'El pedido' }), ...sampleLines('p')],
         body: { type: 'json', content: '{"cliente":"Ñandú","total":12.5}' },
         bodySchema: '{"type":"object","properties":{"cliente":{"type":"string"}}}',
-        examples: [EXAMPLE_FULL, EXAMPLE_ERROR, ...EXAMPLES_BY_BODY],
+        examples: [EXAMPLE_HTTP, EXAMPLE_ERROR, ...EXAMPLES_BY_BODY],
         settings: SETTINGS,
         description: 'Crea un pedido.\n\nSegundo párrafo con **markdown** y `código`.',
         auth: AUTHS.bearer,
@@ -153,17 +180,17 @@ const GRAPHQL_REQUEST: CollectionItem = {
     name: 'consulta-pedidos',
     tags: ['graphql'],
     body: {
-        url: '{{baseUrl}}/graphql',
+        url: `{{baseUrl}}/graphql/{id}${PATH_PARAMS_GRAPHQL}`,
         query: sampleLines('gq'),
         headers: sampleLines('gh'),
-        pathParams: sampleLines('gp'),
+        pathParams: [line('id', '7'), ...sampleLines('gp')],
         graphql: {
             query: 'query Pedidos($n: Int) { pedidos(first: $n) { id estado } }',
             variables: '{"n":5}',
             operationName: 'Pedidos',
         },
         schema: 'tienda',
-        examples: [EXAMPLE_FULL],
+        examples: [EXAMPLE_GRAPHQL],
         settings: SETTINGS,
         description: 'Los pedidos, por GraphQL.',
         auth: AUTHS.bearer,

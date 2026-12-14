@@ -23,6 +23,34 @@ describe('postmanFormat', () => {
         ]);
     });
 
+    it('says where the auth of a workspace goes, and that it has no place for its name', () => {
+        expect(postmanFormat.unkept).toMatchObject({
+            workspaceAuth: 'authMovedDown',
+            workspaceName: 'workspaceNameDropped',
+        });
+    });
+
+    it('says what it loses of the rows, the auth, the examples and the GraphQL of a request', () => {
+        expect(postmanFormat.unkept.request?.lost).toEqual({
+            authPlace: 'authDetailsDropped',
+            authPrefix: 'authDetailsDropped',
+            cookieSameSite: 'exampleDetailsDropped',
+            exampleSettings: 'exampleDetailsDropped',
+            graphqlSchema: 'graphqlSchemaDropped',
+            lineMeta: 'lineDetailsDropped',
+            lineRequired: 'lineDetailsDropped',
+            operationName: 'operationNameDropped',
+        });
+    });
+
+    it('does not claim the bounds of the TLS version: Postman says them as the versions it leaves out', () => {
+        const kept = postmanFormat.unkept.request?.settingsKept ?? [];
+
+        expect(kept).toContain('tlsCiphers');
+        expect(kept).not.toContain('tlsMinVersion');
+        expect(kept).not.toContain('tlsMaxVersion');
+    });
+
     it('recognises a collection with its environment, and nothing else', () => {
         const collection = { path: 'c.json', text: fixtureText('collection-v2.1.json') };
         const environment = { path: 'e.json', text: fixtureText('environment.json') };

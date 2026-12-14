@@ -26,17 +26,21 @@ export const OUTLINE_KINDS = [
 export type OutlineKind = (typeof OUTLINE_KINDS)[number];
 
 export const OUTLINE_LOSSES = [
+    'authDetailsDropped',
     'authInEachOperation',
     'authMovedDown',
     'connectionQueryOffDropped',
     'connectionsInFirstCollection',
     'disabledVariablesDropped',
+    'exampleDetailsDropped',
     'examplesDropped',
     'folderVariablesUnresolved',
     'foldersFlattened',
+    'graphqlSchemaDropped',
     'headersCopied',
     'headersInEachOperation',
     'headersMovedDown',
+    'lineDetailsDropped',
     'messageDetailsDropped',
     'messagesInConnectionOfName',
     'messagesNeedConnection',
@@ -48,11 +52,13 @@ export const OUTLINE_LOSSES = [
     'noVariables',
     'noWebsocketMessages',
     'noWorkspaceNotes',
+    'operationNameDropped',
     'schemasDropped',
     'scriptsNotCarried',
     'settingsDropped',
     'socketioOwnKind',
     'tagsDropped',
+    'workspaceNameDropped',
 ] as const;
 
 /** What a format can say it loses: a code, because the words belong to the window that shows it. */

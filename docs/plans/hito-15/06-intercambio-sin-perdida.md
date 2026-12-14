@@ -139,60 +139,141 @@ file packages/interop-formats/tests/conformance/mandor-lossless.test.ts
 **Cierre.** `npm run ci:test -- packages/interop-formats/tests/conformance packages/interop-formats/tests/mandor`
 y `npm run ci:check -- packages/interop-formats`.
 
-### [ ] Fase 3: Postman, Insomnia y Bruno: cada pérdida está declarada o arreglada
+### [x] Fase 3a: Postman: cada pérdida está declarada o arreglada
 
-**Objetivo.** Para los tres formatos de cliente, la ida y vuelta de la muestra completa solo
-difiere en lo que la tabla del formato lista, y cada fila tiene una nota que el usuario ve.
+**Objetivo.** La ida y vuelta de la muestra completa de Request por Postman solo difiere en lo
+que la tabla del formato lista, y cada fila tiene una nota que el usuario ve. Esta fase fija
+las reglas del libro de pérdidas que usan también Insomnia, Bruno, OpenAPI y AsyncAPI.
 
 ```check
+file packages/interop-formats/tests/conformance/support/keyed-differences.ts
+file packages/interop-formats/tests/conformance/support/loss-path.ts
 file packages/interop-formats/tests/conformance/client-formats-ledger.test.ts
 file packages/interop-formats/tests/conformance/losses/postman-losses.ts
-file packages/interop-formats/tests/conformance/losses/insomnia-losses.ts
-file packages/interop-formats/tests/conformance/losses/bruno-losses.ts
 ```
 
 **Cambios.**
 
-- `losses/<formato>-losses.ts` (nuevos): tabla tipada `readonly { path: RegExp; note: string }[]`.
-  `note` es una de las claves que el formato declara en `unkept` o `unwritten`.
-- `client-formats-ledger.test.ts` (nuevo), por formato y por app que ese formato sirve (Bruno e
-  Insomnia llevan WebSocket: también la muestra de Realtime):
-    - toda ruta de `leafDifferences` casa con alguna fila;
+- `support/keyed-differences.ts` (nuevo): `keyedDifferences(before, after): string[]`. Una lista
+  cuyas entradas llevan clave (`key` o `name`: cabeceras, parámetros, campos de formulario,
+  cookies, variables, ejemplos, items, carpetas…) se compara por clave, y por valor cuando el
+  nombre se repite, no por índice: una entrada que el formato añade (un `Content-Type`
+  derivado) o quita es **una** diferencia (`…headers[+Content-Type]` añadida, `…headers[3]`
+  quitada), nunca el corrimiento de todas las siguientes. Si las mismas entradas vuelven en
+  otro orden, es una diferencia en la lista. Las listas de conexiones, entornos, esquemas
+  GraphQL y notas se emparejan por posición, y lo que el almacén asigna al importar (`id`,
+  `docs[].name`) no se compara; el nombre que ve el usuario (workspace, conexión, mensaje,
+  nota) sí.
+- `support/loss-path.ts` (nuevo): `LossRow` (la `path` de una familia de campos y, o la `note`
+  que el usuario lee antes de exportar, o la `degradation` con que el import lo dice al leer) y
+  `at('collections[].…items[].auth.prefix')`, que da la `RegExp` anclada de una familia, con
+  `[]` por cualquier índice o clave, `[+]` por una entrada que el formato añadió y `…` por las
+  carpetas intermedias.
+- `client-formats-ledger.test.ts` (nuevo), por formato y por app que ese formato sirve:
+    - toda ruta de `keyedDifferences` casa con alguna fila;
     - toda fila casa con alguna diferencia (sin filas de sobra);
-    - toda `note` existe en lo que el formato declara, y `workspaceOutline` la pone en el nodo
-      afectado de la muestra.
-- Por cada diferencia sin fila: si el formato tiene dónde guardarlo, se arregla el escritor o
-  el lector en `packages/interop-formats/src/<formato>/` con su test de pieza; si no, se añade
-  la nota al formato (y su texto en `packages/i18n/src/lang/{en,es}/export.json` o
-  `import.json`, `npm run i18n`) y la fila a la tabla.
+    - toda `note` está en lo que el formato declara (`unkept` o `unwritten`), y
+      `workspaceOutline` la pone en algún nodo de la muestra.
+- `losses/postman-losses.ts` (nuevo): una fila por familia de campos, con los índices comodín;
+  nunca una fila genérica ni de un padre entero.
+- Por cada diferencia sin fila: si Postman tiene dónde guardarlo, se arregla el escritor o el
+  lector en `packages/interop-formats/src/postman/` con su test de pieza; si no, se añade la
+  nota (clave en `packages/interop-core`, con su cobertura; texto en
+  `packages/i18n/src/lang/{en,es}/`, `npm run i18n`) y la fila. `workspaceOutline` la pone en el
+  nodo afectado.
+- `support/stored-workspace.ts`: una conexión que el formato no trae lee con
+  `environmentId: null`, como la guarda la app.
 
-**No hacer.** Una fila genérica (`/.*/`). Notas que solo existen en el test.
+**No hacer.** Una fila genérica (`/.*/`) o de un padre entero. Notas que solo existen en el
+test.
+
+**Cierre.** `npm run ci:test -- packages/interop-formats/tests/conformance packages/interop-formats/tests/postman`
+y `npm run ci:check -- packages/interop-formats packages/interop-core packages/i18n`.
+
+### [ ] Fase 3b: Insomnia: cada pérdida está declarada o arreglada
+
+**Objetivo.** Lo mismo que 3a para Insomnia, con la muestra de Request y la de Realtime (lleva
+WebSocket).
+
+```check
+file packages/interop-formats/tests/conformance/losses/insomnia-losses.ts
+contains packages/interop-formats/tests/conformance/client-formats-ledger.test.ts insomniaFormat
+```
+
+**Cambios.**
+
+- `losses/insomnia-losses.ts` (nuevo) y su entrada en `client-formats-ledger.test.ts`, con las
+  mismas reglas de 3a.
+- Arreglos en `packages/interop-formats/src/insomnia/` con su test de pieza, o notas nuevas con
+  su texto, como en 3a.
+
+**No hacer.** Lo mismo que 3a.
 
 **Cierre.** `npm run ci:test -- packages/interop-formats/tests` y
-`npm run ci:check -- packages/interop-formats packages/i18n`.
+`npm run ci:check -- packages/interop-formats packages/interop-core packages/i18n`.
 
-### [ ] Fase 4: OpenAPI y AsyncAPI: lo que una especificación no lleva, se dice
+### [ ] Fase 3c: Bruno: cada pérdida está declarada o arreglada
 
-**Objetivo.** Lo mismo para los dos formatos de especificación, que pierden más por naturaleza.
+**Objetivo.** Lo mismo que 3a para Bruno, con la muestra de Request y la de Realtime.
+
+```check
+file packages/interop-formats/tests/conformance/losses/bruno-losses.ts
+contains packages/interop-formats/tests/conformance/client-formats-ledger.test.ts brunoFormat
+```
+
+**Cambios.**
+
+- `losses/bruno-losses.ts` (nuevo) y su entrada en `client-formats-ledger.test.ts`.
+- Arreglos en `packages/interop-formats/src/bruno/` con su test de pieza, o notas nuevas con
+  su texto, como en 3a.
+
+**No hacer.** Lo mismo que 3a.
+
+**Cierre.** `npm run ci:test -- packages/interop-formats/tests` y
+`npm run ci:check -- packages/interop-formats packages/interop-core packages/i18n`.
+
+### [ ] Fase 4a: OpenAPI: lo que una especificación no lleva, se dice
+
+**Objetivo.** Lo mismo que 3a para OpenAPI (muestra de Request), que pierde más por naturaleza.
+Lo que escribe con la muestra completa pasa además el esquema oficial.
 
 ```check
 file packages/interop-formats/tests/conformance/spec-formats-ledger.test.ts
 file packages/interop-formats/tests/conformance/losses/openapi-losses.ts
-file packages/interop-formats/tests/conformance/losses/asyncapi-losses.ts
 ```
 
 **Cambios.**
 
-- Igual que la fase 3, con `openapiFormat` (muestra de Request) y `asyncapiFormat` (muestra de
-  Realtime).
-- Además, lo que cada uno escribe con la muestra completa pasa el esquema oficial del formato:
-  se amplía `official-schemas.test.ts` para usar las muestras completas además de la mínima.
+- `spec-formats-ledger.test.ts` (nuevo) con las reglas de 3a y `losses/openapi-losses.ts`.
+- Se amplía `official-schemas.test.ts` para usar la muestra completa de Request además de la
+  mínima.
+- Arreglos en `packages/interop-formats/src/openapi/` con su test de pieza, o notas nuevas.
 
 **No hacer.** Inventar extensiones `x-mandor-*` para guardar lo que la especificación no lleva:
 quien quiere ida y vuelta exacta usa el formato propio.
 
 **Cierre.** `npm run ci:test -- packages/interop-formats/tests` y
-`npm run ci:check -- packages/interop-formats packages/i18n`.
+`npm run ci:check -- packages/interop-formats packages/interop-core packages/i18n`.
+
+### [ ] Fase 4b: AsyncAPI: lo que una especificación no lleva, se dice
+
+**Objetivo.** Lo mismo que 4a para AsyncAPI (muestra de Realtime).
+
+```check
+file packages/interop-formats/tests/conformance/losses/asyncapi-losses.ts
+contains packages/interop-formats/tests/conformance/spec-formats-ledger.test.ts asyncapiFormat
+```
+
+**Cambios.**
+
+- `losses/asyncapi-losses.ts` (nuevo) y su entrada en `spec-formats-ledger.test.ts`.
+- Se amplía `official-schemas.test.ts` con la muestra completa de Realtime.
+- Arreglos en `packages/interop-formats/src/asyncapi/` con su test de pieza, o notas nuevas.
+
+**No hacer.** Inventar extensiones `x-mandor-*`.
+
+**Cierre.** `npm run ci:test -- packages/interop-formats/tests` y
+`npm run ci:check -- packages/interop-formats packages/interop-core packages/i18n`.
 
 ### [ ] Fase 5: Un archivo roto termina en el error del formato, nunca en otra cosa
 

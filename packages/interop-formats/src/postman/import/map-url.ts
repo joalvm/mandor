@@ -1,6 +1,7 @@
 import type { InteropParameter } from '@mandor/interop-core';
 
 import type { PostmanUrl } from '../document/postman-collection-schema.js';
+import { described } from './description-of.js';
 
 type QueryRow = NonNullable<PostmanUrl['query']>[number];
 
@@ -68,7 +69,14 @@ function listOf(value: string | string[] | null | undefined): string[] {
 function pathParameter(name: string, url: PostmanUrl | undefined): InteropParameter {
     const variable = url?.variable?.find((each) => each.key === name);
 
-    return { name, in: 'path', required: true, enabled: true, value: variable?.value ?? '' };
+    return {
+        name,
+        in: 'path',
+        required: true,
+        enabled: variable?.disabled !== true,
+        value: variable?.value ?? '',
+        ...described(variable?.description),
+    };
 }
 
 /**
@@ -96,6 +104,7 @@ function queryParameters(rows: readonly QueryRow[]): InteropParameter[] {
                 required: false,
                 enabled: row.disabled !== true,
                 value: row.value ?? '',
+                ...described(row.description),
             },
         ];
     });

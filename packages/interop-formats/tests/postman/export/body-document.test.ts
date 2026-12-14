@@ -30,7 +30,13 @@ const BODIES: [string, SendableBody, unknown][] = [
         {
             type: 'form',
             fields: [
-                { key: 'name', value: 'rex', enabled: true, kind: 'text' },
+                {
+                    key: 'name',
+                    value: 'rex',
+                    enabled: true,
+                    kind: 'text',
+                    description: 'El nombre',
+                },
                 { key: 'photo', value: './rex.png', enabled: false, kind: 'file' },
                 { key: '', value: 'half typed', enabled: true, kind: 'text' },
             ],
@@ -38,7 +44,7 @@ const BODIES: [string, SendableBody, unknown][] = [
         {
             mode: 'formdata',
             formdata: [
-                { key: 'name', type: 'text', value: 'rex' },
+                { key: 'name', type: 'text', value: 'rex', description: 'El nombre' },
                 { key: 'photo', type: 'file', src: './rex.png', disabled: true },
             ],
         },

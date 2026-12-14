@@ -6,3 +6,12 @@ export function descriptionOf(
 
     return text === undefined || text === null || text.trim() === '' ? undefined : text;
 }
+
+/** What a row says of itself, as the key a parameter or a field of the interchange form keeps it in. */
+export function described(
+    description: string | { content?: string | null | undefined } | null | undefined,
+): { description?: string } {
+    const text = descriptionOf(description);
+
+    return text === undefined ? {} : { description: text };
+}

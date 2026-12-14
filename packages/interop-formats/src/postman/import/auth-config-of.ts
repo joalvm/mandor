@@ -24,6 +24,8 @@ const BUILDERS = new Map<string, (extras: Extras, type: string) => AuthDraft | u
     ['basic', basic],
     ['bearer', bearer],
     ['apikey', apikey],
+    ['digest', digest],
+    ['awsv4', awsv4],
     ['oauth2', oauth2],
 ]);
 
@@ -58,6 +60,26 @@ function apikey(extras: Extras, type: string): AuthDraft {
     const where = API_KEY_PLACES.find((place) => place === written) ?? 'header';
 
     return { auth: { type, name: textOf(extras['key']), value, in: where }, degradations: [] };
+}
+
+function digest(extras: Extras, type: string): AuthDraft {
+    const password = textOf(extras['password']);
+
+    return { auth: { type, username: textOf(extras['username']), password }, degradations: [] };
+}
+
+function awsv4(extras: Extras, type: string): AuthDraft {
+    return {
+        auth: {
+            type,
+            accessKeyId: textOf(extras['accessKey']),
+            secretAccessKey: textOf(extras['secretKey']),
+            ...optionalField('region', textOf(extras['region'])),
+            ...optionalField('service', textOf(extras['service'])),
+            ...optionalField('sessionToken', textOf(extras['sessionToken'])),
+        },
+        degradations: [],
+    };
 }
 
 function oauth2(extras: Extras): AuthDraft | undefined {

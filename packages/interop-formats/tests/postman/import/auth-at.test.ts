@@ -19,16 +19,16 @@ function oauth(extras: Record<string, unknown>) {
 
 describe('authConfigOf: what Mandor cannot hold', () => {
     it.each([
-        ['request', { type: 'none' }, degradation('authNoEquivalentRequest', { type: 'digest' })],
-        ['folder', { type: 'none' }, degradation('authNoEquivalentFolder', { type: 'digest' })],
+        ['request', { type: 'none' }, degradation('authNoEquivalentRequest', { type: 'hawk' })],
+        ['folder', { type: 'none' }, degradation('authNoEquivalentFolder', { type: 'hawk' })],
         [
             'collection',
             { type: 'none' },
-            degradation('authNoEquivalentCollection', { type: 'digest' }),
+            degradation('authNoEquivalentCollection', { type: 'hawk' }),
         ],
-        ['workspace', undefined, degradation('authNoEquivalentWorkspace', { type: 'digest' })],
+        ['workspace', undefined, degradation('authNoEquivalentWorkspace', { type: 'hawk' })],
     ] as const)('enters a %s with no auth', (subject, auth, text) => {
-        expect(authConfigOf(scheme('digest', {}), subject)).toEqual({ auth, degradations: [text] });
+        expect(authConfigOf(scheme('hawk', {}), subject)).toEqual({ auth, degradations: [text] });
     });
 
     it('does the same for another grant, and for a scheme the schema of Mandor refuses', () => {

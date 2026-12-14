@@ -16,7 +16,7 @@ import {
 } from '@mandor/schema';
 
 import { authDocumentOf } from './auth-document.js';
-import { bodyDocumentOf, rowsOf } from './body-document.js';
+import { bodyDocumentOf, rowMarksOf, rowsOf } from './body-document.js';
 import { profileDocumentOf } from './profile-document.js';
 import { scriptEventsOf } from './script-events.js';
 
@@ -28,7 +28,7 @@ function urlDocumentOf(request: HttpSend): FormatDocument {
         .map((line) => `${line.key}=${line.value}`);
     const variable = request.pathParams
         .filter((line) => line.key !== '')
-        .map((line) => ({ key: line.key, value: line.value }));
+        .map((line) => ({ key: line.key, value: line.value, ...rowMarksOf(line) }));
 
     return {
         raw: sent.length === 0 ? path : `${path}?${sent.join('&')}`,

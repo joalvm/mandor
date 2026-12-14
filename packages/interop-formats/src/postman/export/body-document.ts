@@ -1,16 +1,19 @@
 import { chooseByKey, type FormatDocument, type KeyHandlers } from '@mandor/interop-core';
 import type { SendableBody, RequestLine } from '@mandor/schema';
 
+/** What a row says beyond its key and value: that it is switched off, and what it is for. */
+export function rowMarksOf(line: RequestLine): FormatDocument {
+    return {
+        ...(line.enabled ? {} : { disabled: true }),
+        ...(line.description === undefined ? {} : { description: line.description }),
+    };
+}
+
 /** The rows of a table of the request: a row half typed is not a row, and one switched off stays. */
 export function rowsOf(lines: readonly RequestLine[]): FormatDocument[] {
     return lines
         .filter((line) => line.key !== '')
-        .map((line) => ({
-            key: line.key,
-            value: line.value,
-            ...(line.enabled ? {} : { disabled: true }),
-            ...(line.description === undefined ? {} : { description: line.description }),
-        }));
+        .map((line) => ({ key: line.key, value: line.value, ...rowMarksOf(line) }));
 }
 
 function rawBody(language: string): (body: { content: string }) => FormatDocument {
@@ -35,7 +38,7 @@ const BODIES: KeyHandlers<'type', SendableBody, FormatDocument | undefined> = {
                 key: field.key,
                 type: field.kind,
                 [VALUE_KEYS[field.kind]]: field.value,
-                ...(field.enabled ? {} : { disabled: true }),
+                ...rowMarksOf(field),
             })),
     }),
     binary: (body) => ({ mode: 'file', file: { src: body.file } }),

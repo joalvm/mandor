@@ -11,6 +11,7 @@ function linesAt(
             key: parameter.name,
             value: parameter.value,
             enabled: parameter.enabled ?? parameter.required,
+            ...(parameter.description === undefined ? {} : { description: parameter.description }),
         }));
 }
 

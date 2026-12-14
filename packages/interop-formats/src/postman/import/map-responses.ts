@@ -48,15 +48,15 @@ function detailsOf(response: PostmanResponse): ExampleDetails {
     };
 }
 
-/** The headers it answered with, when they say more than the type, which has its own field. */
+/** The headers it answered with, but the type, which has its own field and is not said twice. */
 function headersOf(response: PostmanResponse): [string, string][] {
-    const pairs = (response.header ?? []).flatMap((row): [string, string][] => {
+    return (response.header ?? []).flatMap((row): [string, string][] => {
         const key = row.key ?? '';
 
-        return key.trim() === '' ? [] : [[key, row.value ?? '']];
+        return key.trim() === '' || key.toLowerCase() === 'content-type'
+            ? []
+            : [[key, row.value ?? '']];
     });
-
-    return pairs.some(([key]) => key.toLowerCase() !== 'content-type') ? pairs : [];
 }
 
 function cookiesOf(response: PostmanResponse): ResponseCookie[] {
