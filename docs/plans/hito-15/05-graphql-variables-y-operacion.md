@@ -100,7 +100,7 @@ exports @mandor/graphql variablesSchemaOf
 **Cierre.** `npm run ci:test -- packages/graphql/tests/editor` y
 `npm run ci:check -- packages/graphql`.
 
-### [ ] Fase 2: El editor de variables marca lo que la operación no acepta
+### [x] Fase 2: El editor de variables marca lo que la operación no acepta
 
 **Objetivo.** Al escribir, una variable que falta, sobra o tiene el tipo equivocado se subraya
 con su mensaje, en las dos apps. `{{var}}` dentro de un valor no se marca.

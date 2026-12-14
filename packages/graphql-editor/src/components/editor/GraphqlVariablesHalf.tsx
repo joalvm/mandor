@@ -1,9 +1,11 @@
+import { variablesSchemaOf } from '@mandor/graphql';
 import { useEditorIssueMessage, useMessages } from '@mandor/i18n';
 import {
     CodeEditor,
     Collapsible,
     CollapsibleBody,
     CollapsibleHeader,
+    schemaLintOf,
     SplitHalf,
     type EditorVariables,
 } from '@mandor/ui';
@@ -20,18 +22,38 @@ type GraphqlVariablesHalfProps = {
 
 /** The variables under the query, unfolded: the band that folds them over the editor of them. */
 export function GraphqlVariablesHalf({ onOpenChange, open, variables }: GraphqlVariablesHalfProps) {
-    const labels = useMessages('graphql');
-    const issueMessage = useEditorIssueMessage();
-    const { block, modelKey, onChange } = useGraphqlEditor();
-    /** The editor compares these by identity: a new object each render would rebuild its providers. */
-    const options = useMemo(
-        () => ({ translate: issueMessage, variables, wordWrap: 'on' as const }),
-        [issueMessage, variables],
-    );
-
     if (!open) {
         return null;
     }
+
+    return <VariablesBand onOpenChange={onOpenChange} variables={variables} />;
+}
+
+/**
+ * The band with its editor, drawn only while it is open: what the operation that runs asks of the
+ * variables is read for nobody while they are folded. The text is checked against it as it is
+ * written; a variable that is missing, left over or of the wrong type is marked, and nothing else
+ * changes: the request still goes out.
+ */
+function VariablesBand({
+    onOpenChange,
+    variables,
+}: Pick<GraphqlVariablesHalfProps, 'onOpenChange' | 'variables'>) {
+    const labels = useMessages('graphql');
+    const issueMessage = useEditorIssueMessage();
+    const { block, modelKey, onChange, view } = useGraphqlEditor();
+    const { operationName, query } = block;
+    /** The text of the shape, not an object: it keeps its identity while the query is edited elsewhere. */
+    const shape = useMemo(
+        () => variablesSchemaOf(query, operationName, view.schema),
+        [operationName, query, view.schema],
+    );
+    const schemaLint = useMemo(() => schemaLintOf(shape ?? undefined), [shape]);
+    /** The editor compares these by identity: a new object each render would rebuild its providers. */
+    const options = useMemo(
+        () => ({ schemaLint, translate: issueMessage, variables, wordWrap: 'on' as const }),
+        [issueMessage, schemaLint, variables],
+    );
 
     return (
         <SplitHalf className="flex flex-col">
