@@ -62,5 +62,6 @@
     "sourceReplace": "Reemplazar desde archivo…",
     "sourceUseIntrospection": "Usar introspección",
     "split": "Redimensionar la query y las variables",
-    "variables": "Variables"
+    "variables": "Variables",
+    "variablesCount": "Variables ({{count, number}})"
 }

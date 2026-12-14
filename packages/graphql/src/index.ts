@@ -21,6 +21,7 @@ export { schemaOf } from './introspection/schema-of.js';
 export { graphqlDiagnostics } from './editor/graphql-diagnostics.js';
 export { graphqlSuggestions } from './editor/graphql-suggestions.js';
 export { variablesSchemaOf } from './editor/variables-schema-of.js';
+export { writtenVariables } from './editor/written-variables.js';
 export {
     MAX_SCHEMA_BYTES,
     schemaFromText,

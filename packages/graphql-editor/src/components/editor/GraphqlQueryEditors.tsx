@@ -1,4 +1,9 @@
-import { graphqlDiagnostics, graphqlSuggestions, prettyQuery } from '@mandor/graphql';
+import {
+    graphqlDiagnostics,
+    graphqlSuggestions,
+    prettyQuery,
+    writtenVariables,
+} from '@mandor/graphql';
 import { useMessages } from '@mandor/i18n';
 import { useSplit } from '@mandor/shell';
 import {
@@ -126,18 +131,26 @@ function QueryTools() {
 
 type VariablesFoldedProps = { open: boolean; onOpenChange: (open: boolean) => void };
 
-/** The variables folded into their band under the query, one click from opening. */
+/**
+ * The variables folded into their band under the query, one click from opening. Once something is
+ * written in them the band says how many, so folding them does not hide that they are there.
+ */
 function VariablesFolded({ onOpenChange, open }: VariablesFoldedProps) {
     const labels = useMessages('graphql');
+    const { block } = useGraphqlEditor();
 
     if (open) {
         return null;
     }
 
+    const count = writtenVariables(block.variables);
+
     return (
         <div className="border-t border-border-subtle" data-part="graphql-variables-folded">
             <Collapsible onOpenChange={onOpenChange} open={false}>
-                <CollapsibleHeader title={labels('variables')} />
+                <CollapsibleHeader
+                    title={count === 0 ? labels('variables') : labels('variablesCount', { count })}
+                />
             </Collapsible>
         </div>
     );

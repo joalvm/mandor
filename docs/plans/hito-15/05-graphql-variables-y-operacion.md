@@ -133,7 +133,7 @@ matches packages/graphql-editor/tests /variablesSchemaOf|schemaLint/
 `npm run ci:check -- packages/graphql-editor`. Con `npm run dev:sync` y `npm run dev:async`:
 operación con `$id: ID!`, variables `{}` → marca «falta `id`».
 
-### [ ] Fase 3: Las variables plegadas dicen cuántas hay escritas
+### [x] Fase 3: Las variables plegadas dicen cuántas hay escritas
 
 **Objetivo.** La banda plegada muestra el número de variables escritas, o nada si no hay.
 
