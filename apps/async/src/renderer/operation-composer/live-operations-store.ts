@@ -23,8 +23,8 @@ export const NO_LIVE_OPERATIONS: readonly LiveOperation[] = [];
 
 /**
  * The operations alive on each GraphQL connection, in the order they started. Main holds the real
- * ones and replays them after a reconnection; this is the window's list of them, the one the
- * activity shows with its way to stop each.
+ * ones and, after a reconnection, replays only the subscriptions; this is the window's list of
+ * them, the one the activity shows with its way to stop each.
  */
 export const liveOperationsStore = scopeToOrigin(
     createStore<State>()((set) => ({

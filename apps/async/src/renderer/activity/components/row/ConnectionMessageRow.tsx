@@ -9,6 +9,7 @@ import { useInboundVerdict } from '../../hooks/useInboundVerdict.js';
 import type { VerdictIssue } from '../../inbound-verdict.js';
 import { formatByteSize } from '../../lib/format-byte-size.js';
 import { formatActivityTime } from '../../lib/format-activity-time.js';
+import { LostOperationRow } from './LostOperationRow.js';
 import { UnansweredAckRow } from './UnansweredAckRow.js';
 import { recordNameOf } from '../../lib/event-name.js';
 import { messagePreview } from '../../lib/message-preview.js';
@@ -56,11 +57,20 @@ type ConnectionMessageRowProps = {
 /**
  * One frame of the timeline: what it is called, the head of its payload, time and size. The name
  * is what makes a row recognizable without opening it — the preview takes the room left over
- * between the name and the time, and stays one line however many the payload has.
+ * between the name and the time, and stays one line however many the payload has. The frame the
+ * app writes for an operation it lost has no payload to preview, and a row of its own.
  */
 export const ConnectionMessageRow = memo(function ConnectionMessageRow({
     entry,
 }: ConnectionMessageRowProps) {
+    if (entry.detail.graphql?.message === 'lost') {
+        return <LostOperationRow entry={entry} />;
+    }
+
+    return <FrameRow entry={entry} />;
+});
+
+function FrameRow({ entry }: ConnectionMessageRowProps) {
     const messages = useMessages('connections');
     const language = useLanguage();
     const record = entry.detail;
@@ -125,7 +135,7 @@ export const ConnectionMessageRow = memo(function ConnectionMessageRow({
             <span className="w-13 shrink-0 text-end">{formatByteSize(entry.bytes, language)}</span>
         </div>
     );
-});
+}
 
 function FrameName({ name }: { name: string | null }) {
     if (name === null) {

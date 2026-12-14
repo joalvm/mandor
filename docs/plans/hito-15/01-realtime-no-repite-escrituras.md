@@ -170,7 +170,7 @@ matches apps/async/tests/unit-node/main/ws/resolve-ws-operation.test.ts /resume/
 **Cierre.** `npm run ci:test -- apps/async/tests/unit-node/main/ws` y
 `npm run ci:check -- apps/async/src/main/ws`.
 
-### [ ] Fase 4: La ventana cierra la operación perdida y dice que no se sabe el resultado
+### [x] Fase 4: La ventana cierra la operación perdida y dice que no se sabe el resultado
 
 **Objetivo.** Una operación perdida deja de aparecer como viva y su fila dice que la conexión
 cayó antes de la respuesta y que no se envió otra vez.

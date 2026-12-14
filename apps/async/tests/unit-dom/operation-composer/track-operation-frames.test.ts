@@ -5,7 +5,7 @@ import { liveOperationsStore } from '../../../src/renderer/operation-composer/li
 import { trackOperationFrames } from '../../../src/renderer/operation-composer/track-operation-frames.js';
 
 function frame(
-    message: 'next' | 'complete' | 'error' | 'start' | 'ping',
+    message: 'next' | 'complete' | 'error' | 'start' | 'ping' | 'lost',
     operationId: string | undefined,
     direction: 'in' | 'out' = 'in',
 ): ActivityRecord {
@@ -40,6 +40,16 @@ describe('tracking the frames of the operations of a connection', () => {
         trackOperationFrames('alpha', [frame('complete', 'op-1'), frame('error', 'op-2')]);
 
         expect(liveOperationsStore.getState().byConnection['alpha']).toEqual([]);
+    });
+
+    /** The frame of a lost operation is written by the app, so it goes out: it ends the operation all the same. */
+    it('takes off the list an operation the socket lost, and names the frame after it', () => {
+        const tracked = trackOperationFrames('alpha', [frame('lost', 'op-1', 'out')]);
+
+        expect(tracked[0]?.origin).toBe('Tick');
+        expect(
+            liveOperationsStore.getState().byConnection['alpha']?.map((each) => each.operationId),
+        ).toEqual(['op-2']);
     });
 
     it('still names the frame that ends the operation', () => {

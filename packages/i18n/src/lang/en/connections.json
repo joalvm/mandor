@@ -102,6 +102,7 @@
     "openFolder": "Show in folder",
     "operation": "Operation",
     "operationAnonymous": "Anonymous operation",
+    "operationLost": "Result unknown: the connection dropped before the server answered. It was not sent again.",
     "panelLabel": "Connection panel",
     "payload": "Message",
     "payloadEditor": "Message editor",
