@@ -109,7 +109,7 @@ contains packages/runner/src/collection/run-request.ts "stepVerdict"
 **Cierre.** `npm run ci:test -- packages/runner/tests/collection` y
 `npm run ci:check -- packages/runner`.
 
-### [ ] Fase 2: `mandor run --strict`, y su choque con `--no-scripts`
+### [x] Fase 2: `mandor run --strict`, y su choque con `--no-scripts`
 
 **Objetivo.** La CLI acepta `--strict`, lo pasa al runner y rechaza la combinación con
 `--no-scripts` antes de enviar nada.

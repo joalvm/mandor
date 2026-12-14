@@ -13,6 +13,7 @@ describe('the options of mandor run', () => {
             tags: [],
             excludeTags: [],
             bail: false,
+            strict: false,
             scripts: true,
             insecure: false,
             cacerts: [],
@@ -42,6 +43,7 @@ describe('the options of mandor run', () => {
             tags: ['smoke', 'fast', 'orders'],
             excludeTags: ['slow'],
             bail: true,
+            strict: false,
             scripts: false,
             insecure: true,
             cacerts: ['ca.pem', 'b.pem'],
@@ -53,6 +55,27 @@ describe('the options of mandor run', () => {
             help: true,
         });
     });
+
+    it('reads --strict, the scripts left to run', () => {
+        expect(runOptions(['Payments/Orders', '--strict'])).toMatchObject({
+            strict: true,
+            scripts: true,
+        });
+    });
+
+    /** Without scripts no test runs, so a strict run would fail every request that has any. */
+    it.each([
+        { args: ['Payments/Orders', '--strict', '--no-scripts'] },
+        { args: ['Payments/Orders', '--no-scripts', '--strict'] },
+    ])(
+        'refuses $args: --strict checks what no test verifies, and --no-scripts turns the tests off',
+        ({ args }) => {
+            expect(() => runOptions(args)).toThrow(UsageError);
+            expect(() => runOptions(args)).toThrow(
+                '--strict checks requests no test verifies; --no-scripts turns the tests off. Use one.',
+            );
+        },
+    );
 
     it.each([
         { args: ['--colour'] },

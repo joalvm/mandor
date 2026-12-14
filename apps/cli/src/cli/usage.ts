@@ -43,7 +43,10 @@ What to run:
   --tags <list>            Run only the requests with one of these tags
   --exclude-tags <list>    Leave out the requests with one of these tags
   --bail                   Stop at the first request that does not pass
-  --no-scripts             Send the requests without running their scripts
+  --strict                 Fail a request no test checked when it answers 400 or more, or
+                           with errors of GraphQL (default: only a failed test fails it)
+  --no-scripts             Send the requests without running their scripts: no test runs
+                           (it cannot go with --strict)
 
 Values:
   --env <name>             Resolve against this environment, by name or id
@@ -89,8 +92,11 @@ Variables from the process:
   moved a request. Without one, {{name}} is sent as written.
 
 Exit codes:
-  0    every request answered and every test passed
-  1    a request or a test failed, or a file under the address could not be read
+  0    every request answered and every test passed; a request no test checked passes,
+       and the report counts it as not verified
+  1    a request or a test failed, or a file under the address could not be read; with
+       --strict, also a request no test checked that answered 400 or more or with errors
+       of GraphQL
   2    the command is written wrong, or the address matches nothing, more than one thing, or
        nothing a run sends
   130  the run was cut with Ctrl+C, a SIGTERM or a closed terminal

@@ -85,6 +85,14 @@ describe('mandor run', () => {
         await expect(runMandor(run(['Payments/Orders', '--no-scripts']).io)).resolves.toBe(0);
     });
 
+    it('prints in its help what --strict fails and what --no-scripts turns off', async () => {
+        const { io, out } = run(['-h']);
+
+        await expect(runMandor(io)).resolves.toBe(0);
+        expect(out.text()).toContain('--strict');
+        expect(out.text()).toContain('no test runs');
+    });
+
     it('runs one request by its id, against the environment written with --env', async () => {
         const variables = [
             { name: 'baseUrl', value: `${fixture.origin}/staging`, enabled: true, secret: false },
@@ -216,5 +224,37 @@ describe('mandor run', () => {
 
         await expect(runMandor(io)).resolves.toBe(0);
         expect(out.text()).toBe(RUN_USAGE);
+    });
+});
+
+describe('mandor run --strict', () => {
+    const PASSING = onResponse("mandor.test('is answered', () => {});");
+
+    beforeEach(async () => {
+        await fixture.request('orders/list', { name: 'List', url: '{{baseUrl}}/boom' });
+    });
+
+    /** What no test checked is not told wrong by default: the same run keeps the same exit code. */
+    it('exits 0 for a 500 no test checked, and 1 with --strict', async () => {
+        await expect(runMandor(run(['Payments/Orders']).io)).resolves.toBe(0);
+        await expect(runMandor(run(['Payments/Orders', '--strict']).io)).resolves.toBe(1);
+    });
+
+    it('exits 0 with --strict when a test checked the 500, the tests deciding', async () => {
+        await fixture.request('orders/list', {
+            name: 'List',
+            url: '{{baseUrl}}/boom',
+            ...PASSING,
+        });
+
+        await expect(runMandor(run(['Payments/Orders', '--strict']).io)).resolves.toBe(0);
+    });
+
+    it('exits 2 for --strict with --no-scripts, and sends nothing', async () => {
+        const { io, err } = run(['Payments/Orders', '--strict', '--no-scripts']);
+
+        await expect(runMandor(io)).resolves.toBe(2);
+        expect(err.text()).toContain('--strict checks requests no test verifies');
+        expect(urls()).toEqual([]);
     });
 });
