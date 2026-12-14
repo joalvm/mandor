@@ -5,6 +5,7 @@ export { GraphqlOperation } from './components/editor/GraphqlOperation.js';
 export { GraphqlDocsHalf } from './components/editor/GraphqlDocsHalf.js';
 export { GraphqlDocsSplit } from './components/editor/GraphqlDocsSplit.js';
 export { GraphqlQueryEditors } from './components/editor/GraphqlQueryEditors.js';
+export { GraphqlRunName } from './components/editor/GraphqlRunName.js';
 export { SchemaImportButton } from './components/source/SchemaImportButton.js';
 export { SchemaSourcePicker } from './components/source/SchemaSourcePicker.js';
 export { useIntrospectedSchema } from './hooks/useIntrospectedSchema.js';

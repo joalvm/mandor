@@ -161,7 +161,7 @@ contains packages/i18n/src/lang/es/graphql.json "variablesCount"
 **Cierre.** `npm run ci:test -- packages/graphql/tests/editor packages/graphql-editor/tests` y
 `npm run ci:check -- packages/graphql packages/graphql-editor packages/i18n`.
 
-### [ ] Fase 4: Junto a enviar se lee qué operación corre
+### [x] Fase 4: Junto a enviar se lee qué operación corre
 
 **Objetivo.** Con más de una operación en el documento, el nombre de la que va a salir se lee
 al lado del botón de enviar, en las dos apps.

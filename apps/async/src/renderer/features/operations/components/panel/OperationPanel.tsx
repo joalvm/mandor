@@ -1,6 +1,6 @@
 import { itemNameOf, useItem } from '@mandor/collections';
 import { useEditorVariables } from '@mandor/env';
-import { GraphqlOperation, type GraphqlSchemaAsk } from '@mandor/graphql-editor';
+import { GraphqlOperation, GraphqlRunName, type GraphqlSchemaAsk } from '@mandor/graphql-editor';
 import { useMessages } from '@mandor/i18n';
 import type { GraphqlBlock } from '@mandor/schema';
 import { fireAndForget, useFailureToast, useKeepTab } from '@mandor/shell';
@@ -76,6 +76,10 @@ export function OperationPanel() {
                 className="flex h-header shrink-0 items-center justify-end gap-gap-control px-pad-panel"
                 data-part="operation-toolbar"
             >
+                <GraphqlRunName
+                    operationName={current.graphql.operationName}
+                    query={current.graphql.query}
+                />
                 <OperationSend
                     onNewConnection={onNewConnection}
                     onSend={onSend}

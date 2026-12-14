@@ -41,6 +41,8 @@
         "union": "union"
     },
     "query": "Query",
+    "runs": "Runs {{name}}",
+    "runsAnonymous": "anonymous",
     "schemaFetch": "Fetch schema",
     "schemaFetching": "Fetching schema…",
     "schemaNone": "No schema",

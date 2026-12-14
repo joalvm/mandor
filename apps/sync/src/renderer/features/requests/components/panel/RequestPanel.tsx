@@ -16,6 +16,7 @@ import { useRequestCode } from '../../hooks/useRequestCode.js';
 import { useRequestPlace } from '../../hooks/useRequestPlace.js';
 import { cancelItem } from '../../lib/cancel-item.js';
 import { declareVariables } from '../../lib/declare-variables.js';
+import { graphqlBlockOf } from '../../lib/graphql-block-of.js';
 import { keepResponse } from '../../lib/keep-when-done.js';
 import { keyIntent } from '../../lib/send-shortcut.js';
 import { sendItem } from '../../lib/send-item.js';
@@ -111,6 +112,7 @@ export function RequestPanel() {
                             edit({ query, url });
                         }}
                         onVariablesChange={declare}
+                        operation={graphqlBlockOf(current)}
                         sending={sending}
                         url={composeUrlOf(current.url, current.query)}
                     >
