@@ -24,15 +24,15 @@ una actualización beta → estable sobre instalación real.
 El repo ya es público y sus minutos de Actions son gratis: se pueden perseguir. Mientras tanto,
 un fallo de esta lista se relanza con `gh run rerun <run> --failed`.
 
-| Test                                                       | Síntoma                                                         | Hipótesis                                                                                                                           |
-| ---------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/async/tests/e2e/reconnect-path.spec.ts`              | tras matar el servidor queda «Disconnected», nunca «Connecting» | main no reintenta (`scheduleRetry` da `skipped` por `userClosed`) o la ventana pierde el estado (`connectionsStore.reset()` tardío) |
-| `packages/host/tests/repo/commit-scheduler.test.ts`        | llega un commit de dos                                          | `git` lento en el runner                                                                                                            |
-| `packages/host/tests/sync/merge-divergence.test.ts`        | timeout de 30 s                                                 | varios `git` por paso                                                                                                               |
-| `packages/host/tests/origin/clone-origin.handlers.test.ts` | `EBUSY` al borrar                                               | un handle abierto (vigía o `git` hijo) en el teardown                                                                               |
+| Test                                                       | Síntoma                | Hipótesis                                             |
+| ---------------------------------------------------------- | ---------------------- | ----------------------------------------------------- |
+| `packages/host/tests/repo/commit-scheduler.test.ts`        | llega un commit de dos | `git` lento en el runner                              |
+| `packages/host/tests/sync/merge-divergence.test.ts`        | timeout de 30 s        | varios `git` por paso                                 |
+| `packages/host/tests/origin/clone-origin.handlers.test.ts` | `EBUSY` al borrar      | un handle abierto (vigía o `git` hijo) en el teardown |
 
-Orden: (1) workflow manual `flakes.yml` en `windows-latest` con `--repeat-each` y traza como
-artefacto al fallar, hasta ver rojo; (2) arreglar la causa que el rojo señale, con su test de
+Orden: (1) el workflow `flakes` (`gh workflow run flakes -f spec=<ruta> -f repeat=<n>`, o una rama
+`flakes/**` para un archivo que aún no está en `main`) repite el test en `windows-latest` sin
+reintento y guarda la traza al fallar, hasta ver rojo; (2) arreglar la causa que el rojo señale, con su test de
 regresión; (3) quitar los `maxRetries` de `origin-handlers-fixture.ts` y `local-repo-layout.test.ts`:
 tapan una fuga, no la arreglan. Nunca subir reintentos ni timeouts para que pase. El techo de
 `expect.poll` (10 s) ya está en `vitest.config.ts`.

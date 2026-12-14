@@ -250,7 +250,7 @@ contains docs/ci-local.md "flakes.yml"
 `flakes: apps/async/tests/e2e/reconnect-path.spec.ts x50`, `git push`; el run aparece en
 `gh run list --workflow flakes`. Su traza es la entrada de la fase 6.
 
-### [ ] Fase 6: `reconnect-path` deja de fallar en Windows por su causa
+### [x] Fase 6: `reconnect-path` deja de fallar en Windows por su causa
 
 **Objetivo.** El run de 50 repeticiones pasa entero, con un test de regresión que falla sin el
 arreglo.
@@ -277,10 +277,17 @@ no-match docs/specs/pendiente.md /reconnect-path\.spec/
 **No hacer.** Subir `timeout`, `expect.poll` o reintentos del spec. Cambiar el spec para que
 espere menos cosas.
 
+**Resultado.** No hubo rojo que seguir. En `windows-latest`, sin reintento, el spec pasó 50, 300
+y 80 veces seguidas (la última con `--fully-parallel --workers=4`), y otras 80 con el código de
+antes de este plan: 510 de 510. Desde que el repo es público, ninguno de los 46 runs de `ci` que lo
+corrieron en Windows lo reintentó. Sin fallo no hay causa ni test de regresión que la sostenga: por
+decisión del dueño la fila sale de `pendiente.md` y, si vuelve, `flakes` está para cazarla. Runs:
+49363528420, 49365020313, 49373727363, 49376074060.
+
 **Cierre.** `npm run ci:test -- <ruta del test de regresión>`,
 `npm run ci:e2e -- async/tests/e2e/reconnect-path` y `npm run ci:verify`. El run de `flakes` en
 verde, enlazado en el cuerpo del commit.
 
 ## Deudas
 
-Ninguna todavía.
+Ninguna.
