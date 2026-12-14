@@ -97,6 +97,34 @@ export async function readSecret(userDataDir: string, key: string): Promise<stri
 }
 
 /**
+ * Every value this machine keeps, in clear, for the one reader that has to hide them all: a
+ * report of a fault, whose log can hold a line written before its value was marked secret. A
+ * value the keychain can no longer open is left out, and the others still come.
+ */
+export async function keptSecretValues(userDataDir: string): Promise<string[]> {
+    const held = heldSecretKeys(userDataDir).flatMap(
+        (key) => memory.get(memoryKey(userDataDir, key)) ?? [],
+    );
+
+    if (!(await hasSystemKeychain())) {
+        return held;
+    }
+
+    const ciphertexts = Object.values(await readSecrets(userDataDir));
+    const opened = await Promise.allSettled(ciphertexts.map((stored) => openedValue(stored)));
+    const readable = opened.filter((each) => each.status === 'fulfilled');
+
+    return [...held, ...readable.map((each) => each.value)];
+}
+
+/** One ciphertext of the file opened; a keychain that throws instead of refusing is a refusal too. */
+async function openedValue(stored: string): Promise<string> {
+    const { result } = await safeStorage.decryptStringAsync(Buffer.from(stored, 'base64'));
+
+    return result;
+}
+
+/**
  * Takes a value out for good. It asks the keychain for nothing: a machine that lost its
  * keyring can still stop keeping a secret, and refusing that would leave it stuck forever.
  */

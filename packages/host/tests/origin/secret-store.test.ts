@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     clearSecret,
     heldSecretKeys,
+    keptSecretValues,
     readSecret,
     storeSecret,
 } from '../../src/origin/secret-store.js';
@@ -195,5 +196,41 @@ describe('the store of secrets', () => {
             await expect(clearSecret(userData, 'team')).resolves.toBeUndefined();
             await expect(stored()).resolves.toEqual({});
         });
+    });
+});
+
+describe('every value this machine keeps', () => {
+    /** A report of a fault hides them all: a line of the log can be older than the secret mark. */
+    it('gives back in clear what is kept on disk and in memory, for this user data alone', async () => {
+        await storeSecret(userData, 'one', 'first');
+        await storeSecret(userData, 'two', 'second');
+        keychain.available = false;
+        await storeSecret(userData, 'three', 'third');
+        await storeSecret(`${userData}-other`, 'four', 'fourth');
+        keychain.available = true;
+
+        expect((await keptSecretValues(userData)).toSorted()).toEqual(['first', 'second', 'third']);
+    });
+
+    it('gives only what memory holds on a machine with no keychain', async () => {
+        keychain.available = false;
+        await storeSecret(userData, 'team', 'tok_secret');
+
+        await expect(keptSecretValues(userData)).resolves.toEqual(['tok_secret']);
+    });
+
+    /** A value the keychain can no longer open cannot be hidden, and costs the others nothing. */
+    it('leaves out a value the keychain can no longer open, and gives the rest', async () => {
+        await storeSecret(userData, 'one', 'first');
+
+        const broken = Buffer.from('not a ciphertext', 'utf8').toString('base64');
+
+        await writeFile(
+            join(userData, 'secrets.json'),
+            JSON.stringify({ ...(await stored()), broken }),
+            'utf8',
+        );
+
+        await expect(keptSecretValues(userData)).resolves.toEqual(['first']);
     });
 });

@@ -122,7 +122,7 @@ async function run(
     // One updater for the whole run: its port listens to the library and its timers survive a
     // window closing on macOS, so a window that comes back does not count them twice.
     const update = electronUpdateDeps(logger, config.homepage);
-    const sources = { holder: started.holder, logFile, logger, schedule: update.schedule };
+    const sources = { ...started, logFile, logger, schedule: update.schedule, userDataDir };
     const about = electronAboutDeps(config.productName, config.icon, sources);
     const appearance = electronAppearanceDeps();
     // The workers of scripts outlive a window, like the approvals: they close when the run ends.

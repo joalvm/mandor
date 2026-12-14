@@ -6,6 +6,7 @@ import { app, nativeImage, shell } from 'electron';
 
 import type { Logger } from '../log/create-logger.js';
 import { logTail } from '../log/log-tail.js';
+import { keptSecretValues } from '../origin/secret-store.js';
 import type { UpdateSchedule } from '../update/update-schedule.js';
 import type { AboutHandlerDeps } from './about.handlers.js';
 import { diagnosticsText } from './diagnostics-text.js';
@@ -33,6 +34,11 @@ type DiagnosticsSources = {
     logger: Pick<Logger, 'flush'>;
     /** The channel of updates the person chose, or nothing while the window has not said. */
     schedule: Pick<UpdateSchedule, 'chosen'>;
+    /**
+     * Where the machine keeps its secrets: one marked after its line was written, or in a run
+     * before this one, is in no secret of this session and still has to leave the report.
+     */
+    userDataDir: string;
 };
 
 /** The mark of the app as the window can draw it, or nothing when the install carries none. */
@@ -62,7 +68,8 @@ function aboutOf(productName: string, iconPath: string | undefined): AppAbout {
 
 /**
  * The text of a report of a fault, as it is at the moment it is asked: the secrets of the session
- * are read after the log, so one marked while the log was read is hidden as well.
+ * and the ones the machine keeps are read after the log, so one marked while the log was read is
+ * hidden as well.
  */
 async function diagnosticsOf(about: AppAbout, sources: DiagnosticsSources): Promise<string> {
     await sources.logger.flush();
@@ -75,7 +82,7 @@ async function diagnosticsOf(about: AppAbout, sources: DiagnosticsSources): Prom
         home: homedir(),
         language: sources.holder.language(),
         lines,
-        secrets: sessionSecrets(),
+        secrets: [...sessionSecrets(), ...(await keptSecretValues(sources.userDataDir))],
     });
 }
 

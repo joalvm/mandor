@@ -189,7 +189,7 @@ describe('bringing an app up', () => {
         expect(electronAboutDeps).toHaveBeenCalledWith(
             'Mandor Request',
             'icon.png',
-            expect.objectContaining({ logFile: join('/data', 'mandor.log') }),
+            expect.objectContaining({ logFile: join('/data', 'mandor.log'), userDataDir: '/data' }),
         );
     });
 

@@ -7,6 +7,7 @@ import { REDACTED } from '@mandor/vars';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { electronAboutDeps } from '../../src/about/electron-about-deps.js';
+import { storeSecret } from '../../src/origin/secret-store.js';
 
 const openPath = vi.hoisted(() =>
     vi.fn<(path: string) => Promise<string>>(() => Promise.resolve('')),
@@ -22,9 +23,10 @@ const createFromPath = vi.hoisted(() =>
     })),
 );
 
-vi.mock('electron', () => ({
+vi.mock('electron', async () => ({
     app: { getAppPath: () => 'repo/apps/async', getVersion: () => '0.3.0', isPackaged: false },
     nativeImage: { createFromPath },
+    safeStorage: (await import('../support/safe-storage-double.js')).safeStorageDouble(),
     shell: { openPath },
 }));
 
@@ -38,6 +40,7 @@ function sources(overrides: Partial<Parameters<typeof electronAboutDeps>[2]> = {
         logFile,
         logger: { flush: () => Promise.resolve() },
         schedule: { chosen: () => ({ channel: 'beta' as const, mode: 'auto' as const }) },
+        userDataDir: dir,
         ...overrides,
     };
 }
@@ -146,15 +149,20 @@ describe('the diagnostics over the real app', () => {
         expect(text.endsWith('10:00 info line 249')).toBe(true);
     });
 
-    /** A report is pasted where the person decides: a secret of this session does not go with it. */
-    it('never carry a secret of the session, even one marked after its line was written', async () => {
-        await writeFile(logFile, '10:00 info sent to https://api.test/?key=late-marked-secret\n');
+    /**
+     * A report is pasted where the person decides: no secret goes with it, of this session or kept
+     * by the machine, even one marked after its line was written or never sent in this run.
+     */
+    it('never carry a secret, of the session or kept by the machine', async () => {
+        await writeFile(logFile, '10:00 info sent ?a=late-marked-secret&b=kept-never-sent\n');
         rememberSessionSecrets(['late-marked-secret']);
+        await storeSecret(dir, 'environment', 'kept-never-sent');
 
         const text = await electronAboutDeps('Mandor Request', undefined, sources()).diagnostics();
 
         expect(text).not.toContain('late-marked-secret');
-        expect(text).toContain(`10:00 info sent to https://api.test/?key=${REDACTED}`);
+        expect(text).not.toContain('kept-never-sent');
+        expect(text).toContain(`10:00 info sent ?a=${REDACTED}&b=${REDACTED}`);
     });
 
     /** The name of the person is in every path of their machine, and a report is not theirs alone. */

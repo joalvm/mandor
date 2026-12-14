@@ -12,7 +12,10 @@ export type DiagnosticsInput = {
     language: string;
     /** The last lines of the log, oldest first, as they are on disk. */
     lines: readonly string[];
-    /** The secret values of this session, as they are now and not as they were when written. */
+    /**
+     * The secret values of this session and the ones the machine keeps, as they are now and not as
+     * they were when written.
+     */
     secrets: readonly string[];
 };
 
@@ -32,10 +35,10 @@ const TRAILING_SEPARATORS = /[\\/]+$/u;
  * answers the report, so it is not translated, and it is read by the person before it is shared,
  * so nothing in it is a surprise.
  *
- * Two things leave it, because the report goes where the person pastes it: the secret values of
- * the session, and the folder of the person, whose name is in every path of their machine. A
- * value marked secret after its line was written is hidden as well: the lines are hidden as the
- * secrets are now, not as they were when written.
+ * Two things leave it, because the report goes where the person pastes it: the secret values, of
+ * the session and kept by the machine, and the folder of the person, whose name is in every path
+ * of their machine. A value marked secret after its line was written is hidden as well: the lines
+ * are hidden as the secrets are now, not as they were when written.
  */
 export function diagnosticsText(input: DiagnosticsInput): string {
     const { about } = input;
