@@ -93,9 +93,9 @@ describe('the variables checked against the operation that runs', () => {
             variables: '{ "id": "{{who}}" }',
         });
 
-        // The template stands for its value even under a name nobody declared: the send sees that
-        // one. What the text leaves out is not a value, so the missing `name` is marked.
-        await expectMarks([NAME_MISSING]);
+        // A template stands for a value, never for a name: `id` is still not declared by `B`, and
+        // what the text leaves out is not a value either, so the missing `name` is marked too.
+        await expectMarks(B_MARKS);
     });
 
     it('checks the operation the caret moved into, and marks again for it', async () => {

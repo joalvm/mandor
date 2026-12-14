@@ -23,6 +23,16 @@ describe('validateTemplateText', () => {
         expect(validateTemplateText(SCHEMA, '{"id": "{{pedidoId}}"}')).toEqual([]);
     });
 
+    /** A template stands for a value, never for a key: a key nobody allowed is refused still. */
+    it('refuses a key the schema does not allow even when its value is a template', () => {
+        const closed =
+            '{"type": "object", "properties": {"id": {"type": "number"}}, "additionalProperties": false}';
+        const refused = [expect.objectContaining({ keyword: 'additionalProperties' })];
+
+        expect(validateTemplateText(closed, '{"other": "{{x}}"}')).toEqual(refused);
+        expect(validateTemplateText(closed, '{"other": {{x}}}')).toEqual(refused);
+    });
+
     it('locates every refusal, with the range it occupies in the text', () => {
         const issues = validateTemplateText(SCHEMA, '{"id": "uno"}');
 

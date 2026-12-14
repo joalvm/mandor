@@ -18,6 +18,21 @@ export type TemplateIssue = SchemaIssue & {
 /** The values that hold others: what they owe is about their members, never about a template. */
 const CONTAINERS: ReadonlySet<string> = new Set(['array', 'object']);
 
+/**
+ * The rules that judge the keys of an object, not the values under them: a template stands for a
+ * value and never for a key, so a key no rule allows is refused whatever it holds.
+ */
+const KEY_RULES: ReadonlySet<string> = new Set([
+    'additionalProperties',
+    'dependencies',
+    'dependentRequired',
+    'maxProperties',
+    'minProperties',
+    'propertyNames',
+    'required',
+    'unevaluatedProperties',
+]);
+
 function overlaps(range: TextRange, template: TextRange): boolean {
     return range.from < template.to && template.from < range.to;
 }
@@ -28,6 +43,7 @@ function aboutTemplate(root: Node, issue: SchemaIssue, templates: readonly TextR
     const range = closestRangeOf(root, issue.path);
 
     return (
+        !KEY_RULES.has(issue.keyword) &&
         !CONTAINERS.has(String(node?.type)) &&
         templates.some((template) => overlaps(range, template))
     );
@@ -38,8 +54,9 @@ function aboutTemplate(root: Node, issue: SchemaIssue, templates: readonly TextR
  * the place in the text that earned it. A body the parser cannot read answers nothing — the
  * syntax linter is already speaking — and a template is never a refusal, because it stands for
  * whatever the schema asks for, bare or quoted, alone or inside a string: masked, it reads as a
- * value of its own width. An object holding one still owes its keys. The values are never
- * resolved here: what this answers is what the text itself can promise.
+ * value of its own width. An object holding one still owes its keys, and a key no rule allows is
+ * refused even when a template is its value. The values are never resolved here: what this
+ * answers is what the text itself can promise.
  */
 export function validateTemplateText(schemaText: string, text: string): TemplateIssue[] {
     if (schemaText.trim() === '') {
