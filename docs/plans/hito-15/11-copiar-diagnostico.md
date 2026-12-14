@@ -62,7 +62,7 @@ El plan no añade dependencias.
 
 Ningún paquete nuevo.
 
-### [ ] Fase 1: El host compone el diagnóstico, limpio
+### [x] Fase 1: El host compone el diagnóstico, limpio
 
 **Objetivo.** Una función da el texto completo del diagnóstico a partir de la identidad de la
 app y del log, sin secretos y sin la carpeta personal.
