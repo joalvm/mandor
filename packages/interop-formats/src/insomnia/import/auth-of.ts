@@ -2,6 +2,7 @@ import {
     type AuthDraft,
     type AuthResult,
     type AuthSubject,
+    awsv4Draft,
     checkedAuth,
     clientCredentialsDraft,
     codeFlowDraft,
@@ -25,7 +26,8 @@ const BUILDERS = new Map<string, Builder>([
     ['bearer', bearer],
     ['apikey', apikey],
     ['digest', digest],
-    ['iam', awsv4],
+    // What Insomnia calls `iam` is the signature of AWS, which Mandor holds as `awsv4`.
+    ['iam', awsv4Draft],
     ['oauth2', oauth2],
 ]);
 
@@ -80,21 +82,6 @@ function digest(fields: InsomniaAuth): AuthDraft {
 
     return {
         auth: { type: 'digest', username: textOf(fields['username']), password },
-        degradations: [],
-    };
-}
-
-/** What Insomnia calls `iam` is the signature of AWS, which Mandor holds as `awsv4`. */
-function awsv4(fields: InsomniaAuth): AuthDraft {
-    return {
-        auth: {
-            type: 'awsv4',
-            accessKeyId: textOf(fields['accessKeyId']),
-            secretAccessKey: textOf(fields['secretAccessKey']),
-            ...optionalField('region', textOf(fields['region'])),
-            ...optionalField('service', textOf(fields['service'])),
-            ...optionalField('sessionToken', textOf(fields['sessionToken'])),
-        },
         degradations: [],
     };
 }

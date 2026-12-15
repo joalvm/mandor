@@ -2,10 +2,10 @@ import {
     type AuthDraft,
     type AuthResult,
     type AuthSubject,
+    awsv4Draft,
     checkedAuth,
     clientCredentialsDraft,
     codeFlowDraft,
-    optionalField,
     textOf,
 } from '@mandor/interop-core';
 
@@ -18,7 +18,7 @@ const BUILDERS = new Map<string, Builder>([
     ['bearer', bearer],
     ['apikey', apikey],
     ['digest', digest],
-    ['awsv4', awsv4],
+    ['awsv4', awsv4Draft],
     ['oauth2', oauth2],
 ]);
 
@@ -78,20 +78,6 @@ function digest(fields: BrunoAuth, type: string): AuthDraft {
     const password = textOf(fields['password']);
 
     return { auth: { type, username: textOf(fields['username']), password }, degradations: [] };
-}
-
-function awsv4(fields: BrunoAuth, type: string): AuthDraft {
-    return {
-        auth: {
-            type,
-            accessKeyId: textOf(fields['accessKeyId']),
-            secretAccessKey: textOf(fields['secretAccessKey']),
-            ...optionalField('region', textOf(fields['region'])),
-            ...optionalField('service', textOf(fields['service'])),
-            ...optionalField('sessionToken', textOf(fields['sessionToken'])),
-        },
-        degradations: [],
-    };
 }
 
 /** The flows of oauth2 that Mandor holds, by the name OpenCollection gives them. */

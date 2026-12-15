@@ -29,6 +29,7 @@ export { formBodyOf, type BodyMapping, type FormRow } from './import/form-body-o
 export { type VariablePlace, variablesOf } from './import/variables-of.js';
 export { ownScriptsOf } from './import/own-scripts-of.js';
 export {
+    awsv4Draft,
     checkedAuth,
     loopbackPortOf,
     optionalField,

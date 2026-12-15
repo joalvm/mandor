@@ -1,6 +1,7 @@
 import { concreteAuthSchema, type ConcreteAuth } from '@mandor/schema';
 
 import { degradation, type Degradation, type DegradationCode } from '../resource/degradation.js';
+import { textOf } from './resource-parts.js';
 
 /**
  * What carries the auth: a request, a folder or a collection whose requests inherit it, or the
@@ -77,6 +78,24 @@ export function checkedAuth(
 /** The field to spread into a scheme, or none when the document left it empty. */
 export function optionalField(key: string, text: string): Record<string, string> {
     return text === '' ? {} : { [key]: text };
+}
+
+/**
+ * The signature of AWS under the names Bruno and Insomnia both give its fields: the two keys, and
+ * the region, the service and the session token when the document wrote them.
+ */
+export function awsv4Draft(fields: Record<string, unknown>): AuthDraft {
+    return {
+        auth: {
+            type: 'awsv4',
+            accessKeyId: textOf(fields['accessKeyId']),
+            secretAccessKey: textOf(fields['secretAccessKey']),
+            ...optionalField('region', textOf(fields['region'])),
+            ...optionalField('service', textOf(fields['service'])),
+            ...optionalField('sessionToken', textOf(fields['sessionToken'])),
+        },
+        degradations: [],
+    };
 }
 
 /**

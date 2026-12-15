@@ -1,7 +1,12 @@
 import { degradation, type Degradation } from '../../src/resource/degradation.js';
 import { describe, expect, it } from 'vitest';
 
-import { checkedAuth, loopbackPortOf, optionalField } from '../../src/import/auth-draft.js';
+import {
+    awsv4Draft,
+    checkedAuth,
+    loopbackPortOf,
+    optionalField,
+} from '../../src/import/auth-draft.js';
 
 describe('a scheme with no equivalent', () => {
     it('enters the level with no auth and says which scheme was given up', () => {
@@ -71,6 +76,29 @@ describe('checkedAuth', () => {
             auth: { type: 'bearer', token: '{{token}}' },
             degradations: [degradation('pkceAlways')],
         });
+    });
+});
+
+describe('awsv4Draft', () => {
+    it('holds the keys of the signature and each part the document wrote', () => {
+        const fields = {
+            accessKeyId: 'AKIA',
+            secretAccessKey: '{{secret}}',
+            region: 'eu-west-1',
+            service: 's3',
+            sessionToken: 'token',
+        };
+
+        expect(awsv4Draft(fields)).toEqual({
+            auth: { type: 'awsv4', ...fields },
+            degradations: [],
+        });
+    });
+
+    it('leaves out the region, the service and the session token the document left empty', () => {
+        const draft = awsv4Draft({ accessKeyId: 'AKIA', secretAccessKey: 's', region: '' });
+
+        expect(draft.auth).toEqual({ type: 'awsv4', accessKeyId: 'AKIA', secretAccessKey: 's' });
     });
 });
 
