@@ -2,12 +2,13 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import type { ToldAt } from '@mandor/host';
 import { closeRepo, openRepo } from '@mandor/host/testing';
 import { writeRepoTree } from '@mandor/store-fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { socketRequestOf, type ToldAt } from '../../../../src/main/ws/socket-request.js';
+import { socketRequestOf } from '../../../../src/main/ws/socket-request.js';
 
 const CONTRACT = z.object({ connectionId: z.string() }).strict();
 

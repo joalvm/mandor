@@ -6,6 +6,7 @@ export type { ChooseSavePath } from './export/choose-save-path.js';
 export { systemSaveDialog } from './export/system-save-dialog.js';
 export { failureOf } from './ipc/failure-of.js';
 export { rootedHandler } from './ipc/rooted-handler.js';
+export { checkedRequest, type ToldAt } from './ipc/checked-request.js';
 export { activeRepo } from './origin/active-repo.js';
 export { flushAllCommits } from './repo/commit-scheduler.js';
 export { nameOnDisk } from './repo/name-on-disk.js';

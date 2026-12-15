@@ -1,3 +1,4 @@
+import type { ToldAt } from '@mandor/host';
 import {
     failure,
     success,
@@ -27,7 +28,7 @@ import {
 import { noteOfChain, type EventNote } from './event-note.js';
 import { resolveWsOpen, type AssertSocketUrl, type SecretsOff } from './resolve-ws-open.js';
 import { socketAttempt } from './socket-attempt.js';
-import { socketRequestOf, type ToldAt } from './socket-request.js';
+import { socketRequestOf } from './socket-request.js';
 import type { SocketManager, SocketOpenRequest } from './socket-manager.js';
 
 /** What one live socket opened with; the send path reads it back instead of guessing. */
