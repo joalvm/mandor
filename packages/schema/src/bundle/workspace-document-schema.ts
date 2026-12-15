@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { authConfigSchema } from '../auth/auth-config-schema.js';
-import { itemBodySchemas } from '../collection/item-bodies.js';
+import { itemBodySchemas, writtenSettingsWith } from '../collection/item-bodies.js';
 import { connectionAsWrittenSchema } from '../connection/connection-schema.js';
 import { docNameSchema } from '../doc/doc-name-schema.js';
 import { environmentSchema } from '../environment/environment-schema.js';
@@ -11,8 +11,9 @@ import { entityNameSchema } from '../fields/entity-name-schema.js';
 import { MESSAGE_ITEM_KIND } from '../message/message-item-kind.js';
 import { OPERATION_ITEM_KIND } from '../operation/operation-item-kind.js';
 import { GRAPHQL_REQUEST_ITEM_KIND } from '../request/graphql-request-item-kind.js';
+import { oldGraphqlBodySchema } from '../request/legacy-graphql-body.js';
 import { REQUEST_ITEM_KIND } from '../request/request-item-kind.js';
-import { requestLineSchema } from '../request/request-item-schema.js';
+import { requestBodySchema, requestLineSchema } from '../request/request-item-schema.js';
 import { savedGraphqlSchemaSchema } from '../saved-graphql-schema/saved-graphql-schema.js';
 import { requestScriptsSchema } from '../script/own-scripts-schema.js';
 import { BUNDLE_FORMAT } from './bundle-format.js';
@@ -28,12 +29,33 @@ function itemOf<Kind extends string, Body extends z.ZodType>(kind: Kind, body: B
 }
 
 /**
- * The kinds of item each app opens, each with the schema its body is read with on the disk. The
- * name travels in the envelope, so the body does not carry it.
+ * The body of a request as a file may hold it, in the request or in an example: one of today, or
+ * the GraphQL one an older release wrote, which the import converts as the disk does.
+ */
+const writtenRequestBodySchema = z.discriminatedUnion('type', [
+    ...requestBodySchema.options,
+    oldGraphqlBodySchema,
+]);
+
+/**
+ * The kinds of item each app opens, each with the schema its body is read with on the disk, the
+ * old GraphQL body of a request included. The name travels in the envelope, so the body does not
+ * carry it.
  */
 const syncItemSchema = z.discriminatedUnion('kind', [
-    itemOf(REQUEST_ITEM_KIND, itemBodySchemas[REQUEST_ITEM_KIND]),
-    itemOf(GRAPHQL_REQUEST_ITEM_KIND, itemBodySchemas[GRAPHQL_REQUEST_ITEM_KIND]),
+    itemOf(
+        REQUEST_ITEM_KIND,
+        itemBodySchemas[REQUEST_ITEM_KIND].extend({
+            body: writtenRequestBodySchema.default({ type: 'none' }),
+            ...writtenSettingsWith(writtenRequestBodySchema),
+        }),
+    ),
+    itemOf(
+        GRAPHQL_REQUEST_ITEM_KIND,
+        itemBodySchemas[GRAPHQL_REQUEST_ITEM_KIND].extend(
+            writtenSettingsWith(writtenRequestBodySchema),
+        ),
+    ),
 ]);
 
 const asyncItemSchema = z.discriminatedUnion('kind', [
@@ -106,11 +128,11 @@ const asyncDocumentSchema = z.object({
 
 /**
  * The workspace file of the current format, as someone who writes one has to meet it. Each app has
- * its own: the kinds of item it opens, the body of each as the disk reads it, and, only in
- * Realtime, its connections. A key it does not know is ignored, so a file of a later release of
- * the same format still reads; a value of another type, or an item of a kind the app does not
- * open, is an error. It checks the shape and changes none of it, and what a key may leave out
- * keeps its default.
+ * its own: the kinds of item it opens, the body of each as the disk reads it (a request may still
+ * hold the GraphQL body of an older release), and, only in Realtime, its connections. A key it
+ * does not know is ignored, so a file of a later release of the same format still reads; a value
+ * of another type, or an item of a kind the app does not open, is an error. It checks the shape
+ * and changes none of it, and what a key may leave out keeps its default.
  */
 export const workspaceDocumentSchema = z.discriminatedUnion('app', [
     syncDocumentSchema,

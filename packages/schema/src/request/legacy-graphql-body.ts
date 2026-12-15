@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 import { GRAPHQL_REQUEST_ITEM_KIND } from './graphql-request-item-kind.js';
 import { REQUEST_ITEM_KIND } from './request-item-kind.js';
 import { type SendableItem, sendableItemSchema } from './sendable-item.js';
@@ -15,8 +17,30 @@ type Operation = { query: string; variables: string; operationName?: string };
 /** How a record that held the operation as its body holds it in its current form. */
 type Holding = (operation: Operation, holder: Fields) => Record<string, unknown>;
 
-/** The keys a request read as GraphQL no longer has: it leaves by POST and sends its operation. */
-const DROPPED_BY_GRAPHQL = ['method', 'body'] as const;
+/**
+ * The keys a request read as GraphQL no longer has: it leaves by POST and sends its operation. A
+ * request of then kept no saved schema, so a key by that name was never one of a GraphQL request.
+ */
+const DROPPED_BY_GRAPHQL = ['method', 'body', 'schema'] as const;
+
+/**
+ * A body of type `graphql`, as releases before the GraphQL request wrote one in a request of HTTP
+ * or in an example of it. A workspace file may still hold one: it is read and converted, never
+ * written.
+ */
+export const oldGraphqlBodySchema = z
+    .object({
+        type: z.literal('graphql'),
+        query: z.string().optional(),
+        variables: z.string().optional(),
+        operationName: z.string().optional(),
+    })
+    .meta({
+        description:
+            'Deprecated: the GraphQL body of releases before the request of kind graphql. Read and ' +
+            'converted, never written: by POST its request becomes one of kind graphql, by any ' +
+            'other method a request of HTTP with the JSON it sent.',
+    });
 
 function isRecord(value: unknown): value is Fields {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -63,9 +87,9 @@ function jsonContentOf({ query, variables, operationName }: Operation): string {
     return `{\n${members.map((member) => `    ${member}`).join(',\n')}\n}`;
 }
 
-/** The record without one key: what a GraphQL request no longer holds. */
-function without(record: Fields, key: string): Fields {
-    return Object.fromEntries(Object.entries(record).filter(([each]) => each !== key));
+/** The record without some keys: what a GraphQL request no longer holds. */
+function without(record: Fields, ...keys: readonly string[]): Fields {
+    return Object.fromEntries(Object.entries(record).filter(([each]) => !keys.includes(each)));
 }
 
 /** A GraphQL request keeps its operation in a key of its own, and has no body. */
@@ -101,6 +125,28 @@ function withExamples(fields: Record<string, unknown>, holding: Holding): Record
     return { ...fields, examples: examples.map((example) => exampleIn(example, holding)) };
 }
 
+/** How a request of today holds the operation an example from before kept as the body it sent. */
+const HOLDING_OF_KIND = new Map<string, Holding>([
+    [REQUEST_ITEM_KIND, asJson],
+    [GRAPHQL_REQUEST_ITEM_KIND, asGraphql],
+]);
+
+/** A request of today whose examples an older release wrote: each old operation as the request holds it now. */
+function examplesAsToday(kind: string, fields: Fields): CurrentItem {
+    const holding = HOLDING_OF_KIND.get(kind);
+    const examples = fields['examples'];
+
+    if (
+        holding === undefined ||
+        !Array.isArray(examples) ||
+        examples.every((example) => exampleIn(example, holding) === example)
+    ) {
+        return { kind, fields: { ...fields }, converted: false };
+    }
+
+    return { kind, fields: withExamples({ ...fields }, holding), converted: true };
+}
+
 /** The operation of an old request of HTTP whose body was GraphQL, before it had a kind of its own. */
 function oldOperationOf(kind: string, fields: Fields): Operation | undefined {
     return kind === REQUEST_ITEM_KIND ? operationOf(fields['body']) : undefined;
@@ -109,15 +155,16 @@ function oldOperationOf(kind: string, fields: Fields): Operation | undefined {
 /**
  * The item as today reads it. A request of HTTP with a GraphQL body is how releases before the
  * GraphQL request wrote one: by POST it is a GraphQL request; by any other method it stays HTTP
- * with the JSON it sent as its body. Every other key stays as the file has it, and anything else
- * reads as it is. This is the one place that converts: the disk, the imports and the session all
+ * with the JSON it sent as its body. An example of then in a request of today reads the same
+ * way, as the request holds an operation now. Every other key stays as the file has it, and
+ * anything else reads as it is. This is the one place that converts: the disk, the imports and the session all
  * read through here, and reading never writes.
  */
 export function currentItemOf(kind: string, fields: Fields): CurrentItem {
     const operation = oldOperationOf(kind, fields);
 
     if (operation === undefined) {
-        return { kind, fields: { ...fields }, converted: false };
+        return examplesAsToday(kind, fields);
     }
 
     if (!sentByPost(fields)) {
@@ -126,7 +173,7 @@ export function currentItemOf(kind: string, fields: Fields): CurrentItem {
 
     return {
         kind: GRAPHQL_REQUEST_ITEM_KIND,
-        fields: withExamples(asGraphql(operation, without(fields, 'method')), asGraphql),
+        fields: withExamples(asGraphql(operation, without(fields, 'method', 'schema')), asGraphql),
         converted: true,
     };
 }

@@ -134,7 +134,10 @@ test falla si pierde algo sin declararlo.
   tipos de item de cada app y el cuerpo de cada tipo. Las claves desconocidas se ignoran; un valor
   de otro tipo o un tipo de item desconocido rechaza el archivo entero, antes de escribir nada, y
   cada problema trae su ruta, su línea y su columna. La versión 1 se lee con el lector anterior.
-  Una petición GraphQL que un build anterior guardó como petición HTTP se lee como la lee el disco.
+  Una petición GraphQL que un build anterior guardó como petición HTTP (body `graphql`, en la
+  petición o en un ejemplo) es parte del contrato como forma vieja: se comprueba tal como está
+  escrita, con su clave desconocida avisada como cualquier otra, y la importación la convierte como
+  el disco.
 - El contrato del archivo de workspace vive en `packages/interop-formats/contract/workspace/<revisión>/`
   y se publica tal cual (Prettier no lo toca): `workspace.schema.json` (JSON Schema Draft 7, sale de
   `workspaceDocumentSchema` con `npm run contract`), `examples/` (lo que cada app escribe, el

@@ -6,6 +6,8 @@
     { "file": "valid/unknown-keys.mandor.yaml", "valid": true },
     { "file": "valid/yaml-comments.mandor.yaml", "valid": true },
     { "file": "valid/anchors-and-aliases.mandor.yaml", "valid": true },
+    { "file": "valid/legacy-graphql-post.mandor.yaml", "valid": true },
+    { "file": "valid/legacy-graphql-get.mandor.yaml", "valid": true },
     { "file": "invalid/no-mandor-key.mandor.yaml", "valid": false, "problemAt": "" },
     { "file": "invalid/format-version-newer.mandor.yaml", "valid": false, "problemAt": "formatVersion" },
     { "file": "invalid/format-version-fraction.mandor.yaml", "valid": false, "problemAt": "formatVersion" },
@@ -18,6 +20,7 @@
     { "file": "invalid/body-wrong-type-in-realtime.mandor.yaml", "valid": false, "problemAt": "collections.0.items.0.body.payload" },
     { "file": "invalid/folder-nested-item-invalid.mandor.yaml", "valid": false, "problemAt": "collections.0.folders.0.folders.0.items.0.kind" },
     { "file": "invalid/collections-not-a-list.mandor.yaml", "valid": false, "problemAt": "collections" },
+    { "file": "invalid/legacy-graphql-query-not-text.mandor.yaml", "valid": false, "problemAt": "collections.0.items.0.body.body.query" },
     { "file": "invalid/yaml-unreadable.mandor.yaml", "valid": false, "problemAt": "" },
     { "file": "invalid/empty.mandor.yaml", "valid": false, "problemAt": "" }
 ]

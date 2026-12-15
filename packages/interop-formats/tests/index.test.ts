@@ -10,7 +10,6 @@ import {
     openapiFormat,
     parseMandorDocument,
     postmanFormat,
-    rootAsToday,
 } from '../src/index.js';
 
 describe('the barrel of interop-formats', () => {
@@ -35,6 +34,5 @@ describe('the barrel of interop-formats', () => {
         expect(mandorProblems(text, [{ path: ['app'], message: 'm' }])).toEqual([
             { path: 'app', message: 'm', line: 3, column: 6 },
         ]);
-        expect(rootAsToday({ collections: [] })).toEqual({ collections: [] });
     });
 });

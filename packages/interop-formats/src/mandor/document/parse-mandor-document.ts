@@ -11,7 +11,6 @@ import type { z } from 'zod';
 
 import { MandorParseError } from './mandor-parse-error.js';
 import { mandorProblems, problemLine, syntaxProblems } from './mandor-problems.js';
-import { rootAsToday } from './root-as-today.js';
 
 const NOT_A_WORKSPACE = 'This is not a Mandor workspace file';
 
@@ -55,7 +54,7 @@ const ROOT_KEPT: Record<WorkspaceKind, (root: Root) => Root> = {
  * so a body keeps every key it carries, the ones a later release added included.
  */
 function readByContract(root: Root): Reading {
-    const contract = workspaceDocumentSchema.safeParse(rootAsToday(root));
+    const contract = workspaceDocumentSchema.safeParse(root);
 
     if (!contract.success) {
         return { ok: false, issues: contract.error.issues };

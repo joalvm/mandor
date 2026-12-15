@@ -165,3 +165,47 @@ describe('workspaceFileReport', () => {
         }
     });
 });
+
+describe('an old GraphQL body (workspaceFileReport)', () => {
+    const text = [
+        'mandor: workspace',
+        'formatVersion: 2',
+        'app: sync',
+        'workspace:',
+        '    name: Old',
+        'collections:',
+        '    - name: Pets',
+        '      items:',
+        '          - kind: request',
+        '            name: Pets',
+        '            body:',
+        '                method: POST',
+        '                url: https://api.test/graphql',
+        '                body:',
+        '                    type: graphql',
+        '                    query: "{ pets { id } }"',
+        '                    typo: 1',
+        '',
+    ].join('\n');
+
+    it('warns of a key it has besides its operation, which the conversion leaves behind', () => {
+        expect(workspaceFileReport(text, false)).toMatchObject({
+            valid: true,
+            problems: [
+                {
+                    severity: 'warning',
+                    path: 'collections.0.items.0.body.body.typo',
+                    line: 17,
+                    column: 21,
+                },
+            ],
+        });
+    });
+
+    it('makes that key an error under strict', () => {
+        expect(workspaceFileReport(text, true)).toMatchObject({
+            valid: false,
+            problems: [{ severity: 'error', path: 'collections.0.items.0.body.body.typo' }],
+        });
+    });
+});

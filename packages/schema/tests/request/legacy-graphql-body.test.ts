@@ -85,7 +85,7 @@ describe('an old request with a GraphQL body sent by POST (legacy-graphql-body)'
         });
     });
 
-    it('keeps every key it does not own, and names the two the new form drops', () => {
+    it('keeps every key it does not own, and names the ones the new form drops', () => {
         const current = currentItemOf('request', oldRequest('POST'));
 
         expect(current).toMatchObject({ kind: 'graphql', converted: true });
@@ -95,7 +95,16 @@ describe('an old request with a GraphQL body sent by POST (legacy-graphql-body)'
         });
         expect(current.fields).not.toHaveProperty('method');
         expect(current.fields).not.toHaveProperty('body');
-        expect(droppedKeysOf('request', oldRequest('POST'))).toEqual(['method', 'body']);
+        expect(droppedKeysOf('request', oldRequest('POST'))).toEqual(['method', 'body', 'schema']);
+    });
+
+    it('drops a key named schema, which a request of then never kept as a saved schema', () => {
+        const current = currentItemOf('request', { ...oldRequest('POST'), schema: 'Not A Slug' });
+
+        expect(current.fields).not.toHaveProperty('schema');
+        expect(
+            currentItemOf('request', { ...oldRequest('PUT'), schema: 'x' }).fields,
+        ).toHaveProperty('schema', 'x');
     });
 
     it('is what the collection hands out when it reads the item', () => {
@@ -166,5 +175,57 @@ describe('an item that is no old GraphQL request', () => {
         expect(
             sendableItemOf('request', { name: '', method: 'POST', body: OPERATION }),
         ).toBeUndefined();
+    });
+});
+
+describe('an example from before in an item of today (legacy-graphql-body)', () => {
+    const example = {
+        name: 'one',
+        status: '200',
+        contentType: '',
+        body: '',
+        request: { body: { type: 'graphql', query: '{ a }', variables: '' } },
+    };
+
+    it('reads in a request of HTTP as the JSON it sent', () => {
+        const current = currentItemOf('request', {
+            method: 'GET',
+            body: { type: 'none' },
+            examples: [example],
+        });
+
+        expect(current).toMatchObject({ kind: 'request', converted: true });
+        expect(current.fields['examples']).toEqual([
+            {
+                ...example,
+                request: { body: { type: 'json', content: '{\n    "query": "{ a }"\n}' } },
+            },
+        ]);
+    });
+
+    it('reads in a GraphQL request as its operation', () => {
+        const current = currentItemOf('graphql', {
+            graphql: { query: '{ b }', variables: '' },
+            examples: [example],
+        });
+
+        expect(current).toMatchObject({ kind: 'graphql', converted: true });
+        expect(current.fields['examples']).toEqual([
+            { ...example, request: { graphql: { query: '{ a }', variables: '' } } },
+        ]);
+    });
+
+    it('leaves an item with no such example as it is', () => {
+        const fields = {
+            method: 'GET',
+            body: { type: 'none' },
+            examples: [{ ...example, request: {} }],
+        };
+
+        expect(currentItemOf('request', fields)).toEqual({
+            kind: 'request',
+            fields,
+            converted: false,
+        });
     });
 });

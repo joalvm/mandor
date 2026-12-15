@@ -9,6 +9,7 @@ import { graphqlRequestItemFields } from '../request/graphql-request-item-schema
 import { currentItemOf } from '../request/legacy-graphql-body.js';
 import { REQUEST_ITEM_KIND } from '../request/request-item-kind.js';
 import {
+    requestBodySchema,
     requestExampleOverridesSchema,
     requestExampleSchema,
     requestItemFields,
@@ -16,22 +17,29 @@ import {
 } from '../request/request-item-schema.js';
 
 /**
- * The settings of a request and of its examples as a file writes them. The disk reads the old
- * block of default settings as a request that keeps none, which rewrites a value that is valid
- * either way; here the value stays as it is.
+ * The settings of a request and of its examples as a file writes them, the body an example
+ * changes read with `body`. The disk reads the old block of default settings as a request that
+ * keeps none, which rewrites a value that is valid either way; here the value stays as it is.
  */
-const writtenSettings = {
-    settings: requestSettingsFieldsSchema.default({}),
-    examples: z
-        .array(
-            requestExampleSchema.extend({
-                request: requestExampleOverridesSchema
-                    .extend({ settings: requestSettingsFieldsSchema.optional() })
-                    .optional(),
-            }),
-        )
-        .default([]),
-};
+export function writtenSettingsWith<Body extends z.ZodType>(body: Body) {
+    return {
+        settings: requestSettingsFieldsSchema.default({}),
+        examples: z
+            .array(
+                requestExampleSchema.extend({
+                    request: requestExampleOverridesSchema
+                        .extend({
+                            settings: requestSettingsFieldsSchema.optional(),
+                            body: body.optional(),
+                        })
+                        .optional(),
+                }),
+            )
+            .default([]),
+    };
+}
+
+const writtenSettings = writtenSettingsWith(requestBodySchema);
 
 /**
  * The body each kind of item keeps in a file, as the disk reads it. The name travels in the

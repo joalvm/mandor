@@ -4,7 +4,6 @@ import {
     type MandorProblem,
     mandorProblems,
     parseMandorDocument,
-    rootAsToday,
 } from '@mandor/interop-formats';
 import { FormatVersionError, workspaceDocumentSchema, type WorkspaceKind } from '@mandor/schema';
 
@@ -79,8 +78,7 @@ function oldFormat(text: string): FileProblem[] {
 
 /** The keys of a file the contract does not list: ignored by the apps, and an error only when asked. */
 function unknownKeyProblems(text: string, root: Root, strict: boolean): FileProblem[] {
-    const written = rootAsToday(root);
-    const keys = unknownKeys(written, workspaceDocumentSchema.parse(written));
+    const keys = unknownKeys(root, workspaceDocumentSchema.parse(root));
     const issues = keys.map((path) => ({ path, message: UNKNOWN_KEY, atKey: true }));
 
     return mandorProblems(text, issues).map((found) => ({

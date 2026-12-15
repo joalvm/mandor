@@ -2395,6 +2395,28 @@
                                                             "type",
                                                             "file"
                                                         ]
+                                                    },
+                                                    {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "type": {
+                                                                "type": "string",
+                                                                "const": "graphql"
+                                                            },
+                                                            "query": {
+                                                                "type": "string"
+                                                            },
+                                                            "variables": {
+                                                                "type": "string"
+                                                            },
+                                                            "operationName": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "type"
+                                                        ],
+                                                        "description": "Deprecated: the GraphQL body of releases before the request of kind graphql. Read and converted, never written: by POST its request becomes one of kind graphql, by any other method a request of HTTP with the JSON it sent."
                                                     }
                                                 ]
                                             },
@@ -2882,6 +2904,28 @@
                                                                                 "type",
                                                                                 "file"
                                                                             ]
+                                                                        },
+                                                                        {
+                                                                            "type": "object",
+                                                                            "properties": {
+                                                                                "type": {
+                                                                                    "type": "string",
+                                                                                    "const": "graphql"
+                                                                                },
+                                                                                "query": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "variables": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "operationName": {
+                                                                                    "type": "string"
+                                                                                }
+                                                                            },
+                                                                            "required": [
+                                                                                "type"
+                                                                            ],
+                                                                            "description": "Deprecated: the GraphQL body of releases before the request of kind graphql. Read and converted, never written: by POST its request becomes one of kind graphql, by any other method a request of HTTP with the JSON it sent."
                                                                         }
                                                                     ]
                                                                 },
@@ -4273,6 +4317,28 @@
                                                                                 "type",
                                                                                 "file"
                                                                             ]
+                                                                        },
+                                                                        {
+                                                                            "type": "object",
+                                                                            "properties": {
+                                                                                "type": {
+                                                                                    "type": "string",
+                                                                                    "const": "graphql"
+                                                                                },
+                                                                                "query": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "variables": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "operationName": {
+                                                                                    "type": "string"
+                                                                                }
+                                                                            },
+                                                                            "required": [
+                                                                                "type"
+                                                                            ],
+                                                                            "description": "Deprecated: the GraphQL body of releases before the request of kind graphql. Read and converted, never written: by POST its request becomes one of kind graphql, by any other method a request of HTTP with the JSON it sent."
                                                                         }
                                                                     ]
                                                                 },
