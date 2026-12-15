@@ -1,6 +1,7 @@
 import { Worker } from 'node:worker_threads';
 
-import { FormatInputError, type InteropRead } from '@mandor/interop-core';
+import { FormatInputError, ImportOtherAppError, type InteropRead } from '@mandor/interop-core';
+import { FormatVersionError } from '@mandor/schema';
 
 import { ImportCancelledError } from './import-cancelled-error.js';
 import type { ImportReadReply, ImportReadRequest } from './import-worker-message.js';
@@ -98,6 +99,12 @@ const SETTLE: {
     },
     refused: (reply, to) => {
         to.reject(new FormatInputError(reply.problems));
+    },
+    newer: (reply, to) => {
+        to.reject(new FormatVersionError(reply.found, reply.supported, reply.file));
+    },
+    'other-app': (reply, to) => {
+        to.reject(new ImportOtherAppError(reply.found, reply.expected));
     },
     failed: (reply, to) => {
         to.reject(new Error(reply.message));

@@ -8,8 +8,10 @@ describe('the messages between main and the import worker', () => {
         expectTypeOf<ImportReadRequest['formatId']>().toEqualTypeOf<string>();
     });
 
-    it('answers a read, a refusal or a failure, and nothing else', () => {
-        expectTypeOf<ImportReadReply['kind']>().toEqualTypeOf<'read' | 'refused' | 'failed'>();
+    it('answers a read, a refusal, a refusal with its class, or a failure, and nothing else', () => {
+        expectTypeOf<ImportReadReply['kind']>().toEqualTypeOf<
+            'read' | 'refused' | 'newer' | 'other-app' | 'failed'
+        >();
     });
 
     it('carries an error across threads as plain data', () => {

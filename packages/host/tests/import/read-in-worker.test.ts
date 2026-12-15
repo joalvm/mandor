@@ -1,7 +1,8 @@
 import { getEventListeners } from 'node:events';
 import { fileURLToPath } from 'node:url';
 
-import { FormatInputError, type InteropFormat } from '@mandor/interop-core';
+import { FormatInputError, ImportOtherAppError, type InteropFormat } from '@mandor/interop-core';
+import { FormatVersionError } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
 import { ImportCancelledError } from '../../src/import/import-cancelled-error.js';
@@ -30,6 +31,25 @@ describe('reading an import in a worker of its own', () => {
 
         await expect(refusal).rejects.toBeInstanceOf(FormatInputError);
         await expect(refusal).rejects.toMatchObject({ problems: ['not a document', 'no version'] });
+    });
+
+    /** The window says to update, or that the file is of the other app: never that the app broke. */
+    it('throws again a file of a newer format as the refusal it was', async () => {
+        const newer = read(scripted('newer'), [], 'workspace');
+
+        await expect(newer).rejects.toBeInstanceOf(FormatVersionError);
+        await expect(newer).rejects.toMatchObject({
+            found: 3,
+            supported: 2,
+            file: 'workspace-file',
+        });
+    });
+
+    it('throws again a file of the other app as the refusal it was', async () => {
+        const other = read(scripted('other-app'), [], 'workspace');
+
+        await expect(other).rejects.toBeInstanceOf(ImportOtherAppError);
+        await expect(other).rejects.toMatchObject({ found: 'async', expected: 'sync' });
     });
 
     it('fails as the app when the read broke for another reason', async () => {
