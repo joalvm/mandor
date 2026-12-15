@@ -80,7 +80,7 @@ export { workspaceBundleSchema, type WorkspaceBundle } from './bundle/workspace-
 
 export { createConnection, type CreateConnectionInput } from './connection/create-connection.js';
 export { connectionFieldsSchema, connectionSchema } from './connection/connection-schema.js';
-export { connectionExtrasOf } from './connection/connection-extras.js';
+export { connectionEnvironmentOf, connectionExtrasOf } from './connection/connection-extras.js';
 export { parseConnection } from './connection/parse-connection.js';
 export type { Connection } from './connection/connection.js';
 export {

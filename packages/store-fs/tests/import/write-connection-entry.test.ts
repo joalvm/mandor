@@ -116,4 +116,21 @@ describe('writeConnectionEntry', () => {
 
         expect(connections[0]?.url).toBe(FULL.url);
     });
+
+    /** The own format carries the whole connection: it comes back as it left, settings and all. */
+    it('is written with its environment, settings and scripts, and as GraphQL when it is one', async () => {
+        const settings = {
+            url: 'wss://api.test/graphql',
+            transport: 'graphql',
+            environmentId: 'staging',
+            autoConnect: true,
+            handshake: { timeoutMs: 5000 },
+            scripts: { onConnect: { source: 'mandor.log("hola")' } },
+        };
+
+        await writeConnectionEntry(root, 'pasarela', connectionEntry('add', settings));
+        const { connections } = await listConnections(root, 'pasarela');
+
+        expect(connections[0]).toMatchObject(settings);
+    });
 });

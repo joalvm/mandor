@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { connectionExtrasOf } from '../../src/connection/connection-extras.js';
+import {
+    connectionEnvironmentOf,
+    connectionExtrasOf,
+} from '../../src/connection/connection-extras.js';
 
 describe('connectionExtrasOf', () => {
     it('reads the parts a document carries beside the address', () => {
@@ -47,5 +50,29 @@ describe('connectionExtrasOf', () => {
         });
 
         expect(extras).toEqual({ headers: [{ key: 'A', value: '1', enabled: true }] });
+    });
+
+    it('reads the settings and the scripts of a connection', () => {
+        const carried = {
+            autoConnect: true,
+            handshake: { timeoutMs: 5000 },
+            scripts: { onConnect: { source: 'mandor.log("hola")' } },
+        };
+
+        expect(connectionExtrasOf({ name: 'Pedidos', ...carried })).toEqual(carried);
+    });
+});
+
+describe('connectionEnvironmentOf', () => {
+    it('reads the environment a document names, or none', () => {
+        expect(connectionEnvironmentOf({ environmentId: 'staging' })).toEqual({
+            environmentId: 'staging',
+        });
+        expect(connectionEnvironmentOf({ environmentId: null })).toEqual({ environmentId: null });
+    });
+
+    it('leaves out an environment that does not read', () => {
+        expect(connectionEnvironmentOf({})).toEqual({});
+        expect(connectionEnvironmentOf({ environmentId: 'Not A Slug!' })).toEqual({});
     });
 });
