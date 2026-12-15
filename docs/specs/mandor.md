@@ -147,7 +147,10 @@ test falla si pierde algo sin declararlo.
   arregla el esquema zod, no el caso.
 - Cada app tiene su e2e `mandor-round-trip`: siembra la muestra completa, la exporta desde el
   diálogo, la importa en un workspace nuevo y compara las carpetas de los dos en disco, archivo a
-  archivo, con los nombres que ve el usuario en vez de los ids que cada importación acuña.
+  archivo, con los nombres que ve el usuario en vez de los ids que cada importación acuña. Lo que
+  la app exporta se compara además con la muestra misma, sin sus valores secretos, entrada por
+  entrada: un campo que el escritor del disco pierde falta en los dos lados de la primera
+  comparación, y en esta no.
 
 ## Variables, secretos y auth
 
