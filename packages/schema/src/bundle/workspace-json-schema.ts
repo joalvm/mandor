@@ -10,7 +10,10 @@ const DESCRIPTION =
     'import it. A key this schema does not list is ignored by the apps, not refused. Rules about ' +
     'a value that a schema cannot say (a secret only in an environment, the name of a doc, the ' +
     'url of a connection, a path inside a body, the order of the waits of a retry) are checked ' +
-    'by the apps and by "mandor validate".';
+    'by the apps and by "mandor validate". Its patterns are regular expressions of ECMA-262 read ' +
+    'with the u flag, as JSON Schema defines them: the id of an entity takes letters of any ' +
+    'script by their Unicode class (\\p{Ll} and the like), which a validator of another dialect ' +
+    'of regular expression has to translate.';
 
 /**
  * The contract of the workspace file as a JSON Schema of Draft 7, written from the schema the

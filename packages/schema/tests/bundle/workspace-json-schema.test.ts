@@ -80,6 +80,21 @@ function kindsUnder(node: unknown, definitions: Json, seen = new Set<string>()):
     return [...kindOfItem(node), ...followed, ...inside];
 }
 
+/** Every pattern the schema holds, at any depth. */
+function patternsOf(node: unknown): string[] {
+    if (Array.isArray(node)) {
+        return node.flatMap(patternsOf);
+    }
+
+    if (typeof node !== 'object' || node === null) {
+        return [];
+    }
+
+    const own = 'pattern' in node && typeof node.pattern === 'string' ? [node.pattern] : [];
+
+    return [...own, ...Object.values(node).flatMap(patternsOf)];
+}
+
 describe('workspaceJsonSchema', () => {
     it('says it is a schema of Draft 7 and which one, by the address it is published at', () => {
         const schema = workspaceJsonSchema();
@@ -88,6 +103,17 @@ describe('workspaceJsonSchema', () => {
         expect(schema['$id']).toBe(WORKSPACE_SCHEMA_ID);
         expect(schema['title']).toBe('Mandor workspace file');
         expect(typeof schema['description']).toBe('string');
+    });
+
+    it('says its patterns are regular expressions of ECMA-262 read with the u flag', () => {
+        const schema = workspaceJsonSchema();
+        const patterns = patternsOf(schema);
+
+        expect(schema['description']).toContain(
+            'Its patterns are regular expressions of ECMA-262 read with the u flag',
+        );
+        expect(patterns.some((pattern) => pattern.includes('\\p{'))).toBe(true);
+        expect(() => patterns.map((pattern) => new RegExp(pattern, 'u'))).not.toThrow();
     });
 
     it('names every rule about a value that it cannot say and the reader checks', () => {

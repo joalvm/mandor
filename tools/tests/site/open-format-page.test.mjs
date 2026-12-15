@@ -59,6 +59,17 @@ describe('the page of the workspace file format', () => {
         },
     );
 
+    it.each(CODES)(
+        'says, in %s, which dialect of regular expression the patterns of the schema are',
+        async (code) => {
+            const page = await read(code, 'open-format.html');
+
+            expect(page).toContain('ECMA-262');
+            expect(page).toContain('<code>u</code>');
+            expect(page).toContain('<code>\\p{Ll}</code>');
+        },
+    );
+
     it.each(CODES)('shows, in %s, a file of the format the apps write', async (code) => {
         const page = await read(code, 'open-format.html');
 

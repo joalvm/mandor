@@ -112,6 +112,13 @@ collections: []</code></pre>
                 the waits of a retry are checked by <code>mandor validate</code> and by the apps,
                 not by the editor.
             </p>
+            <p>
+                Its patterns are regular expressions of ECMA-262 read with the <code>u</code> flag,
+                as JSON Schema defines them: an id takes letters of any script by their Unicode
+                class (<code>\p{Ll}</code> and the like). Ajv and the editors read them as they are;
+                a validator of another dialect, such as the <code>re</code> of Python, has to
+                translate them.
+            </p>
         </section>
 
         <section id="numbers">

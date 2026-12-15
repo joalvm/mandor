@@ -117,6 +117,13 @@ collections: []</code></pre>
                 las esperas de un reintento las comprueban <code>mandor validate</code> y las apps,
                 no el editor.
             </p>
+            <p>
+                Sus patrones son expresiones regulares de ECMA-262 leídas con la bandera
+                <code>u</code>, como las define JSON Schema: un id admite letras de cualquier
+                escritura por su clase de Unicode (<code>\p{Ll}</code> y similares). Ajv y los
+                editores las leen tal cual; un validador de otro dialecto, como el <code>re</code>
+                de Python, tiene que traducirlas.
+            </p>
         </section>
 
         <section id="numbers">
