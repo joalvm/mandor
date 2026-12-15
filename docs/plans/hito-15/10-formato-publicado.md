@@ -132,7 +132,7 @@ contains .github/workflows/pages.yml "packages/interop-formats/contract/**"
 A mano: `node tools/site/build-site.mjs --out site/out` y abrir
 `site/out/schemas/workspace/2.0.0/workspace.schema.json`.
 
-### [ ] Fase 3: La web explica el formato en los dos idiomas
+### [x] Fase 3: La web explica el formato en los dos idiomas
 
 **Objetivo.** Una página por idioma dice qué es el formato, cómo validar un archivo, qué
 versión lee cada app y bajo qué licencia se usa.
