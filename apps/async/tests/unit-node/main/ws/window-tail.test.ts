@@ -105,6 +105,26 @@ describe('the batch as it crosses to the window', () => {
         expect(crossed.dropped).toBe(7);
     });
 
+    /** The end of an operation is not shown, but it still has to take the operation off the list. */
+    it('names the operations that ended among the frames of the front it left behind', () => {
+        const end = (operationId: string): ActivityRecord => ({
+            at: 0,
+            data: '{}',
+            direction: 'in',
+            graphql: { message: 'complete', operationId },
+        });
+        const flood = [
+            end('op-1'),
+            ...Array.from({ length: ACTIVITY_WINDOW_ENTRIES }, (_, at) => text(at, 1)),
+            end('op-2'),
+        ];
+
+        const crossed = windowBatch(flood);
+
+        expect(crossed.ended).toEqual(['op-1']);
+        expect(crossed.records.at(-1)).toEqual(end('op-2'));
+    });
+
     it('says nothing of a batch within the caps, which crosses whole', () => {
         const batch = [text(1, 1), text(2, 1)];
 

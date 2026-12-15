@@ -120,3 +120,15 @@ describe('tracking the frames of the operations of a connection', () => {
         expect(tracked?.origin).toBeUndefined();
     });
 });
+
+/** Main crosses only the tail of a flood: the end of an operation can stay behind in its front. */
+describe('an operation that ended among the frames main left behind', () => {
+    it('leaves the list, and a frame of it that crossed reads late', () => {
+        const tracked = trackOperationFrames('alpha', [frame('next', 'op-1')], ['op-1']);
+
+        expect(
+            liveOperationsStore.getState().byConnection['alpha']?.map((each) => each.operationId),
+        ).toEqual(['op-2']);
+        expect(tracked[0]).toMatchObject({ late: true, origin: 'Tick' });
+    });
+});

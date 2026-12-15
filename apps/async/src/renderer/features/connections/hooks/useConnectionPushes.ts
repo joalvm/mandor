@@ -112,7 +112,7 @@ function followActivity(): () => void {
 
         activityStore.getState().appendActivity(
             resource,
-            trackOperationFrames(push.connectionId, push.records).map((record) =>
+            trackOperationFrames(push.connectionId, push.records, push.ended).map((record) =>
                 messageEntry(record, push.environmentId),
             ),
             push.dropped,

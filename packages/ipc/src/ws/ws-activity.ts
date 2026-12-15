@@ -94,6 +94,11 @@ export type WsActivityPush = {
      * they would have been dropped on arrival. The window counts them with the ones it drops.
      */
     dropped?: number | undefined;
+    /**
+     * The operations whose end was among the frames main left behind: the window no longer shows
+     * those frames, and still takes each of these operations off the list of the live ones.
+     */
+    ended?: string[] | undefined;
     /** The concrete environment used when this socket was opened. */
     environmentId: string | null;
     records: ActivityRecord[];
@@ -102,6 +107,7 @@ export type WsActivityPush = {
 export const wsActivityPushSchema = z.object({
     connectionId: slugSchema,
     dropped: z.number().int().positive().optional(),
+    ended: z.array(z.string().min(1)).optional(),
     environmentId: slugSchema.nullable(),
     records: z.array(activityRecordSchema),
 }) satisfies z.ZodType<WsActivityPush>;

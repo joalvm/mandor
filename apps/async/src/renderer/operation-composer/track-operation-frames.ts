@@ -1,13 +1,7 @@
-import type { ActivityRecord } from '@mandor/ipc';
+import { operationEndOf, type ActivityRecord } from '@mandor/ipc';
 
 import type { FollowedRecord } from '../activity/activity-entry.js';
 import { liveOperationsStore } from './live-operations-store.js';
-
-/**
- * The frames that end an operation: the server finished it or failed it, or the app wrote that
- * the socket dropped without an answer and the operation was given up.
- */
-const ENDING: ReadonlySet<string> = new Set(['complete', 'error', 'lost']);
 
 /**
  * The frames this follows: what the server said, and the one the app writes itself for the
@@ -60,12 +54,18 @@ function signed(record: FollowedRecord, known: KnownOperation | undefined): Foll
  * answers an operation is named after it, so the timeline reads `Tick` on every `next` and not
  * an id, and the frame that ends it, or says it was lost, takes it off the list. A frame that
  * crosses its operation's end is still named, and marked late. A frame of no operation the window
- * knows passes as it came.
+ * knows passes as it came. The operations whose end main left behind with the front of a flood
+ * end first: they ended before any frame that crossed.
  */
 export function trackOperationFrames(
     connectionId: string,
     records: readonly ActivityRecord[],
+    endedBehind: readonly string[] = [],
 ): FollowedRecord[] {
+    for (const operationId of endedBehind) {
+        liveOperationsStore.getState().end(connectionId, operationId);
+    }
+
     return records.map((record) => {
         const operationId = record.graphql?.operationId;
 
@@ -75,7 +75,7 @@ export function trackOperationFrames(
 
         const known = knownOperation(connectionId, operationId);
 
-        if (ENDING.has(record.graphql?.message ?? '')) {
+        if (operationEndOf(record) !== undefined) {
             liveOperationsStore.getState().end(connectionId, operationId);
         }
 

@@ -45,6 +45,20 @@ describe('ws:activity push', () => {
         expect(wsActivityPushSchema.safeParse({ ...push, dropped: 1.5 }).success).toBe(false);
     });
 
+    /** An operation whose end stayed behind with the front still has to leave the live list. */
+    it('carries the operations that ended among the frames main left behind', () => {
+        const push = {
+            connectionId: 'gateway',
+            dropped: 3,
+            ended: ['op-1', 'op-2'],
+            environmentId: null,
+            records: [{ direction: 'in', data: 'hola', at: 1_700_000_000_000 }],
+        };
+
+        expect(wsActivityPushSchema.parse(push)).toEqual(push);
+        expect(wsActivityPushSchema.safeParse({ ...push, ended: [''] }).success).toBe(false);
+    });
+
     /** Bytes cross the bridge as text, and the flag is what says the text is not the frame. */
     it('carries a frame that was never text as the base64 of its bytes', () => {
         const push = {
