@@ -67,6 +67,18 @@ describe('writeEntry', () => {
         });
     });
 
+    /** The own format carries the tags of an item beside its body: they land on its envelope. */
+    it('writes the tags the document gave the item on the item, not in its body', async () => {
+        const entry = itemEntry();
+        const fields = { ...entry.resource.fields, tags: ['humo', 'pedidos'] };
+
+        await writeEntry(root, 'pasarela', { ...entry, resource: { ...entry.resource, fields } });
+        const item = await readItem(root, 'pasarela', 'pedidos/registrarpedido');
+
+        expect(item.tags).toEqual(['humo', 'pedidos']);
+        expect(item.body).not.toHaveProperty('tags');
+    });
+
     it('writes a connection with the transport the plan chose', async () => {
         await writeEntry(root, 'pasarela', {
             class: 'add',

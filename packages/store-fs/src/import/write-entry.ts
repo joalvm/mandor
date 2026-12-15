@@ -45,13 +45,26 @@ async function writeItemOf(root: string, workspaceId: string, entry: WritableEnt
     await createUnlessTaken(() =>
         createCollectionItem(root, workspaceId, parent, { id, kind, name }),
     );
+    const { tags, body } = tagsApart(resource.fields);
+
     await writeItem(root, workspaceId, entry.route, {
         kind,
         name,
-        tags: [],
+        tags,
         origin: resource.origin,
-        body: withExamplesApart(resource.fields),
+        body: withExamplesApart(body),
     });
+}
+
+/** The tags a document gives an item belong to the item, beside its body and never inside it. */
+function tagsApart(fields: Record<string, unknown>): {
+    tags: string[];
+    body: Record<string, unknown>;
+} {
+    const { tags, ...body } = fields;
+    const named = Array.isArray(tags) ? tags.filter((tag) => typeof tag === 'string') : [];
+
+    return { tags: named, body };
 }
 
 function isNamed(value: unknown): value is { name: string } {
