@@ -21,6 +21,8 @@ describe('the pages workflow', () => {
         expect(workflow.on.push.paths).toEqual([
             'site/**',
             'tools/site/**',
+            'packages/interop-formats/contract/**',
+            'packages/schema/src/bundle/bundle-format.ts',
             '.github/workflows/pages.yml',
         ]);
         expect(workflow.on.workflow_run).toEqual({ workflows: ['release'], types: ['completed'] });

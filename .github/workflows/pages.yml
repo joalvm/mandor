@@ -4,7 +4,8 @@ name: pages
 # in English and Spanish. It is a static site with no script, written by `tools/site/build-site.mjs`
 # from `site/` and the releases of the repository, which fill its downloads.
 #
-# - A change of the site on `main` publishes it again.
+# - A change of the site on `main` publishes it again, and so does a change of the contract of the
+#   workspace file or of the list of its published revisions: the site serves them.
 # - A release that ends well publishes it again, so its downloads name the new installers.
 # - Its button publishes it at any time, from `main`.
 #
@@ -16,6 +17,8 @@ on:
         paths:
             - 'site/**'
             - 'tools/site/**'
+            - 'packages/interop-formats/contract/**'
+            - 'packages/schema/src/bundle/bundle-format.ts'
             - '.github/workflows/pages.yml'
     workflow_run:
         workflows: [release]

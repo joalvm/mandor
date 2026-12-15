@@ -4,6 +4,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
+import { PUBLISHED_CONTRACT_REVISIONS } from '../../packages/schema/src/bundle/bundle-format.ts';
+
+import { writeContract } from './contract-files.mjs';
 import { downloadsMarkup } from './downloads-markup.mjs';
 import { downloadsOf } from './downloads.mjs';
 import { alternatesOf, languagesOf, switcherOf } from './languages.mjs';
@@ -170,15 +173,23 @@ async function writeMissing({ siteDir, outDir, layout, words, languages }) {
 
 /**
  * Writes the site into `outDir`: the pages of each language around the layout, the 404 page,
- * the shared files and the icons of the apps.
+ * the shared files, the published revisions of the contract of the workspace file (its `schemas/`
+ * folder) and the icons of the apps.
  *
- * @param {{ siteDir?: string; outDir: string; releases: readonly object[]; repoRoot?: string }} options
+ * @param {{
+ *     siteDir?: string;
+ *     outDir: string;
+ *     releases: readonly object[];
+ *     repoRoot?: string;
+ *     published?: readonly string[];
+ * }} options
  */
 export async function buildSite({
     siteDir = join(REPO_ROOT, 'site'),
     outDir,
     releases,
     repoRoot = REPO_ROOT,
+    published = PUBLISHED_CONTRACT_REVISIONS,
 }) {
     const layout = await readFile(join(siteDir, 'layout.html'), 'utf8');
     const words = JSON.parse(await readFile(join(siteDir, 'i18n.json'), 'utf8'));
@@ -207,6 +218,8 @@ export async function buildSite({
     for (const asset of ASSETS) {
         await cp(join(siteDir, asset), join(outDir, asset), { recursive: true });
     }
+
+    await writeContract({ repoRoot, outDir, siteUrl: SITE_URL, published });
 
     for (const { from, to } of ICONS) {
         await mkdir(dirname(join(outDir, to)), { recursive: true });

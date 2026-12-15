@@ -99,7 +99,7 @@ file packages/interop-formats/tests/mandor/contract/support/revision-sums.ts
 **Cierre.** `npm run contract` (host), `npm run ci:test -- packages/interop-formats/tests/mandor/contract`
 y `npm run ci:check -- packages/interop-formats packages/schema`.
 
-### [ ] Fase 2: El sitio sirve el schema en la URL de su `$id`
+### [x] Fase 2: El sitio sirve el schema en la URL de su `$id`
 
 **Objetivo.** El build del sitio deja `schemas/index.json` y `schemas/workspace/2.0.0/` con
 todos los archivos de la revisión, byte a byte.
