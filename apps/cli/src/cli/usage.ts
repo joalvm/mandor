@@ -130,6 +130,7 @@ export const IMPORT_USAGE = `Usage: mandor import <file or folder>... --workspac
 Imports a document into a workspace that is there, as importing a collection does in the app:
 OpenAPI, Postman, Insomnia, Bruno or HAR into a workspace of Mandor Request, and AsyncAPI into
 one of Mandor Realtime. The workspace says which app it belongs to. A folder is read whole.
+A workspace file of Mandor makes a workspace of its own: import it in its app.
 
 Importing the same document again updates what it wrote before. What a person edited since
 stays as it is, and what the document no longer carries stays unless --prune removes it.
