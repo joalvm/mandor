@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
     appendFileSync,
     cpSync,
@@ -5,6 +6,7 @@ import {
     mkdtempSync,
     readFileSync,
     rmSync,
+    symlinkSync,
     unlinkSync,
     writeFileSync,
 } from 'node:fs';
@@ -23,6 +25,15 @@ import { revisionSums, SUMS_FILE } from './support/revision-sums.js';
 const FROZEN =
     'A published revision never changes. Raise WORKSPACE_CONTRACT_REVISION and publish a new one.';
 
+/**
+ * The sha256 of the list of sums of each published revision, as it went out. The list lives in
+ * the folder it vouches for, so a file changed together with its line in the list would still
+ * match it; this digest does not move with them.
+ */
+const PUBLISHED_SUMS_DIGEST = new Map([
+    ['2.0.0', 'dba9af12b43a7ab68e5c0519e3ae08fb62a3f884b3a952de7124ba9fab9d31dc'],
+]);
+
 const byNumber = new Intl.Collator('en', { numeric: true }).compare;
 
 const SchemaHead = z.object({ $id: z.string() });
@@ -38,6 +49,14 @@ describe.each(PUBLISHED_CONTRACT_REVISIONS)(
             expect(revisionSums(contractFolder(revision)), FROZEN).toBe(
                 textOf(revision, SUMS_FILE),
             );
+        });
+
+        it('keeps the list of sums it went out with, which no edit of the folder moves', () => {
+            const digest = createHash('sha256')
+                .update(readFileSync(join(contractFolder(revision), SUMS_FILE)))
+                .digest('hex');
+
+            expect(digest, FROZEN).toBe(PUBLISHED_SUMS_DIGEST.get(revision));
         });
 
         it('calls its schema by the address of its own revision', () => {
@@ -72,6 +91,10 @@ describe('the revisions of the contract', () => {
         const known = new Set([...PUBLISHED_CONTRACT_REVISIONS, WORKSPACE_CONTRACT_REVISION]);
 
         expect(contractRevisions().filter((revision) => !known.has(revision))).toEqual([]);
+    });
+
+    it('pin each one that is published by the digest of its list of sums, and no other', () => {
+        expect([...PUBLISHED_SUMS_DIGEST.keys()]).toEqual([...PUBLISHED_CONTRACT_REVISIONS]);
     });
 
     it('have a folder each, for every one that is published', () => {
@@ -161,6 +184,16 @@ describe('the sums of a revision', () => {
         writeFileSync(join(folder, 'extra.json'), '{}');
 
         expect(revisionSums(folder)).not.toBe(original());
+    });
+
+    it('refuse an entry that is neither a file nor a folder, such as a link', () => {
+        const folder = copyOfRevision();
+
+        symlinkSync(join(folder, 'examples'), join(folder, 'linked'), 'junction');
+
+        expect(() => revisionSums(folder)).toThrow(
+            'A revision holds only files and folders: linked is neither',
+        );
     });
 
     it('change when a file is taken away', () => {

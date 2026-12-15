@@ -1,15 +1,33 @@
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { type Dirent, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 /** The file of a revision that lists the sum of every other file of it. */
 export const SUMS_FILE = 'SHA256SUMS';
 
-/** The files of a revision, as paths from its folder with `/`, in the order of their bytes. */
+/** Where an entry sits in the folder of a revision, with `/` on every system. */
+function pathIn(folder: string, entry: Dirent): string {
+    return relative(folder, join(entry.parentPath, entry.name)).split(sep).join('/');
+}
+
+/**
+ * The files of a revision, as paths from its folder with `/`, in the order of their bytes. A
+ * revision holds files and folders and nothing else: a link would put in its sums, or leave out
+ * of them, a file that is not in the folder that is published.
+ */
 function filesOf(folder: string): string[] {
-    return readdirSync(folder, { recursive: true, withFileTypes: true })
+    const entries = readdirSync(folder, { recursive: true, withFileTypes: true });
+    const odd = entries.find((entry) => !entry.isFile() && !entry.isDirectory());
+
+    if (odd !== undefined) {
+        throw new Error(
+            `A revision holds only files and folders: ${pathIn(folder, odd)} is neither`,
+        );
+    }
+
+    return entries
         .filter((entry) => entry.isFile())
-        .map((entry) => relative(folder, join(entry.parentPath, entry.name)).split(sep).join('/'))
+        .map((entry) => pathIn(folder, entry))
         .filter((path) => path !== SUMS_FILE)
         .toSorted();
 }

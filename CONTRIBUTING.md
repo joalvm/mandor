@@ -55,7 +55,8 @@ tree, uncommitted changes included.
 - `npm run contract` writes the published contract of the workspace file: the JSON Schema, the
   examples and the sums of the revision in `packages/interop-formats/contract/workspace/`. A
   revision that is published (listed in `PUBLISHED_CONTRACT_REVISIONS`) is not edited: a change
-  is a new revision, and a test compares each of its files with its `SHA256SUMS`. Its examples
+  is a new revision, and a test compares each of its files with its `SHA256SUMS`, whose own sha256
+  the test pins. Its examples
   stay the ones it went out with; only an open revision follows the conformance sample.
 - `verify` = format → generated sources up to date → design → guards → plans → lint →
   dependency boundaries → unused code and dependencies → duplicated code → types → tests → build.

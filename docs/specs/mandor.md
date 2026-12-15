@@ -530,7 +530,9 @@ cambia.
 - **Congelado.** Una revisión que está en `PUBLISHED_CONTRACT_REVISIONS` no se edita. Su
   `SHA256SUMS` lo escribe `npm run contract` mientras la revisión no está en la lista, y
   `frozen-revision.test.ts` compara cada archivo con él: un byte cambiado, un archivo de más o de
-  menos falla. Lo que cambia es otra revisión, en otra dirección. El sitio sirve solo las
+  menos falla, y una entrada que no es archivo ni carpeta (un enlace) también. Como la lista vive
+  en la carpeta que avala, el test fija además el sha256 de cada `SHA256SUMS` publicado: cambiar
+  un archivo y su línea juntos sigue fallando. Lo que cambia es otra revisión, en otra dirección. El sitio sirve solo las
   revisiones de la lista, no cada carpeta: la que aún se escribe no sale.
 - **Ejemplos.** Mientras la revisión está abierta, su ejemplo completo es lo que el formato
   escribe de la muestra de conformidad, y es el mismo archivo que el caso completo del corpus.
@@ -539,7 +541,8 @@ cambia.
 - **Una revisión nueva.** Se sube `WORKSPACE_CONTRACT_REVISION`; se copian los casos de
   `conformance/` de la anterior y se ajustan, con su `cases.json`; `npm run contract` escribe el
   schema, los ejemplos y las sumas; se copia el `LICENSE` y se escribe el `CHANGELOG.md`, que abre
-  con `# <revisión> `; se añade a `PUBLISHED_CONTRACT_REVISIONS`; y se actualizan en
+  con `# <revisión> `; se añade a `PUBLISHED_CONTRACT_REVISIONS` y el sha256 de su `SHA256SUMS`
+  a `frozen-revision.test.ts`; y se actualizan en
   `open-format.html`, en los dos idiomas, la dirección del schema y la tabla de lo que lee cada
   app (un test exige que la página nombre el schema de la última revisión).
 - **Licencia.** El schema, los ejemplos y los casos de conformidad van con Apache-2.0 (el
