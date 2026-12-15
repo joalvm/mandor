@@ -77,7 +77,10 @@ async function sentKey(page: Page): Promise<string | null> {
     return new URL(server.echoes.at(-1)?.url ?? '/', 'http://echo').searchParams.get('k');
 }
 
-/** The About of the settings, where the diagnostics are copied; main's clipboard is read after. */
+/**
+ * The About of the settings, where the diagnostics are copied; main's clipboard is read after.
+ * Windows keeps the text of its clipboard with its own ends of line: they are read as one.
+ */
 async function copyDiagnostics(app: ElectronApplication, page: Page): Promise<string> {
     await page.getByRole('button', { name: 'Settings' }).click();
 
@@ -88,7 +91,9 @@ async function copyDiagnostics(app: ElectronApplication, page: Page): Promise<st
     await dialog.getByRole('button', { name: 'Copy diagnostics' }).click();
     await expect(dialog.getByRole('button', { name: 'Copied' })).toBeVisible();
 
-    return app.evaluate(({ clipboard }) => clipboard.readText());
+    const copied = await app.evaluate(({ clipboard }) => clipboard.readText());
+
+    return copied.replaceAll('\r\n', '\n');
 }
 
 /** A request that carries the secret out of an environment, sent once so main holds the value. */
