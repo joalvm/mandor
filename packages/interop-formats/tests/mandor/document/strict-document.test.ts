@@ -32,14 +32,20 @@ function withItems(app: string, items: unknown[], formatVersion = 2): string {
     return textOf(app, { collections: [{ name: 'Pets', items }] }, formatVersion);
 }
 
-/** The first thing the reader says is wrong with a file, as it throws it; nothing when it reads. */
+/** The first thing the reader says is wrong with a file, by field; nothing when it reads. */
 function firstProblem(text: string, app: 'async' | 'sync'): string | undefined {
     try {
         parseMandorDocument(text, app);
 
         return undefined;
     } catch (error) {
-        return error instanceof MandorParseError ? error.problems[0] : String(error);
+        if (!(error instanceof MandorParseError)) {
+            return String(error);
+        }
+
+        const [first] = error.located;
+
+        return first === undefined ? error.problems[0] : `${first.path}: ${first.message}`;
     }
 }
 
@@ -114,6 +120,14 @@ describe('the reader of a workspace file of the current version', () => {
         expect(() =>
             parseMandorDocument(text.replace('formatVersion: 2', 'formatVersion: 2.5'), 'sync'),
         ).toThrow(FormatVersionError);
+    });
+
+    it('says a file of a later version is a workspace file, not a repo', () => {
+        const text = withItems('sync', [REQUEST]).replace('formatVersion: 2', 'formatVersion: 3');
+
+        expect(() => parseMandorDocument(text, 'sync')).toThrow(
+            `Workspace file format 3 is newer than this version reads (${String(BUNDLE_FORMAT)})`,
+        );
     });
 
     it('refuses a version written as text, or left out, at the version', () => {

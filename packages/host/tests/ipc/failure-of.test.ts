@@ -73,7 +73,7 @@ describe('the refusal a thrown error becomes', () => {
     });
 
     it('tells a file of a newer build by its own code', () => {
-        expect(failureOf(new FormatVersionError(9, 2)).error.code).toBe('format-newer');
+        expect(failureOf(new FormatVersionError(9, 2, 'repo')).error.code).toBe('format-newer');
     });
 
     it('tells a document of the other app by its own code', () => {

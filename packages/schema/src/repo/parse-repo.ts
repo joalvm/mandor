@@ -12,7 +12,7 @@ export function parseRepo(input: unknown): Repo {
     const version = formatVersionOf(input);
 
     if (version !== undefined && version > REPO_FORMAT) {
-        throw new FormatVersionError(version, REPO_FORMAT);
+        throw new FormatVersionError(version, REPO_FORMAT, 'repo');
     }
 
     return parseWith(repoSchema, input);

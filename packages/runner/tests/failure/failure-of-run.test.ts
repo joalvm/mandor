@@ -29,7 +29,7 @@ describe('the refusal an error of a run becomes', () => {
             new FileReadError({ path: 'a', message: 'b' }),
             'fs-read',
         ],
-        ['a file of a newer build', new FormatVersionError(9, 2), 'format-newer'],
+        ['a file of a newer build', new FormatVersionError(9, 2, 'repo'), 'format-newer'],
         ['an id the domain refuses', new IdError('..'), 'bad-request'],
         ['a shape the domain refuses', new FormatError(['broken']), 'bad-request'],
         ['a variable in the host of a url', new UnsafeAuthorityError('token'), 'bad-request'],

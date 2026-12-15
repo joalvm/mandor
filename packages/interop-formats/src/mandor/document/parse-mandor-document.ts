@@ -10,6 +10,7 @@ import {
 import type { z } from 'zod';
 
 import { MandorParseError } from './mandor-parse-error.js';
+import { mandorProblems, problemLine } from './mandor-problems.js';
 
 const NOT_A_WORKSPACE = 'This is not a Mandor workspace file';
 
@@ -73,7 +74,7 @@ function readerFor(version: unknown): (root: Root) => Reading {
     }
 
     if (!isReadable(version)) {
-        throw new FormatVersionError(version, BUNDLE_FORMAT);
+        throw new FormatVersionError(version, BUNDLE_FORMAT, 'workspace-file');
     }
 
     return READERS[version];
@@ -88,15 +89,15 @@ export function parseMandorDocument(text: string, app: WorkspaceKind): Workspace
     const root = documentRootOf(text);
 
     if (root?.['mandor'] !== 'workspace') {
-        throw new MandorParseError([NOT_A_WORKSPACE]);
+        throw new MandorParseError([NOT_A_WORKSPACE], []);
     }
 
     const reading = readerFor(root['formatVersion'])(root);
 
     if (!reading.ok) {
-        throw new MandorParseError(
-            reading.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`),
-        );
+        const located = mandorProblems(text, reading.issues);
+
+        throw new MandorParseError(located.map(problemLine), located);
     }
 
     if (reading.bundle.app !== app) {

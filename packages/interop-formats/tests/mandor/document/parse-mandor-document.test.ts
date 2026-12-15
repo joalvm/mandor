@@ -8,6 +8,21 @@ import { fixtureText } from '../support/sample-workspace.js';
 
 const MINIMAL = 'mandor: workspace\nformatVersion: 1\napp: sync\nworkspace:\n  name: Tienda\n';
 
+/** The error the reader throws for a text; a text it reads is a failure of the test. */
+function parseError(text: string): MandorParseError {
+    try {
+        parseMandorDocument(text, 'sync');
+    } catch (error) {
+        if (error instanceof MandorParseError) {
+            return error;
+        }
+
+        throw error;
+    }
+
+    throw new Error('the text was read');
+}
+
 describe('parseMandorDocument', () => {
     it('reads a bundle whole, with what it left out filled in', () => {
         const bundle = parseMandorDocument(MINIMAL, 'sync');
@@ -44,6 +59,14 @@ describe('parseMandorDocument', () => {
 
         expect(() => parseMandorDocument(text, 'sync')).toThrow(MandorParseError);
         expect(() => parseMandorDocument(text, 'sync')).toThrow(/workspace\.name/);
+    });
+
+    it('says where the bundle is wrong, by the line and the column of the field', () => {
+        const error = parseError(MINIMAL.replace('name: Tienda', 'name: " "'));
+
+        expect(error.located).toHaveLength(1);
+        expect(error.located[0]).toMatchObject({ path: 'workspace.name', line: 5, column: 9 });
+        expect(error.problems[0]?.startsWith('line 5, column 9: workspace.name: ')).toBe(true);
     });
 
     it('refuses a bundle of the other app and says which app it belongs to', () => {

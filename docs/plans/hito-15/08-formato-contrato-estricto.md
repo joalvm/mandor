@@ -144,7 +144,7 @@ el archivo sí valida: sigue siendo parcial por diseño.
 **Cierre.** `npm run ci:test -- packages/interop-formats/tests/mandor packages/store-fs/tests/import`
 y `npm run ci:check -- packages/interop-formats packages/store-fs`.
 
-### [ ] Fase 3: Cada problema dice su ruta, su línea y su columna
+### [x] Fase 3: Cada problema dice su ruta, su línea y su columna
 
 **Objetivo.** El error de lectura lleva una lista de problemas con posición en el archivo, y
 habla de «archivo de workspace», no de «repo».
