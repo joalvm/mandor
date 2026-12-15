@@ -68,17 +68,21 @@ function isReadable(version: number): version is ReadableVersion {
     return Object.hasOwn(READERS, version);
 }
 
-/** A file with no number as its version is read by the current reader, which says what is missing. */
+/**
+ * Only a whole number past the one this build writes is a newer file, which updating reads. Any
+ * other value that is no version, a number or not, goes to the current reader, which says what
+ * is wrong with it at the version.
+ */
 function readerFor(version: unknown): (root: Root) => Reading {
     if (typeof version !== 'number') {
         return READERS[BUNDLE_FORMAT];
     }
 
-    if (!isReadable(version)) {
+    if (Number.isInteger(version) && version > BUNDLE_FORMAT) {
         throw new FormatVersionError(version, BUNDLE_FORMAT, 'workspace-file');
     }
 
-    return READERS[version];
+    return isReadable(version) ? READERS[version] : READERS[BUNDLE_FORMAT];
 }
 
 /**

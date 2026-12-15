@@ -45,12 +45,23 @@ describe('parseMandorDocument', () => {
         expect(() => parseMandorDocument('not yaml: [', 'sync')).toThrow(MandorParseError);
     });
 
-    it.each([0, 3, 99])(
-        'refuses the format version %s instead of reading part of it',
+    it.each([3, 99])(
+        'refuses the later format version %s as newer, instead of reading part of it',
         (version) => {
             const text = MINIMAL.replace('formatVersion: 1', `formatVersion: ${String(version)}`);
 
             expect(() => parseMandorDocument(text, 'sync')).toThrow(FormatVersionError);
+        },
+    );
+
+    /** Updating would not read it either: the file is wrong, and says so at its version. */
+    it.each(['0', '-1', '1.5', '.nan'])(
+        'refuses the format version %s as a wrong file, not a newer one',
+        (version) => {
+            const text = MINIMAL.replace('formatVersion: 1', `formatVersion: ${version}`);
+
+            expect(() => parseMandorDocument(text, 'sync')).toThrow(MandorParseError);
+            expect(() => parseMandorDocument(text, 'sync')).toThrow(/formatVersion: /u);
         },
     );
 

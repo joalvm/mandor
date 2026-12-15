@@ -111,15 +111,15 @@ describe('the reader of a workspace file of the current version', () => {
         );
     });
 
-    it('refuses a version that is not a whole number it reads, and names it', () => {
+    it('refuses a later version as newer, and a number that is no version at the version', () => {
         const text = withItems('sync', [REQUEST]);
 
         expect(() =>
             parseMandorDocument(text.replace('formatVersion: 2', 'formatVersion: 3'), 'sync'),
         ).toThrow(FormatVersionError);
-        expect(() =>
-            parseMandorDocument(text.replace('formatVersion: 2', 'formatVersion: 2.5'), 'sync'),
-        ).toThrow(FormatVersionError);
+        expect(
+            firstProblem(text.replace('formatVersion: 2', 'formatVersion: 2.5'), 'sync'),
+        ).toMatch(/^formatVersion: /u);
     });
 
     it('says a file of a later version is a workspace file, not a repo', () => {
