@@ -133,6 +133,41 @@ describe('the examples of a request in OpenCollection', () => {
         ]);
     });
 
+    /**
+     * The app keeps a cookie as the jar does: the host and the path asked when the line names
+     * none, the moment a `Max-Age` ends. A line that says less, or what has no field, gives back
+     * another cookie or none, so the cookie is written again, whole.
+     */
+    it('writes again a cookie whose Set-Cookie header does not read as it', () => {
+        const cookies: ResponseCookie[] = [
+            { name: 'sid', value: '1', domain: 'x', path: '/', httpOnly: true, secure: false },
+            {
+                name: 'carro',
+                value: '7',
+                domain: 'x',
+                path: '/',
+                expires: '2031-01-01T00:00:00.000Z',
+                httpOnly: false,
+                secure: false,
+            },
+        ];
+        const headers: [string, string][] = [
+            ['Set-Cookie', 'sid=1; Path=/; HttpOnly'],
+            ['Set-Cookie', 'carro=7; Path=/; Max-Age=3600'],
+        ];
+        const { response } = documentOf({ ...EXAMPLE, headers, cookies }) as {
+            response: { headers: { name: string; value: string }[] };
+        };
+
+        expect(response.headers.slice(2)).toEqual([
+            { name: 'Set-Cookie', value: 'sid=1; Domain=x; Path=/; HttpOnly' },
+            {
+                name: 'Set-Cookie',
+                value: 'carro=7; Domain=x; Path=/; Expires=2031-01-01T00:00:00.000Z',
+            },
+        ]);
+    });
+
     it('writes the request only when the example changes it', () => {
         const document = documentOf({
             ...EXAMPLE,

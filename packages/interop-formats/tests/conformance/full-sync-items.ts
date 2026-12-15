@@ -87,7 +87,9 @@ const EXAMPLE_ERROR = {
 
 /**
  * A response kept as the app keeps one: every header as the server sent it, and the type and the
- * cookies read from them. A format that has the headers alone gives the same example back.
+ * cookies read from them as the jar reads them, the host and the end of a `Max-Age` included. A
+ * format that has the headers alone writes again each cookie a line does not read as, and gives
+ * the same example back.
  */
 const EXAMPLE_SAVED = {
     name: '200 OK',
@@ -97,6 +99,7 @@ const EXAMPLE_SAVED = {
     headers: [
         ['Content-Type', 'application/json; charset=utf-8'],
         ['Set-Cookie', 'carrito=7; Domain=tienda.test; Path=/; HttpOnly'],
+        ['Set-Cookie', 'sesion=9; Path=/; Max-Age=3600; Secure'],
         ['X-Request-Id', 'def'],
     ],
     cookies: [
@@ -107,6 +110,15 @@ const EXAMPLE_SAVED = {
             path: '/',
             httpOnly: true,
             secure: false,
+        },
+        {
+            name: 'sesion',
+            value: '9',
+            domain: 'tienda.test',
+            path: '/',
+            expires: '2031-01-01T01:00:00.000Z',
+            httpOnly: false,
+            secure: true,
         },
     ],
 } as const;

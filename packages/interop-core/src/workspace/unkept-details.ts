@@ -1,6 +1,8 @@
+import { responseCookieSchema } from '@mandor/schema';
 import { z } from 'zod';
 
 import { plainWordOf } from '../format/media-type-of.js';
+import { saysCookie } from '../format/set-cookie.js';
 import type { OutlineLoss } from './outline-kind.js';
 
 /**
@@ -85,7 +87,7 @@ const exampleSchema = z
         contentType: text,
         cookies: z
             .array(
-                z.object({
+                z.looseObject({
                     name: text,
                     sameSite: z.string().optional().catch(undefined),
                 }),
@@ -108,15 +110,22 @@ const exampleSchema = z
 /** A header of an answer as a name and a value; one that is no pair says nothing. */
 const pairSchema = z.tuple([z.string(), z.string()]).catch(['', '']);
 
-/** What the headers of an example say themselves: whether they name its type, and the cookies they set. */
+/** What the headers of an example say themselves: whether they name its type, and their `Set-Cookie` lines. */
 function saidOf(headers: readonly unknown[]): { type: boolean; cookies: string[] } {
     const pairs = headers.map((header) => pairSchema.parse(header));
     const named = (name: string) => pairs.filter(([key]) => key.toLowerCase() === name);
 
     return {
         type: named('content-type').length > 0,
-        cookies: named('set-cookie').map(([, line]) => (line.split('=')[0] ?? '').trim()),
+        cookies: named('set-cookie').map(([, line]) => line),
     };
+}
+
+/** Whether a line of the headers reads as the cookie, whole; one that does not read is unsaid. */
+function isSaid(cookie: unknown, lines: readonly string[]): boolean {
+    const read = responseCookieSchema.safeParse(cookie);
+
+    return read.success && lines.some((line) => saysCookie(line, read.data));
 }
 
 const requestSchema = z
@@ -171,7 +180,7 @@ const HOLDS: Readonly<Record<RequestDetail, (held: Held) => boolean>> = {
     exampleAuth: (held) => held.examples.some(({ request }) => request.auth.type !== ''),
     exampleCookiesUnsaid: (held) =>
         held.examples.some(({ cookies, said }) =>
-            cookies.some(({ name }) => !said.cookies.includes(name)),
+            cookies.some((cookie) => !isSaid(cookie, said.cookies)),
         ),
     exampleExtras: (held) =>
         held.examples.some(

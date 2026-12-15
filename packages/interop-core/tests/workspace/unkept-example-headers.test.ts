@@ -33,15 +33,23 @@ describe('the type and the cookies of an example that its headers do not say', (
         expect(notesOf({ contentType: '' })).toEqual([]);
     });
 
-    it('tells a cookie no Set-Cookie header of the example sets, by its name', () => {
+    it('tells a cookie no Set-Cookie header of the example reads as, whole', () => {
         expect(notesOf({ cookies: [COOKIE] })).toEqual(['exampleCookiesAsHeaders']);
         expect(notesOf({ cookies: [COOKIE], headers: [['Set-Cookie', 'otra=2; Path=/']] })).toEqual(
             ['exampleCookiesAsHeaders'],
         );
-        expect(
-            notesOf({ cookies: [COOKIE], headers: [['set-cookie', ' sid=9; Max-Age=60']] }),
-        ).toEqual([]);
+        expect(notesOf({ cookies: [COOKIE], headers: [['set-cookie', ' sid=1']] })).toEqual([]);
     });
+
+    /** A line that names the cookie and says what has no field, or less, gives another one back. */
+    it.each(['sid=1; Max-Age=60', 'sid=9', 'sid=1; Path=/'])(
+        'tells the cookie that %s names but does not read as',
+        (line) => {
+            expect(notesOf({ cookies: [COOKIE], headers: [['Set-Cookie', line]] })).toEqual([
+                'exampleCookiesAsHeaders',
+            ]);
+        },
+    );
 
     it('reads headers that are no pair as saying nothing', () => {
         expect(notesOf({ cookies: [COOKIE], headers: ['torcido', ['Set-Cookie']] })).toEqual([
