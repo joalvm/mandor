@@ -110,6 +110,8 @@ describe('a connection cut fifty times with messages in between', () => {
             });
 
             expect(run.cuts).toBe(CUTS);
+            // Every cut took a live socket away, so each one made the connection dial once more.
+            expect(server.accepted()).toBe(CUTS + 1);
             expect(run.offered.length).toBeGreaterThan(10);
             expect(server.peakLive()).toBe(1);
             expect(heardTwice(run, server.heard())).toEqual([]);

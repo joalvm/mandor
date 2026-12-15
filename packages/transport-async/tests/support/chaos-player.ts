@@ -90,11 +90,12 @@ export function chaosPlayer(
         );
     }
 
+    /** Open on a socket nobody cut: the last push still says `open` until a cut is noticed. */
     async function whenOpen(): Promise<void> {
         await waitFor(() => {
-            if (watch.states.at(-1)?.state !== 'open') {
+            if (unnoticed() || watch.states.at(-1)?.state !== 'open') {
                 throw new Error(
-                    `the connection is ${String(watch.states.at(-1)?.state)}, not open`,
+                    `the connection is ${String(watch.states.at(-1)?.state)}, not open again`,
                 );
             }
         });
