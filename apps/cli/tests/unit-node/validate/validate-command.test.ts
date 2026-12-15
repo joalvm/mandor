@@ -104,10 +104,10 @@ describe('mandor validate', () => {
 
         expect(lenient.code).toBe(EXIT_CODE.passed);
         expect(lenient.out.text()).toContain(`${path}:4:1  warning  revision  Unknown key`);
-        expect(lenient.out.text()).toContain(`${path} is valid, with 5 warnings.`);
+        expect(lenient.out.text()).toContain(`${path} is valid, with 7 warnings.`);
         expect(strict.code).toBe(EXIT_CODE.failed);
         expect(strict.out.text()).toContain(`${path}:4:1  error  revision  Unknown key`);
-        expect(strict.out.text()).toContain(`${path} has 5 errors.`);
+        expect(strict.out.text()).toContain(`${path} has 7 errors.`);
     });
 
     it('prints a JSON document of the shape it promises, and nothing else', async () => {

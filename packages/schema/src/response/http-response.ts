@@ -5,19 +5,17 @@ import { responseBodySchema } from './response-body.js';
 const durationSchema = z.number().nonnegative();
 const countSchema = z.number().int().nonnegative();
 
-/** One cookie a response set, as its `Set-Cookie` line said it. */
-export const responseCookieSchema = z
-    .object({
-        name: z.string(),
-        value: z.string(),
-        domain: z.string().optional(),
-        path: z.string().optional(),
-        expires: z.string().optional(),
-        httpOnly: z.boolean(),
-        secure: z.boolean(),
-        sameSite: z.enum(['strict', 'lax', 'none']).optional(),
-    })
-    .strict();
+/** One cookie a response set, as its `Set-Cookie` line said it; a key it does not list is left out. */
+export const responseCookieSchema = z.object({
+    name: z.string(),
+    value: z.string(),
+    domain: z.string().optional(),
+    path: z.string().optional(),
+    expires: z.string().optional(),
+    httpOnly: z.boolean(),
+    secure: z.boolean(),
+    sameSite: z.enum(['strict', 'lax', 'none']).optional(),
+});
 
 /** The connection that carried a response; absent in history written before it was kept. */
 const responseNetworkSchema = z

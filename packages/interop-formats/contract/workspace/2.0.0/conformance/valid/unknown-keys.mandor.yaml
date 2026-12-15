@@ -15,3 +15,18 @@ collections:
             body:
                 url: '{{baseUrl}}/pets'
                 lastSeen: yesterday
+                auth:
+                    type: bearer
+                    token: abc
+                    scheme: old
+                examples:
+                    - name: Ok
+                      status: '200'
+                      contentType: text/plain
+                      body: ''
+                      cookies:
+                          - name: id
+                            value: '1'
+                            httpOnly: true
+                            secure: false
+                            partitioned: true

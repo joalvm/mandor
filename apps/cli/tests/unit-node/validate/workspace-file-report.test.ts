@@ -9,6 +9,8 @@ const UNKNOWN_KEYS = [
     ['collections.0.color', 10, 7],
     ['collections.0.items.0.pinned', 14, 13],
     ['collections.0.items.0.body.lastSeen', 17, 17],
+    ['collections.0.items.0.body.auth.scheme', 21, 21],
+    ['collections.0.items.0.body.examples.0.cookies.0.partitioned', 32, 29],
 ] as const;
 
 const OLD_FORMAT = 'mandor: workspace\nformatVersion: 1\napp: sync\nworkspace:\n    name: Old\n';

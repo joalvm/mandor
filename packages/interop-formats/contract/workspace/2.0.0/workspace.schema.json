@@ -34,8 +34,7 @@
                                     },
                                     "required": [
                                         "inherit"
-                                    ],
-                                    "additionalProperties": false
+                                    ]
                                 },
                                 {
                                     "oneOf": [
@@ -49,8 +48,7 @@
                                             },
                                             "required": [
                                                 "type"
-                                            ],
-                                            "additionalProperties": false
+                                            ]
                                         },
                                         {
                                             "type": "object",
@@ -70,8 +68,7 @@
                                                 "type",
                                                 "username",
                                                 "password"
-                                            ],
-                                            "additionalProperties": false
+                                            ]
                                         },
                                         {
                                             "type": "object",
@@ -90,8 +87,7 @@
                                             "required": [
                                                 "type",
                                                 "token"
-                                            ],
-                                            "additionalProperties": false
+                                            ]
                                         },
                                         {
                                             "type": "object",
@@ -122,8 +118,7 @@
                                                 "name",
                                                 "value",
                                                 "in"
-                                            ],
-                                            "additionalProperties": false
+                                            ]
                                         },
                                         {
                                             "type": "object",
@@ -143,8 +138,7 @@
                                                 "type",
                                                 "username",
                                                 "password"
-                                            ],
-                                            "additionalProperties": false
+                                            ]
                                         },
                                         {
                                             "type": "object",
@@ -173,8 +167,7 @@
                                                 "type",
                                                 "accessKeyId",
                                                 "secretAccessKey"
-                                            ],
-                                            "additionalProperties": false
+                                            ]
                                         },
                                         {
                                             "type": "object",
@@ -212,8 +205,7 @@
                                                 "clientId",
                                                 "clientSecret",
                                                 "clientAuth"
-                                            ],
-                                            "additionalProperties": false
+                                            ]
                                         },
                                         {
                                             "type": "object",
@@ -248,8 +240,7 @@
                                                 "authorizationUrl",
                                                 "tokenUrl",
                                                 "clientId"
-                                            ],
-                                            "additionalProperties": false
+                                            ]
                                         }
                                     ]
                                 }
@@ -492,8 +483,7 @@
                                     },
                                     "required": [
                                         "inherit"
-                                    ],
-                                    "additionalProperties": false
+                                    ]
                                 },
                                 {
                                     "oneOf": [
@@ -507,8 +497,7 @@
                                             },
                                             "required": [
                                                 "type"
-                                            ],
-                                            "additionalProperties": false
+                                            ]
                                         },
                                         {
                                             "type": "object",
@@ -528,8 +517,7 @@
                                                 "type",
                                                 "username",
                                                 "password"
-                                            ],
-                                            "additionalProperties": false
+                                            ]
                                         },
                                         {
                                             "type": "object",
@@ -548,8 +536,7 @@
                                             "required": [
                                                 "type",
                                                 "token"
-                                            ],
-                                            "additionalProperties": false
+                                            ]
                                         },
                                         {
                                             "type": "object",
@@ -580,8 +567,7 @@
                                                 "name",
                                                 "value",
                                                 "in"
-                                            ],
-                                            "additionalProperties": false
+                                            ]
                                         },
                                         {
                                             "type": "object",
@@ -601,8 +587,7 @@
                                                 "type",
                                                 "username",
                                                 "password"
-                                            ],
-                                            "additionalProperties": false
+                                            ]
                                         },
                                         {
                                             "type": "object",
@@ -631,8 +616,7 @@
                                                 "type",
                                                 "accessKeyId",
                                                 "secretAccessKey"
-                                            ],
-                                            "additionalProperties": false
+                                            ]
                                         },
                                         {
                                             "type": "object",
@@ -670,8 +654,7 @@
                                                 "clientId",
                                                 "clientSecret",
                                                 "clientAuth"
-                                            ],
-                                            "additionalProperties": false
+                                            ]
                                         },
                                         {
                                             "type": "object",
@@ -706,8 +689,7 @@
                                                 "authorizationUrl",
                                                 "tokenUrl",
                                                 "clientId"
-                                            ],
-                                            "additionalProperties": false
+                                            ]
                                         }
                                     ]
                                 }
@@ -1093,8 +1075,7 @@
                                         },
                                         "required": [
                                             "inherit"
-                                        ],
-                                        "additionalProperties": false
+                                        ]
                                     },
                                     {
                                         "oneOf": [
@@ -1108,8 +1089,7 @@
                                                 },
                                                 "required": [
                                                     "type"
-                                                ],
-                                                "additionalProperties": false
+                                                ]
                                             },
                                             {
                                                 "type": "object",
@@ -1129,8 +1109,7 @@
                                                     "type",
                                                     "username",
                                                     "password"
-                                                ],
-                                                "additionalProperties": false
+                                                ]
                                             },
                                             {
                                                 "type": "object",
@@ -1149,8 +1128,7 @@
                                                 "required": [
                                                     "type",
                                                     "token"
-                                                ],
-                                                "additionalProperties": false
+                                                ]
                                             },
                                             {
                                                 "type": "object",
@@ -1181,8 +1159,7 @@
                                                     "name",
                                                     "value",
                                                     "in"
-                                                ],
-                                                "additionalProperties": false
+                                                ]
                                             },
                                             {
                                                 "type": "object",
@@ -1202,8 +1179,7 @@
                                                     "type",
                                                     "username",
                                                     "password"
-                                                ],
-                                                "additionalProperties": false
+                                                ]
                                             },
                                             {
                                                 "type": "object",
@@ -1232,8 +1208,7 @@
                                                     "type",
                                                     "accessKeyId",
                                                     "secretAccessKey"
-                                                ],
-                                                "additionalProperties": false
+                                                ]
                                             },
                                             {
                                                 "type": "object",
@@ -1271,8 +1246,7 @@
                                                     "clientId",
                                                     "clientSecret",
                                                     "clientAuth"
-                                                ],
-                                                "additionalProperties": false
+                                                ]
                                             },
                                             {
                                                 "type": "object",
@@ -1307,8 +1281,7 @@
                                                     "authorizationUrl",
                                                     "tokenUrl",
                                                     "clientId"
-                                                ],
-                                                "additionalProperties": false
+                                                ]
                                             }
                                         ]
                                     }
@@ -1625,8 +1598,7 @@
                             },
                             "required": [
                                 "inherit"
-                            ],
-                            "additionalProperties": false
+                            ]
                         },
                         {
                             "oneOf": [
@@ -1640,8 +1612,7 @@
                                     },
                                     "required": [
                                         "type"
-                                    ],
-                                    "additionalProperties": false
+                                    ]
                                 },
                                 {
                                     "type": "object",
@@ -1661,8 +1632,7 @@
                                         "type",
                                         "username",
                                         "password"
-                                    ],
-                                    "additionalProperties": false
+                                    ]
                                 },
                                 {
                                     "type": "object",
@@ -1681,8 +1651,7 @@
                                     "required": [
                                         "type",
                                         "token"
-                                    ],
-                                    "additionalProperties": false
+                                    ]
                                 },
                                 {
                                     "type": "object",
@@ -1713,8 +1682,7 @@
                                         "name",
                                         "value",
                                         "in"
-                                    ],
-                                    "additionalProperties": false
+                                    ]
                                 },
                                 {
                                     "type": "object",
@@ -1734,8 +1702,7 @@
                                         "type",
                                         "username",
                                         "password"
-                                    ],
-                                    "additionalProperties": false
+                                    ]
                                 },
                                 {
                                     "type": "object",
@@ -1764,8 +1731,7 @@
                                         "type",
                                         "accessKeyId",
                                         "secretAccessKey"
-                                    ],
-                                    "additionalProperties": false
+                                    ]
                                 },
                                 {
                                     "type": "object",
@@ -1803,8 +1769,7 @@
                                         "clientId",
                                         "clientSecret",
                                         "clientAuth"
-                                    ],
-                                    "additionalProperties": false
+                                    ]
                                 },
                                 {
                                     "type": "object",
@@ -1839,8 +1804,7 @@
                                         "authorizationUrl",
                                         "tokenUrl",
                                         "clientId"
-                                    ],
-                                    "additionalProperties": false
+                                    ]
                                 }
                             ]
                         }
@@ -2498,8 +2462,7 @@
                                                                     "value",
                                                                     "httpOnly",
                                                                     "secure"
-                                                                ],
-                                                                "additionalProperties": false
+                                                                ]
                                                             }
                                                         },
                                                         "request": {
@@ -2957,8 +2920,7 @@
                                                                             },
                                                                             "required": [
                                                                                 "inherit"
-                                                                            ],
-                                                                            "additionalProperties": false
+                                                                            ]
                                                                         },
                                                                         {
                                                                             "oneOf": [
@@ -2972,8 +2934,7 @@
                                                                                     },
                                                                                     "required": [
                                                                                         "type"
-                                                                                    ],
-                                                                                    "additionalProperties": false
+                                                                                    ]
                                                                                 },
                                                                                 {
                                                                                     "type": "object",
@@ -2993,8 +2954,7 @@
                                                                                         "type",
                                                                                         "username",
                                                                                         "password"
-                                                                                    ],
-                                                                                    "additionalProperties": false
+                                                                                    ]
                                                                                 },
                                                                                 {
                                                                                     "type": "object",
@@ -3013,8 +2973,7 @@
                                                                                     "required": [
                                                                                         "type",
                                                                                         "token"
-                                                                                    ],
-                                                                                    "additionalProperties": false
+                                                                                    ]
                                                                                 },
                                                                                 {
                                                                                     "type": "object",
@@ -3045,8 +3004,7 @@
                                                                                         "name",
                                                                                         "value",
                                                                                         "in"
-                                                                                    ],
-                                                                                    "additionalProperties": false
+                                                                                    ]
                                                                                 },
                                                                                 {
                                                                                     "type": "object",
@@ -3066,8 +3024,7 @@
                                                                                         "type",
                                                                                         "username",
                                                                                         "password"
-                                                                                    ],
-                                                                                    "additionalProperties": false
+                                                                                    ]
                                                                                 },
                                                                                 {
                                                                                     "type": "object",
@@ -3096,8 +3053,7 @@
                                                                                         "type",
                                                                                         "accessKeyId",
                                                                                         "secretAccessKey"
-                                                                                    ],
-                                                                                    "additionalProperties": false
+                                                                                    ]
                                                                                 },
                                                                                 {
                                                                                     "type": "object",
@@ -3135,8 +3091,7 @@
                                                                                         "clientId",
                                                                                         "clientSecret",
                                                                                         "clientAuth"
-                                                                                    ],
-                                                                                    "additionalProperties": false
+                                                                                    ]
                                                                                 },
                                                                                 {
                                                                                     "type": "object",
@@ -3171,8 +3126,7 @@
                                                                                         "authorizationUrl",
                                                                                         "tokenUrl",
                                                                                         "clientId"
-                                                                                    ],
-                                                                                    "additionalProperties": false
+                                                                                    ]
                                                                                 }
                                                                             ]
                                                                         }
@@ -3354,8 +3308,7 @@
                                                         },
                                                         "required": [
                                                             "inherit"
-                                                        ],
-                                                        "additionalProperties": false
+                                                        ]
                                                     },
                                                     {
                                                         "oneOf": [
@@ -3369,8 +3322,7 @@
                                                                 },
                                                                 "required": [
                                                                     "type"
-                                                                ],
-                                                                "additionalProperties": false
+                                                                ]
                                                             },
                                                             {
                                                                 "type": "object",
@@ -3390,8 +3342,7 @@
                                                                     "type",
                                                                     "username",
                                                                     "password"
-                                                                ],
-                                                                "additionalProperties": false
+                                                                ]
                                                             },
                                                             {
                                                                 "type": "object",
@@ -3410,8 +3361,7 @@
                                                                 "required": [
                                                                     "type",
                                                                     "token"
-                                                                ],
-                                                                "additionalProperties": false
+                                                                ]
                                                             },
                                                             {
                                                                 "type": "object",
@@ -3442,8 +3392,7 @@
                                                                     "name",
                                                                     "value",
                                                                     "in"
-                                                                ],
-                                                                "additionalProperties": false
+                                                                ]
                                                             },
                                                             {
                                                                 "type": "object",
@@ -3463,8 +3412,7 @@
                                                                     "type",
                                                                     "username",
                                                                     "password"
-                                                                ],
-                                                                "additionalProperties": false
+                                                                ]
                                                             },
                                                             {
                                                                 "type": "object",
@@ -3493,8 +3441,7 @@
                                                                     "type",
                                                                     "accessKeyId",
                                                                     "secretAccessKey"
-                                                                ],
-                                                                "additionalProperties": false
+                                                                ]
                                                             },
                                                             {
                                                                 "type": "object",
@@ -3532,8 +3479,7 @@
                                                                     "clientId",
                                                                     "clientSecret",
                                                                     "clientAuth"
-                                                                ],
-                                                                "additionalProperties": false
+                                                                ]
                                                             },
                                                             {
                                                                 "type": "object",
@@ -3568,8 +3514,7 @@
                                                                     "authorizationUrl",
                                                                     "tokenUrl",
                                                                     "clientId"
-                                                                ],
-                                                                "additionalProperties": false
+                                                                ]
                                                             }
                                                         ]
                                                     }
@@ -3911,8 +3856,7 @@
                                                                     "value",
                                                                     "httpOnly",
                                                                     "secure"
-                                                                ],
-                                                                "additionalProperties": false
+                                                                ]
                                                             }
                                                         },
                                                         "request": {
@@ -4370,8 +4314,7 @@
                                                                             },
                                                                             "required": [
                                                                                 "inherit"
-                                                                            ],
-                                                                            "additionalProperties": false
+                                                                            ]
                                                                         },
                                                                         {
                                                                             "oneOf": [
@@ -4385,8 +4328,7 @@
                                                                                     },
                                                                                     "required": [
                                                                                         "type"
-                                                                                    ],
-                                                                                    "additionalProperties": false
+                                                                                    ]
                                                                                 },
                                                                                 {
                                                                                     "type": "object",
@@ -4406,8 +4348,7 @@
                                                                                         "type",
                                                                                         "username",
                                                                                         "password"
-                                                                                    ],
-                                                                                    "additionalProperties": false
+                                                                                    ]
                                                                                 },
                                                                                 {
                                                                                     "type": "object",
@@ -4426,8 +4367,7 @@
                                                                                     "required": [
                                                                                         "type",
                                                                                         "token"
-                                                                                    ],
-                                                                                    "additionalProperties": false
+                                                                                    ]
                                                                                 },
                                                                                 {
                                                                                     "type": "object",
@@ -4458,8 +4398,7 @@
                                                                                         "name",
                                                                                         "value",
                                                                                         "in"
-                                                                                    ],
-                                                                                    "additionalProperties": false
+                                                                                    ]
                                                                                 },
                                                                                 {
                                                                                     "type": "object",
@@ -4479,8 +4418,7 @@
                                                                                         "type",
                                                                                         "username",
                                                                                         "password"
-                                                                                    ],
-                                                                                    "additionalProperties": false
+                                                                                    ]
                                                                                 },
                                                                                 {
                                                                                     "type": "object",
@@ -4509,8 +4447,7 @@
                                                                                         "type",
                                                                                         "accessKeyId",
                                                                                         "secretAccessKey"
-                                                                                    ],
-                                                                                    "additionalProperties": false
+                                                                                    ]
                                                                                 },
                                                                                 {
                                                                                     "type": "object",
@@ -4548,8 +4485,7 @@
                                                                                         "clientId",
                                                                                         "clientSecret",
                                                                                         "clientAuth"
-                                                                                    ],
-                                                                                    "additionalProperties": false
+                                                                                    ]
                                                                                 },
                                                                                 {
                                                                                     "type": "object",
@@ -4584,8 +4520,7 @@
                                                                                         "authorizationUrl",
                                                                                         "tokenUrl",
                                                                                         "clientId"
-                                                                                    ],
-                                                                                    "additionalProperties": false
+                                                                                    ]
                                                                                 }
                                                                             ]
                                                                         }
@@ -4767,8 +4702,7 @@
                                                         },
                                                         "required": [
                                                             "inherit"
-                                                        ],
-                                                        "additionalProperties": false
+                                                        ]
                                                     },
                                                     {
                                                         "oneOf": [
@@ -4782,8 +4716,7 @@
                                                                 },
                                                                 "required": [
                                                                     "type"
-                                                                ],
-                                                                "additionalProperties": false
+                                                                ]
                                                             },
                                                             {
                                                                 "type": "object",
@@ -4803,8 +4736,7 @@
                                                                     "type",
                                                                     "username",
                                                                     "password"
-                                                                ],
-                                                                "additionalProperties": false
+                                                                ]
                                                             },
                                                             {
                                                                 "type": "object",
@@ -4823,8 +4755,7 @@
                                                                 "required": [
                                                                     "type",
                                                                     "token"
-                                                                ],
-                                                                "additionalProperties": false
+                                                                ]
                                                             },
                                                             {
                                                                 "type": "object",
@@ -4855,8 +4786,7 @@
                                                                     "name",
                                                                     "value",
                                                                     "in"
-                                                                ],
-                                                                "additionalProperties": false
+                                                                ]
                                                             },
                                                             {
                                                                 "type": "object",
@@ -4876,8 +4806,7 @@
                                                                     "type",
                                                                     "username",
                                                                     "password"
-                                                                ],
-                                                                "additionalProperties": false
+                                                                ]
                                                             },
                                                             {
                                                                 "type": "object",
@@ -4906,8 +4835,7 @@
                                                                     "type",
                                                                     "accessKeyId",
                                                                     "secretAccessKey"
-                                                                ],
-                                                                "additionalProperties": false
+                                                                ]
                                                             },
                                                             {
                                                                 "type": "object",
@@ -4945,8 +4873,7 @@
                                                                     "clientId",
                                                                     "clientSecret",
                                                                     "clientAuth"
-                                                                ],
-                                                                "additionalProperties": false
+                                                                ]
                                                             },
                                                             {
                                                                 "type": "object",
@@ -4981,8 +4908,7 @@
                                                                     "authorizationUrl",
                                                                     "tokenUrl",
                                                                     "clientId"
-                                                                ],
-                                                                "additionalProperties": false
+                                                                ]
                                                             }
                                                         ]
                                                     }
@@ -5121,8 +5047,7 @@
                             },
                             "required": [
                                 "inherit"
-                            ],
-                            "additionalProperties": false
+                            ]
                         },
                         {
                             "oneOf": [
@@ -5136,8 +5061,7 @@
                                     },
                                     "required": [
                                         "type"
-                                    ],
-                                    "additionalProperties": false
+                                    ]
                                 },
                                 {
                                     "type": "object",
@@ -5157,8 +5081,7 @@
                                         "type",
                                         "username",
                                         "password"
-                                    ],
-                                    "additionalProperties": false
+                                    ]
                                 },
                                 {
                                     "type": "object",
@@ -5177,8 +5100,7 @@
                                     "required": [
                                         "type",
                                         "token"
-                                    ],
-                                    "additionalProperties": false
+                                    ]
                                 },
                                 {
                                     "type": "object",
@@ -5209,8 +5131,7 @@
                                         "name",
                                         "value",
                                         "in"
-                                    ],
-                                    "additionalProperties": false
+                                    ]
                                 },
                                 {
                                     "type": "object",
@@ -5230,8 +5151,7 @@
                                         "type",
                                         "username",
                                         "password"
-                                    ],
-                                    "additionalProperties": false
+                                    ]
                                 },
                                 {
                                     "type": "object",
@@ -5260,8 +5180,7 @@
                                         "type",
                                         "accessKeyId",
                                         "secretAccessKey"
-                                    ],
-                                    "additionalProperties": false
+                                    ]
                                 },
                                 {
                                     "type": "object",
@@ -5299,8 +5218,7 @@
                                         "clientId",
                                         "clientSecret",
                                         "clientAuth"
-                                    ],
-                                    "additionalProperties": false
+                                    ]
                                 },
                                 {
                                     "type": "object",
@@ -5335,8 +5253,7 @@
                                         "authorizationUrl",
                                         "tokenUrl",
                                         "clientId"
-                                    ],
-                                    "additionalProperties": false
+                                    ]
                                 }
                             ]
                         }
