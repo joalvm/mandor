@@ -71,13 +71,11 @@ describe('the operations that ended lately', () => {
     /** The memory stays flat however long the connection lives: fifty per connection, the oldest leaving. */
     it('keeps the last fifty of a connection, the oldest leaving first, and each connection apart', () => {
         for (let each = 0; each <= 50; each += 1) {
-            liveOperationsStore
-                .getState()
-                .begin('alpha', {
-                    name: `Op ${String(each)}`,
-                    operationId: `op-${String(each)}`,
-                    startedAt: each,
-                });
+            liveOperationsStore.getState().begin('alpha', {
+                name: `Op ${String(each)}`,
+                operationId: `op-${String(each)}`,
+                startedAt: each,
+            });
             liveOperationsStore.getState().end('alpha', `op-${String(each)}`);
         }
 
