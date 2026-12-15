@@ -14,6 +14,7 @@ const PHRASES: UnkeptParts = {
     auth: 'authMovedDown',
     headers: 'headersMovedDown',
     folders: 'foldersFlattened',
+    items: 'collectionNameAsFolder',
 };
 
 function level(
@@ -47,6 +48,11 @@ describe('what a format does not keep of a level', () => {
             'headersMovedDown',
         ],
         ['folders', level({}, [level({})]), 'foldersFlattened'],
+        [
+            'items',
+            { ...level({}), items: [{ kind: 'request', name: 'Pide', tags: [], body: {} }] },
+            'collectionNameAsFolder',
+        ],
     ])('says the loss of %s when the level holds it', (_part, held, phrase) => {
         expect(unkeptOf(held, PHRASES)).toEqual([phrase]);
     });

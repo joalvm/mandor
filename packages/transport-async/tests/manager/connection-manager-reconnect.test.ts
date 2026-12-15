@@ -84,6 +84,34 @@ describe('ConnectionManager reconnect', () => {
         watched.manager.disposeAll();
     });
 
+    /**
+     * The window waits for an end it can read: a wait nobody dials after is closed, and says so the
+     * way any close the person asked for does, through closing, where the live operations end.
+     */
+    it('settles closed, and holds nothing, when the user cancels the wait to dial again', async () => {
+        vi.useFakeTimers();
+        server = await startEchoServer();
+        const watched = watchManager({
+            reconnect: { baseMs: 5_000, ceilingMs: 5_000, maxAttempts: 10, spread: 0 },
+        });
+
+        await watched.manager.open({ ...WS_OPEN, connectionId: 'gateway', url: server.url });
+
+        server.closeClients(4000);
+        await waitFor(() => {
+            expect(watched.states.at(-1)?.state).toBe('reconnecting');
+        });
+
+        await watched.manager.close({ connectionId: 'gateway' });
+
+        expect(watched.states.slice(-2)).toEqual([
+            { connectionId: 'gateway', state: 'closing' },
+            { connectionId: 'gateway', state: 'closed' },
+        ]);
+        expect(vi.getTimerCount()).toBe(0);
+        watched.manager.disposeAll();
+    });
+
     it('stays closed when the server never answers and retries are off', async () => {
         const watched = watchManager({ reconnect: NO_RECONNECT });
 
@@ -168,6 +196,51 @@ describe('ConnectionManager reconnect', () => {
         expect(watched.states.filter((push) => push.state === 'open')).toHaveLength(4);
         watched.manager.disposeAll();
         flapping.close();
+    });
+
+    /** The window opens again a connection that gave up, by this mark and no other. */
+    it('marks the push of the last try exhausted, and no push before it', async () => {
+        const flapping = new WebSocketServer({ host: '127.0.0.1', port: 0 });
+
+        flapping.on('connection', (socket) => {
+            socket.close(1008);
+        });
+        await once(flapping, 'listening');
+        const watched = watchManager({
+            reconnect: { baseMs: 1, ceilingMs: 2, maxAttempts: 5, spread: 0 },
+        });
+        const { port } = flapping.address() as AddressInfo;
+
+        await watched.manager.open({
+            ...WS_OPEN,
+            connectionId: 'gateway',
+            url: `ws://127.0.0.1:${String(port)}`,
+        });
+        await waitFor(() => {
+            expect(watched.states.at(-1)?.state).toBe('error');
+        });
+
+        expect(watched.states.filter((push) => push.state === 'reconnecting')).toHaveLength(5);
+        expect(watched.states.filter((push) => push.exhausted !== undefined)).toEqual([
+            expect.objectContaining({ attempt: 5, exhausted: true, state: 'error' }),
+        ]);
+        watched.manager.disposeAll();
+        flapping.close();
+    });
+
+    it('does not mark exhausted the end of a connection the user closed', async () => {
+        server = await startEchoServer();
+        const watched = watchManager({ reconnect: NO_RECONNECT });
+
+        await watched.manager.open({ ...WS_OPEN, connectionId: 'gateway', url: server.url });
+        await watched.manager.close({ connectionId: 'gateway' });
+        await waitFor(() => {
+            expect(watched.states.at(-1)?.state).toBe('closed');
+        });
+
+        expect(watched.states.map((push) => push.state)).not.toContain('error');
+        expect(watched.states.filter((push) => push.exhausted !== undefined)).toEqual([]);
+        watched.manager.disposeAll();
     });
 
     it('gives up after two exhausted attempts', async () => {

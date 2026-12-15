@@ -25,10 +25,10 @@ describe('rowsOfBru', () => {
                 {},
             ]),
         ).toEqual([
-            { name: 'a', value: '1', disabled: false },
-            { name: 'b', value: '2', disabled: true },
-            { name: 'c', value: '', disabled: false },
-            { name: '', value: '', disabled: false },
+            { name: 'a', value: '1', description: '', disabled: false },
+            { name: 'b', value: '2', description: '', disabled: true },
+            { name: 'c', value: '', description: '', disabled: false },
+            { name: '', value: '', description: '', disabled: false },
         ]);
     });
 

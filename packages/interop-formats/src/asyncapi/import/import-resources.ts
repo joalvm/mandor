@@ -28,13 +28,19 @@ const ENVELOPE_KEYS = new Set(['kind', 'name', 'tags', 'origin']);
 export function importResourcesOf(document: InteropDocument): ImportResource[] {
     const collection = collectionResourceOf({
         name: document.name,
+        description: document.description,
         origin: { kind: 'asyncapi', sourceId: document.sourceId },
     });
-    const claims: Claims = { folders: new Map(), taken: new Map() };
+    const sendable = document.operations.filter((operation) => operation.direction === 'outgoing');
+    const claims: Claims = {
+        folders: new Map(),
+        taken: new Map(),
+        crowded: crowdedChannelsOf(sendable),
+    };
 
-    const items = document.operations
-        .filter((operation) => operation.direction === 'outgoing')
-        .map((operation) => itemResourceOf(operation, document, claims, collection.route));
+    const items = sendable.map((operation) =>
+        itemResourceOf(operation, document, claims, collection.route),
+    );
 
     return [
         ...document.servers.map((server) => connectionResourceOf(server, document.sourceId)),
@@ -48,7 +54,19 @@ export function importResourcesOf(document: InteropDocument): ImportResource[] {
 type Claims = {
     folders: Map<string, ImportResource>;
     taken: Map<string, Set<string>>;
+    /** The channels more than one item travels: an address cannot tell those items apart. */
+    crowded: ReadonlySet<string>;
 };
+
+function crowdedChannelsOf(operations: readonly InteropOperation[]): Set<string> {
+    const counts = new Map<string, number>();
+
+    for (const { channel } of operations) {
+        counts.set(channel, (counts.get(channel) ?? 0) + 1);
+    }
+
+    return new Set([...counts].filter(([, count]) => count > 1).map(([channel]) => channel));
+}
 
 function itemResourceOf(
     operation: InteropOperation,
@@ -65,7 +83,7 @@ function itemResourceOf(
         ...fieldsOf(operation, document),
         ...(tags.length === 0 ? {} : { tags }),
     };
-    const name = nameOf(operation, document);
+    const name = nameOf(operation, document, claims.crowded);
     const folderRoute =
         claims.folders.get(group)?.route ?? underCollection(collection, slugify(group));
     const used = claims.taken.get(folderRoute) ?? new Set<string>();
@@ -125,9 +143,18 @@ function ensureFolder(
 /**
  * The channel address is the string that actually travels on the wire. Operation ids tend to be
  * handler-derived names (`handleLoginWeb.receive`), so they are only the last fallback for a
- * document that addresses nothing.
+ * document that addresses nothing — and the name of an operation whose address another one
+ * shares, which would otherwise be called alike.
  */
-function nameOf(operation: InteropOperation, document: InteropDocument): string {
+function nameOf(
+    operation: InteropOperation,
+    document: InteropDocument,
+    crowded: ReadonlySet<string>,
+): string {
+    if (crowded.has(operation.channel)) {
+        return operation.name;
+    }
+
     const address = channelOf(document, operation.channel)?.address;
     const candidates = [address, operation.message?.name, operation.channel, operation.name];
 
@@ -168,22 +195,23 @@ function knownFieldsOf(
     return {
         channel: channel?.address ?? operation.channel,
         payload: payloadOf(message, document),
-        payloadType: 'json',
+        payloadType: message?.payloadType ?? 'json',
         ...(schema === undefined ? {} : { schema }),
         ...(description === undefined ? {} : { description }),
     };
 }
 
 /**
- * The keys the workspace answers with when the document leaves again: which way the operation
- * flows, who guards it, and what its message calls itself apart from the item that carries it.
+ * The keys the workspace answers with when the document leaves again: who guards the operation,
+ * and what its message calls itself apart from the item that carries it. The way it flows is
+ * not one: only what the client sends becomes an item, and an item that says nothing flows
+ * that way.
  */
 function bookkeepingOf(operation: InteropOperation): Record<string, unknown> {
     const name = operation.message?.name;
     const messageName = name === undefined || name === operation.name ? undefined : name;
 
     return {
-        direction: operation.direction,
         ...(operation.security.length === 0 ? {} : { security: operation.security }),
         ...(messageName === undefined ? {} : { messageName }),
     };

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { startSendFixture, type SendFixture } from './support/send-fixture.js';
+import { startSendFixture, type Route, type SendFixture } from './support/send-fixture.js';
 
 let fixture: SendFixture;
 
@@ -74,5 +74,82 @@ describe('a send that does not end in a response', () => {
         });
 
         expect(answer).toMatchObject({ ok: false, error: { code: 'request-file' } });
+    });
+});
+
+/** The server reads the whole request and then drops the connection without a word. */
+const CUTS: Route = (request, response) => {
+    if (request.url !== '/cut') {
+        return false;
+    }
+
+    response.destroy();
+
+    return true;
+};
+
+const SHORT = { timeoutMs: 150, followRedirects: true, maxRedirects: 5, validateTls: true };
+
+describe('a send cut after the server read it', () => {
+    beforeEach(async () => {
+        await fixture.stop();
+        fixture = await startSendFixture(undefined, { route: CUTS });
+    });
+
+    it.each(['POST', 'PUT', 'PATCH', 'DELETE'])(
+        'says a %s may have been applied, for it wrote',
+        async (method) => {
+            const answer = await fixture.send({
+                url: '{{baseUrl}}/cut',
+                method,
+                body: { type: 'json', content: '{}' },
+            });
+
+            expect(answer).toMatchObject({ ok: false, error: { code: 'request-closed-unsure' } });
+            expect(fixture.received).toHaveLength(1);
+        },
+    );
+
+    it.each(['GET', 'HEAD', 'OPTIONS'])('says no more than a cut for a %s', async (method) => {
+        const answer = await fixture.send({ url: '{{baseUrl}}/cut', method });
+
+        expect(answer).toMatchObject({ ok: false, error: { code: 'request-closed' } });
+    });
+
+    it('says a mutation may have been applied', async () => {
+        const answer = await fixture.sendGraphql({
+            url: '{{baseUrl}}/cut',
+            graphql: { query: 'mutation Save { save }', variables: '' },
+        });
+
+        expect(answer).toMatchObject({ ok: false, error: { code: 'request-closed-unsure' } });
+    });
+
+    it('says no more than a cut for a query, which sends by POST and writes nothing', async () => {
+        const answer = await fixture.sendGraphql({
+            url: '{{baseUrl}}/cut',
+            graphql: { query: 'query Hero { hero }', variables: '' },
+        });
+
+        expect(answer).toMatchObject({ ok: false, error: { code: 'request-closed' } });
+    });
+});
+
+describe('a send that ran out of time after it connected', () => {
+    it('says a POST may have been applied', async () => {
+        const answer = await fixture.send({
+            url: '{{baseUrl}}/slow',
+            method: 'POST',
+            body: { type: 'json', content: '{}' },
+            settings: SHORT,
+        });
+
+        expect(answer).toMatchObject({ ok: false, error: { code: 'request-timeout-unsure' } });
+    });
+
+    it('says no more than a timeout for a GET', async () => {
+        const answer = await fixture.send({ url: '{{baseUrl}}/slow', settings: SHORT });
+
+        expect(answer).toMatchObject({ ok: false, error: { code: 'request-timeout' } });
     });
 });

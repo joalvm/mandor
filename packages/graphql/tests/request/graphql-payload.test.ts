@@ -42,12 +42,25 @@ describe('graphqlPayload', () => {
         expect(JSON.parse(text)).toEqual({ query: '{ a }', variables: { id: 1 } });
     });
 
-    it.each(['{', '[1]', '3', 'null'])('refuses the variables %s', (variables) => {
-        expect(reasonOf(() => graphqlPayload({ query: '{ a }', variables }))).toBe('variables');
+    /**
+     * Nothing blocks a send: variables that are JSON go as the value they are, and a text that is
+     * not JSON goes as a string, so the body stays JSON and the server answers what is wrong.
+     */
+    it.each([
+        ['[1]', [1]],
+        ['3', 3],
+        ['null', null],
+        ['{', '{'],
+    ])('sends the variables %s as the server will read them', (variables, sent) => {
+        const text = graphqlPayload({ query: '{ a }', variables });
+
+        expect(JSON.parse(text)).toEqual({ query: '{ a }', variables: sent });
     });
 
-    it('refuses a query that does not parse', () => {
-        expect(reasonOf(() => graphqlPayload({ query: 'query {', variables: '' }))).toBe('syntax');
+    it('sends a query that does not parse as it was written, with the name it was given', () => {
+        const text = graphqlPayload({ query: 'query {', variables: '', operationName: 'A' });
+
+        expect(JSON.parse(text)).toEqual({ query: 'query {', operationName: 'A' });
     });
 
     it('refuses to send a subscription: the only one, or the one chosen', () => {

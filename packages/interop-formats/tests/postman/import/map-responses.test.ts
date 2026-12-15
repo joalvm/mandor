@@ -3,12 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { responsesOf } from '../../../src/postman/import/map-responses.js';
 
 describe('responsesOf', () => {
-    it('keeps the name, the code and the body, and the type from the header whatever its case', () => {
+    it('keeps the name, the code and the body, and the media type from the header whatever its case', () => {
         const [example] = responsesOf([
             {
                 name: 'Found',
                 code: 200,
-                header: [{ key: 'x' }, { key: 'content-TYPE', value: 'application/json' }],
+                header: [
+                    { key: 'x' },
+                    { key: 'content-TYPE', value: 'Application/JSON; charset=utf-8' },
+                ],
                 body: '{}',
             },
         ]);
@@ -20,7 +23,7 @@ describe('responsesOf', () => {
             body: '{}',
             headers: [
                 ['x', ''],
-                ['content-TYPE', 'application/json'],
+                ['content-TYPE', 'Application/JSON; charset=utf-8'],
             ],
         });
     });
@@ -64,13 +67,35 @@ describe('responsesOf', () => {
         expect(responsesOf(null)).toEqual([]);
     });
 
-    it('keeps no headers when they only repeat the type, or have no name', () => {
+    /** The headers are what the server answered: the type is read from them, and none is taken away. */
+    it('keeps every header it answered with, the type among them', () => {
         const [example] = responsesOf([
-            { header: [{ key: 'Content-Type', value: 'text/plain' }, { value: 'x' }] },
+            {
+                header: [
+                    { key: 'Content-Type', value: 'text/plain' },
+                    { key: 'X-Request-Id', value: 'abc' },
+                    { key: 'Location', value: '/a' },
+                ],
+            },
         ]);
 
-        expect(example).not.toHaveProperty('headers');
-        expect(example?.contentType).toBe('text/plain');
+        expect(example?.headers).toEqual([
+            ['Content-Type', 'text/plain'],
+            ['X-Request-Id', 'abc'],
+            ['Location', '/a'],
+        ]);
+    });
+
+    it('keeps no header with no name, and takes the preview language for a blank type', () => {
+        const [example] = responsesOf([
+            {
+                header: [{ key: 'Content-Type', value: '' }, { value: 'x' }],
+                _postman_previewlanguage: 'json',
+            },
+        ]);
+
+        expect(example?.headers).toEqual([['Content-Type', '']]);
+        expect(example?.contentType).toBe('application/json');
     });
 
     it('keeps the cookies it answered with, a blank domain being no domain', () => {

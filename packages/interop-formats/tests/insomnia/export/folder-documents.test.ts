@@ -81,6 +81,25 @@ describe('folderDocumentsOf', () => {
         ]);
     });
 
+    it('writes what each header of the folder says of itself', () => {
+        const [folder] = folderDocumentsOf(
+            [
+                folderOf('Admin', {
+                    settings: {
+                        variables: [],
+                        headers: [
+                            { key: 'X-A', value: '1', enabled: true, description: 'La zona' },
+                        ],
+                    },
+                }),
+            ],
+            ['Tienda'],
+            undefined,
+        );
+
+        expect(folder?.['headers']).toEqual([{ name: 'X-A', value: '1', description: 'La zona' }]);
+    });
+
     it('nests a folder that inherits on its own: what is above stops at the first level', () => {
         const [top] = folderDocumentsOf(
             [folderOf('Arriba', { folders: [folderOf('Medio')], items: [requestOf('suelta')] })],

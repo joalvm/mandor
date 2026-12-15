@@ -101,4 +101,11 @@ describe('reading a Postman import', () => {
         ]);
         expect(countOf(read, 'workspace')).toBe(0);
     });
+
+    it('reads a file with the byte order mark an editor left in front as the file without it', async () => {
+        const file = fileOf('collection-v2.1.json');
+        const read = await readFiles([{ path: file.path, text: `\uFEFF${file.text}` }]);
+
+        expect(read).toEqual(await readFiles([file]));
+    });
 });

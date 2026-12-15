@@ -17,6 +17,7 @@ export type { AuthChainLevel } from './auth/auth-chain-level.js';
 export { authChainOf } from './auth/auth-chain-of.js';
 export { authChainLevelSchema } from './auth/auth-chain-level-schema.js';
 export {
+    agentAuthConfigSchema,
     authConfigSchema,
     concreteAuthSchema,
     redirectPortSchema,
@@ -72,15 +73,21 @@ export {
 export { parseFolderSettings } from './collection/parse-folder-settings.js';
 export { itemOriginSchema } from './collection/item-origin-schema.js';
 export { type ItemOrigin, type ItemOriginKind } from './collection/item-origin.js';
+export { itemBodyIssue, itemBodyProblem } from './collection/item-bodies.js';
 export { parseCollectionItem } from './collection/parse-collection-item.js';
 export { parseCollectionsFile } from './collection/parse-collections-file.js';
 export { reconciledOrder } from './collection/reconciled-order.js';
 
 export { workspaceBundleSchema, type WorkspaceBundle } from './bundle/workspace-bundle-schema.js';
+export {
+    workspaceDocumentSchema,
+    type WorkspaceDocumentInput,
+} from './bundle/workspace-document-schema.js';
+export { workspaceJsonSchema, workspaceJsonSchemaText } from './bundle/workspace-json-schema.js';
 
 export { createConnection, type CreateConnectionInput } from './connection/create-connection.js';
 export { connectionFieldsSchema, connectionSchema } from './connection/connection-schema.js';
-export { connectionExtrasOf } from './connection/connection-extras.js';
+export { connectionEnvironmentOf, connectionExtrasOf } from './connection/connection-extras.js';
 export { parseConnection } from './connection/parse-connection.js';
 export type { Connection } from './connection/connection.js';
 export {
@@ -88,7 +95,11 @@ export {
     DEFAULT_CONNECTION_TRANSPORT,
     type ConnectionTransport,
 } from './connection/connection-transport.js';
-export { connectionUrlSchema, urlMatchesTransport } from './connection/connection-url-schema.js';
+export {
+    connectionUrlSchema,
+    URL_UNREADABLE,
+    urlMatchesTransport,
+} from './connection/connection-url-schema.js';
 export { urlForTransport } from './connection/url-for-transport.js';
 export { connectionTransportSchema } from './connection/connection-transport-schema.js';
 export {
@@ -138,7 +149,12 @@ export { slugSchema } from './fields/slug-schema.js';
 
 export { FormatError } from './format/format-error.js';
 export { FormatVersionError } from './format/format-version-error.js';
-export { BUNDLE_FORMAT } from './bundle/bundle-format.js';
+export {
+    BUNDLE_FORMAT,
+    PUBLISHED_CONTRACT_REVISIONS,
+    WORKSPACE_CONTRACT_REVISION,
+    WORKSPACE_SCHEMA_ID,
+} from './bundle/bundle-format.js';
 export { type Globals, globalsSchema, parseGlobals } from './globals/globals-schema.js';
 export { REPO_FORMAT } from './repo/repo-format.js';
 
@@ -232,6 +248,7 @@ export {
     exampleKeys,
     examplesApart,
     uniqueExampleName,
+    withExamplesApart,
 } from './request/example-keys.js';
 export type { RequestLine } from './request/request-line.js';
 export {

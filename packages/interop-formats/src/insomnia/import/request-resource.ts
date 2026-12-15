@@ -2,6 +2,7 @@ import {
     definedOnly,
     distinct,
     fingerprintOf,
+    optionalField,
     pathParamsOf,
     type ImportResource,
 } from '@mandor/interop-core';
@@ -15,8 +16,14 @@ import { requestSettingsOf } from './request-settings-of.js';
 import { scriptsOf } from './scripts-of.js';
 import { withTemplates } from './template-of.js';
 
+/** The rows of a table as lines, each with what it says of itself when it says anything. */
 export function linesOf(rows: readonly InsomniaRow[]): RequestLine[] {
-    return rows.map((row) => ({ key: row.name, value: row.value, enabled: !row.disabled }));
+    return rows.map((row) => ({
+        key: row.name,
+        value: row.value,
+        enabled: !row.disabled,
+        ...optionalField('description', row.description),
+    }));
 }
 
 /**

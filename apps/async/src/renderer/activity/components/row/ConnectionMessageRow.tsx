@@ -9,6 +9,7 @@ import { useInboundVerdict } from '../../hooks/useInboundVerdict.js';
 import type { VerdictIssue } from '../../inbound-verdict.js';
 import { formatByteSize } from '../../lib/format-byte-size.js';
 import { formatActivityTime } from '../../lib/format-activity-time.js';
+import { LostOperationRow } from './LostOperationRow.js';
 import { UnansweredAckRow } from './UnansweredAckRow.js';
 import { recordNameOf } from '../../lib/event-name.js';
 import { messagePreview } from '../../lib/message-preview.js';
@@ -56,11 +57,20 @@ type ConnectionMessageRowProps = {
 /**
  * One frame of the timeline: what it is called, the head of its payload, time and size. The name
  * is what makes a row recognizable without opening it — the preview takes the room left over
- * between the name and the time, and stays one line however many the payload has.
+ * between the name and the time, and stays one line however many the payload has. The frame the
+ * app writes for an operation it lost has no payload to preview, and a row of its own.
  */
 export const ConnectionMessageRow = memo(function ConnectionMessageRow({
     entry,
 }: ConnectionMessageRowProps) {
+    if (entry.detail.graphql?.message === 'lost') {
+        return <LostOperationRow entry={entry} />;
+    }
+
+    return <FrameRow entry={entry} />;
+});
+
+function FrameRow({ entry }: ConnectionMessageRowProps) {
     const messages = useMessages('connections');
     const language = useLanguage();
     const record = entry.detail;
@@ -107,6 +117,7 @@ export const ConnectionMessageRow = memo(function ConnectionMessageRow({
                     record={record}
                 />
                 <FrameName name={name} />
+                <FrameLate late={record.late} />
                 <FrameEvent event={record.event} />
                 <span
                     className="min-w-0 flex-1 truncate text-text-secondary"
@@ -125,7 +136,7 @@ export const ConnectionMessageRow = memo(function ConnectionMessageRow({
             <span className="w-13 shrink-0 text-end">{formatByteSize(entry.bytes, language)}</span>
         </div>
     );
-});
+}
 
 function FrameName({ name }: { name: string | null }) {
     if (name === null) {
@@ -135,6 +146,21 @@ function FrameName({ name }: { name: string | null }) {
     return (
         <span className="max-w-45 shrink-0 truncate font-semibold" data-part="activity-name">
             {name}
+        </span>
+    );
+}
+
+/** The mark of a frame that came after its operation ended: the server spoke after the stop. */
+function FrameLate({ late }: { late: boolean | undefined }) {
+    const messages = useMessages('connections');
+
+    if (late !== true) {
+        return null;
+    }
+
+    return (
+        <span className="shrink-0 text-text-secondary" data-part="activity-late">
+            {messages('operationLate')}
         </span>
     );
 }

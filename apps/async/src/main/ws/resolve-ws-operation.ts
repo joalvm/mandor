@@ -1,4 +1,4 @@
-import { graphqlOperationRequest } from '@mandor/graphql';
+import { graphqlOperationRequest, runOperationKind } from '@mandor/graphql';
 import type { WsOperationStartRequest } from '@mandor/ipc';
 import { type EnvironmentPlace, environmentScope, variableScopeOf } from '@mandor/runner';
 import { itemParentOf } from '@mandor/schema';
@@ -12,7 +12,12 @@ import type { SocketStartOperation } from './socket-manager.js';
  * query is GraphQL as written, its `$name` are not ours and a `{{` in it is a string.
  *
  * A subscription goes, since a socket is what it lives on. What cannot go is a query that does
- * not parse and variables that are not an object, which throw a `GraphqlPayloadError`.
+ * not parse and variables that are not an object, which throw a `GraphqlPayloadError`: the common
+ * servers close the whole line on them, and every operation running on it with it.
+ *
+ * Only a subscription resumes when the socket comes back: a write asked for again is done twice,
+ * so a query or a mutation that was running is given up as lost instead. The kind is the one of
+ * the operation the document runs, the same the server picks.
  */
 export async function resolveWsOperation(
     place: EnvironmentPlace,
@@ -33,8 +38,9 @@ export async function resolveWsOperation(
         operationId: input.operationId,
         payload: graphqlOperationRequest(
             { query, variables: resolve(variables), operationName },
-            { subscriptions: true },
+            { subscriptions: true, asWritten: false },
         ),
         origin: input.origin ?? undefined,
+        resume: runOperationKind(query, operationName) === 'subscription',
     };
 }

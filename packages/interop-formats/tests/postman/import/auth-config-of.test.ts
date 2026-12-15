@@ -27,12 +27,45 @@ describe('authConfigOf: the simple schemes', () => {
         ],
         ['bearer', { token: 'abc' }, { type: 'bearer', token: 'abc' }],
         [
+            'digest',
+            { username: 'ana', password: 'hunter2' },
+            { type: 'digest', username: 'ana', password: 'hunter2' },
+        ],
+        [
             'apikey',
             { key: 'X-Key', value: 'abc', in: 'header' },
             { type: 'apikey', name: 'X-Key', value: 'abc', in: 'header' },
         ],
     ])('keeps a %s secret written in the document', (type, extras, auth) => {
         expect(authConfigOf(scheme(type, extras), 'request')).toEqual({ auth, degradations: [] });
+    });
+
+    it('keeps an AWS signature with the names Postman gives its fields, and what it leaves out', () => {
+        const full = {
+            accessKey: '{{id}}',
+            secretKey: '{{secret}}',
+            region: 'eu-west-1',
+            service: 'execute-api',
+            sessionToken: '{{session}}',
+        };
+
+        expect(authConfigOf(scheme('awsv4', full), 'request')).toEqual({
+            auth: {
+                type: 'awsv4',
+                accessKeyId: '{{id}}',
+                secretAccessKey: '{{secret}}',
+                region: 'eu-west-1',
+                service: 'execute-api',
+                sessionToken: '{{session}}',
+            },
+            degradations: [],
+        });
+        expect(
+            authConfigOf(scheme('awsv4', { accessKey: 'a', secretKey: 'b' }), 'collection'),
+        ).toEqual({
+            auth: { type: 'awsv4', accessKeyId: 'a', secretAccessKey: 'b' },
+            degradations: [],
+        });
     });
 
     it('reads the bearer token, and the place of an api key: query, or else the header', () => {

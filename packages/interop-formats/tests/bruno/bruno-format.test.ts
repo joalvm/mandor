@@ -24,6 +24,32 @@ describe('brunoFormat', () => {
         ]);
     });
 
+    it('says what it loses of a workspace, a connection, a script, a request and a message', () => {
+        expect(brunoFormat.unkept).toMatchObject({
+            collectionOrder: 'collectionsByName',
+            connectionSettings: 'connectionSettingsDropped',
+            workspaceAuth: 'authMovedDown',
+            workspaceName: 'workspaceNameDropped',
+            globals: 'globalsMovedDown',
+            disabledScripts: 'disabledScriptsDropped',
+            writesScripts: true,
+            message: { byName: 'messagesInConnectionOfName', details: 'messageDetailsDropped' },
+        });
+        expect(brunoFormat.unkept.request?.lost).toEqual({
+            authCookie: 'authDetailsDropped',
+            authPlace: 'authDetailsDropped',
+            authPrefix: 'authDetailsDropped',
+            exampleAuth: 'exampleDetailsDropped',
+            exampleCookiesUnsaid: 'exampleCookiesAsHeaders',
+            exampleSettings: 'exampleDetailsDropped',
+            exampleTypeUnsaid: 'exampleTypeAsHeader',
+            graphqlSchema: 'graphqlSchemaDropped',
+            lineMeta: 'lineDetailsDropped',
+            lineRequired: 'lineDetailsDropped',
+            operationName: 'operationNameDropped',
+        });
+    });
+
     it('recognises a folder of either layout by its root file, and nothing else', () => {
         expect(brunoFormat.sniff(folderFiles('oc'))).toBe(true);
         expect(brunoFormat.sniff(folderFiles('bru'))).toBe(true);

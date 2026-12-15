@@ -1,0 +1,264 @@
+import type { CollectionItem, RequestLine } from '@mandor/schema';
+
+import {
+    AUTHS,
+    fullLine,
+    jsonText,
+    line,
+    sampleLines,
+    script,
+    SETTINGS,
+    SETTINGS_AUTO,
+    SETTINGS_OLD,
+} from './support/sample-parts.js';
+
+/** The segments of a url that its path rows stand for: a row of the sample with no segment would be an orphan. */
+function segmentsOf(prefix: string): string {
+    return sampleLines(prefix)
+        .map(({ key }) => `/{${key}}`)
+        .join('');
+}
+
+const PATH_PARAMS = segmentsOf('p');
+const PATH_PARAMS_GRAPHQL = segmentsOf('gp');
+
+const COOKIE = {
+    name: 'sesion',
+    value: 'abc123',
+    domain: 'tienda.test',
+    path: '/',
+    expires: '2030-01-01T00:00:00.000Z',
+    httpOnly: true,
+    secure: true,
+} as const;
+
+/** The path rows of an example: the ones its request has, as an example changes them. */
+function examplePathRows(prefix: string): RequestLine[] {
+    return [fullLine('id', 'integer'), ...sampleLines(prefix)];
+}
+
+/** What an example changes of every request: a body is for an HTTP request, a query for a GraphQL one. */
+const EXAMPLE_CHANGES = {
+    query: sampleLines('ejq'),
+    headers: sampleLines('ejh'),
+    auth: AUTHS.digest,
+    settings: SETTINGS,
+    description: 'El pedido que produjo esta respuesta.',
+} as const;
+
+/** A saved response with all it can say, and the overrides of the request it answers. */
+function exampleFull(request: Record<string, unknown>): Record<string, unknown> {
+    return {
+        name: 'Pedido creado',
+        status: '201',
+        contentType: 'application/json',
+        body: jsonText({ id: 42, estado: 'nuevo' }),
+        headers: [
+            ['X-Request-Id', 'abc'],
+            ['Location', '/pedidos/42'],
+        ],
+        cookies: [
+            { ...COOKIE, sameSite: 'strict' },
+            { ...COOKIE, name: 'idioma', httpOnly: false, secure: false, sameSite: 'lax' },
+            { ...COOKIE, name: 'tema', sameSite: 'none' },
+        ],
+        request: { ...EXAMPLE_CHANGES, ...request },
+        schema: jsonText({ type: 'object', properties: { id: { type: 'integer' } } }),
+    };
+}
+
+const EXAMPLE_HTTP = exampleFull({
+    pathParams: examplePathRows('p'),
+    body: { type: 'urlencoded', fields: sampleLines('eju') },
+});
+
+const EXAMPLE_GRAPHQL = exampleFull({
+    pathParams: examplePathRows('gp'),
+    graphql: { query: '{ pedidos { id } }', variables: '{"a":1}', operationName: 'Pedidos' },
+});
+
+/** A type no kind of body says alone: a format with no field for it writes it as a header. */
+const EXAMPLE_ERROR = {
+    name: 'Falta el cliente',
+    status: '422',
+    contentType: 'application/problem+json',
+    body: jsonText({ title: 'cliente requerido' }),
+} as const;
+
+/**
+ * A response kept as the app keeps one: every header as the server sent it, and the type and the
+ * cookies read from them as the jar reads them, the host and the end of a `Max-Age` included. A
+ * format that has the headers alone writes again each cookie a line does not read as, and gives
+ * the same example back.
+ */
+const EXAMPLE_SAVED = {
+    name: '200 OK',
+    status: '200',
+    contentType: 'application/json',
+    body: jsonText({ id: 42 }),
+    headers: [
+        ['Content-Type', 'application/json; charset=utf-8'],
+        ['Set-Cookie', 'carrito=7; Domain=tienda.test; Path=/; HttpOnly'],
+        ['Set-Cookie', 'sesion=9; Path=/; Max-Age=3600; Secure'],
+        ['X-Request-Id', 'def'],
+    ],
+    cookies: [
+        {
+            name: 'carrito',
+            value: '7',
+            domain: 'tienda.test',
+            path: '/',
+            httpOnly: true,
+            secure: false,
+        },
+        {
+            name: 'sesion',
+            value: '9',
+            domain: 'tienda.test',
+            path: '/',
+            expires: '2031-01-01T01:00:00.000Z',
+            httpOnly: false,
+            secure: true,
+        },
+    ],
+} as const;
+
+/** The overrides of an example can change the body to any kind a request has. */
+function exampleWithBody(name: string, body: Record<string, unknown>): Record<string, unknown> {
+    return { name, status: '200', contentType: 'application/json', body: '{}', request: { body } };
+}
+
+const EXAMPLES_BY_BODY = [
+    exampleWithBody('Sin cuerpo', { type: 'none' }),
+    exampleWithBody('Con json', { type: 'json', content: '{"a":1}' }),
+    exampleWithBody('Con texto', { type: 'text', content: 'hola' }),
+    exampleWithBody('Con xml', { type: 'xml', content: '<a/>' }),
+    exampleWithBody('Con formulario', {
+        type: 'form',
+        fields: [
+            { ...line('nombre', 'Ana'), kind: 'text' },
+            { ...line('foto', 'adjuntos/foto.png'), kind: 'file' },
+            { ...fullLine('nota', 'string'), kind: 'text' },
+        ],
+    }),
+    exampleWithBody('Con binario', { type: 'binary', file: 'adjuntos/datos.bin' }),
+];
+
+const FULL_REQUEST: CollectionItem = {
+    kind: 'request',
+    name: 'crear-pedido',
+    tags: ['pedidos', 'escritura'],
+    body: {
+        method: 'POST',
+        url: `{{baseUrl}}/pedidos/{id}${PATH_PARAMS}`,
+        query: sampleLines('q'),
+        headers: [...sampleLines('h'), line('Content-Type', 'application/json')],
+        pathParams: [line('id', '42', { description: 'El pedido' }), ...sampleLines('p')],
+        body: { type: 'json', content: jsonText({ cliente: 'Ñandú', total: 12.5 }) },
+        bodySchema: '{"type":"object","properties":{"cliente":{"type":"string"}}}',
+        examples: [EXAMPLE_HTTP, EXAMPLE_ERROR, EXAMPLE_SAVED, ...EXAMPLES_BY_BODY],
+        settings: SETTINGS,
+        description: 'Crea un pedido.\n\nSegundo párrafo con **markdown** y `código`.',
+        auth: AUTHS.bearer,
+        scripts: {
+            onBeforeRequest: script("mandor.variables.set('t', Date.now());", true),
+            onResponse: script('mandor.test("creado", () => true);', false),
+        },
+    },
+};
+
+const LIST_REQUEST: CollectionItem = {
+    kind: 'request',
+    name: 'listar-pedidos',
+    tags: [],
+    body: { method: 'GET', url: '{{baseUrl}}/pedidos', settings: SETTINGS_OLD },
+};
+
+const DELETE_REQUEST: CollectionItem = {
+    kind: 'request',
+    name: 'borrar-pedido',
+    tags: ['pedidos'],
+    body: { method: 'DELETE', url: '{{baseUrl}}/pedidos/42', settings: SETTINGS_AUTO },
+};
+
+function requestOf(name: string, body: Record<string, unknown>): CollectionItem {
+    return {
+        kind: 'request',
+        name,
+        tags: [],
+        body: { method: 'POST', url: `{{baseUrl}}/x/${name}`, ...body },
+    };
+}
+
+/** One request per kind of body, the parts of a form of both kinds included. */
+const BODY_ITEMS: readonly CollectionItem[] = [
+    requestOf('cuerpo-ninguno', { body: { type: 'none' } }),
+    requestOf('cuerpo-json', {
+        body: { type: 'json', content: jsonText({ a: [1, 2, { b: null }] }) },
+    }),
+    requestOf('cuerpo-texto', { body: { type: 'text', content: 'línea uno\nlínea dos\n' } }),
+    requestOf('cuerpo-xml', { body: { type: 'xml', content: '<pedido id="1"><linea/></pedido>' } }),
+    requestOf('cuerpo-urlencoded', { body: { type: 'urlencoded', fields: sampleLines('u') } }),
+    requestOf('cuerpo-multipart', {
+        body: {
+            type: 'form',
+            fields: [
+                { ...line('nombre', 'Ana'), kind: 'text' },
+                { ...line('foto', 'adjuntos/foto.png'), kind: 'file' },
+                { ...fullLine('nota', 'string'), kind: 'text' },
+            ],
+        },
+    }),
+    requestOf('cuerpo-binario', { body: { type: 'binary', file: 'adjuntos/datos.bin' } }),
+    // The same method and address as `cuerpo-json`: a document with one operation for each keeps one.
+    requestOf('cuerpo-json-repetido', {
+        url: '{{baseUrl}}/x/cuerpo-json',
+        body: { type: 'json', content: jsonText({ otra: true }) },
+    }),
+];
+
+/** One request per way to authenticate, each with the auth it says. */
+const AUTH_ITEMS: readonly CollectionItem[] = Object.entries(AUTHS).map(([name, auth]) =>
+    requestOf(`auth-${name}`, { method: 'GET', auth }),
+);
+
+const GRAPHQL_REQUEST: CollectionItem = {
+    kind: 'graphql',
+    name: 'consulta-pedidos',
+    tags: ['graphql'],
+    body: {
+        url: `{{baseUrl}}/graphql/{id}${PATH_PARAMS_GRAPHQL}`,
+        query: sampleLines('gq'),
+        headers: sampleLines('gh'),
+        pathParams: [line('id', '7'), ...sampleLines('gp')],
+        graphql: {
+            query: 'query Pedidos($n: Int) { pedidos(first: $n) { id estado } }',
+            // The text a JSON object keeps once it is read and written as the object it is.
+            variables: '{\n  "n": 5\n}',
+            operationName: 'Pedidos',
+        },
+        schema: 'tienda',
+        examples: [EXAMPLE_GRAPHQL],
+        settings: SETTINGS,
+        description: 'Los pedidos, por GraphQL.',
+        auth: AUTHS.bearer,
+        scripts: {
+            onBeforeRequest: script('mandor.variables.set("g", 1);', false),
+            onResponse: script('// después de la consulta', true),
+        },
+    },
+};
+
+const GRAPHQL_BARE: CollectionItem = {
+    kind: 'graphql',
+    name: 'consulta-sin-nombre',
+    tags: [],
+    body: { url: '{{baseUrl}}/graphql', graphql: { query: '{ __typename }', variables: '' } },
+};
+
+export const SYNC_ITEMS = {
+    top: [FULL_REQUEST, LIST_REQUEST],
+    bodies: BODY_ITEMS,
+    auths: AUTH_ITEMS,
+    graphql: [GRAPHQL_REQUEST, GRAPHQL_BARE, DELETE_REQUEST],
+} as const;

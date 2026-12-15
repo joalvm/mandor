@@ -28,7 +28,7 @@ describe('websocketResourceOf', () => {
 
     it('carries the address, the headers on and off, the notes and the auth of the request', () => {
         const resource = resourceOf({
-            url: 'wss://api.test/live?room=1',
+            url: 'wss://api.test/live',
             description: 'El canal',
             headers: [rowOf('X-Token', '{{token}}'), rowOf('X-Off', '1', { disabled: true })],
             auth: { type: 'bearer', token: '{{token}}' },
@@ -36,13 +36,25 @@ describe('websocketResourceOf', () => {
 
         expect(resource.fields).toMatchObject({
             transport: 'websocket',
-            url: 'wss://api.test/live?room=1',
+            url: 'wss://api.test/live',
             description: 'El canal',
             headers: [
                 { key: 'X-Token', value: '{{token}}', enabled: true },
                 { key: 'X-Off', value: '1', enabled: false },
             ],
             auth: { type: 'bearer', token: '{{token}}' },
+        });
+    });
+
+    it('sets the query of the address apart as the rows of the connection', () => {
+        const resource = resourceOf({ url: 'wss://api.test/live?room=1&debug' });
+
+        expect(resource.fields).toMatchObject({
+            url: 'wss://api.test/live',
+            params: [
+                { key: 'room', value: '1', enabled: true },
+                { key: 'debug', value: '', enabled: true },
+            ],
         });
     });
 
@@ -54,10 +66,10 @@ describe('websocketResourceOf', () => {
     });
 
     it('says what the request keeps that Mandor has no place for, and the auth it cannot carry', () => {
-        const resource = resourceOf({ auth: { type: 'digest' }, leftOut: ['scripts', 'tags'] });
+        const resource = resourceOf({ auth: { type: 'ntlm' }, leftOut: ['scripts', 'tags'] });
 
         expect(resource.degradations).toEqual([
-            degradation('authNoEquivalentRequest', { type: 'digest' }),
+            degradation('authNoEquivalentRequest', { type: 'ntlm' }),
             degradation('noPlaceRequest', { names: 'scripts, tags' }),
         ]);
     });

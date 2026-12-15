@@ -25,6 +25,11 @@ describe('notesOf', () => {
             'a folder variable',
             { item: [{ name: 'f', item: [], variable: [{ key: 'a', description: 'x' }] }] },
         ],
+    ])('says descriptions are not kept for %s', (_name, more) => {
+        expect(notesOf(collectionOf(more))).toEqual([degradation('descriptionsNotKept')]);
+    });
+
+    it.each([
         ['a header', { item: [{ request: { header: [{ key: 'a', description: 'x' }] } }] }],
         [
             'a query row',
@@ -34,8 +39,8 @@ describe('notesOf', () => {
             'a path variable',
             { item: [{ request: { url: { variable: [{ key: 'a', description: 'x' }] } } }] },
         ],
-    ])('says descriptions are not kept for %s', (_name, more) => {
-        expect(notesOf(collectionOf(more))).toEqual([degradation('descriptionsNotKept')]);
+    ])('says nothing of the description of %s, which the row keeps', (_name, more) => {
+        expect(notesOf(collectionOf(more))).toEqual([]);
     });
 
     it('does not mind rows with no description, nor a request with no url', () => {

@@ -4,12 +4,17 @@ import { assertDocName, docNameSchema, IdError, isDocName } from '../../src/inde
 import { DOC_EXTENSION } from '../../src/doc/doc-name.js';
 
 describe('isDocName', () => {
-    it.each(['readme.md', 'Getting Started.md', 'notas-de-la-api.md', 'a.md'])(
-        'accepts "%s"',
-        (value) => {
-            expect(isDocName(value)).toBe(true);
-        },
-    );
+    it.each([
+        'readme.md',
+        'Getting Started.md',
+        'notas-de-la-api.md',
+        'a.md',
+        'console.md',
+        'aux1.md',
+        'com0.md',
+    ])('accepts "%s"', (value) => {
+        expect(isDocName(value)).toBe(true);
+    });
 
     /** The name reaches `join`, so anything that could name a second level is not a doc. */
     it.each([
@@ -31,6 +36,20 @@ describe('isDocName', () => {
         'a"b.md',
         'a\u0000b.md',
     ])('rejects "%s"', (value) => {
+        expect(isDocName(value)).toBe(false);
+    });
+
+    /** Windows takes these for its devices, and git there refuses a repo that holds one. */
+    it.each([
+        'con.md',
+        'NUL.md',
+        'Aux.md',
+        'prn.notes.md',
+        'com1.md',
+        'LPT9.md',
+        'com¹.md',
+        'con .md',
+    ])('rejects "%s", a device of Windows', (value) => {
         expect(isDocName(value)).toBe(false);
     });
 

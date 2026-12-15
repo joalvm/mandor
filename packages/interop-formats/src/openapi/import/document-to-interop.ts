@@ -23,10 +23,13 @@ import { workspaceAuthNotesOf } from './workspace-auth.js';
 export async function documentToInterop(text: string): Promise<InteropDocument> {
     const { document, notes } = await parseOpenapiDocument(text);
     const root = rootExtrasOf(document);
-    const name = String(recordAt(document, 'info')['title']).trim();
+    const info = recordAt(document, 'info');
+    const name = String(info['title']).trim();
+    const description = textAt(info, 'description');
     const groups = groupsOf(document);
     const interop: InteropDocument = {
         name,
+        ...(description === undefined ? {} : { description }),
         sourceId: documentSourceId(name),
         servers: serversOf(document),
         security: securitySchemesOf(recordAt(document, 'components')),

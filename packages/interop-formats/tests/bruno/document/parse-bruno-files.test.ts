@@ -30,4 +30,11 @@ describe('parseBrunoFiles', () => {
     it('gives nothing for files that hold no collection', () => {
         expect(parseBrunoFiles([{ path: 'a.yml', text: 'a: 1' }])).toEqual([]);
     });
+
+    it('reads the files with a byte order mark in front of their text as the files without it', () => {
+        const files = folderFiles('bru');
+        const marked = files.map((file) => ({ ...file, text: `\uFEFF${file.text}` }));
+
+        expect(parseBrunoFiles(marked)).toEqual(parseBrunoFiles(files));
+    });
 });

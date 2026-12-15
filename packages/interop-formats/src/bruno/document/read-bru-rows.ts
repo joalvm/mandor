@@ -11,13 +11,19 @@ export function rowsOfBru(rows: readonly BruRow[] | null | undefined): BrunoRow[
     return (rows ?? []).map((row) => ({
         name: row.name ?? '',
         value: valueOfRow(row.value),
+        description: '',
         disabled: row.enabled === false,
     }));
 }
 
 /** The variables of a level: a `.bru` file cannot mark one secret. */
 export function variablesOfBru(rows: readonly BruRow[] | null | undefined): BrunoVariable[] {
-    return rowsOfBru(rows).map((row) => ({ ...row, secret: false }));
+    return rowsOfBru(rows).map(({ name, value, disabled }) => ({
+        name,
+        value,
+        disabled,
+        secret: false,
+    }));
 }
 
 /** The parameters of one kind: a parameter that says no kind is a query one. */

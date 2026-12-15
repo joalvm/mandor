@@ -5,7 +5,8 @@
 export class OperationError extends Error {
     constructor(
         /** Why it did not come back: the reasons a caller tells apart. */
-        readonly reason: 'connection-not-graphql' | 'connection-lost' | 'rejected' | 'stopped',
+        readonly reason:
+            'connection-not-graphql' | 'connection-lost' | 'rejected' | 'stopped' | 'timeout',
         readonly payload?: unknown,
     ) {
         super(`operation failed: ${reason}`);

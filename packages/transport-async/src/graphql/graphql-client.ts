@@ -44,7 +44,7 @@ export type GraphqlClientOptions = WsClientOptions & {
 export class GraphqlClient implements AsyncClient {
     readonly operations: OperationsChannel = {
         start: (id, payload) => this.write(this.speech.start, id, payload),
-        stop: (id) => this.write(this.speech.stop, id),
+        stop: (id) => (this.ws.writable ? this.write(this.speech.stop, id) : undefined),
     };
 
     private readonly ws: WsClient;
@@ -244,10 +244,11 @@ export class GraphqlClient implements AsyncClient {
     /**
      * Writes a frame the client sends on its own account, and tells the timeline it left. A
      * socket that is already hanging up says nothing: a server's last ping can land after the
-     * close was asked for, and the answer would have nowhere to go.
+     * close was asked for, and a ping of the keepalive after the server asked it to go; written
+     * from a timer, the refusal would have nobody to catch it.
      */
     private say(kind: GraphqlFrameKind, type: string, id?: string, payload?: unknown): void {
-        if (this.ws.state !== 'open') {
+        if (!this.ws.writable) {
             return;
         }
 

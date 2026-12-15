@@ -4,6 +4,7 @@ import {
     base64OfBytes,
     bytesOfEncoded,
     joinedBytes,
+    charsetOf,
     textOfBytes,
     textSampleOf,
 } from '../../../src/renderer/response/lib/body-bytes.js';
@@ -100,5 +101,25 @@ describe('base64OfBytes', () => {
         const bytes = new Uint8Array(0x8000 * 2 + 5).fill(65);
 
         expect(atob(base64OfBytes(bytes))).toBe('A'.repeat(bytes.length));
+    });
+});
+
+describe('charsetOf', () => {
+    it('names the decoder of the charset a type declares, as the platform calls it', () => {
+        expect(charsetOf('text/html; charset=ISO-8859-1')).toBe('windows-1252');
+        expect(charsetOf('text/plain;charset="shift_jis"')).toBe('shift_jis');
+    });
+
+    it('reads utf-8 when the type names no charset, or one nobody knows', () => {
+        expect(charsetOf('text/plain')).toBe('utf-8');
+        expect(charsetOf('text/plain; charset=klingon')).toBe('utf-8');
+        expect(charsetOf('')).toBe('utf-8');
+    });
+
+    it('reads latin-1 bytes as the text they are', () => {
+        const charset = charsetOf('text/plain; charset=latin1');
+
+        expect(textOfBytes(Uint8Array.of(0x63, 0x61, 0x66, 0xe9), charset)).toBe('café');
+        expect(textSampleOf(Uint8Array.of(0xff, 0xfe), charset)).toBe('ÿþ');
     });
 });

@@ -9,6 +9,7 @@ import {
 import { createActivityStore } from '../../../src/renderer/activity/activity-store.js';
 import { selectNarrowingFor } from '../../../src/renderer/activity/select-narrowing-for.js';
 import { selectActivityFor } from '../../../src/renderer/activity/select-activity-for.js';
+import { selectDroppedFor } from '../../../src/renderer/activity/select-dropped-for.js';
 
 const ALPHA = 'mandor://demo/payments/connection/alpha';
 const BETA = 'mandor://demo/payments/connection/beta';
@@ -161,6 +162,81 @@ describe('the activity buffer', () => {
         store.getState().appendActivity(ALPHA, []);
 
         expect(selectActivityFor(ALPHA)(store.getState())).toBe(before);
+    });
+});
+
+describe('what the activity buffer let go of', () => {
+    /** The list can only say how many are missing if the buffer counts them as it drops them. */
+    it('counts the entries a batch pushed past the entry cap, exactly', () => {
+        const store = createActivityStore();
+
+        store.getState().appendActivity(ALPHA, batch(ACTIVITY_KEPT_AT_FIRST + 10));
+
+        expect(store.getState().droppedCount[ALPHA]).toBe(10);
+    });
+
+    /** Main cuts a flood before it crosses: those frames are missing from the timeline too. */
+    it('adds the frames main left behind to what the buffer itself let go of', () => {
+        const store = createActivityStore();
+
+        store.getState().appendActivity(ALPHA, batch(ACTIVITY_KEPT_AT_FIRST + 10), 40);
+
+        expect(store.getState().droppedCount[ALPHA]).toBe(50);
+    });
+
+    it('adds what each later batch pushed out to what it already counted', () => {
+        const store = createActivityStore();
+
+        store.getState().appendActivity(ALPHA, batch(ACTIVITY_KEPT_AT_FIRST + 10));
+        store.getState().appendActivity(ALPHA, batch(5, 1000));
+
+        expect(store.getState().droppedCount[ALPHA]).toBe(15);
+    });
+
+    it('counts the entries the byte cap let go of, as many as it took to hold again', () => {
+        const store = createActivityStore();
+
+        // Six at a quarter of the cap: four weigh the cap itself and stay, two leave.
+        store.getState().appendActivity(ALPHA, batch(6, 0, ACTIVITY_WINDOW_BYTES / 4));
+
+        expect(store.getState().droppedCount[ALPHA]).toBe(2);
+    });
+
+    it('counts what a lower setting drops at once, and nothing of a timeline within it', () => {
+        const store = createActivityStore();
+
+        store.getState().appendActivity(ALPHA, batch(300));
+        store.getState().appendActivity(BETA, batch(100, 1000));
+        activityKept.setState({ entries: 200 });
+        store.getState().trimActivity();
+
+        expect(store.getState().droppedCount[ALPHA]).toBe(100);
+        expect(store.getState().droppedCount[BETA]).toBeUndefined();
+    });
+
+    it('counts nothing while the buffer holds everything that arrived', () => {
+        const store = createActivityStore();
+
+        store.getState().appendActivity(ALPHA, batch(ACTIVITY_KEPT_AT_FIRST));
+        store.getState().appendActivity(BETA, [entry(1, ACTIVITY_WINDOW_BYTES * 2)]);
+
+        expect(selectDroppedFor(ALPHA)(store.getState())).toBe(0);
+        expect(selectDroppedFor(BETA)(store.getState())).toBe(0);
+    });
+
+    it('goes back to zero with the buffer it was counted for, and only with that one', () => {
+        const store = createActivityStore();
+
+        store.getState().appendActivity(ALPHA, batch(ACTIVITY_KEPT_AT_FIRST + 10));
+        store.getState().appendActivity(BETA, batch(ACTIVITY_KEPT_AT_FIRST + 3, 1000));
+        store.getState().clearActivity(ALPHA);
+
+        expect(selectDroppedFor(ALPHA)(store.getState())).toBe(0);
+        expect(selectDroppedFor(BETA)(store.getState())).toBe(3);
+
+        store.getState().reset();
+
+        expect(store.getState().droppedCount).toEqual({});
     });
 });
 

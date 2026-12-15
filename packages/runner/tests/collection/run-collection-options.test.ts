@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { SyncTransport } from '../../src/request/sync-transport.js';
 import { TRANSPORT } from '../request/support/send-fixture.js';
@@ -30,15 +30,16 @@ function urls(): string[] {
 }
 
 /** The transport of the fixture, with every request it is handed kept to be read. */
+/** What each send's first hop leaves with: the request, dialed by its url as the transport does. */
 function watchedTransport(): { transport: SyncTransport; sent: () => unknown[] } {
-    const sendRequest = vi.fn<SyncTransport['sendRequest']>((...args) =>
-        TRANSPORT.sendRequest(...args),
-    );
+    const seen: unknown[] = [];
+    const sendRequest: SyncTransport['sendRequest'] = async (request, signal) => {
+        seen.push({ ...request, ...(await request.dial?.(request.url)) });
 
-    return {
-        transport: { ...TRANSPORT, sendRequest },
-        sent: () => sendRequest.mock.calls.map(([request]) => request),
+        return TRANSPORT.sendRequest(request, signal);
     };
+
+    return { transport: { ...TRANSPORT, sendRequest }, sent: () => seen };
 }
 
 describe('the tags of a run', () => {

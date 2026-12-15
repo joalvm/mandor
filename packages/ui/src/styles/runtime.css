@@ -65,6 +65,7 @@ textarea,
 
 [data-part='activity-viewport'],
 [data-part='console-entries-viewport'],
+[data-part='docs-entries-viewport'],
 [data-part='docs-types-viewport'],
 [data-part='example-diff-viewport'],
 [data-part='log-lines-viewport'] {
@@ -73,6 +74,7 @@ textarea,
 
 [data-part='activity-window'],
 [data-part='console-entries-window'],
+[data-part='docs-entries-window'],
 [data-part='docs-types-window'],
 [data-part='example-diff-lines'],
 [data-part='log-lines-window'] {

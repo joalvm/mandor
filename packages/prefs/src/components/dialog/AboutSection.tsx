@@ -1,7 +1,7 @@
 import { useTranslator } from '@mandor/i18n';
 import { CopyIcon, ExternalLinkIcon } from '@mandor/icons';
 import type { AppAbout } from '@mandor/ipc';
-import { bridge, fireAndForget, useMarkedCopy } from '@mandor/shell';
+import { bridge, fireAndForget, useFailureToast, useMarkedCopy } from '@mandor/shell';
 import { Button } from '@mandor/ui';
 import { useEffect, useId, useState } from 'react';
 
@@ -13,6 +13,9 @@ const PLATFORM_NAME: Readonly<Partial<Record<string, string>>> = {
     linux: 'Linux',
     win32: 'Windows',
 };
+
+/** The page of the repo that offers the forms for a report: the browser of the person opens it. */
+const REPORT_URL = 'https://github.com/joalvm/mandor/issues/new/choose';
 
 type AboutPartProps = { about: AppAbout };
 
@@ -80,8 +83,52 @@ function CopyAboutButton({ about }: AboutPartProps) {
 }
 
 /**
+ * Asks main for the text of the diagnostics and puts it on the clipboard. Main composes it, with
+ * the secrets and the folder of the person out of it, so the window only carries it from one
+ * place to another. The line under the button says what it carries and that nothing is sent: the
+ * person reads the text before it goes anywhere.
+ */
+function CopyDiagnostics() {
+    const translate = useTranslator();
+    const notifyFailure = useFailureToast();
+    const { copied, copy } = useMarkedCopy();
+
+    return (
+        <div
+            className="flex max-w-form flex-col items-center gap-gap-tight"
+            data-part="about-diagnostics"
+        >
+            <Button
+                onClick={() => {
+                    fireAndForget(
+                        bridge.app.diagnostics().then((result) => {
+                            if (!result.ok) {
+                                notifyFailure(result.error.code);
+
+                                return;
+                            }
+
+                            copy(result.value.text);
+                        }),
+                    );
+                }}
+                size="sm"
+            >
+                <CopyIcon size="sm" />
+                {translate(copied ? 'preferences:aboutCopied' : 'preferences:aboutCopyDiagnostics')}
+            </Button>
+            <p className="text-xs text-text-secondary">
+                {translate('preferences:aboutDiagnosticsHint')}
+            </p>
+        </div>
+    );
+}
+
+/**
  * What opens outside the window, each with the arrow that says so. The licenses are opened by
- * main, which is the one that knows where the install keeps them: the window names no path.
+ * main, which is the one that knows where the install keeps them: the window names no path. The
+ * page of reports is a public address, and `window.open` takes it through the same door as every
+ * link of the app, where main hands an `https:` address to the browser of the person.
  */
 function AboutLinks() {
     const translate = useTranslator();
@@ -106,6 +153,16 @@ function AboutLinks() {
                 variant="ghost"
             >
                 {translate('preferences:aboutLicenses')}
+                <ExternalLinkIcon size="sm" />
+            </Button>
+            <Button
+                onClick={() => {
+                    window.open(REPORT_URL, '_blank', 'noopener,noreferrer');
+                }}
+                size="sm"
+                variant="ghost"
+            >
+                {translate('preferences:aboutReport')}
                 <ExternalLinkIcon size="sm" />
             </Button>
         </div>
@@ -175,6 +232,7 @@ export function AboutSection() {
             <AboutFacts about={about} />
             <div className="flex flex-col items-center gap-gap-control" data-part="about-actions">
                 <CopyAboutButton about={about} />
+                <CopyDiagnostics />
                 <AboutLinks />
             </div>
             <AboutLegal />

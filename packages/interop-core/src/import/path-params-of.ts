@@ -1,12 +1,31 @@
 import type { RequestLine } from '@mandor/schema';
 
-/** One path parameter a document declares: its name and the value it keeps apart. */
-export type PathParamRow = { name: string; value: string };
+/**
+ * One path parameter a document declares: its name and the value it keeps apart, and what it
+ * says of itself when the format has a place for it: a note, and whether it is switched off.
+ */
+export type PathParamRow = {
+    name: string;
+    value: string;
+    description?: string | undefined;
+    disabled?: boolean | undefined;
+};
 
 export type PathParams = { url: string; lines: RequestLine[] };
 
 function escaped(name: string): string {
     return name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function lineOf(row: PathParamRow): RequestLine {
+    return {
+        key: row.name,
+        value: row.value,
+        enabled: row.disabled !== true,
+        ...(row.description === undefined || row.description === ''
+            ? {}
+            : { description: row.description }),
+    };
 }
 
 /**
@@ -27,6 +46,6 @@ export function pathParamsOf(url: string, rows: readonly PathParamRow[]): PathPa
 
     return {
         url: rewritten,
-        lines: named.map((row) => ({ key: row.name, value: row.value, enabled: true })),
+        lines: named.map(lineOf),
     };
 }

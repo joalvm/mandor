@@ -1,6 +1,6 @@
 import { collectionStore } from '@mandor/collections';
 import { useEditorVariables } from '@mandor/env';
-import { GraphqlOperation } from '@mandor/graphql-editor';
+import { GraphqlOperation, GraphqlRunName } from '@mandor/graphql-editor';
 import { useMessages } from '@mandor/i18n';
 import type { Connection, Environment, GraphqlBlock, Variable } from '@mandor/schema';
 import { fireAndForget } from '@mandor/shell';
@@ -59,6 +59,11 @@ export function GraphqlOperationHalf({
                 parts={crumbs}
                 transport={connection.transport}
             >
+                <GraphqlRunName
+                    operationName={block.operationName}
+                    owner={resource}
+                    query={block.query}
+                />
                 <IconButton
                     icon="send"
                     label={messages('send')}

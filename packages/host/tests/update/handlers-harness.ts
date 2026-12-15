@@ -60,6 +60,7 @@ export function start(
     const settle = vi.fn<() => Promise<void>>(() => Promise.resolve());
     const schedule = {
         configure: vi.fn<UpdateSchedule['configure']>(),
+        chosen: vi.fn<UpdateSchedule['chosen']>(),
         ready: vi.fn<UpdateSchedule['ready']>(),
         dispose: vi.fn<UpdateSchedule['dispose']>(),
     };

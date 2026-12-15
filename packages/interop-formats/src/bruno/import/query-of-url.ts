@@ -17,6 +17,7 @@ function pairOf(part: string): BrunoRow {
     return {
         name: decoded(cut < 0 ? part : part.slice(0, cut)),
         value: cut < 0 ? '' : decoded(part.slice(cut + 1)),
+        description: '',
         disabled: false,
     };
 }

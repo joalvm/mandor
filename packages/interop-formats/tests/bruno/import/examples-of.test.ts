@@ -1,8 +1,12 @@
 import type { RequestItem } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
-import type { BrunoExample } from '../../../src/bruno/document/bruno-tree.js';
+import type { BrunoExample, BrunoRow } from '../../../src/bruno/document/bruno-tree.js';
 import { examplesOf } from '../../../src/bruno/import/examples-of.js';
+
+function headerRow(name: string, value: string): BrunoRow {
+    return { name, value, description: '', disabled: false };
+}
 
 const PARENT: RequestItem = {
     name: 'Pide',
@@ -41,19 +45,45 @@ describe('the examples of a request of Bruno', () => {
         expect(examplesFrom({ bodyType: 'raro' })[0]?.contentType).toBe('');
     });
 
-    it('takes the type from the headers, and keeps them only if they say more', () => {
-        const type = { name: 'Content-Type', value: 'text/csv', disabled: false };
-        const other = { name: 'x-a', value: '1', disabled: false };
+    /** The headers are what the server answered: the type is read from them, and none is taken away. */
+    it('takes the media type from the headers, and keeps every header as it came', () => {
+        const type = headerRow('Content-Type', 'Text/CSV; charset=utf-8');
+        const other = headerRow('x-a', '1');
 
-        expect(examplesFrom({ headers: [type] })[0]).toEqual({
+        expect(examplesFrom({ headers: [type, other] })[0]).toEqual({
             name: 'Ok',
             status: '200',
             contentType: 'text/csv',
             body: '{}',
+            headers: [
+                ['Content-Type', 'Text/CSV; charset=utf-8'],
+                ['x-a', '1'],
+            ],
         });
-        expect(examplesFrom({ headers: [type, other] })[0]?.headers).toEqual([
-            ['Content-Type', 'text/csv'],
+    });
+
+    it('takes the type from the kind of body when the header of the type is blank', () => {
+        expect(examplesFrom({ headers: [headerRow('Content-Type', ' ')] })[0]?.contentType).toBe(
+            'application/json',
+        );
+    });
+
+    it('reads the headers that set a cookie as the cookies of the answer, and keeps them', () => {
+        const answer = examplesFrom({
+            headers: [
+                headerRow('Set-Cookie', 'sid=abc; Path=/; HttpOnly; Secure; SameSite=Lax'),
+                headerRow('x-a', '1'),
+                headerRow('Set-Cookie', 'raro'),
+            ],
+        })[0];
+
+        expect(answer?.cookies).toEqual([
+            { name: 'sid', value: 'abc', path: '/', httpOnly: true, secure: true, sameSite: 'lax' },
+        ]);
+        expect(answer?.headers).toEqual([
+            ['Set-Cookie', 'sid=abc; Path=/; HttpOnly; Secure; SameSite=Lax'],
             ['x-a', '1'],
+            ['Set-Cookie', 'raro'],
         ]);
     });
 

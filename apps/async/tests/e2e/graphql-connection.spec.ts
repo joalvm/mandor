@@ -1,6 +1,4 @@
-import { rm } from 'node:fs/promises';
-
-import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { diskTree, itemNamed, onDisk } from '../../../../tools/workspace/disk-by-name.mjs';
 import { startScriptedServer } from '../../../../packages/transport-async/tests/support/graphql-scripted-server.js';
@@ -9,13 +7,13 @@ import {
     type GraphqlServer,
 } from '../../../../packages/transport-async/tests/support/graphql-server.js';
 import { speakLegacy } from '../../../../packages/transport-async/tests/support/legacy-graphql-socket.js';
+import { CARET_KEYS, SUGGEST_KEY } from '../../../../packages/ui/tests/support/editor-keys.js';
 import { writeInEditor } from '../../../../packages/ui/tests/support/write-in-editor.js';
 import { chooseEnvironment, createEnvironment } from './support/environment.js';
 import {
     createConnection,
     createGraphqlConnection,
     defaultWorkspaceDir,
-    expectFirstRun,
 } from './support/first-run.js';
 import {
     connect,
@@ -26,37 +24,10 @@ import {
     writeConnectionParams,
     writeOperation,
 } from './support/graphql-flow.js';
-import { launch, makeSandbox } from './support/launch-app.js';
+import { inAnApp } from './support/in-an-app.js';
 
 const TOKEN = 'abc123';
 const REFUSED = 'The server refused the connection: forbidden';
-
-/** The server a run talks to: it is closed with the app, whatever happens. */
-type Closable = { close(): Promise<void> };
-
-/** Runs the body against a fresh app, and leaves nothing of it behind whatever happens. */
-async function inAnApp(
-    server: Closable,
-    body: (page: Page, repoRoot: string) => Promise<void>,
-): Promise<void> {
-    const sandbox = await makeSandbox();
-    let running: ElectronApplication | undefined;
-
-    try {
-        const launched = await launch(sandbox.userDataDir, sandbox.defaultRepoRoot);
-
-        running = launched.app;
-        await expectFirstRun(launched.page);
-        await body(launched.page, sandbox.repoRoot);
-    } finally {
-        if (running !== undefined) {
-            await running.close();
-        }
-
-        await server.close();
-        await rm(sandbox.root, { force: true, maxRetries: 10, recursive: true });
-    }
-}
 
 test('talks graphql-transport-ws with the params of the environment and says why a server refused it', async () => {
     const server = await startGraphqlServer({
@@ -90,7 +61,7 @@ async function suggestFromSchema(page: Page): Promise<void> {
     await page.getByRole('button', { name: 'Fetch schema' }).click();
     await expect(page.getByText(/^Schema from/)).toBeVisible();
     await writeOperation(page, '{ he');
-    await page.keyboard.press('ControlOrMeta+Space');
+    await page.keyboard.press(SUGGEST_KEY);
     await expect(page.locator('.suggest-widget')).toContainText('hello');
     await page.keyboard.press('Escape');
 }
@@ -103,7 +74,7 @@ async function readDocsToTheEnd(page: Page): Promise<void> {
     const types = page.getByRole('region', { name: 'All schema types' });
     const foot = page.locator('[data-part="schema-docs-foot"]');
 
-    await page.locator('[data-part="docs-root"]').evaluate((root) => {
+    await page.locator('[data-part="docs-page"]').evaluate((root) => {
         root.scrollTop = root.scrollHeight;
     });
 
@@ -200,6 +171,32 @@ test('keeps an operation in the collection and sends it from its own tab, by the
             .click();
         await page.getByRole('tab', { name: 'Pedidos' }).click();
         await expect(framesSaying(page, '"count":3')).toHaveCount(1);
+    });
+});
+
+/** As in GraphiQL: the operation the caret was last in goes out, and the button says which. */
+test('names the operation of the document the send runs, and sends that one', async () => {
+    const server = await startGraphqlServer();
+
+    await inAnApp(server, async (page, repoRoot) => {
+        await createGraphqlConnection(page, 'Pedidos', server.url, repoRoot);
+        await connect(page);
+
+        const named = page.locator(
+            '[data-part="connection-operation"]:visible [data-part="graphql-run-name"]',
+        );
+
+        await writeOperation(page, 'query Hi { hello } subscription Counting { count }');
+
+        await expect(named).toHaveText('Counting');
+
+        await page.keyboard.press(CARET_KEYS.toStart);
+
+        await expect(named).toHaveText('Hi');
+
+        await sendComposed(page);
+        await expect(framesSaying(page, '"hello":"world"')).toHaveCount(1);
+        await expect(framesSaying(page, '"count"')).toHaveCount(0);
     });
 });
 

@@ -6,18 +6,16 @@ import type {
     InteropRequestBody,
 } from '@mandor/interop-core';
 
+import { HTTP_METHODS } from '../http-methods.js';
 import { responsesOf } from './document-responses.js';
 import { exampleValue } from './example-value.js';
 import { parsedSchema } from './parsed-schema.js';
-
-/** The methods OpenAPI names. Anything else no reader of the document would run. */
-const HTTP_METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
 
 /**
  * The operations as the paths of the document, grouped under the route each one travels, in the
  * order the operations arrive. The route item speaks what the channel said of it; an operation
  * the document cannot name — a method it does not list, a pair already taken — does not come
- * out, and nobody says so: the format has no place to say it.
+ * out: the outline of the export says so, by the same two tests.
  */
 export function pathsOfDocument(ir: InteropDocument): Record<string, unknown> {
     const paths: Record<string, Record<string, unknown>> = {};
@@ -85,6 +83,7 @@ function parameterOf(parameter: InteropParameter): Record<string, unknown> {
         name: parameter.name,
         in: parameter.in,
         ...(parameter.required ? { required: true } : {}),
+        ...(parameter.description === undefined ? {} : { description: parameter.description }),
         schema: schema ?? {},
         ...(example === undefined ? {} : { example }),
     };

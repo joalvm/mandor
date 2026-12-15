@@ -52,4 +52,34 @@ describe('the paths of the document', () => {
         expect(paths['/b']).toEqual({ get: { security: [] } });
         expect(paths['/c']).toEqual({ get: { security: [{ basicAuth: [] }] } });
     });
+
+    it('writes what a parameter is for, when it says', () => {
+        const ir = documentOf({
+            operations: [
+                operationOf({
+                    http: httpOf({
+                        parameters: [
+                            {
+                                name: 'a',
+                                in: 'query',
+                                required: false,
+                                value: '',
+                                description: 'Cuántas',
+                            },
+                            { name: 'b', in: 'query', required: false, value: '' },
+                        ],
+                    }),
+                }),
+            ],
+        });
+
+        expect(pathsOfDocument(ir)['/pets']).toEqual({
+            get: {
+                parameters: [
+                    { name: 'a', in: 'query', description: 'Cuántas', schema: {} },
+                    { name: 'b', in: 'query', schema: {} },
+                ],
+            },
+        });
+    });
 });

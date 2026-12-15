@@ -86,6 +86,35 @@ describe('the panel of an operation', () => {
         expect((await editorAt(0)).text()).toBe(QUERY);
     });
 
+    /** GraphqlRunName in the toolbar: an operation of the collection that holds several says which. */
+    it('says which operation the send runs once the document holds several', async () => {
+        operationsStore.getState().setOperation(
+            RESOURCE,
+            createOperationItem({
+                graphql: {
+                    operationName: 'Tock',
+                    query: `${QUERY}\nsubscription Tock { tock }`,
+                    variables: '',
+                },
+                name: 'Two',
+            }),
+        );
+
+        draw();
+        await editorAt(0);
+
+        expect(screen.getByRole('note', { name: 'Runs Tock' })).toBeVisible();
+    });
+
+    it('says nothing of the operation while the document holds one', async () => {
+        operationsStore.getState().setOperation(RESOURCE, OPERATION);
+
+        draw();
+        await editorAt(0);
+
+        expect(screen.queryByRole('note')).toBeNull();
+    });
+
     it('draws nothing while the operation is not there', () => {
         vi.spyOn(asyncBridge.collections, 'readItem').mockReturnValue(new Promise(() => undefined));
 

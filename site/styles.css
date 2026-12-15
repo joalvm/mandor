@@ -689,6 +689,7 @@ a:not(
 
 .app h2,
 .files h2,
+.cli h2,
 .download h2 {
     font-size: var(--step-head);
 }
@@ -943,9 +944,11 @@ a:not(
     }
 }
 
-/* Plain files: what that means on the left, the folder itself on the right. */
+/* Plain files: what that means on the left, the folder itself on the right. The CLI mirrors it:
+   the commands on the left, what they are for on the right. */
 
-.files {
+.files,
+.cli {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     column-gap: 24px;
@@ -953,11 +956,21 @@ a:not(
     padding: clamp(96px, 12vw, 176px) var(--frame) 0;
 }
 
-.files-copy {
-    grid-column: 1 / 7;
+.files-copy,
+.cli-copy {
     display: grid;
     gap: 32px;
     align-content: center;
+}
+
+.files-copy {
+    grid-column: 1 / 7;
+}
+
+/* A column of air between the terminal and the words: the copy reads from the right side. */
+.cli-copy {
+    grid-column: 8 / -1;
+    grid-row: 1;
 }
 
 .principles {
@@ -974,13 +987,22 @@ a:not(
     font-weight: 600;
 }
 
-.files-figure {
-    grid-column: 7 / -1;
+.files-figure,
+.cli-figure {
     display: grid;
     align-content: center;
     padding: clamp(24px, 4vw, 64px);
     border-radius: var(--radius);
     background: var(--ground-2);
+}
+
+.files-figure {
+    grid-column: 7 / -1;
+}
+
+.cli-figure {
+    grid-column: 1 / 7;
+    grid-row: 1;
 }
 
 .tree {
@@ -1181,9 +1203,19 @@ a:not(
 }
 
 @supports selector(:has(*)) {
-    .panel,
-    .panel-title {
+    .panel {
         display: none;
+    }
+
+    /* The tab already names the system on screen; its heading stays for a reader that walks the
+       headings, so the installers sit under a heading of their level. */
+    .panel-title {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
     }
 
     .downloads:has(#sys-windows:checked) .panel[data-system='windows'],
@@ -1617,6 +1649,11 @@ a:not(
     font-weight: 600;
 }
 
+/* A name that heads a row breaks only where its words do: cut anywhere, formatVersion reads as two. */
+.doc-body th > code {
+    overflow-wrap: normal;
+}
+
 /* A chord is a key of keys, the way HTML writes one: the outer one only holds its keys on one line. */
 .doc-body kbd:has(> kbd) {
     min-width: 0;
@@ -1747,8 +1784,11 @@ a:not(
 
     .app-copy,
     .files-copy,
-    .files-figure {
+    .files-figure,
+    .cli-copy,
+    .cli-figure {
         grid-column: 1 / -1;
+        grid-row: auto;
     }
 
     .facts-list {
@@ -2010,5 +2050,12 @@ a:not(
 
     .source-link {
         min-height: 44px;
+    }
+}
+
+/* A phone held on its side has no height to spare for the tabs under the bar: they scroll away. */
+@media (max-width: 720px) and (max-height: 520px) {
+    .tabs {
+        position: static;
     }
 }

@@ -57,6 +57,26 @@ describe('writing the documents of a run', () => {
         ).rejects.toThrow(`--out cannot hold the reports: ${taken}`);
     });
 
+    /** The program leaves once the writing answers: a document still on its way would be cut. */
+    it('tells a document that failed only once every other one is whole', async () => {
+        const taken = join(dir, 'taken');
+        const json = join(dir, 'deep', 'er', 'mandor-results.json');
+
+        await writeFile(taken, 'a file, not a folder\n');
+
+        const writing = writeReports(
+            [
+                { reporter: 'junit', path: join(taken, 'mandor-junit.xml') },
+                { reporter: 'json', path: json },
+            ],
+            RUN,
+            captured(),
+        );
+
+        await expect(writing).rejects.toThrow();
+        await expect(readFile(json, 'utf8')).resolves.toBe(jsonReport(RUN));
+    });
+
     it('writes one with no file to stdout', async () => {
         const out = captured();
 

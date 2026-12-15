@@ -9,11 +9,13 @@
             "label": "Main",
             "request": "Request",
             "realtime": "Realtime",
+            "cli": "CLI",
             "download": "Download",
             "docs": "Docs",
             "language": "Language"
         },
         "code": "Source code on GitHub",
+        "card": "Mandor Request after sending a POST request: the JSON body on the left and the 201 Created response on the right.",
         "footer": {
             "statement": "Two API clients that keep your work in plain files on your own disk.",
             "legal": "© 2026 Alejandro Vilchez. Free software under the AGPL-3.0-only, with no warranty. Mandor is not affiliated with the owners of the other names this site mentions.",
@@ -60,7 +62,8 @@
             "source": "Source code at",
             "page": "Release notes",
             "none": "No release yet. Its first one will be listed on GitHub.",
-            "releases": "Releases"
+            "releases": "Releases",
+            "system": "Operating system"
         }
     },
     "es": {
@@ -73,11 +76,13 @@
             "label": "Principal",
             "request": "Request",
             "realtime": "Realtime",
+            "cli": "CLI",
             "download": "Descargar",
             "docs": "Docs",
             "language": "Idioma"
         },
         "code": "Código fuente en GitHub",
+        "card": "Mandor Request tras enviar un request POST: el body JSON a la izquierda y la respuesta 201 Created a la derecha.",
         "footer": {
             "statement": "Dos clientes de API que guardan tu trabajo en archivos de texto en tu propio disco.",
             "legal": "© 2026 Alejandro Vilchez. Software libre bajo la AGPL-3.0-only, sin garantía. Mandor no está afiliado a los titulares de los otros nombres que este sitio menciona.",
@@ -124,7 +129,8 @@
             "source": "Código fuente en",
             "page": "Notas de la versión",
             "none": "Aún sin versión. La primera aparecerá en GitHub.",
-            "releases": "Versiones"
+            "releases": "Versiones",
+            "system": "Sistema operativo"
         }
     }
 }

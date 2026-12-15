@@ -95,7 +95,7 @@ export { COOKIES_PER_DOMAIN, trimJar } from './cookies/trim-jar.js';
 export { bodyHold, type BodyHold, removeUnheldBodies } from './request/body-holds.js';
 export { diskBodySpill } from './request/disk-body-spill.js';
 export { type DispatchContext, dispatchItem } from './request/dispatch-item.js';
-export { failureOfSend } from './request/failure-of-send.js';
+export { failureOfSend, graphqlPayloadCode } from './request/failure-of-send.js';
 export type { HttpSendRequest } from './request/http-send.js';
 export type { ResolvedBody, ResolvedBodyOf } from './request/request-templates.js';
 export { resolvedRequestOf, resolveRequest } from './request/resolve-request.js';
@@ -115,6 +115,7 @@ export {
     collectionRunStepSchema,
     type RequestAnswer,
 } from './collection/collection-run.js';
+export type { StepFailure } from './collection/step-verdict.js';
 export {
     runCollection,
     type CollectionRunDeps,

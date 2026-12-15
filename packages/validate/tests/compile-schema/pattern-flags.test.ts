@@ -101,6 +101,16 @@ describe('a pattern no engine reads in time for every text', () => {
         });
     });
 
+    it('leaves out a name of patternProperties, and what judges the names nobody else named', () => {
+        const read = withPatternFlags({
+            additionalProperties: false,
+            patternProperties: { '^(a|aa){1,40}$': { type: 'number' }, '^x-': {} },
+            unevaluatedProperties: false,
+        });
+
+        expect(read).toEqual({ patternProperties: { '^x-': {} }, regexFlags: '' });
+    });
+
     it('leaves the flags to the names patternProperties match beside it', () => {
         expect(
             withPatternFlags({ pattern: '^\\p{L}+$', patternProperties: { '^x-': {} } }),
@@ -114,6 +124,14 @@ describe('checking values against the patterns of a schema', () => {
         const schema = compiled('{"type": "string", "pattern": "^(a|aa){1,40}$"}');
 
         expect(validateValue(schema, `${'a'.repeat(60)}b`)).toEqual([]);
+    });
+
+    it('lets through a property a name pattern left out would judge', () => {
+        const schema = compiled(
+            '{"patternProperties": {"^(a|aa){1,40}$": {"type": "number"}}, "additionalProperties": false}',
+        );
+
+        expect(validateValue(schema, { aaa: 'x' })).toEqual([]);
     });
 
     it('still judges a nested pattern the linear engine reads', () => {

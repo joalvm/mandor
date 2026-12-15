@@ -40,6 +40,14 @@ describe('documentToInterop', () => {
         }
     });
 
+    it('keeps what the document says of itself, in both format versions', async () => {
+        for (const fixture of ['pasarela-2.yaml', 'pasarela-3.yaml']) {
+            const ir = await irOf(fixture);
+
+            expect(ir.description).toBe('Recibe pedidos y devuelve recibos.');
+        }
+    });
+
     it('produces IR that meets the shared schema, in both format versions', async () => {
         for (const fixture of ['pasarela-2.yaml', 'pasarela-3.yaml']) {
             const ir = await irOf(fixture);

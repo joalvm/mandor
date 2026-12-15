@@ -124,6 +124,18 @@ describe('the looks for a version that main makes by itself', () => {
         expect(setChannel.mock.calls).toEqual([['beta'], ['stable']]);
     });
 
+    /** The window is the one that knows what was chosen: main tells it back in a report of a fault. */
+    it('tells what was chosen last, and nothing before the window handed it over', () => {
+        const { schedule } = start();
+
+        expect(schedule.chosen()).toBeUndefined();
+
+        schedule.configure({ mode: 'notify', channel: 'beta' });
+        schedule.configure({ mode: 'manual', channel: 'stable' });
+
+        expect(schedule.chosen()).toEqual({ mode: 'manual', channel: 'stable' });
+    });
+
     it('cancels what waits when it is disposed', () => {
         const { clock, checkForUpdates, schedule } = start();
 

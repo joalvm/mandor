@@ -4,6 +4,7 @@ import { useMessages } from '@mandor/i18n';
 import { DocsDeprecated } from './DocsDeprecated.js';
 import { DocsDeprecationNote } from './DocsDeprecationNote.js';
 import { DocsHeading } from './DocsHeading.js';
+import { DocsPage } from './DocsPage.js';
 import { DocsEntryList } from './DocsEntryList.js';
 import { DocsText } from './DocsText.js';
 import { DocsTitle } from './DocsTitle.js';
@@ -23,10 +24,7 @@ export function FieldDocsView({ field }: FieldDocsViewProps) {
     const oldArgs = field.args.filter(({ deprecation }) => deprecation !== undefined);
 
     return (
-        <div
-            className="flex min-h-0 flex-1 flex-col gap-gap-section overflow-y-auto px-pad-panel pt-gap-control pb-pad-panel"
-            data-part="field-docs"
-        >
+        <DocsPage>
             <DocsTitle kind={labels('docsField')}>{field.name}</DocsTitle>
             <DocsText value={field.description} />
             <DocsDeprecationNote reason={field.deprecation} />
@@ -54,13 +52,13 @@ export function FieldDocsView({ field }: FieldDocsViewProps) {
                     <DocsArgumentItem argument={argument} key={argument.name} />
                 ))}
             </DocsDeprecated>
-        </div>
+        </DocsPage>
     );
 }
 
 function DocsArgumentItem({ argument }: { argument: ArgumentDocs }) {
     return (
-        <li className="flex min-w-0 flex-col gap-gap-tight" data-part="docs-argument">
+        <div className="flex min-w-0 flex-col gap-gap-tight" data-part="docs-argument">
             <span className="flex min-w-0 flex-wrap items-baseline gap-gap-tight">
                 <DocsTyped typeLabel={argument.typeLabel}>
                     <span className="text-text-iris">{argument.name}</span>
@@ -69,7 +67,7 @@ function DocsArgumentItem({ argument }: { argument: ArgumentDocs }) {
             </span>
             <DocsText value={argument.description} />
             <DocsDeprecationNote reason={argument.deprecation} />
-        </li>
+        </div>
     );
 }
 

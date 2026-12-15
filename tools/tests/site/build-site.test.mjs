@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { buildSite } from '../../site/build-site.mjs';
+import { buildSite, SITE_URL } from '../../site/build-site.mjs';
 
 import { addressesOf, brokenOf, CODES, exists, pagesOf, WORDS } from './support/built-site.mjs';
 
@@ -119,6 +119,23 @@ describe('the built site', () => {
             expect(html, page).not.toMatch(/\sstyle="/u);
             expect(html, page).not.toMatch(/<script\b/u);
         }
+    });
+
+    it('shows a card of each page where a link to it is shared, with an image the site carries', async () => {
+        for (const page of pages) {
+            const html = await readFile(join(outDir, page), 'utf8');
+            const canonical = /<link rel="canonical" href="([^"]+)"/u.exec(html)?.[1];
+
+            expect(html, page).toContain(`<meta property="og:url" content="${canonical}" />`);
+            expect(html, page).toContain(
+                `<meta property="og:image" content="${SITE_URL}shots/card.png" />`,
+            );
+            expect(html, page).toContain(
+                '<meta name="twitter:card" content="summary_large_image" />',
+            );
+        }
+
+        expect(await exists(join(outDir, 'shots/card.png'))).toBe(true);
     });
 
     it('starts every address of the 404 page at the root, since it is served from any depth', async () => {

@@ -15,6 +15,13 @@ export type AbortWatch = {
     stop: () => void;
 };
 
+/** The longest a Node timer waits; past it, a timer fires at once. */
+const LONGEST_TIMER_MS = 2_147_483_647;
+
+/**
+ * Starts the race of a send. A total past what a timer holds waits as long as one can, some 24
+ * days, instead of firing at once.
+ */
 export function watchAborts(signal: AbortSignal, totalMs: number): AbortWatch {
     const total = new AbortController();
     let fired: AbortSource = 'none';
@@ -23,10 +30,13 @@ export function watchAborts(signal: AbortSignal, totalMs: number): AbortWatch {
         fired = 'user';
     }
 
-    const clock = setTimeout(() => {
-        fired = 'total';
-        total.abort(new DOMException('the send ran out of time', 'TimeoutError'));
-    }, totalMs);
+    const clock = setTimeout(
+        () => {
+            fired = 'total';
+            total.abort(new DOMException('the send ran out of time', 'TimeoutError'));
+        },
+        Math.min(totalMs, LONGEST_TIMER_MS),
+    );
 
     // Like the clock of `AbortSignal.timeout`, it does not keep the process alive on its own.
     clock.unref();

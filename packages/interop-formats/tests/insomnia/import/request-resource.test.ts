@@ -76,11 +76,11 @@ describe('requestResourceOf', () => {
             url: '{% uuid %}/pets',
             headers: [rowOf('X-Id', '{% uuid %}')],
             body: { mimeType: 'application/vnd.api+json', text: '{}', fileName: '', params: [] },
-            authentication: { type: 'digest' },
+            authentication: { type: 'ntlm' },
         });
 
         expect(resource.degradations).toEqual([
-            degradation('authNoEquivalentRequest', { type: 'digest' }),
+            degradation('authNoEquivalentRequest', { type: 'ntlm' }),
             degradation('bodyTypeAsText', { type: 'application/vnd.api+json' }),
             degradation('templateUnsupported', { template: '{% uuid %}' }),
         ]);
@@ -120,5 +120,26 @@ describe('requestResourceOf', () => {
             scripts: { onBeforeRequest: { source: 'const a = "{{ _.b }}";' } },
         });
         expect(resource.degradations).toEqual([degradation('urlNotEncodedInsomnia')]);
+    });
+});
+
+describe('requestResourceOf: what a row says of itself', () => {
+    it('keeps the description of each header and each parameter, and none when it is blank', () => {
+        const resource = resourceOf({
+            headers: [rowOf('Accept', 'a', { description: 'Qué acepta' }), rowOf('X', 'b')],
+            parameters: [rowOf('page', '1', { description: 'Cuál' })],
+        });
+
+        expect(resource.fields).toMatchObject({
+            headers: [
+                { key: 'Accept', value: 'a', enabled: true, description: 'Qué acepta' },
+                { key: 'X', value: 'b', enabled: true },
+            ],
+            query: [{ key: 'page', value: '1', enabled: true, description: 'Cuál' }],
+        });
+        expect(resource.fields['headers']).toEqual([
+            expect.any(Object),
+            { key: 'X', value: 'b', enabled: true },
+        ]);
     });
 });

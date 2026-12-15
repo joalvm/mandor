@@ -70,4 +70,20 @@ describe('the rows the parameters of an operation become', () => {
             { key: 'Cookie', value: 'a=1', enabled: false },
         ]);
     });
+
+    it('carries what a parameter is for on its row, and leaves the row bare when it says nothing', () => {
+        const rows = requestRowsOf([
+            parameter('query', 'limit', { description: 'Cuántas' }),
+            parameter('path', 'petId', { required: true, description: 'La mascota' }),
+            parameter('header', 'X-A'),
+        ]);
+
+        expect(rows.query).toEqual([
+            { key: 'limit', value: '', enabled: false, required: false, description: 'Cuántas' },
+        ]);
+        expect(rows.pathParams).toEqual([
+            { key: 'petId', value: '', enabled: true, required: true, description: 'La mascota' },
+        ]);
+        expect(rows.headers).toEqual([{ key: 'X-A', value: '', enabled: false, required: false }]);
+    });
 });

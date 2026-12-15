@@ -6,6 +6,7 @@ import { configDefaults, defineConfig, type TestProjectInlineConfiguration } fro
 
 import { packageThresholds } from './tools/workspace/coverage-thresholds.mjs';
 import { isolatedTests } from './tools/workspace/isolated-tests.mjs';
+import { LAZY_LOADS, trackLazyForm } from './tools/workspace/lazy-form.mjs';
 import { testGlobs } from './tools/workspace/test-globs.mjs';
 import { workspacePackages } from './tools/workspace/workspace-packages.mjs';
 
@@ -85,6 +86,35 @@ const trackedStores: Plugin = {
         }
 
         return from.includes('/node_modules/') ? null : STORES;
+    },
+};
+
+// The window loads some components apart, the first time something draws them, and a test that
+// draws one and ends before it arrived leaves the load running into the next test of the worker.
+// The code asks for the tracker of `tools/vitest/lazy-loads.ts` by the name it is rewritten to, so
+// the setup of each file can fail the test that left a load behind. Only the shape written in
+// `tools/workspace/lazy-form.mjs` is rewritten, and a guard holds every component to it.
+const LAZY_LOADS_FILE = join(import.meta.dirname, 'tools/vitest/lazy-loads.ts').replaceAll(
+    '\\',
+    '/',
+);
+
+const trackedLazy: Plugin = {
+    name: 'mandor:tracked-lazy',
+    enforce: 'pre',
+    resolveId(source) {
+        return source === LAZY_LOADS ? LAZY_LOADS_FILE : null;
+    },
+    transform(code, id) {
+        const file = id.replaceAll('\\', '/').replace(/\?.*$/u, '');
+
+        if (file.includes('/node_modules/') || !/\.tsx?$/u.test(file)) {
+            return null;
+        }
+
+        const tracked = trackLazyForm(code);
+
+        return tracked === null ? null : { code: tracked, map: null };
     },
 };
 
@@ -228,7 +258,7 @@ export default defineConfig({
             ),
             ...shareModules(
                 {
-                    plugins: [trackedStores],
+                    plugins: [trackedStores, trackedLazy],
                     resolve: { alias: GRAPHQL_COPY },
                     test: {
                         name: 'dom',

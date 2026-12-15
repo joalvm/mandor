@@ -8,6 +8,32 @@ import { fixtureText } from '../support/sample-workspace.js';
 
 const MINIMAL = 'mandor: workspace\nformatVersion: 1\napp: sync\nworkspace:\n  name: Tienda\n';
 
+/** The error the reader throws for a text; a text it reads is a failure of the test. */
+function parseError(text: string): MandorParseError {
+    try {
+        parseMandorDocument(text, 'sync');
+    } catch (error) {
+        if (error instanceof MandorParseError) {
+            return error;
+        }
+
+        throw error;
+    }
+
+    throw new Error('the text was read');
+}
+
+/** What a call throws, so a test can look at all of it. */
+function catchError(call: () => unknown): unknown {
+    try {
+        call();
+    } catch (error) {
+        return error;
+    }
+
+    throw new Error('the call did not throw');
+}
+
 describe('parseMandorDocument', () => {
     it('reads a bundle whole, with what it left out filled in', () => {
         const bundle = parseMandorDocument(MINIMAL, 'sync');
@@ -30,12 +56,50 @@ describe('parseMandorDocument', () => {
         expect(() => parseMandorDocument('not yaml: [', 'sync')).toThrow(MandorParseError);
     });
 
-    it.each([0, 3, 99])(
-        'refuses the format version %s instead of reading part of it',
+    /** A person who wrote the file by hand needs the place the text stops reading, not line 1. */
+    it('says where a text that does not read as YAML stops reading, and why', () => {
+        const text = ['mandor: workspace', 'formatVersion: 2', 'app: sync', 'workspace: [a', ''];
+        const error = catchError(() => parseMandorDocument(text.join('\n'), 'sync'));
+
+        expect(error).toBeInstanceOf(MandorParseError);
+
+        const [problem, ...others] = (error as MandorParseError).located;
+
+        expect(others).toEqual([]);
+        expect(problem).toMatchObject({ path: '', line: 5, column: 1 });
+        expect(problem?.message).toMatch(/^The file is not valid YAML: Flow sequence/u);
+    });
+
+    /** JSON reads a key written twice where YAML stops: the file read, and it is no workspace. */
+    it.each(['openapi: 3.1.0\n', '{"a": 1, "a": 2}'])(
+        'keeps saying a file that reads, and is no workspace, is not one: %s',
+        (text) => {
+            const error = catchError(() => parseMandorDocument(text, 'sync'));
+
+            expect((error as MandorParseError).located).toEqual([]);
+            expect((error as MandorParseError).problems).toEqual([
+                'This is not a Mandor workspace file',
+            ]);
+        },
+    );
+
+    it.each([3, 99])(
+        'refuses the later format version %s as newer, instead of reading part of it',
         (version) => {
             const text = MINIMAL.replace('formatVersion: 1', `formatVersion: ${String(version)}`);
 
             expect(() => parseMandorDocument(text, 'sync')).toThrow(FormatVersionError);
+        },
+    );
+
+    /** Updating would not read it either: the file is wrong, and says so at its version. */
+    it.each(['0', '-1', '1.5', '.nan'])(
+        'refuses the format version %s as a wrong file, not a newer one',
+        (version) => {
+            const text = MINIMAL.replace('formatVersion: 1', `formatVersion: ${version}`);
+
+            expect(() => parseMandorDocument(text, 'sync')).toThrow(MandorParseError);
+            expect(() => parseMandorDocument(text, 'sync')).toThrow(/formatVersion: /u);
         },
     );
 
@@ -44,6 +108,14 @@ describe('parseMandorDocument', () => {
 
         expect(() => parseMandorDocument(text, 'sync')).toThrow(MandorParseError);
         expect(() => parseMandorDocument(text, 'sync')).toThrow(/workspace\.name/);
+    });
+
+    it('says where the bundle is wrong, by the line and the column of the field', () => {
+        const error = parseError(MINIMAL.replace('name: Tienda', 'name: " "'));
+
+        expect(error.located).toHaveLength(1);
+        expect(error.located[0]).toMatchObject({ path: 'workspace.name', line: 5, column: 9 });
+        expect(error.problems[0]?.startsWith('line 5, column 9: workspace.name: ')).toBe(true);
     });
 
     it('refuses a bundle of the other app and says which app it belongs to', () => {

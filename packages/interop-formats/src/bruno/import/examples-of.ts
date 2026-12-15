@@ -1,4 +1,4 @@
-import { pathParamsOf, type Degradation } from '@mandor/interop-core';
+import { mediaTypeOf, pathParamsOf, type Degradation } from '@mandor/interop-core';
 import {
     exampleOverrides,
     type HttpSend,
@@ -8,6 +8,7 @@ import {
 
 import type { BrunoExample, BrunoRow } from '../document/bruno-tree.js';
 import { requestBodyOf } from './body-of.js';
+import { cookiesOfHeaders } from './example-cookies.js';
 import { queryOfUrl } from './query-of-url.js';
 import { linesOf } from './request-lines.js';
 
@@ -25,11 +26,11 @@ function isContentType({ name }: BrunoRow): boolean {
     return name.toLowerCase() === 'content-type';
 }
 
-/** The headers it answers with, when they say more than the type, which has its own field. */
+/** The headers it answers with, as they came: the type and the cookies are read of them, not taken out. */
 function headersOf(rows: readonly BrunoRow[]): Pick<RequestExample, 'headers'> {
-    const named = rows.filter(({ name }) => name.trim() !== '');
+    const named = rows.filter((row) => row.name.trim() !== '');
 
-    return named.every(isContentType)
+    return named.length === 0
         ? {}
         : { headers: named.map(({ name, value }): [string, string] => [name, value]) };
 }
@@ -60,15 +61,24 @@ function requestOf(example: BrunoExample, parent: HttpSend): ExampleMapping {
     };
 }
 
+/** The media type the headers say, or the one the kind of the body says when they say none. */
+function typeOf(headers: readonly BrunoRow[], bodyType: string): string {
+    const said = mediaTypeOf(headers.find(isContentType)?.value ?? '');
+
+    return said === '' ? (TYPE_OF_BODY.get(bodyType) ?? '') : said;
+}
+
+/** The cookies an answer sets are the `Set-Cookie` headers, as OpenCollection keeps no cookies. */
 function answerOf({ name, status, headers, bodyType, body }: BrunoExample): RequestExample {
-    const said = headers.find(isContentType)?.value;
+    const cookies = cookiesOfHeaders(headers);
 
     return {
         name: name === '' ? status : name,
         status: status === '' ? 'default' : status,
-        contentType: said ?? TYPE_OF_BODY.get(bodyType) ?? '',
+        contentType: typeOf(headers, bodyType),
         body,
         ...headersOf(headers),
+        ...(cookies.length === 0 ? {} : { cookies }),
     };
 }
 

@@ -90,6 +90,34 @@ describe('the half of the operation of a GraphQL connection', () => {
         expect(liveOperationsStore.getState().byConnection['alpha']).toHaveLength(1);
     });
 
+    /** GraphqlRunName beside the send: the one operation of a document needs no name said. */
+    it('says which operation the send runs once the document holds several', async () => {
+        operationComposerStore.getState().select('alpha', {
+            graphql: {
+                operationName: 'Create',
+                query: 'query List { a }\nmutation Create { b }',
+                variables: '',
+            },
+            name: 'Two',
+            resource: '',
+        });
+        await mountGraphqlPanel();
+
+        expect(screen.getByRole('note', { name: 'Runs Create' })).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled();
+    });
+
+    it('says nothing of the operation while the document holds one', async () => {
+        operationComposerStore.getState().select('alpha', {
+            graphql: { operationName: 'Tick', query: QUERY, variables: '' },
+            name: 'Tick',
+            resource: '',
+        });
+        await mountGraphqlPanel();
+
+        expect(screen.queryByRole('note')).toBeNull();
+    });
+
     it('names the operation of the collection it holds, and lets it go from its band', async () => {
         operationComposerStore.getState().select('alpha', {
             graphql: { query: QUERY, variables: '' },

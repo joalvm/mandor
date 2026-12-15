@@ -128,4 +128,45 @@ describe('the network a websocket dials through', () => {
         expect(proxy.targets).toEqual([new URL(server.url).host]);
         watched.client.dispose();
     });
+
+    /** A proxy that takes the connection and never opens the tunnel holds no attempt forever. */
+    it.each(['http', 'socks5'])(
+        'gives the handshake up when a %s proxy never opens the tunnel',
+        async (scheme) => {
+            const silent = await started(startSilentServer());
+            const watched = watchWsClient('ws://127.0.0.1:9/', {
+                handshakeTimeoutMs: 50, // timing-policy: the handshake deadline is the rule under test
+                proxy: { url: `${scheme}://127.0.0.1:${String(silent.port)}` },
+            });
+
+            watched.client.open();
+
+            await vi.waitFor(() => {
+                expect(watched.errors.at(0)?.message).toMatch(/timed out/u);
+            });
+            expect(watched.states).toContain('error');
+            watched.client.dispose();
+        },
+    );
+
+    it('lets go of the HTTP proxy it gave up on', async () => {
+        const silent = await started(startSilentServer());
+        const watched = watchWsClient('ws://127.0.0.1:9/', {
+            handshakeTimeoutMs: 50, // timing-policy: the handshake deadline is the rule under test
+            proxy: { url: `http://127.0.0.1:${String(silent.port)}` },
+        });
+
+        watched.client.open();
+        // Counted on arrival: the handshake gives up within its deadline, and a poll of what the
+        // proxy still holds could come after it already let go.
+        await vi.waitFor(() => {
+            expect(silent.reached()).toBe(1);
+        });
+
+        await vi.waitFor(async () => {
+            expect(watched.states).toContain('closed');
+            expect(await silent.held()).toBe(0);
+        });
+        watched.client.dispose();
+    });
 });

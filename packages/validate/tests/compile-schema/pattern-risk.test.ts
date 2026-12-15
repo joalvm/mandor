@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { uncheckedPattern } from '../../src/compile-schema/pattern-risk.js';
+import {
+    nameRegex,
+    uncheckedName,
+    uncheckedPattern,
+} from '../../src/compile-schema/pattern-risk.js';
 
 /**
  * The runner sets the regex flags of the app: V8 reads a pattern that backtracks too much again
@@ -33,5 +37,31 @@ describe('the patterns a schema keeps but no check reads', () => {
         ['a risky pattern that is no regex at all', '^(a+)+)$'],
     ])('checks %s', (_name, pattern) => {
         expect(uncheckedPattern(pattern)).toBe(false);
+    });
+});
+
+describe('the patterns of property names the checker leaves out', () => {
+    it('leaves out one built to backtrack that no engine reads in time', () => {
+        expect(uncheckedName('^(a|aa){1,40}$')).toBe(true);
+        expect(uncheckedName('^(\\p{L}+)+$')).toBe(true);
+    });
+
+    it('keeps one that only needs u, and one the linear engine reads', () => {
+        expect(uncheckedName('^\\p{L}+$')).toBe(false);
+        expect(uncheckedName('^(a+)+$')).toBe(false);
+    });
+});
+
+describe('the regex property names are read with', () => {
+    /** With `u`, a pattern built to backtrack never reaches the linear engine. */
+    it('reads without u a pattern that does not need it', () => {
+        expect(nameRegex('^(a+)+$')?.flags).toBe('');
+        expect(nameRegex('^\\p{L}+$')?.flags).toBe('u');
+    });
+
+    it('gives none for a text that is no regex, or for a pattern the checker leaves out', () => {
+        expect(nameRegex('(')).toBeNull();
+        expect(nameRegex('^(a|aa){1,40}$')).toBeNull();
+        expect(nameRegex('^(\\p{L}+)+$')).toBeNull();
     });
 });

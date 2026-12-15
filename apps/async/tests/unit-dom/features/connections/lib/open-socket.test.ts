@@ -20,6 +20,15 @@ afterEach(() => {
 });
 
 describe('asking main to open a socket', () => {
+    /** The person asked for it: the network returning must not ask a second time. */
+    it('takes the mark that the connection would open again by itself', async () => {
+        connectionsStore.getState().setRevivable('alpha', true);
+
+        await openSocket(fakeConnection('alpha', 'Gateway'), SCOPE);
+
+        expect(connectionsStore.getState().revivable).toEqual({});
+    });
+
     it('hands main the scripts of the connection, as they are now', async () => {
         const open = vi.spyOn(asyncBridge.ws, 'open');
 

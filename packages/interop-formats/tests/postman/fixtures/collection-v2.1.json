@@ -154,8 +154,8 @@
                     "request": {
                         "method": "GET",
                         "auth": {
-                            "type": "digest",
-                            "digest": [{ "key": "username", "value": "ana", "type": "string" }]
+                            "type": "hawk",
+                            "hawk": [{ "key": "username", "value": "ana", "type": "string" }]
                         },
                         "url": { "raw": "{{base}}/legacy" }
                     }

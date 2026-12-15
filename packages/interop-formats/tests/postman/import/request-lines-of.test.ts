@@ -17,4 +17,16 @@ describe('requestLinesOf', () => {
             pathParams: [{ key: 'id', value: '3', enabled: false }],
         });
     });
+
+    it('carries what a parameter says it is for, and says nothing when it says nothing', () => {
+        const lines = requestLinesOf([
+            { name: 'q', in: 'query', required: true, value: '1', description: 'La búsqueda' },
+            { name: 'H', in: 'header', required: true, value: '2' },
+        ]);
+
+        expect(lines.query).toEqual([
+            { key: 'q', value: '1', enabled: true, description: 'La búsqueda' },
+        ]);
+        expect(lines.headers).toEqual([{ key: 'H', value: '2', enabled: true }]);
+    });
 });

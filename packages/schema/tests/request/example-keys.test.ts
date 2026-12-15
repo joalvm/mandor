@@ -5,6 +5,7 @@ import {
     exampleKeys,
     examplesApart,
     uniqueExampleName,
+    withExamplesApart,
 } from '../../src/request/example-keys.js';
 
 function named(...names: string[]): { name: string }[] {
@@ -73,5 +74,22 @@ describe('a name for a new example', () => {
             { name: 'OK (2)' },
         ]);
         expect(examplesApart([first])[0]).toBe(first);
+    });
+});
+
+describe('the examples of a body as an import writes them', () => {
+    it('files two examples that share a name apart, and leaves out one with no name', () => {
+        const body = { url: 'u', examples: [{ name: 'ok' }, { status: 200 }, { name: 'ok' }] };
+
+        expect(withExamplesApart(body)).toEqual({
+            url: 'u',
+            examples: [{ name: 'ok' }, { name: 'ok (2)' }],
+        });
+    });
+
+    it('leaves a body with no list of examples as it is', () => {
+        const body = { url: 'u', examples: 'none' };
+
+        expect(withExamplesApart(body)).toBe(body);
     });
 });

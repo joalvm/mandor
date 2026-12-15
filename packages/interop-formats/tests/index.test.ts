@@ -5,7 +5,10 @@ import {
     brunoFormat,
     harFormat,
     insomniaFormat,
+    mandorProblems,
+    MandorParseError,
     openapiFormat,
+    parseMandorDocument,
     postmanFormat,
 } from '../src/index.js';
 
@@ -21,5 +24,15 @@ describe('the barrel of interop-formats', () => {
                 harFormat,
             ].map((format) => format.id),
         ).toEqual(['openapi', 'asyncapi', 'postman', 'insomnia', 'bruno', 'har']);
+    });
+
+    it('states how a workspace file is read and where each problem of it is, for a tool that checks one', () => {
+        const text = 'mandor: workspace\nformatVersion: 2\napp: sync\nworkspace:\n    name: A\n';
+
+        expect(parseMandorDocument(text, 'sync').workspace.name).toBe('A');
+        expect(() => parseMandorDocument('app: sync\n', 'sync')).toThrow(MandorParseError);
+        expect(mandorProblems(text, [{ path: ['app'], message: 'm' }])).toEqual([
+            { path: 'app', message: 'm', line: 3, column: 6 },
+        ]);
     });
 });

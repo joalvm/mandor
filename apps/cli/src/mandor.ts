@@ -61,8 +61,8 @@ function drained(stream: NodeJS.WriteStream): Promise<void> {
 }
 
 /**
- * The program: the only place that touches the process. The first Ctrl+C, or the SIGTERM of a
- * cancelled CI job or a stopped container, cuts the run, which still tells what it ran; a second
+ * The program: the only place that touches the process. The first Ctrl+C, the SIGTERM of a
+ * cancelled CI job or a stopped container, or the SIGHUP of a closed terminal, cuts the run, which still tells what it ran; a second
  * one leaves at once. It exits when it is done: a socket a server keeps alive must not hold a CI
  * job open.
  */
@@ -81,6 +81,7 @@ async function main(): Promise<void> {
 
     process.on('SIGINT', interrupt);
     process.on('SIGTERM', interrupt);
+    process.on('SIGHUP', interrupt);
     process.stdout.on('error', ignoreClosedPipe);
     process.stderr.on('error', ignoreClosedPipe);
 
@@ -98,6 +99,7 @@ async function main(): Promise<void> {
 
     process.off('SIGINT', interrupt);
     process.off('SIGTERM', interrupt);
+    process.off('SIGHUP', interrupt);
     slots.close();
     await Promise.all([drained(process.stdout), drained(process.stderr)]);
     process.exit(code);

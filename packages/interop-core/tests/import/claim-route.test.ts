@@ -30,4 +30,20 @@ describe('claimRoute', () => {
         expect(claimRoute(taken, '', 'Tienda', 'collection')).toBe('tienda');
         expect(claimRoute(taken, '', 'Tienda', 'collection')).toBe('tienda-2');
     });
+
+    /** A folder of thousands of requests reads within the clock of the import, alike or not. */
+    it('claims twenty thousand ids of one directory at once', () => {
+        const taken: TakenRoutes = new Map();
+        const started = performance.now();
+        let alike = '';
+
+        for (let index = 0; index < 10_000; index += 1) {
+            claimRoute(taken, 'tienda', `Pedido ${String(index)}`, 'request');
+            alike = claimRoute(taken, 'tienda', 'Lista', 'request');
+        }
+
+        expect(alike).toBe('tienda/lista-10000');
+        expect(taken.get('tienda')?.size).toBe(20_000);
+        expect(performance.now() - started).toBeLessThan(3_000);
+    });
 });

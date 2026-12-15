@@ -2,7 +2,10 @@ import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
+import { PUBLISHED_CONTRACT_REVISIONS } from '../../packages/schema/src/bundle/bundle-format.ts';
+
 import { appPaths } from './app-paths.mjs';
+import { refuseUnpublishedContract, revisionWrittenAt } from './release-contract.mjs';
 import { bumpOf, changesOf, releaseNotes } from './release-changes.mjs';
 import { appNamed, compareVersions, previousTag, releaseOf } from './release-tag.mjs';
 
@@ -143,14 +146,24 @@ const PLANS = { beta: planBeta, stable: planStable };
  * What a release of an app on a channel will be: its tag, the commit it builds and the changes
  * its notes list. `releases` are the ones the app has, each with the commit of its tag;
  * `changesBetween(from, to)` lists the changes of the app in that range, from the start when
- * `from` is none; `workflowsBetween(from, to)`, the workflow files that differ between the two.
+ * `from` is none; `workflowsBetween(from, to)`, the workflow files that differ between the two;
+ * `contract`, `writtenAt(sha)` the revision of the contract the build of a commit writes, none
+ * from before there was one, and the revisions that are published. The commit is the one the
+ * release builds: a stable builds its beta's, whatever `main` writes since.
  */
-export function planRelease({ channel, ...input }) {
+export function planRelease({ channel, contract, ...input }) {
     if (!Object.hasOwn(PLANS, channel)) {
         throw new Error(`"${channel}" is no channel: it is beta or stable.`);
     }
 
-    return PLANS[channel](input);
+    const plan = PLANS[channel](input);
+
+    refuseUnpublishedContract({
+        written: contract.writtenAt(plan.sha),
+        published: contract.published,
+    });
+
+    return plan;
 }
 
 function git(args) {
@@ -223,6 +236,7 @@ function main([name = '', channel = '', forced = '', notesFile = 'release-notes.
         head,
         changesBetween,
         workflowsBetween: gitWorkflowsBetween,
+        contract: { writtenAt: revisionWrittenAt, published: PUBLISHED_CONTRACT_REVISIONS },
     });
     const repository = process.env['GITHUB_REPOSITORY'] ?? 'joalvm/mandor';
     const server = process.env['GITHUB_SERVER_URL'] ?? 'https://github.com';

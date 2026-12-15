@@ -153,14 +153,12 @@ describe('the request as code, as the dialog asks for it', () => {
     });
 
     it('keeps the code of the refusal when main refuses', async () => {
-        vi.spyOn(syncBridge.codegen, 'snippet').mockResolvedValue(
-            failure('snippet-failed', 'boom'),
-        );
+        vi.spyOn(syncBridge.codegen, 'snippet').mockResolvedValue(failure('bad-request', 'boom'));
 
         const { result } = snippetHook({ open: true, target: 'curl' });
 
         await waitFor(() => {
-            expect(result.current).toEqual({ state: 'failed', error: 'snippet-failed' });
+            expect(result.current).toEqual({ state: 'failed', error: 'bad-request' });
         });
     });
 

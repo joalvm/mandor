@@ -56,7 +56,11 @@ export function responseOf(
     };
 }
 
-/** The request head and body undici sends, or nothing when the request carries no body. */
+/**
+ * The request head and body undici sends, or nothing when the request carries no body. Undici's
+ * own waits for the head and between body chunks are off: at five minutes by default, they would
+ * cut a request its own timeout lets run longer, and that timeout already bounds the send.
+ */
 export function dispatchOptionsOf(
     request: Pick<SyncRequest, 'body' | 'headers' | 'method'>,
     url: URL,
@@ -68,6 +72,8 @@ export function dispatchOptionsOf(
         headers: headersForUrl(request.headers, url)
             .map(([name, value]) => [name, value])
             .flat(),
+        headersTimeout: 0,
+        bodyTimeout: 0,
     };
 
     if (request.body !== undefined) {

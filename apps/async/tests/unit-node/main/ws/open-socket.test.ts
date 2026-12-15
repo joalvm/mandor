@@ -6,7 +6,7 @@ import { createWorkspace, writeRepoTree } from '@mandor/store-fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { type DialNetwork, UnsupportedProxyError } from '@mandor/runner';
-import { SocketOpenError } from '@mandor/transport-async';
+import { SocketOpenCancelledError, SocketOpenError } from '@mandor/transport-async';
 import { closeRepo, openRepo } from '@mandor/host/testing';
 import { openSocket, type OpenedSocket } from '../../../../src/main/ws/open-socket.js';
 import type { SocketManager, SocketOpenRequest } from '../../../../src/main/ws/socket-manager.js';
@@ -144,6 +144,14 @@ describe('the network a socket opens through', () => {
         );
 
         expect(answer).toMatchObject({ ok: false, error: { code: 'ws-open-failed' } });
+    });
+
+    /** The person closed the socket while it dialled: nothing failed, so nothing is said as a failure. */
+    it('answers an open the person cancelled with the code of a cancel, and forgets it', async () => {
+        const answer = await open({ tls: {} }, new SocketOpenCancelledError('echo'));
+
+        expect(answer).toMatchObject({ ok: false, error: { code: 'ws-open-cancelled' } });
+        expect(kept.size).toBe(0);
     });
 
     it('answers what the transport could not name with the code of the channel', async () => {

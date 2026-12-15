@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { httpResponseSchema } from '../../src/response/http-response.js';
+import { httpResponseSchema, responseCookieSchema } from '../../src/response/http-response.js';
 
 const response = {
     status: 200,
@@ -84,5 +84,13 @@ describe('httpResponseSchema', () => {
 
     it('refuses a field it does not know', () => {
         expect(httpResponseSchema.safeParse({ ...response, extra: 1 }).success).toBe(false);
+    });
+});
+
+describe('responseCookieSchema', () => {
+    it('leaves out a key of a cookie it does not list, and reads the cookie', () => {
+        const cookie = { name: 'id', value: '1', httpOnly: true, secure: false };
+
+        expect(responseCookieSchema.parse({ ...cookie, partitioned: true })).toEqual(cookie);
     });
 });

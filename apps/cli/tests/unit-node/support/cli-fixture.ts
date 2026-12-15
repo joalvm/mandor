@@ -5,7 +5,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { forgetSessionSecrets } from '@mandor/runner';
-import { createEnvironment, createRequestItem, type RequestItem } from '@mandor/schema';
+import {
+    createEnvironment,
+    createRequestItem,
+    GRAPHQL_REQUEST_ITEM_KIND,
+    type GraphqlRequestItem,
+    type RequestItem,
+} from '@mandor/schema';
 import {
     collectionDir,
     createWorkspace,
@@ -42,6 +48,8 @@ export type CliFixture = {
         fields?: Partial<RequestItem>,
         tags?: readonly string[],
     ) => Promise<void>;
+    /** A request of GraphQL at `path`, its fields as they come. */
+    graphql: (path: string, fields: Omit<Partial<GraphqlRequestItem>, 'name'>) => Promise<void>;
     /** A file under the collections of the workspace of Request, written as it comes. */
     file: (path: string, text: string) => Promise<void>;
     stop: () => Promise<void>;
@@ -57,8 +65,21 @@ export async function rememberIn(userData: string, origin: StoredOrigin): Promis
 const ISSUED = { access_token: 'issued', token_type: 'Bearer', expires_in: 60 };
 
 /**
- * Every request is answered with what it carried, but `/slow`, which the test ends, and
- * `/token`, which grants a token.
+ * The body the server answers a url with when it is not what the request carried; `/hero-errors`
+ * is a 200 whose operation of GraphQL failed inside it.
+ */
+const BODY_OF_URL: Record<string, unknown> = {
+    '/token': ISSUED,
+    '/hero-errors': { data: null, errors: [{ message: 'no such hero' }] },
+};
+
+/** The status the server answers a url with when it is not a 200: a server that fails. */
+const STATUS_OF_URL: Record<string, number> = { '/boom': 500 };
+
+/**
+ * Every request is answered with what it carried, but `/slow`, which the test ends, `/token`,
+ * which grants a token, `/boom`, which fails with a 500, and `/hero-errors`, which says in a 200
+ * that its operation of GraphQL failed.
  */
 function answer(request: IncomingMessage, response: ServerResponse): void {
     const echoed = { url: request.url, headers: request.headers };
@@ -67,8 +88,10 @@ function answer(request: IncomingMessage, response: ServerResponse): void {
         return;
     }
 
-    response.writeHead(200, { 'content-type': 'application/json' });
-    response.end(JSON.stringify(request.url === '/token' ? ISSUED : echoed));
+    response.writeHead(STATUS_OF_URL[request.url ?? ''] ?? 200, {
+        'content-type': 'application/json',
+    });
+    response.end(JSON.stringify(BODY_OF_URL[request.url ?? ''] ?? echoed));
 }
 
 async function serve(
@@ -149,6 +172,14 @@ export async function startCliFixture(): Promise<CliFixture> {
                 name,
                 tags: [...tags],
                 body,
+            });
+        },
+        graphql: async (path, fields) => {
+            await writeItem(root, WORKSPACE, path, {
+                kind: GRAPHQL_REQUEST_ITEM_KIND,
+                name: path,
+                tags: [],
+                body: fields,
             });
         },
         file: async (path, text) => {

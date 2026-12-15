@@ -1,6 +1,6 @@
 <!--
 title: Get started with Mandor Request — Mandor
-description: Your first request in Mandor Request, then environments and variables, the files it writes, sharing a workspace through an origin, scripts and imports.
+description: Your first request in Mandor Request, GraphQL, environments and variables, the files it writes, origins, scripts and imports.
 -->
 <article class="doc">
     <div class="doc-side">
@@ -13,6 +13,7 @@ description: Your first request in Mandor Request, then environments and variabl
         <ul class="doc-toc">
             <li><a href="#workspace">Your workspace</a></li>
             <li><a href="#first-request">Your first request</a></li>
+            <li><a href="#graphql">GraphQL</a></li>
             <li><a href="#environments">Environments and variables</a></li>
             <li><a href="#files">The files on disk</a></li>
             <li><a href="#origins">Share it through an origin</a></li>
@@ -58,6 +59,22 @@ description: Your first request in Mandor Request, then environments and variabl
                 For a quick try outside any collection, the <strong>+</strong> at the end of the
                 tabs opens a loose request. Save it and <strong>Save to…</strong> asks for its
                 collection or folder; close it unsaved and it is gone.
+            </p>
+        </section>
+
+        <section id="graphql">
+            <h2>GraphQL</h2>
+            <p>
+                The menu of a collection or a folder adds a <strong>New GraphQL request</strong>:
+                the query on the left, its variables under it and the response beside it.
+                <strong>Fetch schema</strong> asks the server for it by introspection, or
+                <strong>Import schema…</strong> reads it from an SDL or JSON file.
+            </p>
+            <p>
+                With the schema, the editor completes fields and arguments and marks what does not
+                exist, and <strong>Documentation</strong> opens every type beside it, with its
+                fields and what is deprecated, as GraphiQL does. A query written wrong still goes
+                out as you wrote it, and the server answers with the error.
             </p>
         </section>
 
@@ -165,31 +182,31 @@ workspaces/&lt;id&gt;/
             <table>
                 <tbody>
                     <tr>
-                        <td>Command palette</td>
+                        <th scope="row">Command palette</th>
                         <td>
                             <kbd><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd></kbd>
                         </td>
                     </tr>
                     <tr>
-                        <td>Send</td>
+                        <th scope="row">Send</th>
                         <td>
                             <kbd><kbd>Ctrl</kbd>+<kbd>Enter</kbd></kbd>
                         </td>
                     </tr>
                     <tr>
-                        <td>Save</td>
+                        <th scope="row">Save</th>
                         <td>
                             <kbd><kbd>Ctrl</kbd>+<kbd>S</kbd></kbd>
                         </td>
                     </tr>
                     <tr>
-                        <td>Search the workspace</td>
+                        <th scope="row">Search the workspace</th>
                         <td>
                             <kbd><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></kbd>
                         </td>
                     </tr>
                     <tr>
-                        <td>Settings</td>
+                        <th scope="row">Settings</th>
                         <td>
                             <kbd><kbd>Ctrl</kbd>+<kbd>,</kbd></kbd>
                         </td>

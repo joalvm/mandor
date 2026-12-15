@@ -29,6 +29,7 @@ export { formBodyOf, type BodyMapping, type FormRow } from './import/form-body-o
 export { type VariablePlace, variablesOf } from './import/variables-of.js';
 export { ownScriptsOf } from './import/own-scripts-of.js';
 export {
+    awsv4Draft,
     checkedAuth,
     loopbackPortOf,
     optionalField,
@@ -46,7 +47,7 @@ export { collectionsToWrite } from './workspace/collections-to-write.js';
 export { colonPathOf } from './export/colon-path-of.js';
 export { concreteAuthOf } from './export/concrete-auth-of.js';
 export { listedRows } from './export/listed-rows.js';
-export { namedRowsOf } from './export/named-rows-of.js';
+export { describedRowsOf, namedRowsOf } from './export/named-rows-of.js';
 export { variablesOverGlobals } from './export/variables-over-globals.js';
 export { SUBPROTOCOL_HEADER, websocketHeaderRows } from './export/websocket-header-rows.js';
 export { loopbackRedirectOf } from './export/loopback-redirect-of.js';
@@ -64,6 +65,8 @@ export {
 } from './import/resource-parts.js';
 export { urlProtocolOf } from './ir/url-protocol.js';
 export { documentRootOf } from './format/document-root.js';
+export { mediaTypeOf, PLAIN_BODY_TYPES, plainWordOf } from './format/media-type-of.js';
+export { cookieOfSetCookie, saysCookie, setCookieOf } from './format/set-cookie.js';
 export { documentYamlOf } from './format/document-yaml.js';
 export { irDiff } from './ir/ir-diff.js';
 export { isRecord } from './ir/is-record.js';
@@ -82,17 +85,15 @@ export { resourcesInScope } from './scope/resources-in-scope.js';
 export { INTEROP_INPUTS, type InteropInput } from './format/interop-input.js';
 export { readSoleDocument } from './format/read-sole-document.js';
 export { soleFileOf, sniffSoleFile } from './format/sole-file.js';
+export { withoutByteOrderMark } from './format/without-byte-order-mark.js';
 export { childrenInOrder, inSequence } from './workspace/children-in-order.js';
 export { workspaceToIr } from './workspace/workspace-to-interop.js';
 export { selectWorkspaceData } from './workspace/select-workspace-data.js';
 export { workspaceDataInScope } from './workspace/workspace-data-in-scope.js';
 export { type OutlineKind, type OutlineLoss } from './workspace/outline-kind.js';
 export { type UnkeptParts } from './workspace/unkept-parts.js';
-export {
-    outlineNodeSchema,
-    workspaceOutline,
-    type OutlineNode,
-} from './workspace/workspace-outline.js';
+export { type OutlineNode } from './workspace/outline-node.js';
+export { outlineNodeSchema, workspaceOutline } from './workspace/workspace-outline.js';
 export {
     type WorkspaceCollectionSource,
     type WorkspaceData,

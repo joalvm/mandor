@@ -237,6 +237,12 @@ export {
     appAboutSchema,
     type AppAbout,
 } from './app/app-about.js';
+export {
+    appDiagnosticsRequestSchema,
+    appDiagnosticsResultSchema,
+    appDiagnosticsSchema,
+    type AppDiagnostics,
+} from './app/app-diagnostics.js';
 export { appOpenLicensesRequestSchema } from './app/app-open-licenses.js';
 export {
     APPEARANCE_SOURCES,
@@ -329,6 +335,7 @@ export {
     type ActivityRecord,
     type WsActivityPush,
 } from './ws/ws-activity.js';
+export { operationEndOf } from './ws/operation-end.js';
 export type { WsArea } from './ws/ws-area.js';
 export { wsCloseRequestSchema, type WsCloseRequest } from './ws/ws-close.js';
 export { wsOpenRequestSchema, type WsOpenRequest } from './ws/ws-open.js';
@@ -407,6 +414,7 @@ export {
     graphqlSchemaReadRequestSchema,
     graphqlSchemaReadResultSchema,
 } from './graphql/graphql-schema-read.js';
+export type { GraphqlSchemaKept } from './graphql/graphql-schema-kept.js';
 export type { CodegenArea } from './codegen/codegen-area.js';
 export {
     CURL_TEXT_MAX,

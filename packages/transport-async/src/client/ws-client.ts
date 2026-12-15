@@ -1,11 +1,15 @@
 import { WebSocket, type RawData } from 'ws';
 
+import { DEFAULT_HANDSHAKE_TIMEOUT_MS } from './client-network.js';
 import { dialOptionsOf, type WsClientOptions } from './dial-options-of.js';
 import { startKeepalive, type KeepaliveSettings } from './keepalive-watchdog.js';
 import { assertSocketUrl } from '../url/assert-socket-url.js';
 import { WsClientError } from './ws-client-error.js';
 import type { AsyncClientEvents } from './async-client.js';
 import type { WsClientState } from './ws-client-state.js';
+
+/** How long a server has to answer the closing frame before the socket is let go. */
+const CLOSE_ANSWER_MS = 5_000;
 
 /**
  * One socket: open, send, close, and a report of everything that happens. The client
@@ -16,6 +20,9 @@ export class WsClient {
     private socket: WebSocket | undefined;
     private current: WsClientState = 'idle';
     private stopKeepalive: (() => void) | undefined;
+    private closeTimer: ReturnType<typeof setTimeout> | undefined;
+    /** Ends the tunnel to a proxy of the attempt in flight, which waits on it with no clock. */
+    private attempt: AbortController | undefined;
 
     constructor(
         private readonly url: string,
@@ -41,15 +48,20 @@ export class WsClient {
 
         this.setState('connecting');
 
+        const attempt = new AbortController();
+
+        this.attempt = attempt;
+
         const socket = new WebSocket(
             url,
             this.options.subprotocols ?? [],
-            dialOptionsOf(this.options),
+            dialOptionsOf(this.options, attempt.signal),
         );
 
         // Pin the default explicitly: `asBuffer` relies on frames arriving as Buffer.
         socket.binaryType = 'nodebuffer';
         this.socket = socket;
+        this.armDeadline(socket, attempt);
 
         socket.on('open', () => {
             this.setState('open');
@@ -66,9 +78,23 @@ export class WsClient {
         });
     }
 
+    /**
+     * Whether a frame written now reaches the socket: open, and not already answering the closing
+     * frame of the server underneath, which moves the socket a turn before this client says so.
+     */
+    get writable(): boolean {
+        return this.current === 'open' && this.socket?.readyState === WebSocket.OPEN;
+    }
+
     send(data: string | Uint8Array): void {
         if (this.current !== 'open' || this.socket === undefined) {
             throw new WsClientError('send', this.current);
+        }
+
+        // The closing frame of the server moves the socket to closing a turn before this client
+        // says so, and `ws` drops without a word what is written to a socket in that state.
+        if (this.socket.readyState !== WebSocket.OPEN) {
+            throw new WsClientError('send', 'closing');
         }
 
         this.socket.send(data);
@@ -85,19 +111,25 @@ export class WsClient {
 
         // A graceful close needs an established socket; an attempt still in flight is aborted.
         if (wasOpen) {
-            this.socket?.close(code, reason);
+            this.closeGracefully(code, reason);
 
             return;
         }
 
+        // The person cancelled: the error the abort raises is not a failure, and would show one.
+        this.socket?.removeAllListeners('error');
+        this.socket?.on('error', () => undefined);
+        this.attempt?.abort();
         this.socket?.terminate();
     }
 
     dispose(): void {
         this.stopBeating();
+        clearTimeout(this.closeTimer);
         this.socket?.removeAllListeners();
 
         const socket = this.socket;
+        const connecting = this.current === 'connecting';
 
         this.socket = undefined;
 
@@ -106,16 +138,60 @@ export class WsClient {
             // listener that error would crash the process during teardown.
             socket.on('error', () => undefined);
 
-            if (
-                this.current === 'connecting' ||
-                this.current === 'open' ||
-                this.current === 'closing'
-            ) {
+            if (connecting) {
+                this.attempt?.abort();
+            }
+
+            if (connecting || this.current === 'open' || this.current === 'closing') {
                 socket.terminate();
             }
         }
 
         this.current = 'closed';
+    }
+
+    /**
+     * The whole attempt answers to the handshake timeout, the tunnel to a proxy included: `ws`
+     * starts its own clock only once the request holds a socket, and a proxy that never opens the
+     * tunnel never hands one over. Past it, the attempt fails the way `ws` fails one of its own.
+     */
+    private armDeadline(socket: WebSocket, attempt: AbortController): void {
+        const timer = setTimeout(() => {
+            if (this.socket !== socket || this.current !== 'connecting') {
+                return;
+            }
+
+            // The error the abort itself raises would hide why the attempt ended.
+            socket.removeAllListeners('error');
+            socket.on('error', () => undefined);
+            this.handleError(new Error('Opening handshake has timed out'));
+            attempt.abort();
+            socket.terminate();
+        }, this.options.handshakeTimeoutMs ?? DEFAULT_HANDSHAKE_TIMEOUT_MS);
+
+        socket.once('open', () => {
+            clearTimeout(timer);
+        });
+        socket.once('close', () => {
+            clearTimeout(timer);
+        });
+    }
+
+    /**
+     * A server on a dead link never answers the closing frame, and `ws` waits half a minute for it
+     * while the window shows the line closing. Past a few seconds the socket goes as a dropped
+     * line does, and what watches it sees the close.
+     */
+    private closeGracefully(code: number, reason: string): void {
+        const socket = this.socket;
+
+        socket?.close(code, reason);
+        this.closeTimer = setTimeout(() => {
+            socket?.terminate();
+        }, CLOSE_ANSWER_MS);
+        socket?.once('close', () => {
+            clearTimeout(this.closeTimer);
+        });
     }
 
     private setState(state: WsClientState): void {

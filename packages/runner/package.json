@@ -22,7 +22,7 @@
         "@mandor/vars": "0.0.0",
         "oauth4webapi": "3.8.9",
         "tough-cookie": "6.1.0",
-        "undici": "8.14.0",
+        "undici": "8.14.1",
         "zod": "4.6.7"
     },
     "devDependencies": {

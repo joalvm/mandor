@@ -1,9 +1,11 @@
 import { AddressField } from '@mandor/env';
 import { useMessages } from '@mandor/i18n';
 import { CloseIcon, SendIcon } from '@mandor/icons';
-import type { Environment, Variable } from '@mandor/schema';
+import type { Environment, GraphqlBlock, Variable } from '@mandor/schema';
 import { AddressBar, Button } from '@mandor/ui';
 import type { PropsWithChildren } from 'react';
+
+import { RequestRunName } from './RequestRunName.js';
 
 type RequestBarProps = {
     environment: Environment | undefined;
@@ -14,6 +16,10 @@ type RequestBarProps = {
     onUrl: (url: string) => void;
     /** The variables the url names and nobody declared, handed over to be declared. */
     onVariablesChange: (variables: readonly Variable[]) => void;
+    /** What a GraphQL request sends: it says beside the send which of its operations runs. */
+    operation?: GraphqlBlock | undefined;
+    /** The request the bar is of: what is read of its text is read at once for another one. */
+    resource: string;
     /** A send is in flight: the button that sent is the one that cuts it. */
     sending: boolean;
     url: string;
@@ -22,8 +28,8 @@ type RequestBarProps = {
 /**
  * The line of the request: what it says it is and where it goes, fused into one address bar, and
  * the button that sends it beside it, as tall as the address. What it says it is stands first,
- * as its kind writes it. What is done with the request as a whole lives on the row of its trail
- * above.
+ * as its kind writes it. A GraphQL request names the operation that runs before the button. What
+ * is done with the request as a whole lives on the row of its trail above.
  */
 export function RequestBar({
     children,
@@ -33,6 +39,8 @@ export function RequestBar({
     onSend,
     onUrl,
     onVariablesChange,
+    operation,
+    resource,
     sending,
     url,
 }: PropsWithChildren<RequestBarProps>) {
@@ -54,6 +62,7 @@ export function RequestBar({
                     value={url}
                 />
             </AddressBar>
+            <RequestRunName operation={operation} owner={resource} />
             <SendButton onCancel={onCancel} onSend={onSend} sending={sending} />
         </div>
     );

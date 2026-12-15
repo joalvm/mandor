@@ -17,11 +17,12 @@ export const asyncapiFormat: InteropFormat = {
     unwritten: { graphql: 'noGraphqlSockets', operation: 'noGraphqlOperations' },
     unkept: {
         writesScripts: false,
-        collection: { variables: 'noVariables' },
+        collection: { variables: 'noVariables', items: 'collectionNameAsFolder' },
         folder: {
             variables: 'noVariables',
             folders: 'foldersFlattened',
         },
+        message: { named: 'messageNamedByAddress', acknowledgement: 'acknowledgementDropped' },
     },
     sniff: sniffSoleFile(sniffAsyncapi),
     load: async () => (await import('./asyncapi-codec.js')).asyncapiCodec,

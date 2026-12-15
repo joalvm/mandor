@@ -21,7 +21,7 @@ describe('folderOfBru', () => {
             folderNode({
                 seq: 3,
                 description: 'Una nota',
-                headers: [{ name: 'X-Team', value: 'perros', disabled: false }],
+                headers: [{ name: 'X-Team', value: 'perros', description: '', disabled: false }],
                 auth: { type: 'basic', username: 'a', password: 'b' },
             }),
         );

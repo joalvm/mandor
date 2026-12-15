@@ -33,8 +33,14 @@ function historyOf(commits) {
     };
 }
 
-function plan(channel, commits, forced = '') {
-    return planRelease({ channel, app, forced, ...historyOf(commits) });
+/**
+ * The contract of the workspace file as a build that may be released has it: the revision each
+ * commit writes, and the ones published.
+ */
+const PUBLISHED = { writtenAt: () => '2.0.0', published: ['2.0.0'] };
+
+function plan(channel, commits, forced = '', contract = PUBLISHED) {
+    return planRelease({ channel, app, forced, contract, ...historyOf(commits) });
 }
 
 describe('a beta', () => {
@@ -184,6 +190,45 @@ describe('a stable', () => {
                 '1.0.0',
             ),
         ).toThrow(/force it on a beta/u);
+    });
+});
+
+describe('the contract of the workspace file', () => {
+    const commits = [
+        { sha: 'a', subject: 'feat: first', tags: ['request-v0.1.0-beta.1'] },
+        { sha: 'b', subject: 'fix: second' },
+    ];
+
+    it.each(['beta', 'stable'])(
+        'stops a %s while the revision the build writes is not published yet',
+        (channel) => {
+            const open = { writtenAt: () => '2.1.0', published: ['2.0.0'] };
+
+            expect(() => plan(channel, commits, '', open)).toThrow(
+                'The build writes revision 2.1.0 of the contract of the workspace file, which is not published: the address of its schema answers nothing. Publish it before a release.',
+            );
+        },
+    );
+
+    it('lets a release through once that revision is published', () => {
+        expect(plan('beta', commits).version).toBe('0.1.0-beta.2');
+    });
+
+    /** A stable builds the commit of its beta: what main writes since is not what goes out. */
+    it('promotes a beta that writes a published revision though main opened the next', () => {
+        const opened = {
+            writtenAt: (sha) => (sha === 'a' ? '2.0.0' : '2.1.0'),
+            published: ['2.0.0'],
+        };
+
+        expect(plan('stable', commits, '', opened).version).toBe('0.1.0');
+        expect(() => plan('beta', commits, '', opened)).toThrow(/writes revision 2\.1\.0/u);
+    });
+
+    it('lets through a build from before the contract, which writes none', () => {
+        const before = { writtenAt: () => undefined, published: ['2.0.0'] };
+
+        expect(plan('stable', commits, '', before).version).toBe('0.1.0');
     });
 });
 

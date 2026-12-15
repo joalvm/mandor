@@ -11,6 +11,12 @@ const SCRIPTS = {
     refuses: () => {
         parentPort.postMessage({ kind: 'refused', problems: ['not a document', 'no version'] });
     },
+    newer: () => {
+        parentPort.postMessage({ kind: 'newer', found: 3, supported: 2, file: 'workspace-file' });
+    },
+    'other-app': () => {
+        parentPort.postMessage({ kind: 'other-app', found: 'async', expected: 'sync' });
+    },
     fails: () => {
         parentPort.postMessage({ kind: 'failed', message: 'the parser broke' });
     },

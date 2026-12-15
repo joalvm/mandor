@@ -1,8 +1,8 @@
 import {
     colonPathOf,
     concreteAuthOf,
+    describedRowsOf,
     listedRows,
-    namedRowsOf,
     type FormatDocument,
     type WorkspaceFolderNode,
 } from '@mandor/interop-core';
@@ -52,8 +52,8 @@ export function requestDocumentOf(
         },
         method: request.method,
         ...(body === undefined ? {} : { body }),
-        ...listedRows('parameters', namedRowsOf(request.query)),
-        ...listedRows('headers', namedRowsOf(inheritedHeaders(above, request.headers).sent)),
+        ...listedRows('parameters', describedRowsOf(request.query)),
+        ...listedRows('headers', describedRowsOf(inheritedHeaders(above, request.headers).sent)),
         ...listedRows('pathParameters', pathParametersOf(request)),
         ...(auth === undefined ? {} : { authentication: authDocumentOf(auth) }),
     };

@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RequestSections } from '../../../../src/renderer/features/requests/components/panel/RequestSections.js';
 import { AppProviders } from '../../support/app-providers.js';
+import { GRAPHQL_SECTIONS, lazyLoaded } from '../../support/lazy-loaded.js';
 
 const RESOURCE = itemResource('Local', 'local', 'pedidos');
 
@@ -63,6 +64,7 @@ describe('the sections of a GraphQL request (GraphqlSections)', () => {
     /** RequestSectionStrip: the strip lists the halves of the kind, and a GraphQL one has no Body. */
     it('opens on the operation, with what reaches the server one tab away', async () => {
         draw();
+        await lazyLoaded(GRAPHQL_SECTIONS);
 
         expect(await screen.findByRole('tab', { name: 'Query', selected: true })).toBeVisible();
         expect(screen.getByRole('tab', { name: 'Headers' })).toBeVisible();

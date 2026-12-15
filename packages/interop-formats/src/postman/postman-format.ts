@@ -23,6 +23,8 @@ export const postmanFormat: InteropFormat = {
     },
     unkept: {
         collection: { headers: 'headersCopied' },
+        workspaceAuth: 'authMovedDown',
+        workspaceName: 'workspaceNameDropped',
         folder: {
             variables: 'folderVariablesUnresolved',
             headers: 'headersCopied',
@@ -31,6 +33,18 @@ export const postmanFormat: InteropFormat = {
         request: {
             tags: 'tagsDropped',
             schemas: 'schemasDropped',
+            lost: {
+                authCookie: 'authDetailsDropped',
+                authPlace: 'authDetailsDropped',
+                authPrefix: 'authDetailsDropped',
+                cookieSameSite: 'exampleDetailsDropped',
+                exampleSettings: 'exampleDetailsDropped',
+                exampleTypeUnsaid: 'exampleTypeAsHeader',
+                graphqlSchema: 'graphqlSchemaDropped',
+                lineMeta: 'lineDetailsDropped',
+                lineRequired: 'lineDetailsDropped',
+                operationName: 'operationNameDropped',
+            },
             settingsKept: [
                 'followRedirects',
                 'maxRedirects',
@@ -40,8 +54,6 @@ export const postmanFormat: InteropFormat = {
                 'httpVersion',
                 'followAuthorizationOnRedirect',
                 'tlsCiphers',
-                'tlsMinVersion',
-                'tlsMaxVersion',
             ],
         },
     },

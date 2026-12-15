@@ -225,3 +225,33 @@ describe('recursive resolution', () => {
         expect(resolveText('{{v0}}', scope).text).toBe('x'.repeat(1024 * 1024));
     });
 });
+
+/**
+ * A request comes down from an origin like any file: each distinct name it spells costs one step
+ * of the bookkeeping, never a walk over the names already met.
+ */
+describe('a template of many distinct names', () => {
+    const NAMES = Array.from({ length: 60_000 }, (_, index) => `n${String(index)}`);
+    const TEMPLATE = NAMES.map((name) => `{{${name}}}`).join('');
+
+    it('reports a hundred thousand names nobody defined in a few seconds at most', () => {
+        const many = Array.from({ length: 100_000 }, (_, index) => `{{m${String(index)}}}`);
+        const started = performance.now();
+        const result = resolveText(many.join(''), []);
+
+        expect(result.missing).toHaveLength(100_000);
+        expect(performance.now() - started).toBeLessThan(5_000);
+    });
+
+    it('records sixty thousand secret names it used or withheld in a few seconds at most', () => {
+        const values = Object.fromEntries(NAMES.map((name) => [name, 'v']));
+        const secrets: VariableScope = [{ name: 'environment', values, secret: NAMES }];
+        const started = performance.now();
+        const on = resolveText(TEMPLATE, secrets);
+        const off = resolveText(TEMPLATE, secrets, { secrets: 'off' });
+
+        expect(on.used).toHaveLength(60_000);
+        expect(off.withheld).toHaveLength(60_000);
+        expect(performance.now() - started).toBeLessThan(5_000);
+    });
+});

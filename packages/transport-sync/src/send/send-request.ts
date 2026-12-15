@@ -15,14 +15,26 @@ import { dispatchOptionsOf, encodingsOf } from './hop-response.js';
 import { RawResponseHandler } from './response-handler.js';
 import { type HopOutcome, settleHop } from './settle-hop.js';
 import { SyncSendError } from './sync-send-error.js';
+import { unsentReasonOf } from './unsent-reason.js';
 import { waitForSpill } from './wait-for-spill.js';
 
-function failure(error: unknown, source: () => AbortSource): SyncSendError {
-    if (error instanceof SyncSendError) {
-        return error;
-    }
+/** Whether the request of the hop being sent reached its socket: undici hands the controller then. */
+type Wire = { started: boolean };
 
-    return new SyncSendError(errorReasonOf(error, source()), errorMessageOf(error));
+/**
+ * The error a send leaves with. A request that never reached its socket was not sent, and its
+ * reason says so: the window must not say the server may have applied what it never received.
+ */
+function failure(error: unknown, source: () => AbortSource, wire: Wire): SyncSendError {
+    const failed =
+        error instanceof SyncSendError
+            ? error
+            : new SyncSendError(errorReasonOf(error, source()), errorMessageOf(error));
+    const reason = wire.started ? failed.reason : unsentReasonOf(failed.reason);
+
+    return reason === failed.reason
+        ? failed
+        : new SyncSendError(reason, `request was never sent: ${failed.message}`);
 }
 
 /**
@@ -36,7 +48,10 @@ function sendOnce(
     request: SyncRequest,
     url: URL,
     watch: ReturnType<typeof watchAborts>,
+    wire: Wire,
 ): Promise<HopOutcome> {
+    wire.started = false;
+
     return new Promise((resolve, reject) => {
         const phases: ConnectionPhases = {
             dnsMs: 0,
@@ -78,6 +93,7 @@ function sendOnce(
         agent.dispatch(dispatchOptionsOf(request, url), {
             onRequestStart: (controller) => {
                 active = controller;
+                wire.started = true;
 
                 return true;
             },
@@ -135,13 +151,42 @@ function sendOnce(
     });
 }
 
-/** A hop of the first url dials as the request says; a hop elsewhere, as its own url does. */
-async function dialed(first: SyncRequest, hop: SyncRequest): Promise<SyncRequest> {
-    if (hop.url === first.url || first.dial === undefined) {
+/**
+ * Waits for `work` while the send lives: a cancel or the total clock ends the wait at once, with
+ * the reason of the abort, even when `work` never settles.
+ */
+function whileSending<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+    if (signal.aborted) {
+        return Promise.reject(signal.reason as Error);
+    }
+
+    return new Promise<T>((resolve, reject) => {
+        function onAbort(): void {
+            reject(signal.reason as Error);
+        }
+
+        signal.addEventListener('abort', onAbort, { once: true });
+        work.then(resolve, reject).finally(() => {
+            signal.removeEventListener('abort', onAbort);
+        });
+    });
+}
+
+/**
+ * Every hop dials as its own url does, the first one too; without a dialer, as the request says.
+ * Finding the network of a url can take as long as the system does — a proxy script that never
+ * answers — so it runs inside the send: the cancel and the total clock reach it.
+ */
+async function dialed(
+    first: SyncRequest,
+    hop: SyncRequest,
+    signal: AbortSignal,
+): Promise<SyncRequest> {
+    if (first.dial === undefined) {
         return hop;
     }
 
-    const { proxy, tls } = await first.dial(hop.url);
+    const { proxy, tls } = await whileSending(first.dial(hop.url), signal);
 
     return { ...hop, proxy, tls };
 }
@@ -160,13 +205,15 @@ export async function sendRequest(
     assertHttpUrl(request.url);
     const startedAt = performance.now();
     const watch = watchAborts(signal, request.timeouts.totalMs);
+    const wire: Wire = { started: false };
 
     try {
         const { response, hops, heldAt } = await followRedirects(request, async (one) => {
             const outcome = await sendOnce(
-                await dialed(request, one),
+                await dialed(request, one, watch.combined),
                 assertHttpUrl(one.url),
                 watch,
+                wire,
             );
 
             return outcome.response;
@@ -179,7 +226,7 @@ export async function sendRequest(
             ...(heldAt === undefined ? {} : { heldAt }),
         };
     } catch (error) {
-        throw failure(error, watch.source);
+        throw failure(error, watch.source, wire);
     } finally {
         watch.stop();
     }

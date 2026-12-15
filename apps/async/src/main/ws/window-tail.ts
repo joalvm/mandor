@@ -1,4 +1,10 @@
-import { ACTIVITY_WINDOW_BYTES, ACTIVITY_WINDOW_ENTRIES, type ActivityRecord } from '@mandor/ipc';
+import {
+    ACTIVITY_WINDOW_BYTES,
+    ACTIVITY_WINDOW_ENTRIES,
+    operationEndOf,
+    type ActivityRecord,
+    type WsActivityPush,
+} from '@mandor/ipc';
 
 const BASE64_GROUP = 4;
 const BASE64_BYTES = 3;
@@ -41,4 +47,25 @@ export function windowTail(records: ActivityRecord[]): ActivityRecord[] {
     }
 
     return start === 0 ? records : records.slice(start);
+}
+
+/**
+ * The batch as it crosses to the window: its tail, how many frames of its front stayed behind, so
+ * the timeline counts them among the events it no longer keeps, and the operations that ended
+ * among those, so the window still takes them off its live list. A batch within the caps crosses
+ * whole and says nothing.
+ */
+export function windowBatch(
+    records: ActivityRecord[],
+): Pick<WsActivityPush, 'dropped' | 'ended' | 'records'> {
+    const tail = windowTail(records);
+    const dropped = records.length - tail.length;
+
+    if (dropped === 0) {
+        return { records: tail };
+    }
+
+    const ended = records.slice(0, dropped).flatMap((record) => operationEndOf(record) ?? []);
+
+    return ended.length === 0 ? { dropped, records: tail } : { dropped, ended, records: tail };
 }

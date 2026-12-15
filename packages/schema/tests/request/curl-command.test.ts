@@ -33,4 +33,17 @@ describe('where a pasted curl command starts', () => {
             expect(curlCommandFrom(text)).toBeNull();
         },
     );
+
+    /** A paste is up to 64 KiB of whatever a person copied: no shape of it may stop the window. */
+    it.each([
+        ['blank lines', '\n'.repeat(65_536)],
+        ['blank lines with spaces', ' \n'.repeat(32_768)],
+        ['lines of variables', 'a=b\n'.repeat(16_384)],
+        ['lines of prompts', '$ \n'.repeat(21_845)],
+    ])('reads a paste of %s at once', (_shape, text) => {
+        const started = performance.now();
+
+        expect(curlCommandFrom(text)).toBeNull();
+        expect(performance.now() - started).toBeLessThan(2_000);
+    });
 });

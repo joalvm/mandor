@@ -23,6 +23,18 @@ describe('the fields every request takes from an agent', () => {
         });
     });
 
+    /** The agent hears of a typo in an auth instead of sending one it did not mean. */
+    it('refuses an auth with a key no scheme lists, and an inherit that says more', () => {
+        const fields = z.object(SENDABLE_FIELDS);
+
+        expect(
+            fields.safeParse({ auth: { type: 'bearer', token: 't', prefx: 'Token' } }).success,
+        ).toBe(false);
+        expect(
+            fields.safeParse({ auth: { inherit: true, type: 'bearer', token: 't' } }).success,
+        ).toBe(false);
+    });
+
     it('leaves out the method and the body: each kind of request says its own', () => {
         expect(Object.keys(SENDABLE_FIELDS)).not.toContain('method');
         expect(Object.keys(SENDABLE_FIELDS)).not.toContain('body');

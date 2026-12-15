@@ -1,10 +1,15 @@
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink, truncate, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { readPicked } from '../../src/import/read-picked.js';
+import { PickTooLargeError } from '../../src/import/pick-too-large-error.js';
+import { PICK_LIMITS, readPicked } from '../../src/import/read-picked.js';
+
+const MIB = 1024 * 1024;
+
+const NOBODY = { signal: new AbortController().signal, onRead: () => undefined };
 
 let dir: string;
 
@@ -108,6 +113,48 @@ describe('reading what the user picked', () => {
                 },
             }),
         ).rejects.toMatchObject({ name: 'AbortError' });
+        expect(seen).toEqual([1]);
+    });
+
+    /**
+     * A file of several gigabytes picked by mistake, or handed over by an agent, would hold main
+     * or the command until the system ran out of memory. The size is read before a byte is.
+     */
+    it('refuses a file past what an import reads, before reading any of it', async () => {
+        const huge = join(dir, 'capture.har');
+
+        // Sparse: the size is there and the disk holds nothing, so nothing is written to measure.
+        await writeFile(huge, '', 'utf8');
+        await truncate(huge, PICK_LIMITS.fileBytes + 1);
+
+        expect(PICK_LIMITS).toEqual({ fileBytes: 256 * MIB, totalBytes: 1024 * MIB });
+        await expect(readPicked([huge])).rejects.toBeInstanceOf(PickTooLargeError);
+    });
+
+    it('takes a file the size of the limit', async () => {
+        await writeFile(join(dir, 'a.json'), 'four', 'utf8');
+
+        const read = await readPicked([join(dir, 'a.json')], NOBODY, {
+            fileBytes: 4,
+            totalBytes: 4,
+        });
+
+        expect(read).toEqual([{ path: 'a.json', text: 'four' }]);
+    });
+
+    it('refuses a pick whose files together weigh past the limit, however small each is', async () => {
+        const seen: number[] = [];
+
+        await writeFile(join(dir, 'a.json'), 'aaaa', 'utf8');
+        await writeFile(join(dir, 'b.json'), 'bbbb', 'utf8');
+
+        await expect(
+            readPicked(
+                [dir],
+                { ...NOBODY, onRead: (files) => seen.push(files) },
+                { fileBytes: 4, totalBytes: 7 },
+            ),
+        ).rejects.toMatchObject({ name: 'PickTooLargeError', path: 'b.json' });
         expect(seen).toEqual([1]);
     });
 

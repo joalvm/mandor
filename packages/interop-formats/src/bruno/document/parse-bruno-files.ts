@@ -1,4 +1,4 @@
-import type { InteropFile } from '@mandor/interop-core';
+import { withoutByteOrderMark, type InteropFile } from '@mandor/interop-core';
 
 import type { BrunoDocument } from './bruno-tree.js';
 import { readBru } from './read-bru-collection.js';
@@ -13,7 +13,8 @@ const READERS: Record<BrunoLayout, (files: readonly InteropFile[]) => BrunoDocum
 
 /** The collections the files hold, each read with the reader of the layout it is written in. */
 export function parseBrunoFiles(files: readonly InteropFile[]): BrunoDocument[] {
-    const roots = brunoRootsOf(files);
+    const clean = files.map(withoutByteOrderMark);
+    const roots = brunoRootsOf(clean);
 
-    return roots.map((root) => READERS[root.layout](filesOfRoot(files, root, roots)));
+    return roots.map((root) => READERS[root.layout](filesOfRoot(clean, root, roots)));
 }

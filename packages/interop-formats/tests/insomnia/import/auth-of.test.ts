@@ -103,3 +103,32 @@ describe('authOf: basic, bearer and api key', () => {
         expect(auth).toMatchObject({ type: 'apikey', name: 'sid', in: 'cookie' });
     });
 });
+
+describe('authOf: digest and the signature of AWS', () => {
+    it('keeps the user and the password of a digest auth', () => {
+        expect(authOf({ type: 'digest', username: 'ana', password: '{{pw}}' }, 'request')).toEqual({
+            auth: { type: 'digest', username: 'ana', password: '{{pw}}' },
+            degradations: [],
+        });
+    });
+
+    it('keeps the keys of an IAM auth, with the region, the service and the session when it has them', () => {
+        const keys = { accessKeyId: 'AKIA', secretAccessKey: '{{secret}}' };
+        const result = authOf(
+            { type: 'iam', ...keys, region: 'eu-west-1', service: 's3', sessionToken: '{{t}}' },
+            'request',
+        );
+
+        expect(result.auth).toEqual({
+            type: 'awsv4',
+            ...keys,
+            region: 'eu-west-1',
+            service: 's3',
+            sessionToken: '{{t}}',
+        });
+        expect(authOf({ type: 'iam', ...keys }, 'request').auth).toEqual({
+            type: 'awsv4',
+            ...keys,
+        });
+    });
+});

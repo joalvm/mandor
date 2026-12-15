@@ -16,6 +16,7 @@ afterEach(() => {
 
 describe('what a view of a body draws', () => {
     const json = {
+        charset: 'utf-8',
         complete: true,
         kind: 'json',
         laidOut: true,
@@ -94,6 +95,7 @@ describe('what a view of a body draws', () => {
     it('makes an image an address only once all of it is here', () => {
         const input = {
             bytes: Uint8Array.of(1, 2, 3),
+            charset: 'utf-8',
             format: 'hex',
             kind: 'image',
             laidOut: true,

@@ -25,20 +25,7 @@ export type ReadBodyOutcome = {
 export class BodyReader {
     /** Starts a reader for one response; `encodings` is the raw `content-encoding` header value(s). */
     static start(encodings: readonly string[], port: SpillPort, limitBytes?: number): BodyReader {
-        const transforms = decoderOf(encodings);
-        const reader = new BodyReader(transforms, encodings, port, limitBytes);
-
-        if (transforms !== null) {
-            reader.pipe = wirePipe(transforms);
-            reader.pipe.outlet.on('data', (chunk: Buffer) => {
-                reader.onDecoded(chunk);
-            });
-            reader.pipe.outlet.on('error', (error: Error) => {
-                reader.fail(error);
-            });
-        }
-
-        return reader;
+        return new BodyReader(decoderOf(encodings), encodings, port, limitBytes);
     }
 
     private pipe: WirePipe | null = null;
@@ -104,13 +91,40 @@ export class BodyReader {
             return;
         }
 
-        if (this.pipe === null) {
+        if (this.transforms === null) {
             this.onDecoded(chunk);
 
             return;
         }
 
-        this.pipe.wire.push(chunk);
+        this.decoding(this.transforms).wire.push(chunk);
+    }
+
+    /**
+     * The decoding chain, built with the first wire bytes: a HEAD, a 204 or a 304 names the
+     * encoding of a body it does not carry, and a decoder ended with no input fails.
+     */
+    private decoding(transforms: Transform[]): WirePipe {
+        if (this.pipe === null) {
+            this.pipe = wirePipe(transforms);
+            this.pipe.outlet.on('data', (chunk: Buffer) => {
+                this.onDecoded(chunk);
+            });
+            this.pipe.outlet.on('error', (error: Error) => {
+                this.fail(error);
+            });
+        }
+
+        return this.pipe;
+    }
+
+    /** Frees the decoders a body with no bytes never used. */
+    private releaseUnused(): void {
+        const unused = this.pipe === null ? (this.transforms ?? []) : [];
+
+        for (const transform of unused) {
+            transform.destroy();
+        }
     }
 
     /**
@@ -136,6 +150,7 @@ export class BodyReader {
 
     /** Discards a body that will not finish: half a spill is not left behind. */
     async abort(): Promise<void> {
+        this.releaseUnused();
         this.pipe?.wire.destroy();
         await this.drained;
         const open = this.spill;
@@ -148,6 +163,8 @@ export class BodyReader {
 
     /** Waits until every decoded byte is in memory or in the spill, and throws what went wrong. */
     private async settle(): Promise<void> {
+        this.releaseUnused();
+
         if (this.pipe !== null) {
             const ended = endOf(this.pipe.outlet);
 

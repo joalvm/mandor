@@ -1,4 +1,5 @@
-import { FormatInputError, type InteropFormat } from '@mandor/interop-core';
+import { FormatInputError, ImportOtherAppError, type InteropFormat } from '@mandor/interop-core';
+import { FormatVersionError } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
 import { answerRead, serveImportReads } from '../../src/import/serve-import-reads.js';
@@ -35,6 +36,27 @@ describe('the worker side of an import', () => {
         });
 
         expect(reply).toEqual({ kind: 'refused', problems: ['a', 'b'] });
+    });
+
+    /** Main says why with the class it throws again: a plain error would only say that it broke. */
+    it('sends a file of a newer format as the version it declares', async () => {
+        const reply = await answerRead([refusing(new FormatVersionError(3, 2, 'workspace-file'))], {
+            formatId: fixtureFormat.id,
+            files,
+            scope: 'workspace',
+        });
+
+        expect(reply).toEqual({ kind: 'newer', found: 3, supported: 2, file: 'workspace-file' });
+    });
+
+    it('sends a file of the other app as the app it belongs to', async () => {
+        const reply = await answerRead([refusing(new ImportOtherAppError('async', 'sync'))], {
+            formatId: fixtureFormat.id,
+            files,
+            scope: 'workspace',
+        });
+
+        expect(reply).toEqual({ kind: 'other-app', found: 'async', expected: 'sync' });
     });
 
     it('sends any other fault as its message', async () => {

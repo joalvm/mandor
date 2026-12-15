@@ -1,14 +1,18 @@
 import { joinedHeaders } from './joined-headers.js';
-import type { SnippetBody, SnippetRequest } from './snippet-request.js';
-
-type BodyOf<T extends SnippetBody['type']> = Extract<SnippetBody, { type: T }>;
-type Header = [string, string];
-type FormField = BodyOf<'form'>['fields'][number];
+import type {
+    SnippetBody,
+    SnippetBodyOf,
+    SnippetFormField,
+    SnippetHeader,
+    SnippetRequest,
+} from './snippet-request.js';
+import { isContentType, withContentType } from './content-type-header.js';
+import { fileNameOf } from './file-name-of.js';
 
 export type JavascriptClient = 'fetch' | 'axios';
 
 /** What a body adds: imports, lines before the options, its value, and the headers it keeps. */
-type Written = { imports: string[]; lines: string[]; body: string[]; headers: Header[] };
+type Written = { imports: string[]; lines: string[]; body: string[]; headers: SnippetHeader[] };
 
 /** How a client is told the request: what it imports, where the URL and the body go, the call. */
 type Client = {
@@ -28,21 +32,9 @@ function quote(text: string): string {
     return JSON.stringify(text);
 }
 
-function isContentType([name]: Header): boolean {
-    return name.toLowerCase() === 'content-type';
-}
-
-/** A body says what it is unless the request already did. */
-function withContentType(headers: Header[], contentType: string): Header[] {
-    return headers.some(isContentType) ? headers : [...headers, ['Content-Type', contentType]];
-}
-
-/** The name a file goes by in the form: the last segment of its path, on any system. */
-function fileNameOf(path: string): string {
-    return path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
-}
-
-const APPEND_OF_FIELD: Readonly<Record<FormField['kind'], (field: FormField) => string>> = {
+const APPEND_OF_FIELD: Readonly<
+    Record<SnippetFormField['kind'], (field: SnippetFormField) => string>
+> = {
     text: ({ name, value }) => `form.append(${quote(name)}, ${quote(value)});`,
     file: ({ name, value }) =>
         `form.append(${quote(name)}, await openAsBlob(${quote(value)}), ${quote(fileNameOf(value))});`,
@@ -50,7 +42,7 @@ const APPEND_OF_FIELD: Readonly<Record<FormField['kind'], (field: FormField) => 
 
 /** The client writes the multipart header of a form itself, with its own boundary. */
 const WRITTEN_OF_BODY: {
-    [T in SnippetBody['type']]: (body: BodyOf<T>, headers: Header[]) => Written;
+    [T in SnippetBody['type']]: (body: SnippetBodyOf<T>, headers: SnippetHeader[]) => Written;
 } = {
     none: (_body, headers) => ({ imports: [], lines: [], body: [], headers }),
     text: (body, headers) => ({
@@ -79,8 +71,8 @@ const WRITTEN_OF_BODY: {
 
 function writtenOf<T extends SnippetBody['type']>(
     type: T,
-    body: BodyOf<T>,
-    headers: Header[],
+    body: SnippetBodyOf<T>,
+    headers: SnippetHeader[],
 ): Written {
     return WRITTEN_OF_BODY[type](body, headers);
 }
@@ -108,7 +100,7 @@ const CLIENTS: Readonly<Record<JavascriptClient, Client>> = {
     },
 };
 
-function headersProperty(headers: Header[]): string[] {
+function headersProperty(headers: SnippetHeader[]): string[] {
     if (headers.length === 0) {
         return [];
     }

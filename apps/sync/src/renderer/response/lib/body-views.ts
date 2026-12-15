@@ -8,8 +8,8 @@ export type BodyKind =
 /** Types that say nothing about the body: the bytes decide. */
 const SAYS_NOTHING = new Set(['', 'application/octet-stream']);
 
-/** The type as given: kept with a body written to disk, read off the headers otherwise. */
-function declaredTypeOf(response: HttpResponse): string {
+/** The type as given, parameters included: kept with a body written to disk, read off the headers otherwise. */
+export function declaredTypeOf(response: HttpResponse): string {
     if (response.body?.kind === 'stored') {
         return response.body.contentType;
     }

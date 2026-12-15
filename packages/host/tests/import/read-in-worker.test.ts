@@ -1,6 +1,8 @@
+import { getEventListeners } from 'node:events';
 import { fileURLToPath } from 'node:url';
 
-import { FormatInputError, type InteropFormat } from '@mandor/interop-core';
+import { FormatInputError, ImportOtherAppError, type InteropFormat } from '@mandor/interop-core';
+import { FormatVersionError } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
 import { ImportCancelledError } from '../../src/import/import-cancelled-error.js';
@@ -29,6 +31,25 @@ describe('reading an import in a worker of its own', () => {
 
         await expect(refusal).rejects.toBeInstanceOf(FormatInputError);
         await expect(refusal).rejects.toMatchObject({ problems: ['not a document', 'no version'] });
+    });
+
+    /** The window says to update, or that the file is of the other app: never that the app broke. */
+    it('throws again a file of a newer format as the refusal it was', async () => {
+        const newer = read(scripted('newer'), [], 'workspace');
+
+        await expect(newer).rejects.toBeInstanceOf(FormatVersionError);
+        await expect(newer).rejects.toMatchObject({
+            found: 3,
+            supported: 2,
+            file: 'workspace-file',
+        });
+    });
+
+    it('throws again a file of the other app as the refusal it was', async () => {
+        const other = read(scripted('other-app'), [], 'workspace');
+
+        await expect(other).rejects.toBeInstanceOf(ImportOtherAppError);
+        await expect(other).rejects.toMatchObject({ found: 'async', expected: 'sync' });
     });
 
     it('fails as the app when the read broke for another reason', async () => {
@@ -69,6 +90,31 @@ describe('reading an import in a worker of its own', () => {
         stop.abort();
 
         await expect(reading).rejects.toBeInstanceOf(ImportCancelledError);
+    });
+
+    /** A stop that came while the file was read off disk stops the import before any worker. */
+    it('refuses at once a read asked for after the person stopped it', async () => {
+        const stop = new AbortController();
+
+        stop.abort();
+
+        await expect(
+            readerInWorker(SCRIPT, { timeMs: 120_000, memoryMb: 32 })(
+                scripted('hangs'),
+                [],
+                'workspace',
+                stop.signal,
+            ),
+        ).rejects.toBeInstanceOf(ImportCancelledError);
+    });
+
+    it('lets go of the signal of a read once it ends', async () => {
+        const stop = new AbortController();
+
+        await read(scripted('answers'), [], 'workspace', stop.signal);
+        await expect(read(scripted('refuses'), [], 'workspace', stop.signal)).rejects.toThrow();
+
+        expect(getEventListeners(stop.signal, 'abort')).toEqual([]);
     });
 
     it('fails when the worker stops before it answers', async () => {

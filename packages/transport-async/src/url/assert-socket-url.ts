@@ -22,11 +22,11 @@ export function assertSocketUrl(transport: SocketTransport, value: string): URL 
     try {
         url = new URL(value);
     } catch {
-        throw new SocketUrlError(`refused a ${transport} URL that does not parse`);
+        throw new SocketUrlError('unparsable', `refused a ${transport} URL that does not parse`);
     }
 
     if (!SCHEMES[transport].includes(url.protocol)) {
-        throw new SocketUrlError(`refused the scheme ${url.protocol} for ${transport}`);
+        throw new SocketUrlError('scheme', `refused the scheme ${url.protocol} for ${transport}`);
     }
 
     return url;

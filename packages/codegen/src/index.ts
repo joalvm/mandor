@@ -3,5 +3,4 @@
 
 export { curlRequestOf } from './curl/curl-request-of.js';
 export { snippetOf } from './snippet/snippet-of.js';
-export { SnippetError } from './snippet/snippet-error.js';
 export type { SnippetBody, SnippetRequest } from './snippet/snippet-request.js';

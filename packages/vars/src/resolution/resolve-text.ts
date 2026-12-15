@@ -1,8 +1,11 @@
 import {
-    mergeWithheld,
+    gatherMissing,
+    gatherUsed,
+    gatherWithheld,
+    gathering,
     type MissingVariable,
-    pushUsedOnce,
     type ResolveTextResult,
+    withheldOf,
 } from './resolve-text-result.js';
 import { scanTemplate, type TemplateSegment } from './scan-template.js';
 import type { ScopeLevelName, VariableScope } from './variable-scope.js';
@@ -21,10 +24,22 @@ export const MAX_EXPANSIONS = 100_000;
 
 export const MAX_EXPANDED_LENGTH = 16 * 1024 * 1024;
 
-type Budget = { expansions: number; length: number };
+/** What is left to copy: lookups and characters. Spent as the resolution goes. */
+export type ResolutionBudget = { expansions: number; length: number };
 
-/** How a resolution treats a secret value: `off` leaves its `{{name}}` in the text. */
-export type ResolveOptions = { secrets?: 'on' | 'off' };
+/**
+ * A whole budget. A caller that resolves many texts of one thing — the fields of a request, the
+ * variables a script sees — shares one: a budget per text would multiply by the texts.
+ */
+export function resolutionBudget(): ResolutionBudget {
+    return { expansions: MAX_EXPANSIONS, length: MAX_EXPANDED_LENGTH };
+}
+
+/**
+ * How a resolution treats a secret value: `off` leaves its `{{name}}` in the text. `budget` is
+ * the one the caller shares across its texts; absent, the text gets a whole one of its own.
+ */
+export type ResolveOptions = { secrets?: 'on' | 'off'; budget?: ResolutionBudget };
 
 /** A level whose values resolve what they nest with secrets off: the script wrote them. */
 const NESTED_SECRETS: Partial<Record<ScopeLevelName, 'off'>> = { script: 'off' };
@@ -34,7 +49,7 @@ type ResolutionState = {
     /** Names being resolved right now, in order. The cycle detector: no name may repeat. */
     chain: readonly string[];
     /** Shared by the whole resolution, nested values included. */
-    budget: Budget;
+    budget: ResolutionBudget;
     secrets: 'on' | 'off';
 };
 
@@ -56,22 +71,29 @@ export function resolveText(
     scope: VariableScope,
     options: ResolveOptions = {},
 ): ResolveTextResult {
-    const budget = { expansions: MAX_EXPANSIONS, length: MAX_EXPANDED_LENGTH };
+    const budget = options.budget ?? resolutionBudget();
 
     return resolveInto(template, { scope, chain: [], budget, secrets: options.secrets ?? 'on' });
 }
 
 function resolveInto(template: string, state: ResolutionState): ResolveTextResult {
-    const result: ResolveTextResult = { text: '', used: [], missing: [] };
+    const gathered = gathering();
+    let text = '';
 
     for (const segment of scanTemplate(template)) {
         const piece = resolveSegment(segment, state);
 
-        result.text += piece.text;
-        mergePiece(result, piece);
+        text += piece.text;
+        piece.used.forEach((entry) => {
+            gatherUsed(gathered, entry);
+        });
+        piece.missing.forEach((entry) => {
+            gatherMissing(gathered, entry);
+        });
+        gatherWithheld(gathered, piece.withheld);
     }
 
-    return result;
+    return { text, used: gathered.used, missing: gathered.missing, ...withheldOf(gathered) };
 }
 
 function resolveSegment(segment: TemplateSegment, state: ResolutionState): ResolveTextResult {
@@ -109,7 +131,7 @@ function resolveVariable(name: string, index: number, state: ResolutionState): R
 }
 
 /** Takes one lookup and the value's length from the budget, or says it has not enough left. */
-function spend(budget: Budget, value: string): boolean {
+function spend(budget: ResolutionBudget, value: string): boolean {
     if (budget.expansions === 0 || value.length > budget.length) {
         return false;
     }
@@ -127,29 +149,4 @@ function missingEntry(name: string, index: number, state: ResolutionState): Miss
     }
 
     return { name, positions: [] };
-}
-
-function mergePiece(result: ResolveTextResult, piece: ResolveTextResult): void {
-    for (const entry of piece.used) {
-        pushUsedOnce(result.used, entry);
-    }
-
-    for (const entry of piece.missing) {
-        pushMissingOnce(result.missing, entry);
-    }
-
-    mergeWithheld(result, piece.withheld);
-}
-
-/** One entry per name; every appearance adds its offset, so the interface paints them all. */
-function pushMissingOnce(missing: MissingVariable[], entry: MissingVariable): void {
-    const existing = missing.find((candidate) => candidate.name === entry.name);
-
-    if (existing === undefined) {
-        missing.push(entry);
-
-        return;
-    }
-
-    existing.positions.push(...entry.positions);
 }

@@ -180,4 +180,25 @@ describe('one request as the operation it sends', () => {
 
         expect(operation.extras).toEqual({ operationId: 'listPets', 'x-interno': true });
     });
+
+    it('lets no field of a GraphQL request ride as a loose key: its operation, its schema, its scripts', () => {
+        const item: CollectionItem = {
+            kind: 'graphql',
+            name: 'consulta',
+            tags: [],
+            body: {
+                url: '{{baseUrl}}/graphql',
+                graphql: { query: '{ __typename }', variables: '', operationName: 'Tipo' },
+                schema: 'tienda',
+                scripts: {
+                    onBeforeRequest: { source: 'mandor.variables.set("g", 1);', enabled: true },
+                },
+                operationId: 'consulta',
+            },
+        };
+
+        const operation = operationOfRequest(item, null, context());
+
+        expect(operation.extras).toEqual({ operationId: 'consulta' });
+    });
 });

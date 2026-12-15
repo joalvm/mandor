@@ -14,6 +14,15 @@ export type SnippetBody =
     | { type: 'urlencoded'; fields: [string, string][] }
     | { type: 'form'; fields: { name: string; value: string; kind: 'text' | 'file' }[] };
 
+/** One header of a request: its name and its value. */
+export type SnippetHeader = [string, string];
+
+/** The body of one type. */
+export type SnippetBodyOf<T extends SnippetBody['type']> = Extract<SnippetBody, { type: T }>;
+
+/** One field of a multipart form. */
+export type SnippetFormField = SnippetBodyOf<'form'>['fields'][number];
+
 /** What the request set of its own about the wire; what it left to the app goes unsaid. */
 export type SnippetSettings = Pick<
     RequestSettingsOverrides,

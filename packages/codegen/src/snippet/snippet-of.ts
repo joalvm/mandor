@@ -1,46 +1,22 @@
 import type { SnippetTarget } from '@mandor/schema';
-import { HTTPSnippet } from '@readme/httpsnippet';
 
+import { csharpCommandOf } from './csharp-command.js';
 import { curlCommandOf } from './curl-command.js';
 import type { CurlShell } from './curl-quote.js';
-import { harRequestOf } from './har-request-of.js';
+import { goCommandOf } from './go-command.js';
+import { javaCommandOf } from './java-command.js';
 import { javascriptCommandOf } from './javascript-command.js';
 import { phpCurlCommandOf } from './php-curl-command.js';
 import { powershellCommandOf } from './powershell-command.js';
-import { SnippetError } from './snippet-error.js';
-import { SNIPPET_CLIENTS, type LibraryTarget } from './snippet-clients.js';
+import { pythonCommandOf } from './python-command.js';
 import type { SnippetRequest, SnippetSettings } from './snippet-request.js';
 
 type Writer = (request: SnippetRequest, settings: SnippetSettings) => string;
-type LibraryOptions = (settings: SnippetSettings) => Record<string, unknown>;
 
-/** The libraries count whole seconds; a part of one is rounded up, so nothing gives up sooner. */
+/** Clients count whole seconds; a part of one is rounded up, so nothing gives up sooner. */
 function secondsOf(milliseconds: number | undefined): number | undefined {
     return milliseconds === undefined ? undefined : Math.ceil(milliseconds / 1000);
 }
-
-/** An option the request set; one it left to the app is not passed, so the library's stands. */
-function optionOf(name: string, value: unknown): Record<string, unknown> {
-    return value === undefined ? {} : { [name]: value };
-}
-
-function noOptions(): Record<string, unknown> {
-    return {};
-}
-
-/**
- * What each library can be told of the settings the request kept. The rest write a client that
- * follows its own defaults: their generator has no option for any setting.
- */
-const OPTIONS_OF_LIBRARY: Readonly<Record<LibraryTarget, LibraryOptions>> = {
-    'python-requests': noOptions,
-    'go-native': ({ timeoutMs, validateTls }) => ({
-        ...optionOf('timeout', secondsOf(timeoutMs)),
-        ...optionOf('insecureSkipVerify', validateTls === false ? true : undefined),
-    }),
-    'java-okhttp': noOptions,
-    'csharp-httpclient': noOptions,
-};
 
 function curlWriter(shell: CurlShell): Writer {
     return (request, settings) => curlCommandOf(request, shell, settings);
@@ -56,18 +32,12 @@ function phpCurlWriter(request: SnippetRequest, settings: SnippetSettings): stri
     });
 }
 
-function libraryWriter(target: LibraryTarget): Writer {
-    return (request, settings) => {
-        const { target: id, client } = SNIPPET_CLIENTS[target];
-        const options = OPTIONS_OF_LIBRARY[target](settings);
-        const [code] = new HTTPSnippet(harRequestOf(request)).convert(id, client, options);
-
-        if (typeof code !== 'string') {
-            throw new SnippetError(target);
-        }
-
-        return code;
-    };
+/** Go's client is the one that takes a timeout and a certificate check without extra code. */
+function goWriter(request: SnippetRequest, settings: SnippetSettings): string {
+    return goCommandOf(request, {
+        timeoutSeconds: secondsOf(settings.timeoutMs),
+        insecureSkipVerify: settings.validateTls === false,
+    });
 }
 
 const WRITER_OF_TARGET: Readonly<Record<SnippetTarget, Writer>> = {
@@ -75,17 +45,19 @@ const WRITER_OF_TARGET: Readonly<Record<SnippetTarget, Writer>> = {
     'curl-cmd': curlWriter('cmd'),
     'js-fetch': (request) => javascriptCommandOf(request, 'fetch'),
     'node-axios': (request) => javascriptCommandOf(request, 'axios'),
-    'python-requests': libraryWriter('python-requests'),
-    'go-native': libraryWriter('go-native'),
-    'java-okhttp': libraryWriter('java-okhttp'),
-    'csharp-httpclient': libraryWriter('csharp-httpclient'),
+    'python-requests': (request) => pythonCommandOf(request),
+    'go-native': goWriter,
+    'java-okhttp': (request) => javaCommandOf(request),
+    'csharp-httpclient': (request) => csharpCommandOf(request),
     'php-curl': phpCurlWriter,
     'powershell-webrequest': (request) => powershellCommandOf(request),
 };
 
 /**
- * The code that sends a request, in one language. The caller redacts before: the library encodes
- * the URL, and a secret that is already encoded no longer matches what was meant to be hidden.
+ * The code that sends a request, in one language. Every language is written here, each string
+ * through the quoting of its language: a value of a collection someone else wrote never runs.
+ * The caller redacts before: a secret that a writer already encoded would no longer match what
+ * was meant to be hidden.
  * The settings are the ones the request kept of its own: what the app fills in by default stays
  * out of the code, as it stays out of the file of the request.
  */

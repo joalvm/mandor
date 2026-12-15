@@ -48,12 +48,31 @@ describe('the skill an agent learns mandor from', () => {
 
     it('teaches the commands of the CLI, and each flag of the server', async () => {
         const { text } = await skill();
-        const taught = ['mandor ls', 'mandor run', 'mandor import', '--allow-execute'];
+        const taught = [
+            ...['mandor ls', 'mandor run', 'mandor import', 'mandor validate'],
+            ...['mandor schema', '--allow-execute'],
+        ];
 
         expect(
             [...taught, '--allow-secrets-env', '--allow-scripts'].filter(
                 (each) => !text.includes(each),
             ),
+        ).toEqual([]);
+    });
+
+    /** A pass that nothing checked is not one an agent may report as checked: the skill says so. */
+    it('teaches what passing means, and what to ask when that is not enough', async () => {
+        const { text } = await skill();
+
+        expect(
+            [
+                'What passing means',
+                '--strict',
+                'strict: true',
+                'verified',
+                'unverified',
+                'reportVersion',
+            ].filter((each) => !text.includes(each)),
         ).toEqual([]);
     });
 

@@ -4,6 +4,7 @@ import { groupClosed, groupSplit, laidOut, tabOpened, type Layout } from './grid
 import { groupBeside } from './group-beside.js';
 import { leafOf } from './grid-leaf.js';
 import { nextGroupId } from './group-id.js';
+import { releaseTab } from '../tab/release-tab.js';
 import type { Tab } from '../tab/tab.js';
 import type { UiSlice } from '../ui.slice.js';
 
@@ -18,15 +19,33 @@ export type GroupActions = {
     toggleMaximized: () => void;
 };
 
+/**
+ * A closed group takes its tabs with it, and each kind is told the way a closed tab tells it: a
+ * connection nobody can see any more would stay open, and an answer nobody can read stays held.
+ */
+function closeGroupOf(
+    get: () => UiSlice,
+    relaid: (change: (layout: Layout) => Layout) => void,
+    pruneSections: () => void,
+): (groupId: string) => void {
+    return (groupId) => {
+        for (const tab of leafOf(get().grid, groupId)?.tabs ?? []) {
+            releaseTab(get().grid, tab.id);
+        }
+
+        relaid((layout) => groupClosed(layout, groupId));
+        pruneSections();
+    };
+}
+
 export function groupActionsFor(
     get: () => UiSlice,
     set: (partial: Partial<UiSlice>) => void,
     relaid: (change: (layout: Layout) => Layout) => void,
+    pruneSections: () => void,
 ): GroupActions {
     return {
-        closeGroup: (groupId) => {
-            relaid((layout) => groupClosed(layout, groupId));
-        },
+        closeGroup: closeGroupOf(get, relaid, pruneSections),
         focusGroup: (groupId) => {
             relaid((layout) =>
                 leafOf(layout.grid, groupId) === undefined

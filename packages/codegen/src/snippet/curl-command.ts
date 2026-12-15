@@ -1,32 +1,38 @@
 import { QUOTE_OF_SHELL, type CurlShell } from './curl-quote.js';
-import type { SnippetBody, SnippetRequest, SnippetSettings } from './snippet-request.js';
+import type {
+    SnippetBody,
+    SnippetBodyOf,
+    SnippetFormField,
+    SnippetHeader,
+    SnippetRequest,
+    SnippetSettings,
+} from './snippet-request.js';
+import { isContentType } from './content-type-header.js';
 
-type BodyOf<T extends SnippetBody['type']> = Extract<SnippetBody, { type: T }>;
-type Header = [string, string];
 type Quote = (text: string) => string;
-type FormField = BodyOf<'form'>['fields'][number];
 
 /** What ends a line the command goes on after. */
 const CONTINUATION: Readonly<Record<CurlShell, string>> = { bash: ' \\', cmd: ' ^' };
 
 /** A text is sent as is; a file is read by curl from the path the field names. */
-const FORM_LINE: Readonly<Record<FormField['kind'], (field: FormField, quote: Quote) => string>> = {
+const FORM_LINE: Readonly<
+    Record<SnippetFormField['kind'], (field: SnippetFormField, quote: Quote) => string>
+> = {
     text: ({ name, value }, quote) => `--form-string ${quote(`${name}=${value}`)}`,
     file: ({ name, value }, quote) => `-F ${quote(`${name}=@${value}`)}`,
 };
 
-function isContentType([name]: Header): boolean {
-    return name.toLowerCase() === 'content-type';
-}
-
 /** Curl calls any data a form; a text says what it is unless the request already did. */
-function textHeaders(body: BodyOf<'text'>, headers: Header[]): Header[] {
+function textHeaders(body: SnippetBodyOf<'text'>, headers: SnippetHeader[]): SnippetHeader[] {
     return headers.some(isContentType) ? headers : [...headers, ['Content-Type', body.contentType]];
 }
 
 /** The headers each body goes out with. A multipart one is written by curl, with its boundary. */
 const HEADERS_OF_BODY: {
-    [T in SnippetBody['type']]: (body: BodyOf<T>, headers: Header[]) => Header[];
+    [T in SnippetBody['type']]: (
+        body: SnippetBodyOf<T>,
+        headers: SnippetHeader[],
+    ) => SnippetHeader[];
 } = {
     none: (_body, headers) => headers,
     text: textHeaders,
@@ -35,7 +41,9 @@ const HEADERS_OF_BODY: {
 };
 
 /** The lines that carry the body, each field on a line of its own. */
-const BODY_LINES: { [T in SnippetBody['type']]: (body: BodyOf<T>, quote: Quote) => string[] } = {
+const BODY_LINES: {
+    [T in SnippetBody['type']]: (body: SnippetBodyOf<T>, quote: Quote) => string[];
+} = {
     none: () => [],
     text: (body, quote) => [`--data-raw ${quote(body.text)}`],
     urlencoded: (body, quote) =>
@@ -43,16 +51,20 @@ const BODY_LINES: { [T in SnippetBody['type']]: (body: BodyOf<T>, quote: Quote) 
     form: (body, quote) => body.fields.map((field) => FORM_LINE[field.kind](field, quote)),
 };
 
-function headersOf<T extends SnippetBody['type']>(type: T, body: BodyOf<T>, headers: Header[]) {
+function headersOf<T extends SnippetBody['type']>(
+    type: T,
+    body: SnippetBodyOf<T>,
+    headers: SnippetHeader[],
+) {
     return HEADERS_OF_BODY[type](body, headers);
 }
 
-function bodyLinesOf<T extends SnippetBody['type']>(type: T, body: BodyOf<T>, quote: Quote) {
+function bodyLinesOf<T extends SnippetBody['type']>(type: T, body: SnippetBodyOf<T>, quote: Quote) {
     return BODY_LINES[type](body, quote);
 }
 
 /** An empty value is sent with `;`: with `:` curl would leave the header out. */
-function headerLine([name, value]: Header, quote: Quote): string {
+function headerLine([name, value]: SnippetHeader, quote: Quote): string {
     return `-H ${quote(value === '' ? `${name};` : `${name}: ${value}`)}`;
 }
 

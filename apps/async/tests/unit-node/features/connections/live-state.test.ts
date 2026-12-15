@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { isLive } from '../../../../src/renderer/features/connections/lib/live-state.js';
 
 describe('isLive', () => {
-    it('counts an open socket and one still dialling as live', () => {
+    it('counts an open socket, one still dialling and one waiting to dial again as live', () => {
         expect(isLive('open')).toBe(true);
         expect(isLive('connecting')).toBe(true);
+        expect(isLive('reconnecting')).toBe(true);
     });
 
     it('counts the quiet faces as not live', () => {

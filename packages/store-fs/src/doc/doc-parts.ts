@@ -1,5 +1,6 @@
 import { docTitle } from '@mandor/schema';
-import { isMap, parseDocument } from 'yaml';
+import { parseYaml } from '@mandor/merge';
+import { isMap } from 'yaml';
 
 /** The block a doc may open with: `---`, optional lines, `---`. */
 const FRONT = /^---\r?\n(?:[\s\S]*?\r?\n)?---(?:\r?\n|$)/u;
@@ -27,7 +28,7 @@ export function docParts(text: string): DocParts {
         return { front: '', title: '', body: text };
     }
 
-    const yaml = parseDocument(frontYaml(front));
+    const yaml = parseYaml(frontYaml(front));
     const readable = yaml.errors.length === 0 && (yaml.contents === null || isMap(yaml.contents));
 
     if (!readable) {

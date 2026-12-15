@@ -16,6 +16,7 @@ import { useWorkspaceScope } from '../../hooks/useWorkspaceScope.js';
 import { namespaceOf } from '../../lib/connection-settings.js';
 import { connectionActions } from '../../lib/connection-actions.js';
 import { DEFAULT_CONNECTION_SECTION } from '../../lib/connection-section.js';
+import { isLive } from '../../lib/live-state.js';
 
 import type { ConnectionStrip } from '../strip/ConnectionStrip.js';
 import { ConnectionActivity } from './ConnectionActivity.js';
@@ -55,7 +56,7 @@ export function ConnectionPanel({ connectionId, resource }: ConnectionPanelProps
     } = useComposerEvent(connectionId);
     const [section, setSection] = useResourceSection(resource, DEFAULT_CONNECTION_SECTION);
     const [split, setSplit] = useSplit('connection', MESSAGE_SHARE);
-    const live = wsState === 'open' || wsState === 'connecting';
+    const live = isLive(wsState);
     const {
         environment,
         onDescriptionChange,
@@ -105,14 +106,12 @@ export function ConnectionPanel({ connectionId, resource }: ConnectionPanelProps
                     environment={environment}
                     environmentId={connection.environmentId ?? null}
                     environments={environments}
-                    live={live}
                     onEnvironmentChange={onEnvironmentChange}
                     onToggle={onToggle}
                     onTransportChange={onTransportChange}
                     onUrlChange={onUrlChange}
                     onVariablesChange={onVariablesChange}
                     openedAt={openedAt}
-                    pending={wsState === 'connecting' || wsState === 'closing'}
                     transport={connection.transport}
                     url={connection.url}
                     wsState={wsState}

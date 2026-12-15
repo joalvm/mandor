@@ -11,6 +11,8 @@ export type ConnectionStatePush = {
     /** How the socket the retry push follows ended. Only a retry push says it. */
     closure?: SocketClosure;
     connectionId: string;
+    /** The tries ran out on a socket that had been open, and no fatal close ended them. */
+    exhausted?: boolean;
     /** Why the attempt a retry push follows could not open. Absent: a live socket dropped. */
     reason?: SocketFailureReason;
     state: WsClientState;

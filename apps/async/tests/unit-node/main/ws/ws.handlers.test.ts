@@ -94,6 +94,15 @@ describe('what the port pushes to the renderer', () => {
         expect(window.sent).toEqual([[CHANNELS.wsState, { connectionId: 'echo', state: 'open' }]]);
     });
 
+    /** The window revives a connection by this mark: the forward must not drop it on the way. */
+    it('keeps the mark that the tries ran out', () => {
+        const push = { attempt: 5, connectionId: 'echo', exhausted: true, state: 'error' } as const;
+
+        events.onState(push);
+
+        expect(window.sent).toEqual([[CHANNELS.wsState, push]]);
+    });
+
     /** Frames keep arriving after the user closes the window. Nothing may reach it. */
     it('says nothing once the window is gone', () => {
         window.destroy();

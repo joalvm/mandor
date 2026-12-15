@@ -4,6 +4,7 @@ import rehypeHighlight from 'rehype-highlight';
 import rehypeSanitize from 'rehype-sanitize';
 import remarkGfm from 'remark-gfm';
 
+import { isTooHeavyToDraw } from './heavy-markdown.js';
 import { MARKDOWN_DEFAULT_SCHEMA, type MarkdownSchema } from './markdown-schema.js';
 
 export type MarkdownComponents = NonNullable<Options['components']>;
@@ -28,9 +29,18 @@ const NO_PLUGINS: MarkdownPlugins = [];
 /**
  * The text turned into a tree and drawn. Raw HTML is not mounted (the renderer has no way to),
  * the tree the plugins build is filtered before anything is drawn from it, and the plugins of the
- * caller run after the filter, never before it.
+ * caller run after the filter, never before it. A text too big or too deep to parse at once is
+ * shown as it is written.
  */
-export function MarkdownTree({
+export function MarkdownTree(props: MarkdownTreeProps): ReactNode {
+    if (isTooHeavyToDraw(props.value)) {
+        return <pre data-part="markdown-plain">{props.value}</pre>;
+    }
+
+    return <ParsedTree {...props} />;
+}
+
+function ParsedTree({
     components,
     highlight = false,
     rehypePlugins = NO_PLUGINS,

@@ -1,9 +1,12 @@
-import type { SnippetBody, SnippetRequest } from './snippet-request.js';
+import type {
+    SnippetBody,
+    SnippetBodyOf,
+    SnippetFormField,
+    SnippetHeader,
+    SnippetRequest,
+} from './snippet-request.js';
 import { urlencodedOf } from './urlencoded-of.js';
-
-type BodyOf<T extends SnippetBody['type']> = Extract<SnippetBody, { type: T }>;
-type Header = [string, string];
-type FormField = BodyOf<'form'>['fields'][number];
+import { isContentType, withContentType } from './content-type-header.js';
 
 /** What the request kept of its own about the wire, in the units curl counts. */
 export type PhpCurlOptions = {
@@ -12,7 +15,7 @@ export type PhpCurlOptions = {
 };
 
 /** What a body adds: the lines of its post fields, and the headers it goes out with. */
-type Written = { fields: string[]; headers: Header[] };
+type Written = { fields: string[]; headers: SnippetHeader[] };
 
 const URLENCODED = 'application/x-www-form-urlencoded';
 
@@ -37,24 +40,15 @@ function quote(text: string): string {
     return `'${text.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`;
 }
 
-function isContentType([name]: Header): boolean {
-    return name.toLowerCase() === 'content-type';
-}
-
-/** A body says what it is unless the request already did. */
-function withContentType(headers: Header[], contentType: string): Header[] {
-    return headers.some(isContentType) ? headers : [...headers, ['Content-Type', contentType]];
-}
-
 /** A text goes as typed; a file is read from the path the field names. */
-const FIELD_VALUE: Readonly<Record<FormField['kind'], (value: string) => string>> = {
+const FIELD_VALUE: Readonly<Record<SnippetFormField['kind'], (value: string) => string>> = {
     text: quote,
     file: (value) => `new CURLFile(${quote(value)})`,
 };
 
 /** Curl writes the multipart header itself, with its own boundary, from an array of fields. */
 const WRITTEN_OF_BODY: {
-    [T in SnippetBody['type']]: (body: BodyOf<T>, headers: Header[]) => Written;
+    [T in SnippetBody['type']]: (body: SnippetBodyOf<T>, headers: SnippetHeader[]) => Written;
 } = {
     none: (_body, headers) => ({ fields: [], headers }),
     text: (body, headers) => ({
@@ -79,8 +73,8 @@ const WRITTEN_OF_BODY: {
 
 function writtenOf<T extends SnippetBody['type']>(
     type: T,
-    body: BodyOf<T>,
-    headers: Header[],
+    body: SnippetBodyOf<T>,
+    headers: SnippetHeader[],
 ): Written {
     return WRITTEN_OF_BODY[type](body, headers);
 }
@@ -89,7 +83,7 @@ function optionLine(name: string, value: number | undefined): string[] {
     return value === undefined ? [] : [`  ${name} => ${String(value)},`];
 }
 
-function headerLines(headers: Header[]): string[] {
+function headerLines(headers: SnippetHeader[]): string[] {
     if (headers.length === 0) {
         return [];
     }

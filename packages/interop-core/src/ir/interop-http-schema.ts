@@ -21,6 +21,7 @@ const interopParameterSchema = z
         value: z.string(),
         schema: z.string().optional(),
         enabled: z.boolean().optional(),
+        description: z.string().optional(),
     })
     .strict() satisfies z.ZodType<InteropParameter>;
 

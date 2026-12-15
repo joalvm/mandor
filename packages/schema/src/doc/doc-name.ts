@@ -8,6 +8,13 @@ export const DOC_EXTENSION = '.md';
 const FORBIDDEN_IN_NAME = /[\p{Cc}"*/:<>?\\|]/u;
 
 /**
+ * A Windows device before the first dot, whatever the case and the extension: `nul.md` names the
+ * device there, and git for Windows refuses to check out a repo that holds one. A doc written on
+ * another system would stop every Windows copy of the origin from taking what it holds.
+ */
+const WINDOWS_DEVICE = /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])\s*(?:\.|$)/iu;
+
+/**
  * One markdown file of `docs/`, named the way a person names a document: spaces and accents
  * are fine, a second level of path is not.
  *
@@ -21,7 +28,8 @@ export function isDocName(value: string): boolean {
         value.length <= MAX_SEGMENT_LENGTH &&
         value.endsWith(DOC_EXTENSION) &&
         !value.startsWith('.') &&
-        !FORBIDDEN_IN_NAME.test(value)
+        !FORBIDDEN_IN_NAME.test(value) &&
+        !WINDOWS_DEVICE.test(value)
     );
 }
 

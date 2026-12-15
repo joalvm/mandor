@@ -14,12 +14,19 @@ export {
     graphqlOperationRequest,
     type GraphqlOperationRequest,
 } from './request/graphql-operation-request.js';
-export { runOperationName } from './request/operation-to-run.js';
+export {
+    runChoiceOf,
+    runOperationKind,
+    runOperationName,
+    type RunChoice,
+} from './request/operation-to-run.js';
 export { graphqlErrorsOf } from './response/graphql-errors-of.js';
 export { INTROSPECTION_QUERY } from './introspection/introspection-query.js';
 export { schemaOf } from './introspection/schema-of.js';
 export { graphqlDiagnostics } from './editor/graphql-diagnostics.js';
 export { graphqlSuggestions } from './editor/graphql-suggestions.js';
+export { variablesSchemaOf } from './editor/variables-schema-of.js';
+export { writtenVariables } from './editor/written-variables.js';
 export {
     MAX_SCHEMA_BYTES,
     schemaFromText,

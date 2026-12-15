@@ -11,12 +11,21 @@ import { announceCommitFailed, announceCommitted } from './commit-events.js';
  */
 const COMMIT_QUIET_MS = 1500;
 
+/**
+ * How long a refused commit waits before each new try of its own. A git of another process (the
+ * command line, an editor) holds the index for a moment; one that keeps refusing waits for the
+ * next flush instead of retrying for ever.
+ */
+const RETRY_MS = [2000, 10_000, 30_000];
+
 /** Everything one key has gathered while it waited: its paths, and how it will be named. */
 type Pending = {
     change: RepoChange;
     paths: Set<string>;
-    /** Empty for a key that failed and waits for the next flush, which is its next try. */
+    /** Empty for a key that failed past its tries and waits for the next flush. */
     timer: ReturnType<typeof setTimeout> | null;
+    /** How many times git refused it in a row. */
+    tries: number;
 };
 
 const waiting = new Map<string, Map<string, Pending>>();
@@ -50,6 +59,7 @@ export function scheduleCommit(request: CommitRequest, quietMs = COMMIT_QUIET_MS
         timer: setTimeout(() => {
             void commitKey(root, key);
         }, quietMs),
+        tries: 0,
     });
 }
 
@@ -130,15 +140,37 @@ async function commit(root: string, key: string, entry: Pending): Promise<void> 
     }
 }
 
-/** What git refused goes back to its key, joined with whatever the key gathered meanwhile. */
+/**
+ * What git refused goes back to its key, joined with whatever the key gathered meanwhile, and is
+ * tried again after a while: the origin that keeps a single copy has no synchronization to flush
+ * it, and an edit would wait out of every commit until the next one of its key.
+ */
 function giveBack(root: string, key: string, entry: Pending): void {
     const newer = keysOf(root).get(key);
+    const tries = entry.tries + 1;
 
     keysOf(root).set(key, {
         change: newer?.change ?? entry.change,
         paths: new Set([...entry.paths, ...(newer?.paths ?? [])]),
-        timer: newer?.timer ?? null,
+        timer: newer?.timer ?? retryTimer(root, key, tries),
+        tries,
     });
+}
+
+function retryTimer(
+    root: string,
+    key: string,
+    tries: number,
+): ReturnType<typeof setTimeout> | null {
+    const wait = RETRY_MS[tries - 1];
+
+    if (wait === undefined) {
+        return null;
+    }
+
+    return setTimeout(() => {
+        void commitKey(root, key);
+    }, wait);
 }
 
 /** Held by the drain of writes, so leaving the app waits for the commit and not only the file. */

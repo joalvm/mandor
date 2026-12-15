@@ -83,6 +83,7 @@ async function collectionRun(
             environmentId: chosen,
             skipScripts: !options.scripts,
             bail: options.bail,
+            strict: options.strict,
             tags: tagsOf(options),
             insecure: options.insecure,
         },

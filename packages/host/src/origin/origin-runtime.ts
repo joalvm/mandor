@@ -8,7 +8,9 @@ import type { Logger } from '../log/create-logger.js';
 import { onConflictRecorded, onConflictsChanged } from '../repo/conflict-events.js';
 import { forgetTexts } from '../repo/known-texts.js';
 import { nameOnDisk } from '../repo/name-on-disk.js';
-import { followOutsideChanges } from '../repo/outside-changes.js';
+import { commitLeftovers, followOutsideChanges } from '../repo/outside-changes.js';
+import { recoverOrigin } from '../repo/recover-origin.js';
+import type { SecretsHome } from '../repo/outside-secrets.js';
 import { stepDepsOf } from '../sync/step-deps.js';
 import { startSyncLoop, type SyncLoop } from '../sync/sync-loop.js';
 import { onSyncStateChanged, syncStateOf } from '../sync/sync-state.js';
@@ -20,6 +22,12 @@ type Running = {
     loop: SyncLoop | null;
 };
 
+/**
+ * The origin the runtime follows: where it lives, its id, which names its secrets, and the user
+ * data of the app, where a value of a secret written into a file by hand is kept instead.
+ */
+export type RuntimeOrigin = Pick<StoredOrigin, 'root' | 'id'> & { userDataDir: string };
+
 /** What the origin needs to be followed against its remote: what kind it is and how to reach it. */
 export type OriginSync = {
     name: string;
@@ -28,6 +36,9 @@ export type OriginSync = {
 };
 
 let running: Running | null = null;
+
+/** What the last origin opened asked of its repo, settled: it never rejects, and outlives a close. */
+let opening: Promise<void> = Promise.resolve();
 let window: PushTarget | null = null;
 
 /**
@@ -91,21 +102,21 @@ export function pushChanges(changes: ChangedEntity[]): void {
  * files and, when it is told how to reach its remote, the loop that keeps the two in step. The
  * origin before it, if any, is closed first, so there is never more than one.
  */
-export function openOriginRuntime(
-    origin: Pick<StoredOrigin, 'root'>,
-    logger: Logger,
-    sync?: OriginSync,
-): void {
+export function openOriginRuntime(origin: RuntimeOrigin, logger: Logger, sync?: OriginSync): void {
     closeOriginRuntime();
 
     const { root } = origin;
+    const home: SecretsHome = { userDataDir: origin.userDataDir, repo: origin.id };
+
+    // Taken first, so its turn comes before any other.
+    opening = settleOpening(root, home, logger);
 
     const opened: Running = {
         root,
         watcher: watchRepo(root, (changes) => {
             // A batch that could not be followed leaves the window on what it had: worth a line
             // in the log, not a fault of the process.
-            void followOutsideChanges(root, changes, pushChanges).catch((error: unknown) => {
+            void followOutsideChanges(root, changes, pushChanges, home).catch((error: unknown) => {
                 logger.log(
                     'warn',
                     `an edit made outside the app was not followed: ${String(error)}`,
@@ -120,6 +131,32 @@ export function openOriginRuntime(
     // After `running` is set: the loop says its first state at once, and the window hears it.
     opened.loop =
         sync === undefined ? null : loopOf({ root, kind: sync.kind, name: sync.name }, sync);
+}
+
+/**
+ * What opening asks of the repo before anything else: a crash can leave it half merged or locked,
+ * a pulled change can take the private directory out of its ignore rule, and what a crash or a
+ * closed app left out of every commit would keep the tree dirty for good. A failure is a line in
+ * the log, never a fault of the origin.
+ */
+function settleOpening(root: string, home: SecretsHome, logger: Logger): Promise<void> {
+    const recovered = recoverOrigin(root).catch((error: unknown) => {
+        logger.log('warn', `the repo could not be put right at opening: ${String(error)}`);
+    });
+
+    return recovered
+        .then(() => commitLeftovers(root, home))
+        .catch((error: unknown) => {
+            logger.log('warn', `what the tree held at opening was not committed: ${String(error)}`);
+        });
+}
+
+/**
+ * Once what the last origin started as it opened is done, closed or not. Whoever takes its
+ * directory away waits for it first: git may still be running there.
+ */
+export function openingSettled(): Promise<void> {
+    return opening;
 }
 
 function loopOf(origin: Pick<StoredOrigin, 'root' | 'kind' | 'name'>, sync: OriginSync): SyncLoop {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { describedRowsOf } from '../../src/export/named-rows-of.js';
 import { websocketHeaderRows } from '../../src/export/websocket-header-rows.js';
 
 function line(key: string, value: string, enabled = true) {
@@ -29,12 +30,26 @@ describe('websocketHeaderRows', () => {
         expect(websocketHeaderRows({ headers: [], websocket: { subprotocols: [] } })).toEqual([]);
     });
 
-    it('keeps the headers switched off, marked, after the ones that are sent', () => {
-        const rows = websocketHeaderRows({ headers: [line('x', '1', false), line('a', 'b')] });
+    it('keeps the headers in their order, the ones switched off marked where they are', () => {
+        const rows = websocketHeaderRows({
+            headers: [line('x', '1', false), line('a', 'b'), line('c', 'd', false)],
+            websocket: { subprotocols: ['chat'] },
+        });
 
         expect(rows).toEqual([
-            { name: 'a', value: 'b' },
             { name: 'x', value: '1', disabled: true },
+            { name: 'a', value: 'b' },
+            { name: 'c', value: 'd', disabled: true },
+            { name: 'Sec-WebSocket-Protocol', value: 'chat' },
         ]);
+    });
+
+    it('writes each row the way the format asks', () => {
+        const rows = websocketHeaderRows(
+            { headers: [{ ...line('a', 'b'), description: 'Qué es' }] },
+            describedRowsOf,
+        );
+
+        expect(rows).toEqual([{ name: 'a', value: 'b', description: 'Qué es' }]);
     });
 });

@@ -59,3 +59,14 @@ export async function startScriptedServer(
         },
     };
 }
+
+/** A server that acknowledges the greeting and then says nothing about any operation. */
+export async function startAckOnlyServer(): Promise<ScriptedServer> {
+    return startScriptedServer('graphql-transport-ws', (socket) => {
+        socket.on('message', (data: Buffer) => {
+            if (data.toString('utf8').includes('connection_init')) {
+                socket.send('{"type":"connection_ack"}');
+            }
+        });
+    });
+}

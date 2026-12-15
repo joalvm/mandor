@@ -14,8 +14,9 @@ function editorCount(): number {
         .length;
 }
 
+/** The band of the variables, whatever it says beside its name once folded. */
 function variablesBand(): HTMLElement {
-    return screen.getByRole('button', { name: 'Variables' });
+    return screen.getByRole('button', { name: /^Variables/u });
 }
 
 /** No list of operations to pick from: the one the caret stands in runs, as in GraphiQL. */
@@ -71,6 +72,32 @@ describe('the variables under the query', () => {
         await waitFor(() => {
             expect(editorCount()).toBe(2);
         });
+    });
+
+    it('say how many were written once folded, and only then', () => {
+        drawGraphqlEditor({ query: '{ a }', variables: '{ "id": 1, "name": "x" }' });
+
+        expect(variablesBand()).toHaveAccessibleName('Variables');
+
+        fireEvent.click(variablesBand());
+
+        expect(variablesBand()).toHaveAccessibleName('Variables (2)');
+    });
+
+    it('say no number while nothing was written', () => {
+        drawGraphqlEditor({ query: '{ a }', variables: '' });
+
+        expect(variablesBand()).toHaveAccessibleName('Variables');
+    });
+
+    it.each([
+        ['an object with none', '{}'],
+        ['text that is no object', '[1, 2]'],
+    ])('say no number once folded over %s', (_what, variables) => {
+        drawGraphqlEditor({ query: '{ a }', variables });
+        fireEvent.click(variablesBand());
+
+        expect(variablesBand()).toHaveAccessibleName('Variables');
     });
 
     it('fold back into their band, keeping what was written', () => {

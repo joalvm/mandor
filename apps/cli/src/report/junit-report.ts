@@ -1,7 +1,7 @@
 import { type CollectionRun, type CollectionRunStep, redactedText } from '@mandor/runner';
 
 import { consoleText } from './console-text.js';
-import { TRAIL } from './terminal-step.js';
+import { failureReason, TRAIL } from './terminal-step.js';
 import { xmlAttribute, xmlText } from './xml-text.js';
 
 const NO_TIME = '0.000';
@@ -33,9 +33,14 @@ function suite(pairs: Record<string, string>, cases: readonly string[], out = ''
     return `  <testsuite${attributes(pairs)}>\n${cases.join('')}${out}  </testsuite>\n`;
 }
 
-/** What the scripts of a request wrote, a line each behind its level, as CI shows beside it. */
+/**
+ * What CI shows beside a request: that no test checked it, when it passed on that, then what its
+ * scripts wrote, a line each behind its level. It is no `<skipped>`: the request ran.
+ */
 function systemOut(step: CollectionRunStep): string {
-    const lines = step.logs.map((log) => `[${log.level}] ${consoleText(log)}\n`).join('');
+    const unverified = !step.verified && step.failure === null ? 'not verified: no test ran\n' : '';
+    const logs = step.logs.map((log) => `[${log.level}] ${consoleText(log)}\n`).join('');
+    const lines = `${unverified}${logs}`;
 
     if (lines === '') {
         return '';
@@ -44,13 +49,44 @@ function systemOut(step: CollectionRunStep): string {
     return `    <system-out>${xmlText(redactedText(lines))}</system-out>\n`;
 }
 
+/** What a request failed for on its own: an error when no answer came, a failure a strict run gave it. */
+function requestProblem(step: CollectionRunStep): string {
+    if (step.error !== null) {
+        return problem('error', step.error.code, step.error.message);
+    }
+
+    const reason = failureReason(step);
+
+    return step.failure === null || reason === null ? '' : problem('failure', step.failure, reason);
+}
+
+/** A request failed with no test to say it, only a strict run's reason: one more failure. */
+function reasonFailures(step: CollectionRunStep): number {
+    return failureReason(step) === null ? 0 : 1;
+}
+
+/**
+ * What JUnit has no element for, said of one request inside its suite, the one place JUnit takes
+ * properties: whether a test checked it, and whether its scripts were left out. Added up over
+ * the suites, they give the totals the terminal and the JSON tell.
+ */
+function properties(step: CollectionRunStep): string {
+    const pairs = [
+        { name: 'verified', value: String(step.verified) },
+        { name: 'scriptsSkipped', value: String(step.scriptsSkipped) },
+    ];
+    const lines = pairs.map((pair) => `      <property${attributes(pair)}/>\n`).join('');
+
+    return `    <properties>\n${lines}    </properties>\n`;
+}
+
 /** One request as a suite: the request is a case that errs when no answer came, each test another. */
 function stepSuite(step: CollectionRunStep): string {
     const name = step.trail.join(TRAIL);
-    const failures = step.tests.filter((test) => !test.passed).length;
+    const failures = step.tests.filter((test) => !test.passed).length + reasonFailures(step);
     const request = testcase(
         { name: step.name, classname: name, time: seconds(step.durationMs) },
-        step.error === null ? '' : problem('error', step.error.code, step.error.message),
+        requestProblem(step),
     );
     const tests = step.tests.map((test) =>
         testcase(
@@ -67,7 +103,7 @@ function stepSuite(step: CollectionRunStep): string {
             errors: String(step.error === null ? 0 : 1),
             time: seconds(step.durationMs),
         },
-        [request, ...tests],
+        [properties(step), request, ...tests],
         systemOut(step),
     );
 }
@@ -99,10 +135,11 @@ function unreadableSuite(run: CollectionRun): string {
 export function junitReport(run: CollectionRun): string {
     const errors = run.steps.filter((step) => step.error !== null).length + run.unreadable.length;
     const tests = run.steps.length + run.totals.tests + run.unreadable.length;
+    const reasoned = run.steps.reduce((total, step) => total + reasonFailures(step), 0);
     const head = attributes({
         name: 'mandor',
         tests: String(tests),
-        failures: String(run.totals.testsFailed),
+        failures: String(run.totals.testsFailed + reasoned),
         errors: String(errors),
         time: seconds(run.durationMs),
     });

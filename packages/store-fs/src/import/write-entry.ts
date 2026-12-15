@@ -1,5 +1,5 @@
 import type { ImportPlanEntry, ResourcePlace } from '@mandor/interop-core';
-import { collectionPlace, examplesApart } from '@mandor/schema';
+import { collectionPlace, itemBodyProblem, withExamplesApart } from '@mandor/schema';
 
 import { createCollectionItem } from '../collection/create-collection-item.js';
 import { removeCollectionNode } from '../collection/remove-collection-node.js';
@@ -17,6 +17,7 @@ import { writeGraphqlSchemaEntry } from './write-graphql-schema-entry.js';
 import { writeWorkspaceEntry } from './write-workspace-entry.js';
 import { keepGlobals, writeGlobalsEntry } from './write-globals-entry.js';
 import { createUnlessTaken } from './create-unless-taken.js';
+import { ImportItemInvalidError } from './import-item-invalid-error.js';
 import type { WritableEntry } from './writable-entry.js';
 
 /**
@@ -40,35 +41,38 @@ async function writeItemOf(root: string, workspaceId: string, entry: WritableEnt
     const { parent, name: id } = collectionPlace(entry.route);
     const name = resource.name;
     const kind = itemKindOf(entry);
+    const { tags, body: fields } = tagsApart(resource.fields);
+    const body = withExamplesApart(fields);
+    const problem = itemBodyProblem(kind, body);
+
+    // A plan built by hand skips the reader, so what is written is checked here, before anything is.
+    if (problem !== undefined) {
+        throw new ImportItemInvalidError(entry.route, problem);
+    }
 
     // The plan already picked the id of the item: it is the last segment of its route.
     await createUnlessTaken(() =>
         createCollectionItem(root, workspaceId, parent, { id, kind, name }),
     );
+
     await writeItem(root, workspaceId, entry.route, {
         kind,
         name,
-        tags: [],
+        tags,
         origin: resource.origin,
-        body: withExamplesApart(resource.fields),
+        body,
     });
 }
 
-function isNamed(value: unknown): value is { name: string } {
-    return (
-        typeof value === 'object' &&
-        value !== null &&
-        typeof Reflect.get(value, 'name') === 'string'
-    );
-}
+/** The tags a document gives an item belong to the item, beside its body and never inside it. */
+function tagsApart(fields: Record<string, unknown>): {
+    tags: string[];
+    body: Record<string, unknown>;
+} {
+    const { tags, ...body } = fields;
+    const named = Array.isArray(tags) ? tags.filter((tag) => typeof tag === 'string') : [];
 
-/** A format lets two examples of a request share a name; the tree files each under its own. */
-function withExamplesApart(fields: Record<string, unknown>): Record<string, unknown> {
-    const examples = fields['examples'];
-
-    return Array.isArray(examples)
-        ? { ...fields, examples: examplesApart(examples.filter(isNamed)) }
-        : fields;
+    return { tags: named, body };
 }
 
 function itemKindOf(entry: WritableEntry): string {

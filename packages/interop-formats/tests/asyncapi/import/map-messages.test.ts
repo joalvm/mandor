@@ -4,7 +4,9 @@ import { messageOf } from '../../../src/asyncapi/import/map-messages.js';
 import { parseAsyncapiDocument } from '../../../src/asyncapi/document/parse-asyncapi-document.js';
 import type { InteropMessage, InteropPayloadSchema } from '@mandor/interop-core';
 
-async function messageOfFixture(): Promise<{
+const OBJECT_MESSAGE = { payload: { type: 'object' }, examples: [{ payload: { id: '1' } }] };
+
+async function messageOfFixture(written: Record<string, unknown> = OBJECT_MESSAGE): Promise<{
     message: InteropMessage;
     payloadSchemas: Record<string, InteropPayloadSchema>;
 }> {
@@ -14,9 +16,7 @@ async function messageOfFixture(): Promise<{
             info: { title: 't', version: '1' },
             channels: {
                 a: {
-                    messages: {
-                        m: { payload: { type: 'object' }, examples: [{ payload: { id: '1' } }] },
-                    },
+                    messages: { m: written },
                 },
             },
         }),
@@ -64,5 +64,45 @@ describe('messageOf', () => {
         const { message } = await messageOfFixture();
 
         expect(message.examples).toEqual(['{"id":"1"}']);
+    });
+
+    it('reads a payload as the type its content type says, and keeps a sample of text as it came', async () => {
+        const text = await messageOfFixture({
+            contentType: 'text/plain',
+            examples: [{ payload: 'hola' }],
+        });
+        const binary = await messageOfFixture({
+            contentType: 'application/octet-stream',
+            examples: [{ payload: 'AAEC' }],
+        });
+
+        expect(text.message).toMatchObject({ payloadType: 'text', examples: ['hola'] });
+        expect(binary.message).toMatchObject({ payloadType: 'binary', examples: ['AAEC'] });
+    });
+
+    it('writes out a sample that is not a string even where the payload reads as text', async () => {
+        const { message } = await messageOfFixture({
+            contentType: 'text/plain',
+            examples: [{ payload: { id: '1' } }],
+        });
+
+        expect(message.examples).toEqual(['{"id":"1"}']);
+    });
+
+    it('says nothing of the way it reads a message that has no payload and no content type', async () => {
+        const { message } = await messageOfFixture({ name: 'vacio' });
+
+        expect(message.payloadType).toBeUndefined();
+    });
+
+    it('keeps the content type as a loose key unless it is the one that says the type', async () => {
+        const canonical = await messageOfFixture({
+            ...OBJECT_MESSAGE,
+            contentType: 'application/json',
+        });
+        const other = await messageOfFixture({ ...OBJECT_MESSAGE, contentType: 'application/xml' });
+
+        expect(canonical.message.extras).toEqual({});
+        expect(other.message.extras).toEqual({ contentType: 'application/xml' });
     });
 });

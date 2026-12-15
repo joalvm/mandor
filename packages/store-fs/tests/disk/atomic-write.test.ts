@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { atomicWrite } from '../../src/index.js';
+import { atomicWrite, isWriteTemporary } from '../../src/index.js';
 
 let root: string;
 
@@ -57,6 +57,21 @@ describe('writing a file atomically', () => {
 
         expect(contents).toContain(await readFile(path, 'utf8'));
         expect(await readdir(root)).toEqual(['origins.json']);
+    });
+});
+
+describe('the temporary of a write', () => {
+    it('is told apart by the name a write gives it', () => {
+        const temporary =
+            'workspaces/pagos/workspace.yaml.0f8e2a6c-1b2d-4c3e-9f4a-5b6c7d8e9f0a.tmp';
+
+        expect(isWriteTemporary(temporary)).toBe(true);
+    });
+
+    it('leaves alone a file of a person that only ends like one', () => {
+        expect(isWriteTemporary('notes.tmp')).toBe(false);
+        expect(isWriteTemporary('workspaces/pagos/workspace.yaml')).toBe(false);
+        expect(isWriteTemporary('draft.backup.tmp')).toBe(false);
     });
 });
 

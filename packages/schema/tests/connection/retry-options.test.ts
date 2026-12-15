@@ -41,15 +41,20 @@ describe('retryOptionsSchema', () => {
         expect(retryOptionsSchema.safeParse({ spread: 1.1 }).success).toBe(false);
     });
 
-    it('refuses a maximum wait below the first one', () => {
-        expect(
-            retryOptionsSchema.safeParse({
-                attempts: 5,
-                enabled: true,
-                initialWaitMs: 8_000,
-                maximumWaitMs: 500,
-            }).success,
-        ).toBe(false);
+    it('refuses a maximum wait below the first one, and says why at the maximum', () => {
+        const read = retryOptionsSchema.safeParse({
+            attempts: 5,
+            enabled: true,
+            initialWaitMs: 8_000,
+            maximumWaitMs: 500,
+        });
+
+        expect(read.error?.issues).toEqual([
+            expect.objectContaining({
+                path: ['maximumWaitMs'],
+                message: 'maximumWaitMs is below initialWaitMs, so the wait could never grow',
+            }),
+        ]);
     });
 });
 

@@ -1,11 +1,6 @@
-import {
-    FormatInputError,
-    nameOr,
-    namedApart,
-    type InteropFile,
-    type InteropRead,
-} from '@mandor/interop-core';
+import { nameOr, namedApart, type InteropFile, type InteropRead } from '@mandor/interop-core';
 
+import { BrunoParseError } from '../document/bruno-parse-error.js';
 import { parseBrunoFiles } from '../document/parse-bruno-files.js';
 import { collectionResourcesOf } from './collection-resources.js';
 import { connectionResourcesOf } from './connection-resources.js';
@@ -16,7 +11,7 @@ function readBruno(files: readonly InteropFile[]): InteropRead {
     const [first] = parsed;
 
     if (first === undefined) {
-        throw new FormatInputError(['the folder holds no collection of Bruno']);
+        throw new BrunoParseError(['the folder holds no collection of Bruno']);
     }
 
     const documents = namedApart(parsed, 'Bruno');

@@ -63,8 +63,15 @@ export function watchWindowFaults(window: FaultWindow, deps: WindowFaultDeps): (
     let lastGone: number | undefined;
     let episode = 0;
     let hung: ReturnType<typeof setTimeout> | undefined;
+    // A native dialog outlives the window it asked about: an answer that comes after the window
+    // went finds nothing to reload, and reloading it would throw in main.
+    let disposed = false;
 
     const restart = (): void => {
+        if (disposed) {
+            return;
+        }
+
         webContents.reload();
         deps.outbox.raise('window-restarted', 'warning', undefined, 'window-restarted');
     };
@@ -75,6 +82,10 @@ export function watchWindowFaults(window: FaultWindow, deps: WindowFaultDeps): (
             detail: 'crashedAgainDetail',
             title: 'crashedAgainTitle',
         });
+
+        if (disposed) {
+            return;
+        }
 
         if (choice === 0) {
             restart();
@@ -113,7 +124,7 @@ export function watchWindowFaults(window: FaultWindow, deps: WindowFaultDeps): (
 
         // A native dialog cannot be closed from here, so a window that recovered while it was
         // open leaves an answer about something that is no longer true.
-        if (choice === 1 && mine === episode) {
+        if (choice === 1 && mine === episode && !disposed) {
             webContents.reload();
         }
     };
@@ -149,6 +160,7 @@ export function watchWindowFaults(window: FaultWindow, deps: WindowFaultDeps): (
     deps.app.on('child-process-gone', onChildGone);
 
     return () => {
+        disposed = true;
         clearTimeout(hung);
         webContents.off('render-process-gone', onGone);
         webContents.off('unresponsive', onUnresponsive);

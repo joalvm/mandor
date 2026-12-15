@@ -1,6 +1,7 @@
 import { type CollectionRun, redactedText } from '@mandor/runner';
 
 import type { Output } from '../cli/cli-io.js';
+import { scriptsSkippedOf } from './scripts-skipped-of.js';
 import { failureText, markOf } from './terminal-step.js';
 
 const STOPPED: Record<NonNullable<CollectionRun['stopped']>, string> = {
@@ -63,6 +64,29 @@ function totals(run: CollectionRun, output: Output): string {
     ].join('');
 }
 
+/**
+ * What no test checked, told under the totals though the run passed: a request that answered
+ * with an error and no test to say it matters is a pass nobody verified. Nothing when all were.
+ */
+function notVerified(run: CollectionRun, output: Output): string {
+    const { unverified } = run.totals;
+
+    if (unverified === 0) {
+        return '';
+    }
+
+    const which = unverified === 1 ? 'it' : 'them';
+    const count = output.paint(
+        'yellow',
+        `○ ${String(unverified)} not verified: no test checked ${which}.`,
+    );
+    const skipped = scriptsSkippedOf(run)
+        ? `${output.paint('yellow', 'Scripts were skipped: no test ran.')}\n`
+        : '';
+
+    return `${count}\n${skipped}\n`;
+}
+
 function verdict(run: CollectionRun, output: Output): string {
     const word = run.passed ? output.paint('green', 'Passed') : output.paint('red', 'Failed');
     const stopped = run.stopped === null ? '' : `${output.paint('yellow', STOPPED[run.stopped])}\n`;
@@ -72,8 +96,10 @@ function verdict(run: CollectionRun, output: Output): string {
 
 /**
  * Sums a run up once it ends: the failures again, so a long log need not be scrolled back for
- * them; the totals; and the verdict, with why the run stopped early if it did.
+ * them; the totals; what no test checked; and the verdict, with why the run stopped early if it did.
  */
 export function terminalSummary(run: CollectionRun, output: Output): void {
-    output.write(`${failures(run, output)}\n${totals(run, output)}\n${verdict(run, output)}`);
+    output.write(
+        `${failures(run, output)}\n${totals(run, output)}\n${notVerified(run, output)}${verdict(run, output)}`,
+    );
 }

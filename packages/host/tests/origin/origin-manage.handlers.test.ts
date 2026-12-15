@@ -113,7 +113,7 @@ describe('removing an origin from the renderer', () => {
         await rememberOrigin(fixture.userData, stored);
         await mkdir(stored.root, { recursive: true });
         setActiveOrigin(stored);
-        openOriginRuntime(stored, silentReporting().logger);
+        openOriginRuntime({ ...stored, userDataDir: fixture.userData }, silentReporting().logger);
 
         await expect(remove({ id: 'team' })).resolves.toEqual({ ok: true, value: {} });
 

@@ -7,6 +7,7 @@ import { looseResource } from '../../../../src/renderer/features/requests/lib/lo
 import { useGraphqlSchema } from '../../../../src/renderer/features/requests/hooks/useGraphqlSchema.js';
 import {
     GRAPHQL_CACHE,
+    GRAPHQL_KEPT,
     GRAPHQL_REQUEST,
     GRAPHQL_REQUEST_SENT,
     GRAPHQL_RESOURCE,
@@ -22,7 +23,7 @@ describe('asking the server for the schema of a graphql request', () => {
     it('asks with the request as it is on screen, says it is loading, and keeps the answer', async () => {
         const ask = vi
             .spyOn(syncBridge.graphql, 'introspect')
-            .mockResolvedValue(success(GRAPHQL_CACHE));
+            .mockResolvedValue(success(GRAPHQL_KEPT));
 
         const { result } = renderHook(() =>
             useGraphqlSchema(GRAPHQL_RESOURCE, GRAPHQL_REQUEST, true),
@@ -49,7 +50,7 @@ describe('asking the server for the schema of a graphql request', () => {
         const read = vi.spyOn(syncBridge.graphql, 'readSchema').mockResolvedValue(success(null));
         const ask = vi
             .spyOn(syncBridge.graphql, 'introspect')
-            .mockResolvedValue(success(GRAPHQL_CACHE));
+            .mockResolvedValue(success(GRAPHQL_KEPT));
 
         const { result } = renderHook(() => useGraphqlSchema(loose, GRAPHQL_REQUEST, true));
 
@@ -72,7 +73,7 @@ describe('asking the server for the schema of a graphql request', () => {
     });
 
     it('says the way an ask failed and keeps the schema it had', async () => {
-        vi.spyOn(syncBridge.graphql, 'readSchema').mockResolvedValue(success(GRAPHQL_CACHE));
+        vi.spyOn(syncBridge.graphql, 'readSchema').mockResolvedValue(success(GRAPHQL_KEPT));
         vi.spyOn(syncBridge.graphql, 'introspect').mockResolvedValue(
             failure('request-timeout', 'late'),
         );
@@ -132,7 +133,7 @@ describe('asking the server for the schema of a graphql request', () => {
         });
         rerender({ request: { ...GRAPHQL_REQUEST, url: 'http://localhost/other' } });
         await act(async () => {
-            answer(success(GRAPHQL_CACHE));
+            answer(success(GRAPHQL_KEPT));
             await Promise.resolve();
         });
 

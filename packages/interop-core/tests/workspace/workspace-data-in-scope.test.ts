@@ -44,6 +44,25 @@ describe('the workspace cut to what a scope covers (workspaceDataInScope)', () =
         });
     });
 
+    it('gives the document the description of the one collection, when it has one', () => {
+        const [tienda] = DATA.collections;
+        const described = (description: string | undefined) =>
+            workspaceDataInScope(
+                {
+                    ...DATA,
+                    collections:
+                        tienda === undefined
+                            ? []
+                            : [{ ...tienda, settings: { ...tienda.settings, description } }],
+                },
+                'collection',
+            );
+
+        expect(described('Todo lo de la tienda.').description).toBe('Todo lo de la tienda.');
+        expect(described('')).not.toHaveProperty('description');
+        expect(described(undefined)).not.toHaveProperty('description');
+    });
+
     it('goes by the workspace when it reaches no collection, or more than one', () => {
         const [tienda] = DATA.collections;
         const several = tienda === undefined ? [] : [tienda, { ...tienda, name: 'Otra' }];
@@ -54,5 +73,8 @@ describe('the workspace cut to what a scope covers (workspaceDataInScope)', () =
         expect(workspaceDataInScope({ ...DATA, collections: several }, 'collection').name).toBe(
             'Pasarela',
         );
+        expect(
+            workspaceDataInScope({ ...DATA, collections: several }, 'collection'),
+        ).not.toHaveProperty('description');
     });
 });

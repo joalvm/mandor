@@ -5,6 +5,7 @@ import { CHANNELS, type OpenedOrigin, type Result } from '@mandor/ipc';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rememberOrigin } from '@mandor/store-fs';
 
+import { openingSettled } from '../../src/origin/origin-runtime.js';
 import { writeInRepo } from '../../src/repo/write-in-repo.js';
 import { dirtyFiles, lastSubject } from '../support/repo-history.js';
 import {
@@ -49,6 +50,8 @@ function switchTo(id: string): Promise<Result<OpenedOrigin>> {
 describe('switching away from an origin with an edit waiting for its calm', () => {
     it('commits the edit in the origin it was made in, before the window looks away', async () => {
         await switchTo('local');
+        // Opening commits what the tree holds: done first, it leaves the edit below to the calm.
+        await openingSettled();
         await writeFile(join(fixture.localRoot, 'note.txt'), 'hello\n', 'utf8');
         await writeInRepo(
             {

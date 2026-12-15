@@ -68,7 +68,12 @@ describe('importResourcesOf: the collection as the resources of a workspace', ()
         expect(item.fields['pathParams']).toEqual([{ key: 'id', value: '7', enabled: true }]);
         expect(item.fields['headers']).toEqual([
             { key: 'X-Trace', value: '1', enabled: false },
-            { key: 'Accept', value: 'application/json', enabled: true },
+            {
+                key: 'Accept',
+                value: 'application/json',
+                enabled: true,
+                description: 'What the client accepts',
+            },
         ]);
         expect(item.fields['auth']).toEqual({ type: 'bearer', token: '{{token}}' });
     });

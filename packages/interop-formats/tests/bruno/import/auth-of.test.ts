@@ -21,19 +21,62 @@ describe('authOf: what inherits and what stops the inheritance', () => {
     });
 
     it('says none for a scheme Mandor has no word for, and says why', () => {
-        expect(authOf({ type: 'digest' }, 'request')).toEqual({
+        expect(authOf({ type: 'ntlm' }, 'request')).toEqual({
             auth: { type: 'none' },
-            degradations: [degradation('authNoEquivalentRequest', { type: 'digest' })],
+            degradations: [degradation('authNoEquivalentRequest', { type: 'ntlm' })],
         });
-        expect(authOf({ type: 'digest' }, 'folder').degradations[0]).toEqual(
-            degradation('authNoEquivalentFolder', { type: 'digest' }),
+        expect(authOf({ type: 'ntlm' }, 'folder').degradations[0]).toEqual(
+            degradation('authNoEquivalentFolder', { type: 'ntlm' }),
         );
     });
 
     it('leaves the workspace with no auth for a scheme Mandor has no word for', () => {
-        expect(authOf({ type: 'digest' }, 'workspace')).toEqual({
+        expect(authOf({ type: 'ntlm' }, 'workspace')).toEqual({
             auth: undefined,
-            degradations: [degradation('authNoEquivalentWorkspace', { type: 'digest' })],
+            degradations: [degradation('authNoEquivalentWorkspace', { type: 'ntlm' })],
+        });
+    });
+});
+
+describe('authOf: digest and AWS Signature', () => {
+    it('keeps a digest auth with its user and password', () => {
+        expect(authOf({ type: 'digest', username: 'ana', password: '{{pw}}' }, 'request')).toEqual({
+            auth: { type: 'digest', username: 'ana', password: '{{pw}}' },
+            degradations: [],
+        });
+    });
+
+    it('keeps the keys of an AWS Signature auth, and the fields it wrote', () => {
+        expect(
+            authOf(
+                {
+                    type: 'awsv4',
+                    accessKeyId: 'AK',
+                    secretAccessKey: '{{secret}}',
+                    sessionToken: 'tok',
+                    service: 's3',
+                    region: 'eu-west-1',
+                },
+                'request',
+            ),
+        ).toEqual({
+            auth: {
+                type: 'awsv4',
+                accessKeyId: 'AK',
+                secretAccessKey: '{{secret}}',
+                sessionToken: 'tok',
+                service: 's3',
+                region: 'eu-west-1',
+            },
+            degradations: [],
+        });
+    });
+
+    it('leaves out the fields of an AWS Signature auth that were not written', () => {
+        expect(authOf({ type: 'awsv4', accessKeyId: 'AK' }, 'request').auth).toEqual({
+            type: 'awsv4',
+            accessKeyId: 'AK',
+            secretAccessKey: '',
         });
     });
 });

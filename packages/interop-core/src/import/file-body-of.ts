@@ -22,7 +22,7 @@ function copyAdvice(name: string): Degradation {
  * form when the document named no file Mandor can keep. `kept` is what the row already gave up.
  */
 export function fileRowOf(
-    row: { key: string; source: string; enabled: boolean },
+    row: { key: string; source: string; enabled: boolean; description?: string | undefined },
     kept: readonly Degradation[],
 ): FormRow {
     const name = fileNameOf(row.source);
@@ -34,7 +34,13 @@ export function fileRowOf(
     }
 
     return {
-        field: { key: row.key, value: name, enabled: row.enabled, kind: 'file' },
+        field: {
+            key: row.key,
+            value: name,
+            enabled: row.enabled,
+            kind: 'file',
+            ...(row.description === undefined ? {} : { description: row.description }),
+        },
         degradations: [...kept, degradation('fileFieldToCopy', { name, key: row.key })],
     };
 }

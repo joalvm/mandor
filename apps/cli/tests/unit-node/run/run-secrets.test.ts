@@ -1,13 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { collectionRunSchema } from '@mandor/runner';
 import { createEnvironment } from '@mandor/schema';
 import { writeEnvironment } from '@mandor/store-fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { CliIo } from '../../../src/cli/cli-io.js';
 import { runMandor } from '../../../src/cli/run-mandor.js';
+import { runReportSchema } from '../../../src/report/json-report.js';
 import { type CliFixture, onResponse, startCliFixture, WORKSPACE } from '../support/cli-fixture.js';
 import { SECRET } from '../support/runs.js';
 import { startStranger } from '../support/stranger.js';
@@ -39,7 +39,7 @@ function orders(args: readonly string[]): TestIo {
 }
 
 function stepOf({ out }: TestIo) {
-    return collectionRunSchema.parse(JSON.parse(out.text())).steps[0];
+    return runReportSchema.parse(JSON.parse(out.text())).steps[0];
 }
 
 /**

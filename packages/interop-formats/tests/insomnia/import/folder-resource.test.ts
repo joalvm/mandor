@@ -39,14 +39,14 @@ describe('folderResourceOf', () => {
             folderNode({
                 description: 'Notes',
                 headers: [rowOf('X-A', '1')],
-                authentication: { type: 'digest' },
+                authentication: { type: 'ntlm' },
             }),
             'workspace:w',
             'tienda/mascotas',
         );
 
         expect(resource.degradations).toEqual([
-            degradation('authNoEquivalentFolder', { type: 'digest' }),
+            degradation('authNoEquivalentFolder', { type: 'ntlm' }),
         ]);
         expect(resource.fields).toEqual({
             description: 'Notes',

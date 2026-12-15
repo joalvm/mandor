@@ -12,7 +12,12 @@ export { openVariable } from './display/open-variable.js';
 export { templateStretches, type TemplateTone } from './display/template-stretches.js';
 export { chainValues, type ChainLevelValues } from './resolution/chain-values.js';
 export { composeScope, type ScopeValues } from './resolution/compose-scope.js';
-export { resolveText, type ResolveOptions } from './resolution/resolve-text.js';
+export {
+    resolutionBudget,
+    type ResolutionBudget,
+    resolveText,
+    type ResolveOptions,
+} from './resolution/resolve-text.js';
 export { resolveTemplates } from './resolution/resolve-templates.js';
 export { scanTemplate, type TemplateSegment } from './resolution/scan-template.js';
 export { assertSafeAuthority } from './resolution/assert-safe-authority.js';

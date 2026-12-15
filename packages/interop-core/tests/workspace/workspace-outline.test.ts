@@ -1,12 +1,9 @@
 import type { CollectionItem, Connection, Environment } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
+import type { OutlineNode } from '../../src/workspace/outline-node.js';
 import type { WorkspaceData } from '../../src/workspace/workspace-data.js';
-import {
-    outlineNodeSchema,
-    workspaceOutline,
-    type OutlineNode,
-} from '../../src/workspace/workspace-outline.js';
+import { outlineNodeSchema, workspaceOutline } from '../../src/workspace/workspace-outline.js';
 
 function item(kind: string, name: string): CollectionItem {
     return { kind, name, tags: [], body: {} };
@@ -149,7 +146,8 @@ describe('the outline of a workspace', () => {
 
         expect(folder?.children[0]?.reason).toBe('messagesNotHttp');
         expect(collection?.children[1]?.reason).toBe('noWebsocketMessages');
-        expect(collection?.children[2]?.reason).toBeUndefined();
+        // A kind no app opens is barred by that, whatever the format writes.
+        expect(collection?.children[2]?.reason).toBe('itemUnreadable');
     });
 
     it('bars a folder and a collection when nothing under them can be written, without a reason of their own', () => {

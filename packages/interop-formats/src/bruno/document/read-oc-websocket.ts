@@ -4,7 +4,7 @@ import type { BrunoMessage, BrunoWebSocket } from './bruno-tree.js';
 import { leftOutOf } from './left-out-of.js';
 import type { websocketSchema } from './opencollection-schema.js';
 import { sequenceOf } from './order-nodes.js';
-import { authOfOpenCollection } from './read-oc-auth.js';
+import { requestAuthOf } from './read-oc-auth.js';
 import { noteOf, type OcItem } from './read-oc-request.js';
 import { rowsOf } from './read-oc-parts.js';
 
@@ -42,7 +42,7 @@ export function websocketOf(item: OcItem, name: string): BrunoWebSocket | undefi
         url: websocket.url ?? '',
         description: noteOf(item),
         headers: rowsOf(websocket.headers),
-        auth: authOfOpenCollection(websocket.auth),
+        auth: requestAuthOf(websocket.auth),
         messages: messagesOf(websocket.message),
         leftOut: leftOutOf({
             scripts: item.runtime?.scripts,

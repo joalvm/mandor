@@ -4,8 +4,14 @@ import { buildSchema, graphql } from 'graphql';
 
 import { bodyOf } from './request-body.js';
 
+/** A type of a large server: hundreds of fields, each with a text in markdown. */
+const CATALOG = Array.from(
+    { length: 600 },
+    (_, index) => `"""Item **${String(index)}** of the catalog.""" item${String(index)}: String`,
+).join(' ');
+
 const GRAPHQL_SCHEMA = buildSchema(
-    'type Query { user(id: ID!): User } type User { id: ID! name: String } type Subscription { tick: Int }',
+    `type Query { user(id: ID!): User } type User { id: ID! name: String } type Subscription { tick: Int } type Catalog { ${CATALOG} }`,
 );
 
 /** The user `2` has no name to give: asking for it is what makes an answer of 200 carry an error. */

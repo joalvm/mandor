@@ -21,6 +21,7 @@ function rowOf(row: Row): InsomniaRow {
     return {
         name: row.name ?? '',
         value: row.value ?? '',
+        description: row.description ?? '',
         disabled: row.disabled === true,
         type: row.type ?? '',
         fileName: row.fileName ?? '',

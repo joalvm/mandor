@@ -1,6 +1,9 @@
 export type { ActivityRecord } from './activity/activity-record.js';
 
+export { WsClientError } from './client/ws-client-error.js';
 export { ConnectionManager } from './manager/connection-manager.js';
+export { ConnectionManagerError } from './manager/connection-manager-error.js';
+export { SocketOpenCancelledError } from './manager/socket-open-cancelled-error.js';
 export { SocketOpenError } from './manager/socket-open-error.js';
 export { OperationError } from './manager/operation-error.js';
 export type {
@@ -10,3 +13,4 @@ export type {
 } from './graphql/graphql-protocol.js';
 
 export { assertSocketUrl } from './url/assert-socket-url.js';
+export { SocketUrlError } from './url/socket-url-error.js';

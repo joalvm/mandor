@@ -21,6 +21,7 @@ export { lastChange } from './repo/last-change.js';
 export { mergeRemote } from './repo/merge-remote.js';
 export { nameFirstBranch } from './repo/name-first-branch.js';
 export { pushBranch } from './repo/push-branch.js';
+export { recoverRepo } from './repo/recover-repo.js';
 export { restoreFile } from './repo/restore-file.js';
 export { stageTexts } from './repo/stage-texts.js';
 export { status } from './repo/status.js';

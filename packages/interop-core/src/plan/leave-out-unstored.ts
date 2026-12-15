@@ -119,6 +119,7 @@ function rowsOf(resource: ImportResource, out: readonly FolderSetting[]): Degrad
         });
 }
 
+/** Only `inherit: true` inherits, as the schema of the chain reads it; `false` is no word for it. */
 function isInherit(value: unknown): boolean {
-    return isRecord(value) && 'inherit' in value;
+    return isRecord(value) && value['inherit'] === true;
 }

@@ -7,7 +7,7 @@ const LAYOUTS = ['oc', 'bru'] as const;
 const STORE = 'tienda-de-mascotas';
 
 describe.each(LAYOUTS)('readFiles: a WebSocket request in the layout "%s"', (layout) => {
-    it('is a connection of the workspace with its address, headers, auth and notes', async () => {
+    it('is a connection of the workspace with its address, query, headers, auth and notes', async () => {
         const connection = resourceAt(
             await resourcesOfFolder(layout),
             'connection',
@@ -19,7 +19,8 @@ describe.each(LAYOUTS)('readFiles: a WebSocket request in the layout "%s"', (lay
             name: 'Pedidos en vivo',
             fields: {
                 transport: 'websocket',
-                url: 'wss://api.tienda.test/pedidos?sala=1',
+                url: 'wss://api.tienda.test/pedidos',
+                params: [{ key: 'sala', value: '1', enabled: true }],
                 headers: [
                     { key: 'X-Token', value: '{{token}}', enabled: true },
                     { key: 'X-Off', value: '1', enabled: false },

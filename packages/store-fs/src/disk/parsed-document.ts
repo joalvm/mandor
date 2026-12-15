@@ -1,4 +1,5 @@
-import { type Document, parseDocument } from 'yaml';
+import { parseYaml } from '@mandor/merge';
+import type { Document } from 'yaml';
 
 /**
  * The document of a YAML text. `parseDocument` collects syntax errors instead of throwing, so
@@ -6,7 +7,7 @@ import { type Document, parseDocument } from 'yaml';
  * could not read.
  */
 export function parsedDocument(text: string): Document {
-    const document = parseDocument(text);
+    const document = parseYaml(text);
     const failure = document.errors[0];
 
     if (failure !== undefined) {

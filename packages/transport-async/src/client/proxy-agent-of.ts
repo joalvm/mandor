@@ -5,12 +5,16 @@ import { SocksProxyAgent } from 'socks-proxy-agent';
 
 import type { ClientProxy } from './client-network.js';
 
-type AgentFactory = (url: string) => Agent;
+type AgentFactory = (url: string, signal: AbortSignal | undefined) => Agent;
 
-/** The agent each proxy scheme tunnels with, keyed by the scheme of its url. */
+/**
+ * The agent each proxy scheme tunnels with, keyed by the scheme of its url. An HTTP tunnel ends
+ * with the signal of its attempt: it waits on the proxy with no clock of its own. A SOCKS one has
+ * its own.
+ */
 const AGENTS: Record<string, AgentFactory> = {
-    'http:': (url) => new HttpsProxyAgent(url),
-    'https:': (url) => new HttpsProxyAgent(url),
+    'http:': (url, signal) => new HttpsProxyAgent(url, { signal }),
+    'https:': (url, signal) => new HttpsProxyAgent(url, { signal }),
     'socks:': (url) => new SocksProxyAgent(url),
     'socks4:': (url) => new SocksProxyAgent(url),
     'socks4a:': (url) => new SocksProxyAgent(url),
@@ -23,7 +27,10 @@ const AGENTS: Record<string, AgentFactory> = {
  * refused instead of dialled direct: a network that demanded a proxy would be skipped in
  * silence.
  */
-export function proxyAgentOf(proxy: ClientProxy | undefined): Agent | undefined {
+export function proxyAgentOf(
+    proxy: ClientProxy | undefined,
+    signal?: AbortSignal,
+): Agent | undefined {
     if (proxy === undefined) {
         return undefined;
     }
@@ -34,5 +41,5 @@ export function proxyAgentOf(proxy: ClientProxy | undefined): Agent | undefined 
         throw new Error(`the proxy ${new URL(proxy.url).protocol} is not supported`);
     }
 
-    return factory(proxy.url);
+    return factory(proxy.url, signal);
 }

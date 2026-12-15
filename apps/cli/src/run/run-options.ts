@@ -11,6 +11,7 @@ const OPTIONS = {
     tags: { type: 'string', multiple: true },
     'exclude-tags': { type: 'string', multiple: true },
     bail: { type: 'boolean' },
+    strict: { type: 'boolean' },
     'no-scripts': { type: 'boolean' },
     insecure: { type: 'boolean' },
     cacert: { type: 'string', multiple: true },
@@ -33,6 +34,8 @@ export type RunOptions = {
     /** Leave out the requests that wear one of these tags. */
     excludeTags: string[];
     bail: boolean;
+    /** A request no test checked fails on a status of 400 and up, and on errors of GraphQL. */
+    strict: boolean;
     scripts: boolean;
     /** Send without verifying the certificate of the server. */
     insecure: boolean;
@@ -60,6 +63,12 @@ export function runOptions(args: readonly string[]): RunOptions {
         );
     }
 
+    if (values.strict === true && values['no-scripts'] === true) {
+        throw new UsageError(
+            '--strict checks requests no test verifies; --no-scripts turns the tests off. Use one.',
+        );
+    }
+
     return {
         address: textOf(address),
         id: textOf(values.id),
@@ -68,6 +77,7 @@ export function runOptions(args: readonly string[]): RunOptions {
         tags: commaListOf(values.tags),
         excludeTags: commaListOf(values['exclude-tags']),
         bail: values.bail === true,
+        strict: values.strict === true,
         scripts: values['no-scripts'] !== true,
         insecure: values.insecure === true,
         cacerts: listOf(values.cacert),

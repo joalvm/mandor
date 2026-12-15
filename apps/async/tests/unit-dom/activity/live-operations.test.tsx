@@ -9,6 +9,10 @@ import { LiveOperations } from '../../../src/renderer/activity/components/panel/
 import { asyncBridge } from '../../../src/renderer/app/async-bridge.js';
 import { liveOperationsStore } from '../../../src/renderer/operation-composer/live-operations-store.js';
 
+/** Local clock times, so the strip reads the same wherever the suite runs. */
+const FIRST_AT = new Date(2024, 0, 15, 9, 5, 7).getTime();
+const SECOND_AT = new Date(2024, 0, 15, 9, 5, 12).getTime();
+
 function draw(connectionId: string | undefined) {
     return render(
         <MessagesProvider preferences={{ language: 'es' }}>
@@ -72,17 +76,62 @@ describe('the operations alive on a connection', () => {
 
         liveOperationsStore
             .getState()
-            .begin('alpha', { name: 'Tick', operationId: 'op-1', startedAt: 1 });
+            .begin('alpha', { name: 'Tick', operationId: 'op-1', startedAt: FIRST_AT });
         liveOperationsStore
             .getState()
-            .begin('alpha', { name: 'Tock', operationId: 'op-2', startedAt: 2 });
+            .begin('alpha', { name: 'Tock', operationId: 'op-2', startedAt: SECOND_AT });
 
         draw('alpha');
-        fireEvent.click(screen.getByRole('button', { name: 'Detener Tick' }));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Detener Tick, iniciada a las 09:05:07' }),
+        );
 
         expect(stop).toHaveBeenCalledWith({ connectionId: 'alpha', operationId: 'op-1' });
-        expect(screen.queryByRole('button', { name: 'Detener Tick' })).toBeNull();
-        expect(screen.getByRole('button', { name: 'Detener Tock' })).toBeVisible();
+        expect(screen.queryByRole('button', { name: /^Detener Tick/u })).toBeNull();
+        expect(screen.getByRole('button', { name: /^Detener Tock/u })).toBeVisible();
+    });
+
+    it('shows the time each one started, beside its name', () => {
+        liveOperationsStore
+            .getState()
+            .begin('alpha', { name: 'Tick', operationId: 'op-1', startedAt: FIRST_AT });
+
+        draw('alpha');
+
+        const started = within(byPart('live-operation')).getByRole('time');
+
+        expect(started).toHaveTextContent('09:05:07');
+        expect(started).toHaveAttribute('dateTime', new Date(FIRST_AT).toISOString());
+    });
+
+    /** An ordinal changes meaning the moment the first one ends; the time it started does not. */
+    it('tells two operations of one name apart by when each started, since a stopped one would shift an ordinal', () => {
+        const stop = vi.spyOn(asyncBridge.ws, 'operationStop').mockResolvedValue(success({}));
+
+        liveOperationsStore
+            .getState()
+            .begin('alpha', { name: 'Tick', operationId: 'op-1', startedAt: FIRST_AT });
+        liveOperationsStore
+            .getState()
+            .begin('alpha', { name: 'Tick', operationId: 'op-2', startedAt: SECOND_AT });
+
+        draw('alpha');
+
+        expect(
+            screen.getAllByRole('button').map((button) => button.getAttribute('aria-label')),
+        ).toEqual([
+            'Detener Tick, iniciada a las 09:05:07',
+            'Detener Tick, iniciada a las 09:05:12',
+        ]);
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Detener Tick, iniciada a las 09:05:12' }),
+        );
+
+        expect(stop).toHaveBeenCalledWith({ connectionId: 'alpha', operationId: 'op-2' });
+        expect(
+            screen.getByRole('button', { name: 'Detener Tick, iniciada a las 09:05:07' }),
+        ).toBeVisible();
     });
 
     it('still takes it off the list when main refused to stop it', () => {
@@ -92,10 +141,10 @@ describe('the operations alive on a connection', () => {
 
         liveOperationsStore
             .getState()
-            .begin('alpha', { name: 'Tick', operationId: 'op-1', startedAt: 1 });
+            .begin('alpha', { name: 'Tick', operationId: 'op-1', startedAt: FIRST_AT });
 
         draw('alpha');
-        fireEvent.click(screen.getByRole('button', { name: 'Detener Tick' }));
+        fireEvent.click(screen.getByRole('button', { name: /^Detener Tick/u }));
 
         expect(allByPart('live-operations')).toHaveLength(0);
     });

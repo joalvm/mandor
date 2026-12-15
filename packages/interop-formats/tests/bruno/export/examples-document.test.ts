@@ -41,14 +41,24 @@ describe('the examples of a request in OpenCollection', () => {
         expect(examplesDocumentOf(REQUEST)).toEqual({});
     });
 
-    it('writes the answer, its type among the headers and its body by kind', () => {
+    /** The kind of the body says a plain type: a header would read back as one the answer had. */
+    it('writes the answer and its body by kind, the kind saying a plain type alone', () => {
         expect(documentOf(EXAMPLE)).toEqual({
             name: 'Creado',
             response: {
                 status: 201,
-                headers: [{ name: 'Content-Type', value: 'application/json' }],
+                headers: [],
                 body: { type: 'json', data: '{}' },
             },
+        });
+    });
+
+    it('writes among the headers a type no kind of body says', () => {
+        expect(
+            documentOf({ ...EXAMPLE, contentType: 'application/problem+json' })['response'],
+        ).toMatchObject({
+            headers: [{ name: 'Content-Type', value: 'application/problem+json' }],
+            body: { type: 'json' },
         });
     });
 
@@ -97,12 +107,64 @@ describe('the examples of a request in OpenCollection', () => {
             response: { headers: { name: string; value: string }[] };
         };
 
-        expect(response.headers.slice(1)).toEqual([
+        expect(response.headers).toEqual([
             {
                 name: 'Set-Cookie',
                 value: 'sid=1; Domain=x; Path=/; Expires=mañana; HttpOnly; Secure; SameSite=lax',
             },
             { name: 'Set-Cookie', value: 'plain=2' },
+        ]);
+    });
+
+    /** A response kept as it came already sets its cookies in its headers: they are not set twice. */
+    it('does not write again a cookie a Set-Cookie header of the answer already sets', () => {
+        const cookies: ResponseCookie[] = [
+            { name: 'sid', value: '1', domain: 'x', httpOnly: true, secure: false },
+            { name: 'otra', value: '2', httpOnly: false, secure: false },
+        ];
+        const headers: [string, string][] = [['set-cookie', 'sid=1; Domain=x; HttpOnly']];
+        const { response } = documentOf({ ...EXAMPLE, headers, cookies }) as {
+            response: { headers: { name: string; value: string }[] };
+        };
+
+        expect(response.headers).toEqual([
+            { name: 'set-cookie', value: 'sid=1; Domain=x; HttpOnly' },
+            { name: 'Set-Cookie', value: 'otra=2' },
+        ]);
+    });
+
+    /**
+     * The app keeps a cookie as the jar does: the host and the path asked when the line names
+     * none, the moment a `Max-Age` ends. A line that says less, or what has no field, gives back
+     * another cookie or none, so the cookie is written again, whole.
+     */
+    it('writes again a cookie whose Set-Cookie header does not read as it', () => {
+        const cookies: ResponseCookie[] = [
+            { name: 'sid', value: '1', domain: 'x', path: '/', httpOnly: true, secure: false },
+            {
+                name: 'carro',
+                value: '7',
+                domain: 'x',
+                path: '/',
+                expires: '2031-01-01T00:00:00.000Z',
+                httpOnly: false,
+                secure: false,
+            },
+        ];
+        const headers: [string, string][] = [
+            ['Set-Cookie', 'sid=1; Path=/; HttpOnly'],
+            ['Set-Cookie', 'carro=7; Path=/; Max-Age=3600'],
+        ];
+        const { response } = documentOf({ ...EXAMPLE, headers, cookies }) as {
+            response: { headers: { name: string; value: string }[] };
+        };
+
+        expect(response.headers.slice(2)).toEqual([
+            { name: 'Set-Cookie', value: 'sid=1; Domain=x; Path=/; HttpOnly' },
+            {
+                name: 'Set-Cookie',
+                value: 'carro=7; Domain=x; Path=/; Expires=2031-01-01T00:00:00.000Z',
+            },
         ]);
     });
 
@@ -139,10 +201,7 @@ describe('the examples of a request in OpenCollection', () => {
     it('reads back what it wrote', () => {
         const example: RequestExample<SendableBody> = {
             ...EXAMPLE,
-            headers: [
-                ['Content-Type', 'application/json'],
-                ['x-a', '1'],
-            ],
+            headers: [['x-a', '1']],
             request: { query: [{ key: 'q', value: '1', enabled: true }], description: 'Otra' },
         };
         const { examples: written } = examplesDocumentOf(withExamples(example));

@@ -141,6 +141,14 @@ describe('leaveOutUnstored', () => {
             expect(entry?.resource?.degradations).toEqual([]);
         });
 
+        /** Only `inherit: true` inherits: a scheme that says `false` is one, and it is lost. */
+        it('takes out with its row an auth that says it does not inherit', () => {
+            const entry = level('folder', { auth: { ...AUTH, inherit: false } });
+
+            expect(entry?.resource?.fields).toEqual({});
+            expect(entry?.resource?.degradations).toEqual([degradation('folderKeepsNoAuth')]);
+        });
+
         it('leaves alone a level with nothing to take out, and every other place', () => {
             const kept = level('folder', { description: 'd' });
             const plan = importPlan(

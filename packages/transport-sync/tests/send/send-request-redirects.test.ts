@@ -76,7 +76,8 @@ describe('sendRequest redirects over the wire', () => {
         expect(response).toMatchObject({ status: 307, redirects: [], heldAt: from });
     });
     /** A client certificate and a proxy belong to a host: the next host gets its own, not these. */
-    it('asks how each hop after the first reaches the network, by its own url', async () => {
+    /** The first hop too, inside the send: the cancel and the total clock reach the question. */
+    it('asks how each hop reaches the network, by its own url', async () => {
         server = await startEchoServer();
         const to = `${server.origin}/echo`;
         const from = `${server.origin}/redirect?status=302&to=${encodeURIComponent(to)}`;
@@ -93,7 +94,7 @@ describe('sendRequest redirects over the wire', () => {
         );
 
         expect(response.status).toBe(200);
-        expect(asked).toEqual([to]);
+        expect(asked).toEqual([from, to]);
     });
     it('cuts a redirect to file: with redirect-scheme', async () => {
         server = await startEchoServer();

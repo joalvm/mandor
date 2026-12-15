@@ -4,6 +4,21 @@ import { validateTemplateText } from '../../src/validate-template/validate-templ
 
 const SCHEMA = '{"type": "object", "required": ["id"], "properties": {"id": {"type": "number"}}}';
 
+const DRAFT = 'https://json-schema.org/draft/2020-12/schema';
+const BRANCH = {
+    properties: { name: { type: 'string' }, id: { type: 'string', format: 'uuid' } },
+};
+
+/** An object closed the way the switch closes it, over the branch that names its keys. */
+function closedOver(schema: Record<string, unknown>): string {
+    return JSON.stringify({ $schema: DRAFT, ...schema, unevaluatedProperties: false });
+}
+
+const CLOSED_OVER_BRANCH: [string, string][] = [
+    ['$ref', closedOver({ $defs: { branch: BRANCH }, $ref: '#/$defs/branch' })],
+    ['allOf', closedOver({ allOf: [BRANCH] })],
+];
+
 describe('validateTemplateText', () => {
     it('answers nothing while there is no schema to check against', () => {
         expect(validateTemplateText('', '{"id": 1}')).toEqual([]);
@@ -22,6 +37,28 @@ describe('validateTemplateText', () => {
         ]);
         expect(validateTemplateText(SCHEMA, '{"id": "{{pedidoId}}"}')).toEqual([]);
     });
+
+    /** A template stands for a value, never for a key: a key nobody allowed is refused still. */
+    it('refuses a key the schema does not allow even when its value is a template', () => {
+        const closed =
+            '{"type": "object", "properties": {"id": {"type": "number"}}, "additionalProperties": false}';
+        const refused = [expect.objectContaining({ keyword: 'additionalProperties' })];
+
+        expect(validateTemplateText(closed, '{"other": "{{x}}"}')).toEqual(refused);
+        expect(validateTemplateText(closed, '{"other": {{x}}}')).toEqual(refused);
+    });
+
+    /** A key the branch names is allowed: what its template stands for is the send's to judge. */
+    it.each(CLOSED_OVER_BRANCH)(
+        'lets a template stand under a key a %s branch names in a closed object',
+        (_name, closed) => {
+            expect(validateTemplateText(closed, '{"name": {{who}}}')).toEqual([]);
+            expect(validateTemplateText(closed, '{"id": "{{uuid}}"}')).toEqual([]);
+            expect(validateTemplateText(closed, '{"other": {{x}}}')).toEqual([
+                expect.objectContaining({ path: '/other', keyword: 'unevaluatedProperties' }),
+            ]);
+        },
+    );
 
     it('locates every refusal, with the range it occupies in the text', () => {
         const issues = validateTemplateText(SCHEMA, '{"id": "uno"}');

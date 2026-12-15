@@ -2,6 +2,7 @@ import { readFile, rm, writeFile } from 'node:fs/promises';
 
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 
+import { CARET_KEYS } from '../../../../packages/ui/tests/support/editor-keys.js';
 import { editorLines } from '../../../../packages/ui/tests/support/editor-lines.js';
 import {
     ATTACK,
@@ -256,7 +257,7 @@ test('trojan source arrives as text that waits, shown for what it is', async () 
     const lines = editorLines(page, 'event-script').filter({ visible: true }).first();
 
     await lines.click();
-    await page.keyboard.press('Control+End');
+    await page.keyboard.press(CARET_KEYS.toEnd);
     await expect(lines).toContainText(ATTACK.marks.trojan);
 
     const hits = server.evilHits.length;

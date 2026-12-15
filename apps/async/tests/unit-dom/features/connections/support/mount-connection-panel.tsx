@@ -2,12 +2,13 @@ import { ROOT_GROUP_ID } from '@mandor/ipc';
 import { shellStore } from '@mandor/shell';
 import type { ConnectionTransport } from '@mandor/schema';
 import { byPart } from '@mandor/ui/testing';
-import { render, waitFor } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { expect } from 'vitest';
 
 import { ConnectionPanel } from '../../../../../src/renderer/features/connections/components/panel/ConnectionPanel.js';
 import { connectionsStore } from '../../../../../src/renderer/features/connections/index.js';
 import { AppProviders } from '../../../support/app-providers.js';
+import { GRAPHQL_OPERATION_HALF, lazyLoaded } from '../../../support/lazy-loaded.js';
 
 const RESOURCE = 'mandor://demo/payments/connection/alpha';
 
@@ -43,7 +44,7 @@ export function mountConnectionPanel(transport: ConnectionTransport): void {
 export async function mountGraphqlPanel(): Promise<void> {
     mountConnectionPanel('graphql');
 
-    await waitFor(() => {
-        expect(byPart('connection-operation')).toBeVisible();
-    });
+    await lazyLoaded(GRAPHQL_OPERATION_HALF);
+
+    expect(byPart('connection-operation')).toBeVisible();
 }

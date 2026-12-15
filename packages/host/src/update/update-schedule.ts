@@ -11,6 +11,8 @@ export type UpdateTimers = {
 export type UpdateSchedule = {
     /** What the person chose, handed over when the window is up and at every change. */
     configure: (choice: UpdateConfigureRequest) => void;
+    /** What the person chose last, or nothing while the window has not handed it over. */
+    chosen: () => UpdateConfigureRequest | undefined;
     /** The window drew what it restored: the first look counts its wait from here. */
     ready: () => void;
     /** Cancels what is waiting. */
@@ -100,6 +102,7 @@ export function scheduleChecks(options: ScheduleOptions): UpdateSchedule {
             port.setAutoDownload(next.mode === 'auto' && support === 'full');
             arm();
         },
+        chosen: () => choice,
         ready: () => {
             isReady = true;
             arm();

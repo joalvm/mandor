@@ -1,3 +1,4 @@
+import type { ToldAt } from '@mandor/host';
 import {
     failure,
     success,
@@ -15,7 +16,7 @@ import type {
     NetworkFor,
     ReadSecretValue,
 } from '@mandor/runner';
-import type { ConnectionScripts, ConnectionTransport } from '@mandor/schema';
+import { URL_UNREADABLE, type ConnectionScripts, type ConnectionTransport } from '@mandor/schema';
 
 import {
     beforeConnectEntries,
@@ -62,6 +63,16 @@ type OpenDeps = {
     /** How what `onBeforeConnect` said reaches the window. */
     onScriptNote?: ((note: EventNote) => void) | undefined;
 };
+
+/**
+ * The address of an open the contract refuses: one that does not read as a url is told to be
+ * fixed, and any other is one the connection type does not take, told with the addresses that
+ * fit. The same words tell a url a variable carried at the dial.
+ */
+const ADDRESS_REFUSED: readonly ToldAt[] = [
+    { path: ['template', 'url'], message: URL_UNREADABLE, code: 'ws-url-invalid' },
+    { path: ['template', 'url'], code: 'ws-url-scheme' },
+];
 
 /** A socket whose script ran does not retry on its own: it would reuse what the script fetched. */
 const NO_RECONNECT = { baseMs: 0, ceilingMs: 0, maxAttempts: 0 };
@@ -167,7 +178,7 @@ async function guardOf(
  * cancelled opens nothing.
  */
 export async function openSocket(deps: OpenDeps, raw: unknown): Promise<Result<Empty>> {
-    const request = socketRequestOf(wsOpenRequestSchema, raw, deps.readSecret);
+    const request = socketRequestOf(wsOpenRequestSchema, raw, deps.readSecret, ADDRESS_REFUSED);
 
     if (!request.ok) {
         return request;

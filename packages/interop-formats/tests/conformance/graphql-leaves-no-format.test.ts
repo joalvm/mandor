@@ -48,7 +48,11 @@ const WORKSPACE: WorkspaceData = {
 };
 
 function reasonsIn(format: InteropFormat): (OutlineNode['reason'] | 'writes')[] {
-    const [connection, collection] = workspaceOutline(WORKSPACE, format.unwritten, format.unkept);
+    const [connection, collection] = workspaceOutline(
+        WORKSPACE,
+        format.unwritten,
+        format.unkept,
+    ).filter(({ kind }) => kind !== 'settings');
 
     return [connection, collection?.children[0]].map((node) => node?.reason ?? 'writes');
 }

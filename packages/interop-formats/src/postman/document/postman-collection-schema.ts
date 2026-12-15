@@ -67,7 +67,16 @@ const postmanUrlSchema = z
         port: z.union([z.string(), z.number()]).nullish(),
         query: z.array(rowSchema).nullish(),
         variable: z
-            .array(z.object({ key: z.string(), value: z.string().nullish(), description }).loose())
+            .array(
+                z
+                    .object({
+                        key: z.string(),
+                        value: z.string().nullish(),
+                        disabled: z.boolean().nullish(),
+                        description,
+                    })
+                    .loose(),
+            )
             .nullish(),
         hash: z.string().nullish(),
     })

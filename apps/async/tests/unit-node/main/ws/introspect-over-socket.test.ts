@@ -2,6 +2,12 @@ import { randomUUID } from 'node:crypto';
 
 import { CHANNELS, type Result } from '@mandor/ipc';
 import type { GraphqlSchemaCache } from '@mandor/schema';
+import {
+    ConnectionManager,
+    ConnectionManagerError,
+    OperationError,
+    WsClientError,
+} from '@mandor/transport-async';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -49,9 +55,25 @@ describe('asking an open GraphQL socket for its schema', () => {
 
         const answer = await introspect();
 
-        expect(answer).toMatchObject({ ok: true });
+        expect(answer).toMatchObject({
+            ok: true,
+            value: { key: expect.stringMatching(/^[0-9a-f]{64}$/) as string },
+        });
         expect(JSON.stringify(answer)).toContain('"hello"');
         await expect(kept()).resolves.toEqual(answer);
+    });
+
+    it('says the server did not answer in time when it lets the question wait', async () => {
+        await sockets.openAndWait();
+        vi.spyOn(ConnectionManager.prototype, 'startOperation').mockRejectedValueOnce(
+            new OperationError('timeout'),
+        );
+
+        await expect(introspect()).resolves.toMatchObject({
+            ok: false,
+            error: { code: 'request-timeout' },
+        });
+        await expect(kept()).resolves.toEqual({ ok: true, value: null });
     });
 
     /**
@@ -96,10 +118,41 @@ describe('asking an open GraphQL socket for its schema', () => {
         expect(JSON.stringify(sockets.window.sent)).not.toContain('__schema');
     });
 
-    it('has nobody to ask when the socket is not open', async () => {
+    /**
+     * Main can hold a socket that is between two of them, or that drops while the question is
+     * out: there is nobody to ask either way, and the window says to connect, not that a send failed.
+     */
+    it.each([
+        ['dropped while the question was out', new OperationError('connection-lost')],
+        ['waiting to dial again', new WsClientError('send', 'reconnecting')],
+        ['let go of', new ConnectionManagerError('start an operation', 'echo')],
+    ])('says to connect first when the socket was %s', async (_, refusal) => {
+        await sockets.openAndWait();
+        vi.spyOn(ConnectionManager.prototype, 'startOperation').mockRejectedValueOnce(refusal);
+
         await expect(introspect()).resolves.toMatchObject({
             ok: false,
-            error: { code: 'ws-send-failed' },
+            error: { code: 'graphql-schema-closed' },
+        });
+    });
+
+    it('says the connection speaks no GraphQL when it does not', async () => {
+        await sockets.openAndWait();
+        vi.spyOn(ConnectionManager.prototype, 'startOperation').mockRejectedValueOnce(
+            new OperationError('connection-not-graphql'),
+        );
+
+        await expect(introspect()).resolves.toMatchObject({
+            ok: false,
+            error: { code: 'graphql-connection-not-graphql' },
+        });
+    });
+
+    /** The window says what to do about it: the schema is asked over the open connection. */
+    it('says to connect first when the socket is not open', async () => {
+        await expect(introspect()).resolves.toMatchObject({
+            ok: false,
+            error: { code: 'graphql-schema-closed' },
         });
         await expect(kept()).resolves.toEqual({ ok: true, value: null });
     });

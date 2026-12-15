@@ -7,6 +7,12 @@ import type { LiveConnection } from './live-connection.js';
 import type { Answer, LiveOperation } from './operation-book.js';
 import { OperationError } from './operation-error.js';
 
+/**
+ * How long a silent operation waits for the server's answer before it gives up and tells the
+ * server so: what a request waits by default.
+ */
+const SILENT_ANSWER_MS = 30_000;
+
 /** The way a connection carries operations. Only a GraphQL one has it. */
 function channelOf(connection: LiveConnection): OperationsChannel {
     const channel = connection.client.operations;
@@ -38,8 +44,9 @@ function writeStart(connection: LiveConnection, id: string, operation: LiveOpera
 
 /**
  * Opens an operation on the connection. It throws what keeps it from being written, so the
- * caller turns it into a rejection. A silent operation settles with the server's answer; any
- * other settles at once, and what comes back reaches the timeline.
+ * caller turns it into a rejection. A silent operation settles with the server's answer, or
+ * with `timeout` once its deadline passes; any other settles at once, and what comes back
+ * reaches the timeline.
  */
 export function startOperation(
     connection: LiveConnection,
@@ -53,29 +60,52 @@ export function startOperation(
         throw new WsClientError('send', connection.client.state);
     }
 
-    if (request.silent !== true) {
-        const operation = { payload, origin, answer: undefined };
+    const resume = request.resume ?? false;
 
-        connection.operations.set(operationId, operation);
+    // An operation is held only once its start left: one the socket refused was never started,
+    // and nothing is lost or asked again for it.
+    if (request.silent !== true) {
+        const operation = { payload, origin, answer: undefined, resume };
+
         writeStart(connection, operationId, operation);
+        connection.operations.set(operationId, operation);
 
         return Promise.resolve(undefined);
     }
 
     return new Promise((resolve, reject) => {
-        const operation = { payload, origin, answer: { resolve, reject, answered: false } };
+        // The deadline starts once the start left: a start the socket refused waits for nothing.
+        const deadline: { timer?: ReturnType<typeof setTimeout> } = {};
+        const answer = {
+            resolve: (value: unknown) => {
+                clearTimeout(deadline.timer);
+                resolve(value);
+            },
+            reject: (error: OperationError) => {
+                clearTimeout(deadline.timer);
+                reject(error);
+            },
+            answered: false,
+        };
+        const operation = { payload, origin, answer, resume };
 
-        connection.operations.set(operationId, operation);
         writeStart(connection, operationId, operation);
+        connection.operations.set(operationId, operation);
+        deadline.timer = setTimeout(() => {
+            endOperation(connection, operationId, 'timeout');
+        }, request.timeoutMs ?? SILENT_ANSWER_MS);
     });
 }
 
 /**
- * Ends an operation the person stopped, and tells the server unless the socket is down: an
- * operation the new socket would have asked again for is forgotten, not asked.
+ * Ends an operation, and tells the server unless the socket is down: an operation the new socket
+ * would have asked again for is forgotten, not asked.
  */
-export function stopOperation(connection: LiveConnection, request: StopOperationRequest): void {
-    const { operationId } = request;
+function endOperation(
+    connection: LiveConnection,
+    operationId: string,
+    reason: 'stopped' | 'timeout',
+): void {
     const operation = connection.operations.get(operationId);
 
     if (operation === undefined) {
@@ -83,7 +113,7 @@ export function stopOperation(connection: LiveConnection, request: StopOperation
     }
 
     connection.operations.delete(operationId);
-    operation.answer?.reject(new OperationError('stopped'));
+    operation.answer?.reject(new OperationError(reason));
 
     if (connection.client.state !== 'open') {
         return;
@@ -91,9 +121,14 @@ export function stopOperation(connection: LiveConnection, request: StopOperation
 
     const text = channelOf(connection).stop(operationId);
 
-    if (operation.answer === undefined) {
+    if (text !== undefined && operation.answer === undefined) {
         recordFrame(connection, text, { kind: 'stop', operationId }, operation.origin);
     }
+}
+
+/** Ends an operation the person stopped. */
+export function stopOperation(connection: LiveConnection, request: StopOperationRequest): void {
+    endOperation(connection, request.operationId, 'stopped');
 }
 
 function settle(answer: Answer, event: GraphqlEvent): void {
@@ -136,6 +171,21 @@ export function answerOperation(connection: LiveConnection, event: GraphqlEvent)
     settle(operation.answer, event);
 
     return true;
+}
+
+/**
+ * What a socket that dropped leaves behind: the operations that do not resume are given up, each
+ * with a local frame on the timeline. Nobody knows if the server ran them, and asking again would
+ * run them twice, so the window is told the result is unknown instead. The silent ones are not
+ * here: their caller already heard the loss.
+ */
+export function loseOperations(connection: LiveConnection): void {
+    for (const [id, operation] of connection.operations) {
+        if (operation.answer === undefined && !operation.resume) {
+            connection.operations.delete(id);
+            recordFrame(connection, '', { kind: 'lost', operationId: id }, operation.origin);
+        }
+    }
 }
 
 /** A new socket asks again for what the lost one was carrying, under the names it had. */

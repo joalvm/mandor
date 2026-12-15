@@ -11,12 +11,30 @@ describe('websocketDocumentOf', () => {
                 url: 'wss://{{host}}/lobby?room=1',
                 headers: [
                     { name: 'x-room', value: '7' },
-                    { name: 'Sec-WebSocket-Protocol', value: 'chat, superchat' },
                     { name: 'x-off', value: '1', disabled: true },
+                    { name: 'Sec-WebSocket-Protocol', value: 'chat, superchat' },
                 ],
                 auth: { type: 'bearer', token: '{{token}}' },
             },
             docs: 'The public room',
+        });
+    });
+
+    it('writes the note of a header, and that it is off', () => {
+        const document = websocketDocumentOf(
+            {
+                id: 'noted',
+                name: 'Noted',
+                transport: 'websocket',
+                url: 'wss://x.test',
+                headers: [{ key: 'x-a', value: '1', enabled: false, description: 'Qué es' }],
+                environmentId: null,
+            },
+            { seq: 1, inherited: undefined },
+        );
+
+        expect(document['websocket']).toMatchObject({
+            headers: [{ name: 'x-a', value: '1', description: 'Qué es', disabled: true }],
         });
     });
 

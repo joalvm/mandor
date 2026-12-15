@@ -1,6 +1,6 @@
 ---
 name: mandor
-description: Work with API collections kept in Mandor through its CLI (`mandor`) and its MCP server (`mandor mcp`) - list, register, import, run and test HTTP and GraphQL requests, and Realtime messages, GraphQL operations and connections. Use when the person asks to add or fix requests, import an OpenAPI, Postman or AsyncAPI document, run a collection and its tests, or run Mandor in CI.
+description: Work with API collections kept in Mandor through its CLI (`mandor`) and its MCP server (`mandor mcp`) - list, register, import, validate, run and test HTTP and GraphQL requests, and Realtime messages, GraphQL operations and connections. Use when the person asks to add or fix requests, import an OpenAPI, Postman or AsyncAPI document, run a collection and its tests, or run Mandor in CI.
 ---
 
 # Mandor
@@ -63,6 +63,19 @@ A whole API from one document, instead of request by request:
 - CLI: `mandor import openapi.yaml --workspace Payments`; `--dry-run --json` first tells what it
   would do. Importing again updates what it wrote and keeps what the person edited.
 
+## Validate a workspace file
+
+A `*.mandor.yaml` file you wrote, to give to the person for their app: check it before you hand it
+over, never after.
+
+- CLI: `mandor validate file.mandor.yaml --json`. It reads that one file and nothing else, and
+  exits 0 when the file meets the format, 1 when it does not, 2 when the command is wrong.
+  Each problem has `severity`, `path` (the keys down to the field), `message`, `line` and
+  `column`: fix the field at that line and run it again until `valid` is true.
+- A key the format does not list is a warning, because the apps leave it out; `--strict` makes it
+  an error. Fix those too: the person would lose what the key says.
+- `mandor schema` prints the JSON Schema of the format, to read what a field takes.
+
 ## Run and test
 
 Tests are scripts on the request: `scripts.onResponse.source` holds
@@ -70,16 +83,30 @@ Tests are scripts on the request: `scripts.onResponse.source` holds
 `mandor.expect` is a subset of chai's `expect`; `mandor.response.json()` and `mandor.response.text()` read
 the body.
 
-- MCP: `send_request` sends one request and answers `status`, `tests` and `response` (the body
-  cut at 32 KB, marked `truncated`). `run_collection` runs a collection or folder in order and
-  answers each request's tests. The loop: register, send, read the tests, fix, send again.
-  `variables` holds values for that send only; a destination they move gets no secret and no
-  token.
-- CLI: `mandor run "Payments/Orders" --env Staging --json`, with `--tags`, `--bail` and
-  `--var name=value`. Exit 0: all passed; 1: a request or a test failed; 2: the command is wrong,
-  or the address reaches no request; 130: Ctrl+C or a SIGTERM cut it.
+- MCP: `send_request` sends one request and answers `status`, `tests`, `verified` and `response`
+  (the body cut at 32 KB, marked `truncated`), and `graphqlErrors` when a GraphQL answer said
+  something went wrong inside its 200. `run_collection` runs a collection or folder in order and
+  answers each request's tests, `verified` and `failure`, and `totals.unverified`. The loop:
+  register, send, read the tests, fix, send again. `variables` holds values for that send only; a
+  destination they move gets no secret and no token.
+- CLI: `mandor run "Payments/Orders" --env Staging --json`, with `--tags`, `--bail`, `--strict` and
+  `--var name=value`. Exit 0: nothing failed; 1: a request or a test failed, and with `--strict`
+  also a request no test checked that answered 400 or more, or with errors of GraphQL; 2: the
+  command is wrong, or the address reaches no request; 130: Ctrl+C, a SIGTERM or a closed terminal
+  cut it.
 - `skippedScripts` not empty: those scripts did not run, and their tests were not checked. Say
   so; never report them as passing.
+
+### What passing means
+
+`passed` is true when a request answered and no test failed. A request no test checked passes too,
+whatever it answered: its `verified` is false, and `totals.unverified` and the terminal's
+`not verified` count it. Never say such a request was checked; read its `status` and
+`graphqlErrors` yourself, or run again with `strict: true` (CLI: `--strict`), which fails it with
+`failure: "status"` or `"graphql-errors"`. A request a test checked is judged by its tests alone.
+`--strict` with `--no-scripts` is refused: no test would run. Over MCP, without `--allow-scripts`
+no test runs either, so every request is unverified. The JSON report starts with `reportVersion`;
+its fields stay, and new ones are only added.
 
 ## CI
 

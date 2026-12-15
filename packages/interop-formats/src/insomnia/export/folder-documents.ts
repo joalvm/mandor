@@ -1,7 +1,7 @@
 import {
     childrenInOrder,
+    describedRowsOf,
     listedRows,
-    namedRowsOf,
     type FormatDocument,
     type WorkspaceFolderNode,
 } from '@mandor/interop-core';
@@ -44,7 +44,7 @@ export function folderDocumentsOf(
                 ...(description === undefined ? {} : { description }),
             },
             ...(auth === undefined ? {} : { authentication: withReferences(authDocumentOf(auth)) }),
-            ...listedRows('headers', withReferences(namedRowsOf(headers))),
+            ...listedRows('headers', withReferences(describedRowsOf(headers))),
             ...(variables.length === 0 ? {} : { environment: dataOf(variables) }),
             ...scriptsDocumentOf(folder.settings.scripts),
             children: childrenInOrder<FormatDocument>(folder, {

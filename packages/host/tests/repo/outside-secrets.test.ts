@@ -1,0 +1,123 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import { environmentSecretKey } from '@mandor/runner';
+import { globalsSecretKey } from '@mandor/vars';
+import { describe, expect, it, vi } from 'vitest';
+
+import { readSecret } from '../../src/origin/secret-store.js';
+import { flushCommits } from '../../src/repo/commit-scheduler.js';
+import { commitLeftovers, followOutsideChanges } from '../../src/repo/outside-changes.js';
+import { tempRepo } from './support/temp-repo.js';
+
+vi.mock('electron', async () => ({
+    safeStorage: (await import('../support/safe-storage-double.js')).safeStorageDouble(),
+}));
+
+const repo = tempRepo();
+
+const ENVIRONMENT = 'workspaces/pagos/environments/prod.yaml';
+const GLOBALS = 'globals.yaml';
+const PLACE = { repo: 'team', workspaceId: 'pagos', environmentId: 'prod' };
+
+/** The variables of a file someone wrote by hand: a secret with its value, and a plain one. */
+const VARIABLES = [
+    'variables:',
+    '  - name: TOKEN',
+    '    value: tok_1',
+    '    enabled: true',
+    '    secret: true',
+    '  - name: HOST',
+    '    value: api.test',
+    '    enabled: true',
+    '    secret: false',
+    '',
+].join('\n');
+
+/** The user data of the app, beside the repo: where the store of secrets keeps its file. */
+function userData(): string {
+    return join(repo.root(), '..', 'user-data');
+}
+
+function home(): { userDataDir: string; repo: string } {
+    return { userDataDir: userData(), repo: PLACE.repo };
+}
+
+async function handEdit(path: string, text: string): Promise<void> {
+    await mkdir(join(repo.root(), path, '..'), { recursive: true });
+    await repo.write(path, text);
+}
+
+async function follow(path: string): Promise<void> {
+    await followOutsideChanges(repo.root(), [{ kind: 'changed', path }], () => undefined, home());
+    await flushCommits(repo.root());
+}
+
+function onDisk(path: string): Promise<string> {
+    return readFile(join(repo.root(), path), 'utf8');
+}
+
+describe('a value of a secret written into a file outside the app', () => {
+    /** The one thing that never reaches the origin, whoever wrote it into the file. */
+    it('goes to the store of the system, and the file is committed without it', async () => {
+        await mkdir(userData(), { recursive: true });
+        await handEdit(ENVIRONMENT, `id: prod\nname: Prod\n${VARIABLES}`);
+
+        await follow(ENVIRONMENT);
+
+        await expect(onDisk(ENVIRONMENT)).resolves.not.toContain('tok_1');
+        await expect(onDisk(ENVIRONMENT)).resolves.toContain('api.test');
+        await expect(readSecret(userData(), environmentSecretKey(PLACE, 'TOKEN'))).resolves.toBe(
+            'tok_1',
+        );
+        expect(await repo.dirty()).toBe('');
+        expect(await repo.lastFiles()).toEqual([ENVIRONMENT]);
+    });
+
+    it('is taken out of the globals the same way', async () => {
+        await mkdir(userData(), { recursive: true });
+        await handEdit(GLOBALS, VARIABLES);
+
+        await follow(GLOBALS);
+
+        await expect(onDisk(GLOBALS)).resolves.not.toContain('tok_1');
+        await expect(readSecret(userData(), globalsSecretKey(PLACE.repo, 'TOKEN'))).resolves.toBe(
+            'tok_1',
+        );
+        expect(await repo.dirty()).toBe('');
+    });
+
+    /** A crash or a closed app can leave the edit in no commit: the opening commits it, clean. */
+    it('is taken out of what the tree held when the origin opened', async () => {
+        await mkdir(userData(), { recursive: true });
+        await handEdit(ENVIRONMENT, `id: prod\nname: Prod\n${VARIABLES}`);
+
+        await commitLeftovers(repo.root(), home());
+
+        await expect(onDisk(ENVIRONMENT)).resolves.not.toContain('tok_1');
+        expect(await repo.dirty()).toBe('');
+    });
+
+    it('leaves a file whose secrets hold no value as it was written', async () => {
+        const text = `id: prod\nname: Prod\n${VARIABLES.replace('tok_1', '""')}`;
+
+        await handEdit(ENVIRONMENT, text);
+
+        await follow(ENVIRONMENT);
+
+        await expect(onDisk(ENVIRONMENT)).resolves.toBe(text);
+        expect(await repo.dirty()).toBe('');
+    });
+
+    /** Where the value cannot be kept, the file stays out of every commit rather than travel. */
+    it('keeps the file out of the history when the store of the system cannot take it', async () => {
+        // A file where the folder of the store should be: nothing can be written under it.
+        await writeFile(userData(), 'not a folder', 'utf8');
+        await handEdit(ENVIRONMENT, `id: prod\nname: Prod\n${VARIABLES}`);
+
+        await follow(ENVIRONMENT);
+
+        await expect(onDisk(ENVIRONMENT)).resolves.toContain('tok_1');
+        expect(await repo.subjects()).toEqual(['init repo']);
+    });
+});

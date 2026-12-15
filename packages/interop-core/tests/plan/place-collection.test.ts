@@ -120,3 +120,66 @@ describe('where the collection of an import lands', () => {
         expect(plan.entries.filter((entry) => entry.class === 'removal')).toEqual([]);
     });
 });
+
+/** The own format carries every collection of a workspace in one document, and no id for any. */
+describe('where each collection of an import that carries several lands', () => {
+    const SEVERAL = [
+        resource('collection', 'tienda'),
+        resource('item', 'tienda/listar'),
+        resource('collection', 'pagos'),
+        resource('folder', 'pagos/tarjetas'),
+        resource('item', 'pagos/tarjetas/cobrar'),
+    ];
+
+    function minting(): () => string {
+        const ids = ['a1', 'b2'];
+
+        return () => ids.shift() ?? 'none';
+    }
+
+    function own(route: string, name: string): ExistingResource {
+        return { place: 'collection', route, name, origin };
+    }
+
+    it('files each one under an id of its own', () => {
+        expect(routesOf(placeCollection(SEVERAL, [], minting()))).toEqual([
+            'a1',
+            'a1/listar',
+            'b2',
+            'b2/tarjetas',
+            'b2/tarjetas/cobrar',
+        ]);
+    });
+
+    it('finds each one the same document wrote by its name', () => {
+        const existing = [own('k2', 'pagos'), own('k1', 'tienda')];
+
+        expect(routesOf(placeCollection(SEVERAL, existing, minting()))).toEqual([
+            'k1',
+            'k1/listar',
+            'k2',
+            'k2/tarjetas',
+            'k2/tarjetas/cobrar',
+        ]);
+    });
+
+    /** Only one left on each side: the one the person renamed is the one the document still has. */
+    it('lands the only one left on the only one of its source left, renamed or not', () => {
+        const existing = [own('k1', 'tienda'), own('k2', 'Cobros')];
+
+        expect(routesOf(placeCollection(SEVERAL, existing, minting()))[2]).toBe('k2');
+    });
+
+    /** Two renamed cannot be told apart: neither lands on the other's collection. */
+    it('files under a new id each one whose collection cannot be told among several', () => {
+        const existing = [own('k1', 'Ventas'), own('k2', 'Cobros')];
+
+        expect(routesOf(placeCollection(SEVERAL, existing, minting()))).toEqual([
+            'a1',
+            'a1/listar',
+            'b2',
+            'b2/tarjetas',
+            'b2/tarjetas/cobrar',
+        ]);
+    });
+});

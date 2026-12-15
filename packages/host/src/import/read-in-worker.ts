@@ -1,6 +1,7 @@
 import { Worker } from 'node:worker_threads';
 
-import { FormatInputError, type InteropRead } from '@mandor/interop-core';
+import { FormatInputError, ImportOtherAppError, type InteropRead } from '@mandor/interop-core';
+import { FormatVersionError } from '@mandor/schema';
 
 import { ImportCancelledError } from './import-cancelled-error.js';
 import type { ImportReadReply, ImportReadRequest } from './import-worker-message.js';
@@ -34,9 +35,15 @@ async function readOnce(
     request: ImportReadRequest,
     signal?: AbortSignal,
 ): Promise<InteropRead> {
+    // A stop that came before the read sends it nowhere: the listener below would never hear it.
+    if (signal?.aborted === true) {
+        throw new ImportCancelledError();
+    }
+
     const worker = new Worker(script, {
         resourceLimits: { maxOldGenerationSizeMb: limits.memoryMb },
     });
+    const stopped = new AbortController();
     let timer: NodeJS.Timeout | undefined;
 
     try {
@@ -48,9 +55,14 @@ async function readOnce(
                     ]),
                 );
             }, limits.timeMs);
-            signal?.addEventListener('abort', () => {
-                reject(new ImportCancelledError());
-            });
+            // Removed with the read: a signal that outlives it does not keep the worker reachable.
+            signal?.addEventListener(
+                'abort',
+                () => {
+                    reject(new ImportCancelledError());
+                },
+                { once: true, signal: stopped.signal },
+            );
             worker.once('message', (reply: ImportReadReply) => {
                 settle(reply, { resolve, reject });
             });
@@ -64,6 +76,7 @@ async function readOnce(
         });
     } finally {
         clearTimeout(timer);
+        stopped.abort();
         void worker.terminate();
     }
 }
@@ -86,6 +99,12 @@ const SETTLE: {
     },
     refused: (reply, to) => {
         to.reject(new FormatInputError(reply.problems));
+    },
+    newer: (reply, to) => {
+        to.reject(new FormatVersionError(reply.found, reply.supported, reply.file));
+    },
+    'other-app': (reply, to) => {
+        to.reject(new ImportOtherAppError(reply.found, reply.expected));
     },
     failed: (reply, to) => {
         to.reject(new Error(reply.message));

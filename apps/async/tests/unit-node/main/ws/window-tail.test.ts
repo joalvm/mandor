@@ -1,7 +1,7 @@
 import { ACTIVITY_WINDOW_BYTES, ACTIVITY_WINDOW_ENTRIES, type ActivityRecord } from '@mandor/ipc';
 import { describe, expect, it } from 'vitest';
 
-import { windowTail } from '../../../../src/main/ws/window-tail.js';
+import { windowBatch, windowTail } from '../../../../src/main/ws/window-tail.js';
 
 function text(at: number, length: number): ActivityRecord {
     return { at, data: 'x'.repeat(length), direction: 'in' };
@@ -92,5 +92,42 @@ describe('the tail of a batch the window keeps', () => {
 
         expect(sent).toHaveLength(ACTIVITY_WINDOW_ENTRIES);
         expect(sent.at(-1)?.at).toBe(ACTIVITY_WINDOW_ENTRIES + 19);
+    });
+});
+
+describe('the batch as it crosses to the window', () => {
+    /** The window says how many events it no longer keeps: what main cut counts as well. */
+    it('says how many frames of the front stayed behind', () => {
+        const flood = Array.from({ length: ACTIVITY_WINDOW_ENTRIES + 7 }, (_, at) => text(at, 1));
+        const crossed = windowBatch(flood);
+
+        expect(crossed.records).toHaveLength(ACTIVITY_WINDOW_ENTRIES);
+        expect(crossed.dropped).toBe(7);
+    });
+
+    /** The end of an operation is not shown, but it still has to take the operation off the list. */
+    it('names the operations that ended among the frames of the front it left behind', () => {
+        const end = (operationId: string): ActivityRecord => ({
+            at: 0,
+            data: '{}',
+            direction: 'in',
+            graphql: { message: 'complete', operationId },
+        });
+        const flood = [
+            end('op-1'),
+            ...Array.from({ length: ACTIVITY_WINDOW_ENTRIES }, (_, at) => text(at, 1)),
+            end('op-2'),
+        ];
+
+        const crossed = windowBatch(flood);
+
+        expect(crossed.ended).toEqual(['op-1']);
+        expect(crossed.records.at(-1)).toEqual(end('op-2'));
+    });
+
+    it('says nothing of a batch within the caps, which crosses whole', () => {
+        const batch = [text(1, 1), text(2, 1)];
+
+        expect(windowBatch(batch)).toEqual({ records: batch });
     });
 });

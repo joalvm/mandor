@@ -1,8 +1,10 @@
 import type { Dirent } from 'node:fs';
-import { readdir, readFile, stat } from 'node:fs/promises';
+import { open, readdir, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import type { InteropFile } from '@mandor/interop-core';
+
+import { PickTooLargeError } from './pick-too-large-error.js';
 
 /** What a folder holds that is never part of what the user means to import. */
 const SKIPPED = new Set(['.git', 'node_modules']);
@@ -12,20 +14,35 @@ export type ReadWatch = { signal: AbortSignal; onRead: (files: number) => void }
 
 const NOBODY: ReadWatch = { signal: new AbortController().signal, onRead: () => undefined };
 
-type Reading = ReadWatch & { read: InteropFile[] };
+/** How much an import reads: of one file, and of everything picked together. */
+export type PickLimits = { fileBytes: number; totalBytes: number };
+
+const MIB = 1024 * 1024;
+
+/**
+ * Past these, a pick is refused before it is read. A capture of a long session runs to tens of
+ * mebibytes; a file of gigabytes picked by mistake, or handed over by an agent, would hold the
+ * process until the system ran out of memory.
+ */
+export const PICK_LIMITS: PickLimits = { fileBytes: 256 * MIB, totalBytes: 1024 * MIB };
+
+type Reading = ReadWatch & { read: InteropFile[]; limits: PickLimits; bytes: number };
 
 /**
  * Reads what the user picked into files: a file is one, named by its own name; a folder is all
  * it holds, each named by its path inside the folder with forward slashes, so a format sees the
  * same shape on every system. The text is not parsed here: which format reads it is decided
- * later, from the files. However much was picked is read, one file at a time: thousands opened at
- * once run the system out of file handles. A stopped read rejects with the reason of its signal.
+ * later, from the files. However many files were picked are read, one at a time: thousands opened
+ * at once run the system out of file handles. A stopped read rejects with the reason of its
+ * signal, and a pick past the limits with a `PickTooLargeError`, before the file that crosses them
+ * is read.
  */
 export async function readPicked(
     paths: readonly string[],
     watch: ReadWatch = NOBODY,
+    limits: PickLimits = PICK_LIMITS,
 ): Promise<InteropFile[]> {
-    const reading: Reading = { ...watch, read: [] };
+    const reading: Reading = { ...watch, read: [], limits, bytes: 0 };
 
     for (const path of paths) {
         await readPath(path, reading);
@@ -84,9 +101,24 @@ async function readEntry(
     }
 }
 
+/** The size is asked of the open file, so what is measured is what is read. */
 async function keepFile(path: string, absolute: string, reading: Reading): Promise<void> {
-    const { signal, read, onRead } = reading;
+    const { signal, read, onRead, limits } = reading;
+    const handle = await open(absolute, 'r');
 
-    read.push({ path, text: await readFile(absolute, { encoding: 'utf8', signal }) });
+    try {
+        const { size } = await handle.stat();
+
+        reading.bytes += size;
+
+        if (size > limits.fileBytes || reading.bytes > limits.totalBytes) {
+            throw new PickTooLargeError(path);
+        }
+
+        read.push({ path, text: await handle.readFile({ encoding: 'utf8', signal }) });
+    } finally {
+        await handle.close();
+    }
+
     onRead(read.length);
 }

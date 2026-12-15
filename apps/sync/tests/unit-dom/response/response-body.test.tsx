@@ -101,6 +101,21 @@ describe('the body of a response', () => {
         });
     });
 
+    /** A body in the charset its type names reads as that charset, not as broken UTF-8. */
+    it.each([
+        ['text/plain; charset=iso-8859-1', 'Y2Fm6Q=='],
+        ['text/plain; Charset="windows-1252"', 'Y2Fm6Q=='],
+        ['application/octet-stream; charset=latin1', 'Y2Fm6Q=='],
+    ])('reads a body declared %s in its charset', async (type, data) => {
+        drawBody({ data, encoding: 'base64', kind: 'inline' }, type);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+
+        await waitFor(() => {
+            expect(writeText).toHaveBeenCalledWith('café');
+        });
+    });
+
     it('saves it and says so, and stays quiet when the dialog is closed', async () => {
         const save = vi
             .spyOn(syncBridge.request, 'saveBody')

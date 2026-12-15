@@ -1,4 +1,4 @@
-import { parseDocument } from 'yaml';
+import { parseYaml } from '@mandor/merge';
 
 import { docParts, frontYaml } from './doc-parts.js';
 
@@ -6,7 +6,7 @@ export type DocPatch = { body?: string; title?: string };
 
 /** The front matter block with its title set, every other key and comment left as it was. */
 function frontWithTitle(front: string, title: string): string {
-    const yaml = parseDocument(frontYaml(front));
+    const yaml = parseYaml(frontYaml(front));
 
     yaml.set('title', title);
 

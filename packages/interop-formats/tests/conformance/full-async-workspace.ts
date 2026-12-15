@@ -1,0 +1,163 @@
+import type { WorkspaceData, WorkspaceFolderNode } from '@mandor/interop-core';
+import type { CollectionItem } from '@mandor/schema';
+
+import { SECRET } from './all-formats.js';
+import { ASYNC_CONNECTIONS } from './full-async-connections.js';
+import { AUTHS, script } from './support/sample-parts.js';
+
+function message(name: string, tags: string[], body: Record<string, unknown>): CollectionItem {
+    return { kind: 'message', name, tags, body: { channel: 'pedidos', ...body } };
+}
+
+function operation(name: string, tags: string[], body: Record<string, unknown>): CollectionItem {
+    return { kind: 'operation', name, tags, body };
+}
+
+/** One message for each kind of payload, the first with everything a message can say. */
+const MESSAGES: readonly CollectionItem[] = [
+    message('registrar-pedido', ['pedidos', 'escritura'], {
+        payload: '{"id":1,"cliente":"Ñandú"}',
+        payloadType: 'json',
+        description: 'Registra un pedido.\n\nCon **markdown**.',
+        // Pretty-printed as a schema editor shows it: a spec format keeps the structure, not the text.
+        schema: JSON.stringify(
+            { type: 'object', properties: { id: { type: 'integer' } } },
+            null,
+            2,
+        ),
+        expectAck: { enabled: true, timeoutMs: 2500 },
+    }),
+    message('saludo', [], {
+        payload: 'hola, ñandú',
+        payloadType: 'text',
+        expectAck: { enabled: false, timeoutMs: 1000 },
+    }),
+    message('imagen', ['binario'], { payload: 'iVBORw0KGgo=', payloadType: 'binary' }),
+];
+
+const COUNT = operation('contar', ['vivo'], {
+    graphql: {
+        query: 'subscription Contar($hasta: Int!) { count(to: $hasta) }',
+        variables: '{ "hasta": 3 }',
+        operationName: 'Contar',
+    },
+    description: 'Cuenta hasta tres.',
+});
+
+const STATE = operation('estado', [], { graphql: { query: '{ estado }', variables: '' } });
+
+const ARCHIVE: WorkspaceFolderNode = {
+    name: 'Archivo',
+    settings: {
+        description: 'Nivel tres.',
+        headers: [],
+        variables: [{ name: 'limite', value: '5', enabled: true, secret: false }],
+        scripts: {
+            onBeforeRequest: script('// nivel tres, antes', false),
+            onResponse: script('// nivel tres, después', false),
+        },
+    },
+    folders: [],
+    items: [message('antiguo', [], { payload: '{}', payloadType: 'json' })],
+};
+
+const OUTGOING: WorkspaceFolderNode = {
+    name: 'Salientes',
+    settings: {
+        description: 'Nivel dos.',
+        headers: [],
+        variables: [
+            { name: 'sala', value: 'a', enabled: true, secret: false },
+            { name: 'salaVieja', value: 'b', enabled: false, secret: false },
+        ],
+        scripts: { onResponse: script('// nivel dos, después', true) },
+    },
+    folders: [ARCHIVE],
+    items: [STATE],
+    sequence: ['item', 'folder'],
+};
+
+const INCOMING: WorkspaceFolderNode = {
+    name: 'Entrantes',
+    settings: {
+        description: 'Nivel uno.',
+        headers: [],
+        variables: [{ name: 'nivelUno', value: '1', enabled: true, secret: false }],
+        scripts: { onBeforeRequest: script('// nivel uno, antes', true) },
+    },
+    folders: [OUTGOING],
+    items: [COUNT],
+};
+
+const ORDERS: WorkspaceFolderNode = {
+    name: 'Pedidos',
+    settings: {
+        description: 'Todo lo de los pedidos.\n\nCon **markdown**.',
+        headers: [],
+        variables: [
+            { name: 'baseUrl', value: 'https://api.pasarela.test', enabled: true, secret: false },
+            { name: 'version', value: 'v2', enabled: false, secret: false },
+        ],
+        scripts: {
+            onBeforeRequest: script("mandor.variables.set('inicio', Date.now());", true),
+            onResponse: script('// colección, después', false),
+        },
+    },
+    folders: [INCOMING],
+    items: MESSAGES,
+    sequence: ['item', 'folder', 'item', 'item'],
+};
+
+const NOTICES: WorkspaceFolderNode = {
+    name: 'Avisos',
+    settings: { variables: [], headers: [] },
+    folders: [],
+    items: [message('aviso', [], { payload: 'hay pedidos', payloadType: 'text' })],
+};
+
+/**
+ * Everything a workspace of Realtime holds, every field of the domain used and every variant of
+ * it taken at least once: `sample-covers-domain.test.ts` fails when the domain grows beyond it.
+ */
+export const FULL_ASYNC_WORKSPACE: WorkspaceData = {
+    name: 'Pasarela completa',
+    connections: ASYNC_CONNECTIONS,
+    environments: [
+        {
+            id: 'produccion',
+            name: 'Producción',
+            variables: [
+                { name: 'token', value: SECRET, enabled: true, secret: true },
+                { name: 'sala', value: 'general', enabled: true, secret: false },
+                { name: 'vieja', value: 'no', enabled: false, secret: false },
+            ],
+        },
+        {
+            id: 'pruebas',
+            name: 'Pruebas',
+            variables: [{ name: 'sala', value: 'pruebas', enabled: true, secret: false }],
+        },
+    ],
+    auth: AUTHS.bearer,
+    globals: [
+        { name: 'region', value: 'eu', enabled: true, secret: false },
+        { name: 'zona', value: 'oeste', enabled: false, secret: false },
+        { name: 'globalSecreto', value: '', enabled: true, secret: true },
+    ],
+    docs: [
+        {
+            name: 'leeme.md',
+            title: 'Léeme de la pasarela',
+            text: '---\ntitle: Léeme de la pasarela\n---\n# Pasarela\n\nNotas con acentos y `código`.\n',
+        },
+        { name: 'guia-de-uso.md', title: 'guia-de-uso', text: '# Guía\n\n1. Uno\n2. Dos\n' },
+    ],
+    collections: [ORDERS, NOTICES],
+    graphqlSchemas: [
+        {
+            id: 'pasarela',
+            name: 'Pasarela',
+            sdl: 'type Subscription {\n  count(to: Int!): Int!\n}\n\ntype Query {\n  estado: String\n}\n',
+        },
+    ],
+};

@@ -23,15 +23,24 @@ describe('rowsOf', () => {
                 { name: 'b', disabled: true },
             ]),
         ).toEqual([
-            { name: 'a', value: '1', disabled: false },
-            { name: 'b', value: '', disabled: true },
+            { name: 'a', value: '1', description: '', disabled: false },
+            { name: 'b', value: '', description: '', disabled: true },
         ]);
+    });
+
+    it('reads the note of a row in either form of a description', () => {
+        expect(
+            rowsOf([
+                { name: 'a', description: 'Texto' },
+                { name: 'b', description: { content: 'Doc', type: 'text/markdown' } },
+            ]).map((row) => row.description),
+        ).toEqual(['Texto', 'Doc']);
     });
 
     it('lists nothing for a table that is absent', () => {
         expect(rowsOf(undefined)).toEqual([]);
         expect(rowsOf(null)).toEqual([]);
-        expect(rowsOf([{}])).toEqual([{ name: '', value: '', disabled: false }]);
+        expect(rowsOf([{}])).toEqual([{ name: '', value: '', description: '', disabled: false }]);
     });
 });
 

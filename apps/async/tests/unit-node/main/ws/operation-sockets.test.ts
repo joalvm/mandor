@@ -65,11 +65,20 @@ describe('the operations of an open GraphQL connection', () => {
 
         await expect(sockets.start('query {')).resolves.toMatchObject({
             ok: false,
-            error: { code: 'bad-request' },
+            error: { code: 'graphql-query-syntax' },
         });
     });
 
-    /** A connection that dialled plain WebSocket speaks no GraphQL: the operation is a bad request. */
+    it('refuses variables that are no JSON object before they reach the server', async () => {
+        await sockets.openAndWait();
+
+        await expect(sockets.start('{ hello }', undefined, '[1]')).resolves.toMatchObject({
+            ok: false,
+            error: { code: 'graphql-variables-invalid' },
+        });
+    });
+
+    /** A connection that dialled plain WebSocket speaks no GraphQL: the operation says so. */
     it('refuses an operation on a connection that is not a GraphQL one', async () => {
         await sockets.open({ transport: 'websocket', template: { url: sockets.server.url } });
         await vi.waitFor(
@@ -81,7 +90,7 @@ describe('the operations of an open GraphQL connection', () => {
 
         await expect(sockets.start('{ hello }')).resolves.toMatchObject({
             ok: false,
-            error: { code: 'bad-request' },
+            error: { code: 'graphql-connection-not-graphql' },
         });
     });
 

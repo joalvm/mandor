@@ -10,6 +10,7 @@ import {
     writeActiveEnvironments,
     writeEnvironment,
 } from '@mandor/store-fs';
+import { assertSocketUrl } from '@mandor/transport-async';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
@@ -78,10 +79,10 @@ beforeEach(async () => {
         window,
         readSecret: () => Promise.resolve(null),
         networkFor: () => Promise.resolve({ tls: {} }),
-        assertUrl: (_transport, value) => {
+        assertUrl: (transport, value) => {
             asserted.push(value);
 
-            return new URL(value);
+            return assertSocketUrl(transport, value);
         },
         createManager: (given) => {
             events = given;
@@ -146,6 +147,40 @@ describe('opening a socket from the renderer', () => {
             ok: false,
             error: { code: 'ws-open-failed' },
         });
+        expect(opened).toEqual([]);
+    });
+
+    it.each([
+        ['websocket', 'http://echo.example/socket'],
+        ['socketio', 'ws://echo.example'],
+        ['graphql', 'https://echo.example/graphql'],
+        ['websocket', 'file:///echo.sock'],
+    ])('refuses a %s connection at %s with the schemes it takes', async (transport, url) => {
+        await expect(
+            call({ ...openRequest(), transport, template: { url } }),
+        ).resolves.toMatchObject({ ok: false, error: { code: 'ws-url-scheme' } });
+        expect(opened).toEqual([]);
+    });
+
+    it('refuses an address with the right scheme that does not read as a url, as one to fix', async () => {
+        await expect(
+            call({
+                ...openRequest(),
+                transport: 'websocket',
+                template: { url: 'ws://echo example' },
+            }),
+        ).resolves.toMatchObject({ ok: false, error: { code: 'ws-url-invalid' } });
+        expect(opened).toEqual([]);
+    });
+
+    it('refuses an address that forgot its scheme as one of the wrong scheme, even when it does not read as a url', async () => {
+        await expect(
+            call({
+                ...openRequest(),
+                transport: 'websocket',
+                template: { url: 'example.com/socket' },
+            }),
+        ).resolves.toMatchObject({ ok: false, error: { code: 'ws-url-scheme' } });
         expect(opened).toEqual([]);
     });
 

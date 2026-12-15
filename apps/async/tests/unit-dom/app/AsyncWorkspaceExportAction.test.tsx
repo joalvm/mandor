@@ -16,7 +16,7 @@ describe('the export of a workspace in Async (the button of the page of the work
         );
     });
 
-    it('reads the open workspace whole as an Mandor file and offers the other formats', async () => {
+    it('reads the open workspace whole as a Mandor file and offers the other formats', async () => {
         render(<AsyncWorkspaceExportAction />, { wrapper: AppProviders });
 
         fireEvent.click(screen.getByRole('button', { name: 'Export a workspace' }));

@@ -65,4 +65,26 @@ describe('variableSnapshot', () => {
         expect(names).not.toContain('off');
         expect(names.some((name) => name.startsWith('$'))).toBe(false);
     });
+
+    /**
+     * An environment comes down from an origin like any file: thousands of variables that each
+     * name a big tree share one budget, so the first script of the send does not wait minutes.
+     */
+    it('resolves thousands of variables that each name a big tree in a few seconds at most', () => {
+        const values: Record<string, string> = { l0: 'x' };
+
+        for (let level = 1; level <= 8; level += 1) {
+            values[`l${String(level)}`] = `{{l${String(level - 1)}}}`.repeat(4);
+        }
+
+        for (let index = 0; index < 2_000; index += 1) {
+            values[`n${String(index)}`] = '{{l8}}';
+        }
+
+        const started = performance.now();
+        const snapshot = variableSnapshot({ ...SCOPE, values, secrets: {} }, {});
+
+        expect(snapshot.length).toBeGreaterThan(2_000);
+        expect(performance.now() - started).toBeLessThan(5_000);
+    });
 });

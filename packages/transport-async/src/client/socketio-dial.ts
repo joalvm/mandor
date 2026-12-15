@@ -2,6 +2,8 @@
 // into the projects that read this file: only a reference does.
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference
 /// <reference path="./socket.io-client-v2.d.ts" />
+import type { Agent as HttpAgent } from 'node:http';
+
 import { io } from 'socket.io-client';
 import ioV2 from 'socket.io-client-v2';
 
@@ -14,6 +16,7 @@ import {
 import { credentialsAsHeader } from '../url/url-credentials.js';
 import { pollingAgentOf } from './polling-agent-of.js';
 import { proxyAgentOf } from './proxy-agent-of.js';
+import { dropStalledUpgrade, type EngineHolder } from './stalled-upgrade.js';
 
 /** How the bytes travel underneath the Socket.IO protocol. */
 export type EngineTransport = 'websocket-only' | 'polling-only' | 'polling-then-upgrade';
@@ -59,6 +62,13 @@ export type DialedSocket = {
     connect: () => unknown;
     disconnect: () => unknown;
     removeAllListeners: () => unknown;
+    /**
+     * Ends an attempt that has not opened where it stands: the request in flight, and the tunnel
+     * to a proxy, are destroyed. `disconnect` alone leaves them to their clock, because the
+     * engine waits for a transport that is still opening before it closes it. An open socket
+     * says its goodbye with `disconnect` and is not aborted.
+     */
+    abort: () => void;
 };
 
 const ENGINE_TRANSPORTS: Record<EngineTransport, string[]> = {
@@ -72,11 +82,17 @@ type Dial = (uri: string, options: SocketIoDialOptions) => DialedSocket;
 /** The dial each protocol version answers by, keyed by the version the server speaks. */
 const DIALS: Record<SocketIoVersion, Dial> = {
     v2: dialV2,
-    v4: (uri, options) =>
-        io(uri, {
-            ...sharedOptionsOf(uri, options),
+    v4: (uri, options) => {
+        const dialing = dialingOf(uri, options);
+        const socket = io(uri, {
+            ...dialing.options,
             ...(options.auth === undefined ? {} : { auth: options.auth }),
-        }),
+        });
+
+        dropStalledUpgrade(socket.io);
+
+        return Object.assign(socket, { abort: dialing.abort });
+    },
 };
 
 /**
@@ -90,10 +106,29 @@ export function dialSocketIo(uri: string, options: SocketIoDialOptions): DialedS
     return DIALS[options.version ?? 'v4'](dialed.uri, { ...options, headers: dialed.headers });
 }
 
-function sharedOptionsOf(uri: string, options: SocketIoDialOptions): Record<string, unknown> {
-    const agent = proxyAgentOf(options.proxy);
-    const secure = new URL(uri).protocol === 'https:';
+/** What both versions dial with, and how an attempt that has not opened is torn down. */
+type Dialing = { abort: () => void; options: Record<string, unknown> };
 
+function dialingOf(uri: string, options: SocketIoDialOptions): Dialing {
+    const attempt = new AbortController();
+    const agent = proxyAgentOf(options.proxy, attempt.signal);
+    const secure = new URL(uri).protocol === 'https:';
+    const polling = pollingAgentOf(secure, agent);
+
+    return {
+        abort: () => {
+            attempt.abort();
+            polling.destroy();
+        },
+        options: sharedOptionsOf(options, agent, polling),
+    };
+}
+
+function sharedOptionsOf(
+    options: SocketIoDialOptions,
+    agent: HttpAgent | undefined,
+    polling: HttpAgent,
+): Record<string, unknown> {
     return {
         autoConnect: false,
         // The client keeps one transport per server and lends it to every namespace dialled
@@ -104,7 +139,7 @@ function sharedOptionsOf(uri: string, options: SocketIoDialOptions): Record<stri
         timeout: options.handshakeTimeoutMs ?? DEFAULT_HANDSHAKE_TIMEOUT_MS,
         ...tlsOptionsOf(options.tls),
         ...(agent === undefined ? {} : { agent }),
-        transportOptions: { polling: { agent: pollingAgentOf(secure, agent) } },
+        transportOptions: { polling: { agent: polling } },
         ...(options.headers === undefined ? {} : { extraHeaders: options.headers }),
         ...(options.enginePath === undefined ? {} : { path: options.enginePath }),
         ...(options.engineTransport === undefined
@@ -122,7 +157,10 @@ type V2Packet = { data: unknown[] };
 
 type AnyListener = (event: string, ...args: unknown[]) => void;
 
-type V2Socket = Omit<DialedSocket, 'onAny'> & { onevent: (packet: V2Packet) => void };
+type V2Socket = Omit<DialedSocket, 'abort' | 'onAny'> & {
+    readonly io: EngineHolder;
+    onevent: (packet: V2Packet) => void;
+};
 
 /**
  * A v2 socket behind the same surface: the protocol had no `auth`, so the entries ride the
@@ -130,12 +168,15 @@ type V2Socket = Omit<DialedSocket, 'onAny'> & { onevent: (packet: V2Packet) => v
  * the one door they all come through.
  */
 function dialV2(uri: string, options: SocketIoDialOptions): DialedSocket {
+    const dialing = dialingOf(uri, options);
     const socket = ioV2(uri, {
-        ...sharedOptionsOf(uri, options),
+        ...dialing.options,
         ...(options.auth === undefined ? {} : { query: options.auth }),
     }) as V2Socket;
     const anyListeners: AnyListener[] = [];
     const deliver = socket.onevent.bind(socket);
+
+    dropStalledUpgrade(socket.io);
 
     socket.onevent = (packet) => {
         const [event, ...args] = packet.data;
@@ -173,5 +214,6 @@ function dialV2(uri: string, options: SocketIoDialOptions): DialedSocket {
 
             return socket.removeAllListeners();
         },
+        abort: dialing.abort,
     };
 }

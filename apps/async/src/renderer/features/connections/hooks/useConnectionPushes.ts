@@ -72,6 +72,8 @@ function followSocketStates(onFallen: (connectionId: string) => void): () => voi
         const previous = selectConnectionStateFor(push.connectionId)(connectionsStore.getState());
 
         connectionsStore.getState().setConnectionState(push.connectionId, push.state, push.attempt);
+        // Every push says again whether the tries ran out: the next one that does not, takes it.
+        connectionsStore.getState().setRevivable(push.connectionId, push.exhausted === true);
 
         if (ENDS_OPERATIONS.has(push.state)) {
             liveOperationsStore.getState().clear(push.connectionId);
@@ -110,9 +112,10 @@ function followActivity(): () => void {
 
         activityStore.getState().appendActivity(
             resource,
-            trackOperationFrames(push.connectionId, push.records).map((record) =>
+            trackOperationFrames(push.connectionId, push.records, push.ended).map((record) =>
                 messageEntry(record, push.environmentId),
             ),
+            push.dropped,
         );
     });
 }

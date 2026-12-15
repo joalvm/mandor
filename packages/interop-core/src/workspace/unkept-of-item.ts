@@ -11,13 +11,20 @@ import {
 import { z } from 'zod';
 
 import type { OutlineLoss } from './outline-kind.js';
-import { ownScriptsLossOf, type LevelNote, type UnkeptLevels } from './unkept-parts.js';
+import { detailLossesOf, lostDetailsOf } from './unkept-details.js';
+import {
+    scriptsLossesOf,
+    type LevelNote,
+    type UnkeptLevels,
+    type UnkeptOfRequest,
+} from './unkept-parts.js';
 
 /**
  * What a row needs to know of a request. A request that does not read is not the outline's to
  * refuse, so what cannot be read counts as not held.
  */
 const requestPartsSchema = z.object({
+    url: z.string().default('').catch(''),
     body: z.object({ type: z.string() }).default({ type: 'none' }).catch({ type: 'none' }),
     bodySchema: z.string().default('').catch(''),
     responseSchemas: z.record(z.string(), z.unknown()).default({}).catch({}),
@@ -83,7 +90,7 @@ function graphqlLossOf(
  * The body a request leaves with: a GraphQL request, or an old request with a GraphQL body sent by
  * POST, says what it loses as the POST it sends. Any other reads as the item holds it now.
  */
-function sentBodyOf(item: CollectionItem): Record<string, unknown> {
+export function sentBodyOf(item: CollectionItem): Record<string, unknown> {
     const { kind, fields } = currentItemOf(item.kind, item.body);
     const sendable =
         kind === GRAPHQL_REQUEST_ITEM_KIND
@@ -93,16 +100,32 @@ function sentBodyOf(item: CollectionItem): Record<string, unknown> {
     return sendable === undefined ? fields : requestItemBody(httpSendOf(sendable));
 }
 
+/** Whether the url starts with something before its path: a variable, or a scheme and a host. */
+function hasBase(url: string): boolean {
+    return url !== '' && !url.startsWith('/');
+}
+
+/** What a format loses of a request for the type of its body: only a GraphQL one is written as another. */
+const BODY_LOSSES = new Map([['graphql', (request: UnkeptOfRequest) => request.graphqlAsHttp]]);
+
+function bodyLossOf(type: string, request: UnkeptOfRequest | undefined): OutlineLoss | undefined {
+    return request === undefined ? undefined : BODY_LOSSES.get(type)?.(request);
+}
+
 function requestLossesOf(item: CollectionItem, unkept: UnkeptLevels): (OutlineLoss | undefined)[] {
     const parts = requestPartsSchema.parse(sentBodyOf(item));
     const { settings, scripts } = parts;
+    const { fields } = currentItemOf(item.kind, item.body);
 
     return [
         ...(item.tags.length > 0 ? [unkept.request?.tags] : []),
+        ...(hasBase(parts.url) ? [unkept.request?.baseUrl] : []),
+        bodyLossOf(parts.body.type, unkept.request),
         ...exampleLossesOf(parts, unkept),
         ...(holdsSchemas(parts) ? [unkept.request?.schemas] : []),
         ...settingsLossOf(settings, unkept),
-        ...ownScriptsLossOf(scripts, unkept),
+        ...scriptsLossesOf(scripts, unkept),
+        ...detailLossesOf(fields, lostDetailsOf(unkept.request)),
     ];
 }
 
@@ -110,8 +133,12 @@ function messageLossesOf(item: CollectionItem, unkept: UnkeptLevels): (OutlineLo
     const { channel, description, schema, expectAck } = messagePartsSchema.parse(item.body);
     const hasDetails = [channel, description, schema].some((text) => text !== '');
 
+    const addressed = channel !== '' && channel !== item.name;
+
     return [
         unkept.message?.byName,
+        ...(addressed ? [unkept.message?.named] : []),
+        ...(expectAck === undefined ? [] : [unkept.message?.acknowledgement]),
         ...(hasDetails || expectAck !== undefined ? [unkept.message?.details] : []),
     ];
 }

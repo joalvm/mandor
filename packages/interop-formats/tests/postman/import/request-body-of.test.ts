@@ -42,6 +42,43 @@ describe('requestBodyOf', () => {
         });
     });
 
+    it('carries what a row says it is for into the body, in each type of rows', () => {
+        const text = {
+            key: 'a',
+            value: '1',
+            enabled: true,
+            kind: 'text' as const,
+            description: 'La A',
+        };
+        const file = {
+            key: 'f',
+            value: 'x/f.png',
+            enabled: true,
+            kind: 'file' as const,
+            description: 'El archivo',
+        };
+
+        expect(
+            requestBodyOf(body('application/x-www-form-urlencoded', { fields: [text] })).body,
+        ).toEqual({
+            type: 'urlencoded',
+            fields: [{ key: 'a', value: '1', enabled: true, description: 'La A' }],
+        });
+        expect(requestBodyOf(body('multipart/form-data', { fields: [text, file] })).body).toEqual({
+            type: 'form',
+            fields: [
+                { key: 'a', value: '1', enabled: true, kind: 'text', description: 'La A' },
+                {
+                    key: 'f',
+                    value: 'f.png',
+                    enabled: true,
+                    kind: 'file',
+                    description: 'El archivo',
+                },
+            ],
+        });
+    });
+
     it('names a file of a form by its file name, leaves out a row with no file, and says what it dropped', () => {
         const fields = [
             {

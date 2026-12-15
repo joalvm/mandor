@@ -43,6 +43,17 @@ function resourcesOf(document: InteropDocument): ImportResource[] {
 }
 
 describe('importResourcesOf', () => {
+    it('describes the collection as the document describes itself', () => {
+        const collection = resourcesOf(documentOf({ description: 'Recibe pedidos.' })).find(
+            (resource) => resource.place === 'collection',
+        );
+
+        expect(collection?.fields).toMatchObject({
+            name: 'Pasarela',
+            description: 'Recibe pedidos.',
+        });
+    });
+
     it('builds one folder per tag group, named as the document groups its traffic', async () => {
         const ir = await documentToInterop(textOf('pasarela-3.yaml'));
         const folders = importResourcesOf(ir).filter((resource) => resource.place === 'folder');
@@ -142,6 +153,27 @@ describe('importResourcesOf', () => {
             .map((item) => item.route);
 
         expect(routes).toEqual(['pasarela/pasarela/lista-uno', 'pasarela/pasarela/lista-uno-2']);
+    });
+
+    it('names by its operation each item whose address another item shares, and by the address the rest', () => {
+        const names = resourcesOf(
+            documentOf({
+                channels: [
+                    { name: 'pedidos', address: 'pedidos/entrantes', extras: {} },
+                    { name: 'avisos', address: 'avisos/salientes', extras: {} },
+                ],
+                operations: [
+                    operationOf({ name: 'registrar', channel: 'pedidos' }),
+                    operationOf({ name: 'cancelar', channel: 'pedidos' }),
+                    operationOf({ name: 'avisar', channel: 'avisos' }),
+                    operationOf({ name: 'escuchar', channel: 'avisos', direction: 'incoming' }),
+                ],
+            }),
+        )
+            .filter((resource) => resource.place === 'item')
+            .map((item) => item.name);
+
+        expect(names).toEqual(['registrar', 'cancelar', 'avisos/salientes']);
     });
 
     it('seeds the payload from the schema when the document ships no example', () => {

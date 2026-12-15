@@ -55,6 +55,7 @@ function parameterOf(
         value: string;
         required?: boolean | undefined;
         schema?: string | undefined;
+        description?: string | undefined;
     },
     place: InteropParameter['in'],
 ): InteropParameter {
@@ -66,6 +67,9 @@ function parameterOf(
         required: ALWAYS_REQUIRED.includes(place) || (row.required ?? false),
         value: row.value,
         ...(schema === undefined ? {} : { schema }),
+        ...(row.description === undefined || row.description === ''
+            ? {}
+            : { description: row.description }),
     };
 }
 

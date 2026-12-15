@@ -38,6 +38,13 @@ describe('websocketOf', () => {
         );
     });
 
+    it('takes a request that writes no auth for one that asks for none, and inherit as inherit', () => {
+        expect(websocketOf({ websocket: {} }, 'Live')?.auth).toEqual({ type: 'none' });
+        expect(websocketOf({ websocket: { auth: 'inherit' } }, 'Live')?.auth).toEqual({
+            type: 'inherit',
+        });
+    });
+
     it('reads the one message a request keeps, typed as OpenCollection types it', () => {
         const socket = websocketOf(
             { websocket: { message: { type: 'json', data: '{"a":1}' } } },

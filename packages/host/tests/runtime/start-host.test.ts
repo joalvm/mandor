@@ -1,5 +1,8 @@
+import { join } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { electronAboutDeps } from '../../src/about/electron-about-deps.js';
 import { openLocalOrigin } from '../../src/origin/open-local-origin.js';
 import { closeOriginRuntime } from '../../src/origin/origin-runtime.js';
 import { startHost, type StartHostConfig } from '../../src/runtime/start-host.js';
@@ -11,12 +14,7 @@ const doubles = vi.hoisted(() => {
     const calls: string[] = [];
     const listeners = new Map<string, () => void>();
     const logger = { log: vi.fn() };
-    const undo = {
-        window: vi.fn(),
-        handlers: vi.fn(),
-        renderer: vi.fn(),
-        scripts: vi.fn(),
-    };
+    const undo = { window: vi.fn(), handlers: vi.fn(), renderer: vi.fn(), scripts: vi.fn() };
     const created = { window: { id: 'window' }, dispose: undo.window };
 
     return {
@@ -188,6 +186,11 @@ describe('bringing an app up', () => {
             'nonce',
         );
         expect(doubles.logger.log).toHaveBeenCalledWith('info', 'the host is up for sync');
+        expect(electronAboutDeps).toHaveBeenCalledWith(
+            'Mandor Request',
+            'icon.png',
+            expect.objectContaining({ logFile: join('/data', 'mandor.log'), userDataDir: '/data' }),
+        );
     });
 
     it('quits at once when another copy of the app already holds the lock', async () => {

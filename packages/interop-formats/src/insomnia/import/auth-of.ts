@@ -2,6 +2,7 @@ import {
     type AuthDraft,
     type AuthResult,
     type AuthSubject,
+    awsv4Draft,
     checkedAuth,
     clientCredentialsDraft,
     codeFlowDraft,
@@ -24,6 +25,9 @@ const BUILDERS = new Map<string, Builder>([
     ['basic', basic],
     ['bearer', bearer],
     ['apikey', apikey],
+    ['digest', digest],
+    // What Insomnia calls `iam` is the signature of AWS, which Mandor holds as `awsv4`.
+    ['iam', awsv4Draft],
     ['oauth2', oauth2],
 ]);
 
@@ -71,6 +75,15 @@ function apikey(fields: InsomniaAuth, type: string): AuthDraft {
     const where = API_KEY_PLACES.get(textOf(fields['addTo'])) ?? 'header';
 
     return { auth: { type, name: textOf(fields['key']), value, in: where }, degradations: [] };
+}
+
+function digest(fields: InsomniaAuth): AuthDraft {
+    const password = textOf(fields['password']);
+
+    return {
+        auth: { type: 'digest', username: textOf(fields['username']), password },
+        degradations: [],
+    };
 }
 
 /** The flows of oauth2 that Mandor holds, by the grant type Insomnia writes. */

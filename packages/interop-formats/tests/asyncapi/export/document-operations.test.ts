@@ -129,6 +129,47 @@ describe('writing the traffic of the document', () => {
         ]);
     });
 
+    it('says the content type of a payload that is not JSON, and writes its sample as the string it is', () => {
+        const sent = (payloadType: 'json' | 'text' | 'binary', example: string) =>
+            trafficOfDocument(
+                document({
+                    operations: [
+                        {
+                            name: 'registrarPedido',
+                            channel: 'pedidos',
+                            direction: 'incoming',
+                            security: [],
+                            message: {
+                                name: 'pedido',
+                                payloadType,
+                                examples: [example],
+                                extras: {},
+                            },
+                            extras: {},
+                        },
+                    ],
+                }),
+            ).channels['pedidos'];
+
+        expect(sent('json', '{"id":1}')).toMatchObject({
+            messages: { pedido: { examples: [{ payload: { id: 1 } }] } },
+        });
+        expect(sent('json', '{"id":1}')).not.toHaveProperty('messages.pedido.contentType');
+        expect(sent('text', 'hola')).toMatchObject({
+            messages: {
+                pedido: { contentType: 'text/plain', examples: [{ payload: 'hola' }] },
+            },
+        });
+        expect(sent('binary', 'AAEC')).toMatchObject({
+            messages: {
+                pedido: {
+                    contentType: 'application/octet-stream',
+                    examples: [{ payload: 'AAEC' }],
+                },
+            },
+        });
+    });
+
     it('escapes a channel name in the pointers, and never in the keys', () => {
         const traffic = trafficOfDocument(
             document({

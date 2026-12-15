@@ -53,7 +53,7 @@ describe('the parts of a request a view reads', () => {
     });
 
     it('says why the code could not be written, and which file it could not carry', () => {
-        expect(snippetFailure({ error: 'snippet-failed', state: 'failed' })).toBe('snippet-failed');
+        expect(snippetFailure({ error: 'bad-request', state: 'failed' })).toBe('bad-request');
         expect(snippetFailure(null)).toBeNull();
         expect(snippetLeftOutFile({ code: 'curl', leftOutFile: 'a.png', state: 'ready' })).toBe(
             'a.png',

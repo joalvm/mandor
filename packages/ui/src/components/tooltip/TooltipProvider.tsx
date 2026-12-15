@@ -13,7 +13,7 @@ type TooltipProviderProps = PropsWithChildren<{
 }>;
 
 /**
- * Owns the shared delay state for every tooltip in an Mandor window. The library keeps its short
+ * Owns the shared delay state for every tooltip in a Mandor window. The library keeps its short
  * grace: once a tooltip has shown, the next one under the pointer shows at once.
  */
 export function TooltipProvider({ children, delayDuration = OPEN_DELAY_MS }: TooltipProviderProps) {

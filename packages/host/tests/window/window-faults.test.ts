@@ -72,6 +72,21 @@ describe('a window whose process died', () => {
         expect(watched.quit).toHaveBeenCalledOnce();
     });
 
+    /** The dialog outlives the window: an answer after it went must not reach a destroyed one. */
+    it('does nothing with an answer that comes after the window went', async () => {
+        watched.answer = -1;
+        crash();
+        watched.clock += 1_000;
+        crash();
+        await vi.advanceTimersByTimeAsync(0);
+        watched.stop();
+        watched.reply?.(0);
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(watched.reload).toHaveBeenCalledOnce();
+        expect(watched.quit).not.toHaveBeenCalled();
+    });
+
     it('is reloaded again when the last death was more than a minute ago', () => {
         crash();
         watched.clock += 61_000;

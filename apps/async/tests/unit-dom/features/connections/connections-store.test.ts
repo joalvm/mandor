@@ -158,6 +158,47 @@ describe('the connections store', () => {
     });
 });
 
+describe('the connections that open again when the network returns', () => {
+    it('are marked and unmarked one by one, and an unchanged mark does not wake the readers', () => {
+        const store = createConnectionsStore();
+        const heard = vi.fn();
+
+        store.getState().setRevivable('alpha', true);
+        store.getState().setRevivable('beta', true);
+        store.getState().setRevivable('alpha', false);
+
+        expect(store.getState().revivable).toEqual({ beta: true });
+
+        store.subscribe(heard);
+        store.getState().setRevivable('beta', true);
+        store.getState().setRevivable('alpha', false);
+
+        expect(heard).not.toHaveBeenCalled();
+    });
+
+    it('lose the mark when the person edits the connection or deletes it', () => {
+        const store = createConnectionsStore();
+
+        store.getState().upsertConnection(connection('alpha'));
+        store.getState().upsertConnection(connection('beta'));
+        store.getState().setRevivable('alpha', true);
+        store.getState().setRevivable('beta', true);
+        store.getState().upsertConnection({ ...connection('alpha'), name: 'Renamed' });
+        store.getState().removeConnection('beta');
+
+        expect(store.getState().revivable).toEqual({});
+    });
+
+    it('lose every mark when the window changes what it is looking at', () => {
+        const store = createConnectionsStore();
+
+        store.getState().setRevivable('alpha', true);
+        store.getState().reset();
+
+        expect(store.getState().revivable).toEqual({});
+    });
+});
+
 describe('the recordings of the connections store', () => {
     it('keeps the state of each recording under its connection', () => {
         const store = createConnectionsStore();

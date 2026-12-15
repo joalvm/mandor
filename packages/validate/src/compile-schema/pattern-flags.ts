@@ -1,7 +1,7 @@
 import { allSpotsOf } from '../schema-strictness/schema-spots.js';
 import { isRecord } from '../validate-value/schema-issue.js';
 
-import { NEEDS_UNICODE, uncheckedPattern } from './pattern-risk.js';
+import { NEEDS_UNICODE, uncheckedName, uncheckedPattern } from './pattern-risk.js';
 
 // A pattern with a quantifier inside a quantifier backtracks exponentially in the length of the
 // text, and the schema and the frames it checks can come from the same hand. The app has V8 hand
@@ -22,6 +22,8 @@ export function withPatternFlags(schema: unknown): unknown {
             delete spot['pattern'];
         }
 
+        leaveOutUncheckedNames(spot);
+
         const patterns = patternsOf(spot);
 
         if (patterns.length > 0) {
@@ -30,6 +32,25 @@ export function withPatternFlags(schema: unknown): unknown {
     }
 
     return copy;
+}
+
+/**
+ * A name pattern of `patternProperties` no engine reads in time is left out too. What judges the
+ * names left over goes with it: a property that pattern would have matched is let through, as a
+ * value a left-out pattern would judge is, and not refused as one nobody named.
+ */
+function leaveOutUncheckedNames(spot: Record<string, unknown>): void {
+    const named = spot['patternProperties'];
+
+    if (!isRecord(named) || !Object.keys(named).some(uncheckedName)) {
+        return;
+    }
+
+    spot['patternProperties'] = Object.fromEntries(
+        Object.entries(named).filter(([pattern]) => !uncheckedName(pattern)),
+    );
+    delete spot['additionalProperties'];
+    delete spot['unevaluatedProperties'];
 }
 
 /** The patterns one schema reads values or property names with. */

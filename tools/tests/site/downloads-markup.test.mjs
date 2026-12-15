@@ -24,6 +24,7 @@ const WORDS = {
     page: 'Release notes',
     none: 'Nothing released yet.',
     releases: 'Releases',
+    system: 'Operating system',
 };
 
 const CONTEXT = { words: WORDS, lang: 'en' };
@@ -67,6 +68,9 @@ describe('the downloads of the page', () => {
         const html = downloadsMarkup({ request: null, realtime: null }, CONTEXT);
 
         expect(html.match(/<input class="pick"/gu)).toHaveLength(3);
+        expect(html).toContain(
+            '<div class="tabs" role="radiogroup" aria-label="Operating system"><input class="pick"',
+        );
         expect(html).toContain('id="sys-windows" value="windows" checked>');
         expect(html).not.toContain('value="macos" checked');
         expect(html).toContain(
@@ -82,7 +86,7 @@ describe('the downloads of the page', () => {
 
         expect(windows).toContain(`<a class="band" href="${WINDOWS.url}">`);
         expect(windows).toContain(
-            '<span class="band-title">Installer<span class="band-note">Mandor-Request-0.1.0-win-x64.exe · 98.8 MB</span></span>',
+            '<span class="band-title">Installer<span class="band-note">Mandor-Request-0.1.0-win-x64.exe · 98.8\u00a0MB</span></span>',
         );
         expect(windows).not.toContain('linux-amd64.deb');
         expect(panelOf(html, 'linux')).toContain(
@@ -106,7 +110,7 @@ describe('the downloads of the page', () => {
         const request = offer('request-v0.1.0', '0.1.0', [WINDOWS]);
         const html = downloadsMarkup({ request, realtime: null }, { ...CONTEXT, lang: 'es' });
 
-        expect(html).toContain('98,8 MB');
+        expect(html).toContain('98,8\u00a0MB');
     });
 
     it('lead an app with nothing released to where its releases will be', () => {

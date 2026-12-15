@@ -21,9 +21,12 @@ export const keepaliveOptionsSchema = z.object({
     pongTimeoutMs: z.number().int().min(1).max(3_600_000).optional(),
 });
 
-/** What a connection without options of its own keeps alive by. Off, until somebody asks. */
+/**
+ * What a connection without options of its own keeps alive by. On: a line that died without
+ * closing (the network went, the machine slept) would otherwise read as open until a send fails.
+ */
 export const DEFAULT_KEEPALIVE_OPTIONS = {
-    enabled: false,
+    enabled: true,
     intervalMs: 30_000,
     pongTimeoutMs: 10_000,
 } satisfies KeepaliveOptions;

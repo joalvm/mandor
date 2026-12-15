@@ -17,6 +17,7 @@ function rowOf(row: BruRow): BrunoFormRow {
     return {
         name: row.name ?? '',
         value: isFile ? '' : value,
+        description: '',
         disabled: row.enabled === false,
         file: isFile ? value : '',
     };

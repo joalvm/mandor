@@ -1,4 +1,4 @@
-import { type CollectionRunStep, redactedText } from '@mandor/runner';
+import { type CollectionRunStep, redactedText, type StepFailure } from '@mandor/runner';
 import type { ChainLog } from '@mandor/schema';
 
 import type { Output, Tone } from '../cli/cli-io.js';
@@ -33,11 +33,44 @@ export function markOf(passed: boolean, output: Output): string {
     return passed ? output.paint('green', '✓') : output.paint('red', '✗');
 }
 
+/** A request that passed on nothing a test checked wears a circle: it is not the check of a pass. */
+function stepMark(step: CollectionRunStep, output: Output): string {
+    return step.passed && !step.verified
+        ? output.paint('yellow', '○')
+        : markOf(step.passed, output);
+}
+
+/**
+ * Why a strict run failed a request that no test checked, by how it failed. The other two ways
+ * to fail tell themselves: a test that did not pass, an error that came instead of an answer.
+ */
+const FAILURE_REASONS: Record<StepFailure, (step: CollectionRunStep) => string | null> = {
+    error: () => null,
+    tests: () => null,
+    status: (step) => `HTTP ${String(step.status)}, no test checked it`,
+    'graphql-errors': () => 'GraphQL errors, no test checked it',
+};
+
+/** The reason a request failed with no test and no error to say it; null when those say it. */
+export function failureReason(step: CollectionRunStep): string | null {
+    return step.failure === null ? null : FAILURE_REASONS[step.failure](step);
+}
+
+function reasonLines(step: CollectionRunStep, output: Output): string[] {
+    const reason = failureReason(step);
+
+    return reason === null ? [] : [`${DETAIL}${output.paint('red', reason)}\n`];
+}
+
 /** A request by its mark, its method and its names: how every line that tells of it starts. */
 function headOf(step: CollectionRunStep, output: Output): string {
     const method = output.paint('bold', methodText(step.method));
+    const operation =
+        step.operationName === undefined
+            ? ''
+            : ` ${output.paint('dim', `(${redactedText(step.operationName)})`)}`;
 
-    return `${markOf(step.passed, output)} ${method} ${redactedText(step.trail.join(TRAIL))}`;
+    return `${stepMark(step, output)} ${method} ${redactedText(step.trail.join(TRAIL))}${operation}`;
 }
 
 function testLines(tests: CollectionRunStep['tests'], output: Output): string[] {
@@ -82,6 +115,7 @@ export function terminalStep(step: CollectionRunStep, output: Output): void {
     const details = [
         ...testLines(step.tests, output),
         ...errorLines(step, output),
+        ...reasonLines(step, output),
         ...consoleLines(step, output),
     ];
 
@@ -89,7 +123,7 @@ export function terminalStep(step: CollectionRunStep, output: Output): void {
     output.write(details.join(''));
 }
 
-/** Why a request failed, told again at the end of a run: the tests that failed, and its error. */
+/** Why a request failed, told again at the end of a run: its tests that failed, its error, its reason. */
 export function failureText(step: CollectionRunStep, output: Output): string {
     const failed = step.tests.filter((test) => !test.passed);
 
@@ -97,5 +131,6 @@ export function failureText(step: CollectionRunStep, output: Output): string {
         `${headOf(step, output)}\n`,
         ...testLines(failed, output),
         ...errorLines(step, output),
+        ...reasonLines(step, output),
     ].join('');
 }

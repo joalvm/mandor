@@ -110,10 +110,8 @@ async function run(
     started: Pick<OpenDeps, 'holder' | 'timeline'>,
 ): Promise<void> {
     const userDataDir = app.getPath('userData');
-    const logger = createLogger({
-        file: join(userDataDir, 'mandor.log'),
-        level: logLevelOf(process.env[LEVEL_VARIABLE]),
-    });
+    const logFile = join(userDataDir, 'mandor.log');
+    const logger = createLogger({ file: logFile, level: logLevelOf(process.env[LEVEL_VARIABLE]) });
     const layout = appLayout(config.mainDir, unpackagedVariable(DEV_SERVER_VARIABLE));
     const renderer = createRendererProtocol(layout.entryUrl);
     // One value for the whole run, made before anything is served: the document quotes it and
@@ -124,7 +122,8 @@ async function run(
     // One updater for the whole run: its port listens to the library and its timers survive a
     // window closing on macOS, so a window that comes back does not count them twice.
     const update = electronUpdateDeps(logger, config.homepage);
-    const about = electronAboutDeps(config.productName, config.icon);
+    const sources = { ...started, logFile, logger, schedule: update.schedule, userDataDir };
+    const about = electronAboutDeps(config.productName, config.icon, sources);
     const appearance = electronAppearanceDeps();
     // The workers of scripts outlive a window, like the approvals: they close when the run ends.
     const scripts = await openScripts(userDataDir, layout.scriptWorker);

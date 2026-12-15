@@ -16,6 +16,11 @@ export type ConnectionsSlice = {
     recordings: Record<string, RecordStatus>;
     /** The connection whose row is being renamed in place, if any. */
     renaming: string | null;
+    /**
+     * The connections that ran out of tries and open again when the network returns. Any move
+     * of the person on one — connect, edit, delete — takes its mark, and so does any push after.
+     */
+    revivable: Record<string, true>;
     states: Record<string, WsState>;
 };
 
@@ -28,6 +33,7 @@ export function initialConnectionsSlice(): ConnectionsSlice {
         openedAt: {},
         recordings: {},
         renaming: null,
+        revivable: {},
         states: {},
     };
 }

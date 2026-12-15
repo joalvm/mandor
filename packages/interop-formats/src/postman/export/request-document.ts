@@ -1,6 +1,7 @@
 import {
     colonPathOf,
     concreteAuthOf,
+    plainWordOf,
     type FormatDocument,
     type WorkspaceFolderNode,
 } from '@mandor/interop-core';
@@ -16,7 +17,7 @@ import {
 } from '@mandor/schema';
 
 import { authDocumentOf } from './auth-document.js';
-import { bodyDocumentOf, rowsOf } from './body-document.js';
+import { bodyDocumentOf, rowMarksOf, rowsOf } from './body-document.js';
 import { profileDocumentOf } from './profile-document.js';
 import { scriptEventsOf } from './script-events.js';
 
@@ -28,7 +29,7 @@ function urlDocumentOf(request: HttpSend): FormatDocument {
         .map((line) => `${line.key}=${line.value}`);
     const variable = request.pathParams
         .filter((line) => line.key !== '')
-        .map((line) => ({ key: line.key, value: line.value }));
+        .map((line) => ({ key: line.key, value: line.value, ...rowMarksOf(line) }));
 
     return {
         raw: sent.length === 0 ? path : `${path}?${sent.join('&')}`,
@@ -52,17 +53,22 @@ function requestPartOf(request: HttpSend, chain: readonly WorkspaceFolderNode[])
     };
 }
 
-/** The headers it answers with, with the type first when they do not say it themselves. */
-function answerHeadersOf({
-    contentType,
-    headers = [],
-}: RequestExample<SendableBody>): FormatDocument[] {
+/**
+ * The headers it answers with, and a type they do not say: a plain one as the language of the
+ * preview, which Postman reads it back from, and any other first among the headers.
+ */
+function answerOf({ contentType, headers = [] }: RequestExample<SendableBody>): FormatDocument {
     const says = headers.some(([key]) => key.toLowerCase() === 'content-type');
+    const preview = plainWordOf(contentType);
+    const unsaid = contentType !== '' && !says && preview === undefined;
 
-    return [
-        ...(contentType === '' || says ? [] : [{ key: 'Content-Type', value: contentType }]),
-        ...headers.map(([key, value]) => ({ key, value })),
-    ];
+    return {
+        header: [
+            ...(unsaid ? [{ key: 'Content-Type', value: contentType }] : []),
+            ...headers.map(([key, value]) => ({ key, value })),
+        ],
+        ...(preview === undefined ? {} : { _postman_previewlanguage: preview }),
+    };
 }
 
 /** A cookie as Postman writes it, which asks for a domain and a path even when none is known. */
@@ -95,7 +101,7 @@ function examplesOf(request: HttpSend, chain: readonly WorkspaceFolderNode[]): F
             name: example.name,
             originalRequest: requestPartOf(exampleRequest(request, example), chain),
             ...(Number.isNaN(code) ? {} : { code }),
-            header: answerHeadersOf(example),
+            ...answerOf(example),
             ...(cookies.length === 0 ? {} : { cookie: cookies.map(cookieDocumentOf) }),
             body: example.body,
         };

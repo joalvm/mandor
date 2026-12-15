@@ -44,6 +44,33 @@ describe('the loop when a step fails, and when it ends', () => {
         expect(step).toHaveBeenCalledTimes(5);
     });
 
+    /** An edit made offline would otherwise send a step at the remote for every pause. */
+    it('keeps its wait after a failure: neither a commit nor the interval cuts it short', async () => {
+        const step = vi.fn(() => Promise.reject<OriginSyncStateName>(new Error('no network')));
+
+        loop = startSyncLoop(remote(), step, { ...TIMING, intervalMs: 1_000 });
+        await vi.advanceTimersByTimeAsync(0);
+        announceCommitted(ROOT);
+        await vi.advanceTimersByTimeAsync(4_999);
+
+        expect(step).toHaveBeenCalledTimes(1);
+
+        await vi.advanceTimersByTimeAsync(1);
+
+        expect(step).toHaveBeenCalledTimes(2);
+    });
+
+    it('tries at once when asked while it waits, as when the window took the focus', async () => {
+        const step = vi.fn(() => Promise.reject<OriginSyncStateName>(new Error('no network')));
+
+        loop = startSyncLoop(remote(), step, TIMING);
+        await vi.advanceTimersByTimeAsync(0);
+        loop.request();
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(step).toHaveBeenCalledTimes(2);
+    });
+
     it('starts the wait over from a step that worked', async () => {
         const step = vi.fn(() => Promise.reject<OriginSyncStateName>(new Error('no network')));
 

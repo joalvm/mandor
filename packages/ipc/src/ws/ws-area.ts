@@ -1,6 +1,5 @@
 import type { Unsubscribe } from '../bridge/core-bridge.js';
-import type { GraphqlSchemaCache } from '@mandor/schema';
-
+import type { GraphqlSchemaKept } from '../graphql/graphql-schema-kept.js';
 import type { Empty, Result } from '../result/result.js';
 import type { WsActivityPush } from './ws-activity.js';
 import type { WsCloseRequest } from './ws-close.js';
@@ -27,11 +26,9 @@ export type WsArea = {
     /** Ends it: the server stops sending its frames. */
     operationStop: (input: WsOperationStopRequest) => Promise<Result<Empty>>;
     /** The schema kept for what the connection dials, or `null` when none was ever fetched. */
-    readGraphqlSchema: (
-        input: WsGraphqlSchemaRequest,
-    ) => Promise<Result<GraphqlSchemaCache | null>>;
+    readGraphqlSchema: (input: WsGraphqlSchemaRequest) => Promise<Result<GraphqlSchemaKept | null>>;
     /** Asks the open socket for its schema, keeps the answer and returns it. */
-    introspectGraphqlSchema: (input: WsGraphqlSchemaRequest) => Promise<Result<GraphqlSchemaCache>>;
+    introspectGraphqlSchema: (input: WsGraphqlSchemaRequest) => Promise<Result<GraphqlSchemaKept>>;
     onState: (handler: (push: WsStatePush) => void) => Unsubscribe;
     onActivity: (handler: (push: WsActivityPush) => void) => Unsubscribe;
     /** What the scripts of a connection said, as main pushes it. */

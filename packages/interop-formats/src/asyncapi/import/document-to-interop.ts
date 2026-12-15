@@ -37,9 +37,11 @@ export async function documentToInterop(text: string): Promise<InteropDocument> 
     const schemes = securitySchemesOf(raw);
     const payloadSchemas: Record<string, InteropPayloadSchema> = {};
     const groups = groupsOf(document);
+    const description = document.info().description();
 
     return {
         name: document.info().title(),
+        ...(description === undefined ? {} : { description }),
         sourceId: documentSourceId(text),
         servers: serversOf(document, raw, schemes),
         security: schemes,

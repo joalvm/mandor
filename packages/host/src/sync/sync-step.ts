@@ -97,27 +97,29 @@ async function move(
     return { clash, send: !clash };
 }
 
+/** How a reconcile ended, and whether something it did waits to be sent. */
+type Reconciled = { state: OriginSyncStateName; send: boolean };
+
 /**
  * Brings the remote in the turn of the repo, so no write of the window is half way through the
  * tree. A tree with something pending waits: a move or a merge would lay files over it. A merge
- * that left nothing to answer is sent, one that did stays here.
+ * that left nothing to answer waits to be sent, one that did stays here.
  *
  * The private directory is this machine's session, and a commit of the remote that carries it
  * would write over it or delete it: what this machine holds there is put back after the move,
  * failed or not, and the private files leave the branch in a commit that is sent with the rest.
  */
-function reconcile(
+function reconcileInTurn(
     origin: Pick<StoredOrigin, 'name' | 'root'>,
-    access: NetworkAccess,
     deps: SyncStepDeps,
-): Promise<OriginSyncStateName> {
+): Promise<Reconciled> {
     const { root } = origin;
 
     return inTurn(root, async () => {
         const { ahead } = await aheadBehind(root);
 
         if (!(await status(root)).clean) {
-            return ahead > 0 ? 'diverged' : 'behind';
+            return { state: ahead > 0 ? 'diverged' : 'behind', send: false };
         }
 
         const aside = await setPrivateAside(root);
@@ -125,13 +127,27 @@ function reconcile(
         const untracked = await untrackPrivate(root, commitMessage({ kind: 'untrack-private' }));
 
         if (moved.clash) {
-            return 'conflict';
+            return { state: 'conflict', send: false };
         }
 
-        if (moved.send || untracked) {
-            await pushBranch(root, access);
-        }
-
-        return 'clean';
+        return { state: 'clean', send: moved.send || untracked };
     });
+}
+
+/**
+ * Reconciles, then sends what that left to send out of the turn of the repo: a send lasts as long
+ * as the network does, and every save of the window waits for the turn.
+ */
+async function reconcile(
+    origin: Pick<StoredOrigin, 'name' | 'root'>,
+    access: NetworkAccess,
+    deps: SyncStepDeps,
+): Promise<OriginSyncStateName> {
+    const { state, send } = await reconcileInTurn(origin, deps);
+
+    if (send) {
+        await pushBranch(origin.root, access);
+    }
+
+    return state;
 }

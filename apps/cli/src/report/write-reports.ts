@@ -59,14 +59,20 @@ export async function makeReportFolders(documents: readonly ReportDocument[]): P
 /**
  * Writes each document of a run: into its file, its folder made first, or to stdout. A file is
  * redacted at the write, the last hand before an artifact others download, as stdout is where
- * the program opens it.
+ * the program opens it. A document that fails is told once every other one is whole: the program
+ * leaves as soon as this answers, and would cut a write still on its way.
  */
 export async function writeReports(
     documents: readonly ReportDocument[],
     run: CollectionRun,
     out: Output,
 ): Promise<void> {
-    await Promise.all(
+    const settled = await Promise.allSettled(
         documents.map(({ reporter, path }) => written(RENDER[reporter](run), path, out)),
     );
+    const failed = settled.find((one) => one.status === 'rejected');
+
+    if (failed !== undefined) {
+        throw failed.reason;
+    }
 }

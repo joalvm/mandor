@@ -1,16 +1,18 @@
-import { connectionExtrasOf } from '@mandor/schema';
+import {
+    CONNECTION_TRANSPORTS,
+    connectionEnvironmentOf,
+    connectionExtrasOf,
+    type ConnectionTransport,
+} from '@mandor/schema';
 
 import { createConnection } from '../connection/create-connection.js';
 import { updateConnection } from '../connection/update-connection.js';
 import type { WritableEntry } from './writable-entry.js';
 
-/** The transports a connection can be written with; any other written is the websocket. */
-const TRANSPORTS = ['socketio', 'websocket'] as const;
-
 /**
  * Writes one connection of an import: created from what the document carries, or updated in
- * place when the plan found it already there. The headers, query, notes, auth and transport
- * settings come as the document had them; a part that is not valid is left out.
+ * place when the plan found it already there. The headers, query, notes, auth, settings,
+ * environment and scripts come as the document had them; a part that is not valid is left out.
  */
 export async function writeConnectionEntry(
     root: string,
@@ -20,7 +22,12 @@ export async function writeConnectionEntry(
     const origin = entry.resource.origin;
     const extras = connectionExtrasOf(entry.resource.fields);
     const url = connectionUrl(entry);
-    const written = { ...connectionValues(entry), ...extras, headers: extras.headers ?? [] };
+    const written = {
+        ...connectionValues(entry),
+        ...extras,
+        ...connectionEnvironmentOf(entry.resource.fields),
+        headers: extras.headers ?? [],
+    };
 
     if (entry.class === 'update') {
         await updateConnection(root, workspaceId, entry.route, {
@@ -36,16 +43,18 @@ export async function writeConnectionEntry(
     await createConnection(root, workspaceId, { ...written, id: entry.route, url, origin });
 }
 
-/** What the connection write manages: the name, and the transport it goes with. */
+/** What the connection write manages: the name, and the transport it goes with; an unknown one is the websocket. */
 function connectionValues(entry: WritableEntry): {
     name: string;
-    transport: 'socketio' | 'websocket';
+    transport: ConnectionTransport;
 } {
     const fields = entry.resource.fields;
 
     return {
         name: typeof fields['name'] === 'string' ? fields['name'] : entry.name,
-        transport: TRANSPORTS.find((transport) => transport === fields['transport']) ?? 'websocket',
+        transport:
+            CONNECTION_TRANSPORTS.find((transport) => transport === fields['transport']) ??
+            'websocket',
     };
 }
 

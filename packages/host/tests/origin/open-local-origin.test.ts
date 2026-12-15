@@ -9,7 +9,7 @@ import { listOrigins } from '@mandor/store-fs';
 import type { Logger } from '../../src/log/create-logger.js';
 import { activeOrigin, setActiveOrigin } from '../../src/origin/active-origin.js';
 import { openLocalOrigin } from '../../src/origin/open-local-origin.js';
-import { closeOriginRuntime } from '../../src/origin/origin-runtime.js';
+import { closeOriginRuntime, openingSettled } from '../../src/origin/origin-runtime.js';
 
 vi.mock('electron', async () => ({
     app: { getPath: () => '' },
@@ -36,6 +36,8 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+    // What the origin started as it opened may still run git in the folder about to go.
+    await openingSettled();
     closeOriginRuntime();
     setActiveOrigin(null);
     delete process.env['MANDOR_DEFAULT_REPO_ROOT'];

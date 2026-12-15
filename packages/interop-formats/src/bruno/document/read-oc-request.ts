@@ -1,10 +1,10 @@
 import type { z } from 'zod';
 
-import type { BrunoAuth, BrunoBody, BrunoRequest } from './bruno-tree.js';
+import type { BrunoBody, BrunoRequest } from './bruno-tree.js';
 import { leftOutOf } from './left-out-of.js';
 import type { httpSchema, itemSchema } from './opencollection-schema.js';
 import { sequenceOf } from './order-nodes.js';
-import { authOfOpenCollection } from './read-oc-auth.js';
+import { requestAuthOf } from './read-oc-auth.js';
 import { graphqlBodyOf, httpBodyOf } from './read-oc-body.js';
 import { examplesOfOpenCollection } from './read-oc-example.js';
 import { descriptionTextOf, paramsOf, rowsOf } from './read-oc-parts.js';
@@ -29,7 +29,6 @@ export function noteOf(item: OcItem): string {
 }
 
 function requestFrom({ item, name, details, body, method }: Parts): BrunoRequest {
-    const auth: BrunoAuth | undefined = authOfOpenCollection(details.auth);
     const { examples, unread } = examplesOfOpenCollection(item.examples);
     const runtime = item.runtime;
     const scripts = scriptPartsOf(runtime?.scripts);
@@ -46,7 +45,7 @@ function requestFrom({ item, name, details, body, method }: Parts): BrunoRequest
         params: paramsOf(details.params, 'query'),
         pathParams: paramsOf(details.params, 'path'),
         body,
-        auth,
+        auth: requestAuthOf(details.auth),
         settings: settingsOf(item.settings),
         examples,
         scripts: scripts.read,

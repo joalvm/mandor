@@ -47,6 +47,13 @@ function connection(name: string, url: string) {
 }
 
 describe('writing the document the workspace describes', () => {
+    it('says what the workspace says of itself as the description of the document, or nothing', () => {
+        const described = irToDocument(workspaceToIr(workspace({ description: 'Lo que hace.' })));
+
+        expect(described['info']).toMatchObject({ title: 'Pasarela', description: 'Lo que hace.' });
+        expect(irToDocument(workspaceToIr(workspace()))['info']).not.toHaveProperty('description');
+    });
+
     it('flips the arrow back to the voice of the application described', () => {
         const ir = workspaceToIr(
             workspace({

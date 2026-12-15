@@ -44,6 +44,7 @@ describe('openOptionsOf', () => {
             handshakeTimeoutMs: 20_000,
             maximumMessageSizeBytes: 104_857_600,
             reconnect: { baseMs: 500, ceilingMs: 8_000, maxAttempts: 5, spread: 0.2 },
+            keepalive: { intervalMs: 30_000, pongTimeoutMs: 10_000 },
             verifyCertificate: true,
         });
     });
@@ -92,8 +93,9 @@ describe('openOptionsOf', () => {
         });
     });
 
-    it('beats only when the keepalive was asked for', () => {
-        const silent = openOptionsOf(connectionOf({}));
+    /** A line that died without closing would otherwise read as open until a send fails. */
+    it('beats unless the connection turned the keepalive off', () => {
+        const silent = openOptionsOf(connectionOf({ keepalive: { enabled: false } }));
         const beating = openOptionsOf(
             connectionOf({ keepalive: { enabled: true, intervalMs: 5_000, pongTimeoutMs: 2_000 } }),
         );

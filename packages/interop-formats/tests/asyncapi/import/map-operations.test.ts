@@ -17,6 +17,24 @@ const document2 = JSON.stringify({
     },
 });
 
+const document3 = JSON.stringify({
+    asyncapi: '3.0.0',
+    info: { title: 't', version: '1' },
+    channels: {
+        pedidos: {
+            address: 'pedidos/entrantes',
+            messages: { pedido: { payload: { type: 'object' }, description: 'Un pedido' } },
+        },
+    },
+    operations: {
+        registrarPedido: {
+            action: 'receive',
+            channel: { $ref: '#/channels/pedidos' },
+            messages: [{ $ref: '#/channels/pedidos/messages/pedido' }],
+        },
+    },
+});
+
 describe('operationsOf', () => {
     it('maps every operation with its channel, its flipped direction and its message', async () => {
         const { document, raw } = await parseAsyncapiDocument(document2);
@@ -36,6 +54,13 @@ describe('operationsOf', () => {
             security: [],
         });
         expect(operation.message).toMatchObject({ name: 'pedido', payloadType: 'json' });
+    });
+
+    it('keeps what the message says that nothing maps, though the operation only points at it', async () => {
+        const { document, raw } = await parseAsyncapiDocument(document3);
+        const operations = operationsOf(document, raw, {}, {});
+
+        expect(operations[0]?.message?.extras).toEqual({ description: 'Un pedido' });
     });
 
     it('keeps what it does not map of the operation — the summary rides along', async () => {

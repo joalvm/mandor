@@ -1,4 +1,4 @@
-import { armAck, cancelAcks } from './ack-waiting.js';
+import { armAck, emissionOf } from './ack-waiting.js';
 import type { WsClientState } from '../client/ws-client-state.js';
 import { WsClientError } from '../client/ws-client-error.js';
 import { socketFailureReasonOf } from '../client/socket-failure-reason.js';
@@ -17,17 +17,16 @@ import type {
 import {
     buildLiveConnection,
     openLiveConnection,
-    replaceConnection,
     rewireClient,
     type LiveConnection,
     type LiveConnectionHandlers,
     type LiveConnectionSizing,
 } from './live-connection.js';
 import { recordIncoming, recordSent } from './frame-records.js';
-import { forgetOperations, rejectAnswers } from './operation-book.js';
-import { resendOperations, startOperation, stopOperation } from './operations.js';
+import { rejectAnswers } from './operation-book.js';
+import { loseOperations, resendOperations, startOperation, stopOperation } from './operations.js';
+import { retireConnection, silenceConnection, takeOverId } from './retire-connection.js';
 import {
-    cancelRetry,
     DEFAULT_RECONNECT_POLICY,
     endOpen,
     NO_RETRIES,
@@ -55,6 +54,8 @@ export type ConnectionManagerOptions = {
  */
 export class ConnectionManager {
     private readonly connections = new Map<string, LiveConnection>();
+    /** Sockets the person closed that are still finishing their close handshake, by id. */
+    private readonly closing = new Map<string, LiveConnection>();
     private readonly sizing: LiveConnectionSizing;
     private readonly reconnect: ReconnectPolicy;
     private readonly handlers: LiveConnectionHandlers;
@@ -85,7 +86,7 @@ export class ConnectionManager {
         const opened = new Promise<void>((resolve, reject) => {
             connection.pendingOpen = { resolve, reject };
         });
-        const waiting = replaceConnection(this.connections, connection);
+        const waiting = takeOverId(this.connections, this.closing, connection);
 
         openLiveConnection(this.connections, connection, waiting);
 
@@ -96,25 +97,31 @@ export class ConnectionManager {
         await opened;
     }
 
+    /**
+     * Sends one emission. A throw while writing it is the rejection: an emission that never left
+     * waits for no answer.
+     */
     send(request: SendConnectionRequest): Promise<void> {
-        const connection = this.connections.get(request.connectionId);
+        return new Promise((resolve) => {
+            const connection = this.connections.get(request.connectionId);
 
-        if (connection === undefined) {
-            return Promise.reject(new ConnectionManagerError('send', request.connectionId));
-        }
+            if (connection === undefined) {
+                throw new ConnectionManagerError('send', request.connectionId);
+            }
 
-        if (connection.client.state !== 'open') {
-            return Promise.reject(new WsClientError('send', connection.client.state));
-        }
+            if (connection.client.state !== 'open') {
+                throw new WsClientError('send', connection.client.state);
+            }
 
-        // An emission that waits for an answer carries its own name: the reply links back to it,
-        // and a wait past its time closes as one more frame of the timeline.
-        const { record, send } = armAck(connection, request);
+            // An emission that waits for an answer carries its own name: the reply links back to
+            // it, and a wait past its time closes as one more frame of the timeline.
+            const { record, send } = emissionOf(connection, request);
 
-        connection.client.send(request.data, send);
-        connection.batcher.record(record);
-
-        return Promise.resolve();
+            connection.client.send(request.data, send);
+            armAck(connection, send);
+            connection.batcher.record(record);
+            resolve();
+        });
     }
 
     /**
@@ -144,13 +151,21 @@ export class ConnectionManager {
             return Promise.resolve();
         }
 
-        connection.userClosed = true;
-        cancelRetry(connection);
-        cancelAcks(connection);
-        forgetOperations(connection.operations);
+        const waiting = silenceConnection(connection);
+
         connection.batcher.flush();
         this.connections.delete(request.connectionId);
+        this.closing.set(request.connectionId, connection);
         connection.client.close();
+
+        // A connection waiting for its next attempt has no socket to close: its client ended when
+        // the last one dropped, so nothing would report the end the window waits for. It is told
+        // the way any close the person asked for is, through closing, where its operations end.
+        if (waiting) {
+            this.events.onState({ connectionId: request.connectionId, state: 'closing' });
+            this.events.onState({ connectionId: request.connectionId, state: 'closed' });
+            this.release(connection);
+        }
 
         return Promise.resolve();
     }
@@ -164,16 +179,12 @@ export class ConnectionManager {
     }
 
     disposeAll(): void {
-        for (const connection of this.connections.values()) {
-            connection.userClosed = true;
-            cancelRetry(connection);
-            cancelAcks(connection);
-            forgetOperations(connection.operations);
-            connection.batcher.dispose();
-            connection.client.dispose();
+        for (const connection of [...this.connections.values(), ...this.closing.values()]) {
+            retireConnection(connection);
         }
 
         this.connections.clear();
+        this.closing.clear();
     }
 
     private handleState(connection: LiveConnection, state: WsClientState): void {
@@ -217,6 +228,7 @@ export class ConnectionManager {
         const reason = socketFailureReasonOf(connection.lastError);
 
         rejectAnswers(connection.operations);
+        loseOperations(connection);
 
         refusePendingOpen(connection, reason, closure);
 
@@ -226,10 +238,12 @@ export class ConnectionManager {
         const outcome = scheduleRetry(connection, fatal ? NO_RETRIES : connection.policy, () => {
             this.retry(connection);
         });
+        // A fatal close also ends the tries, but the window must not open it again by itself.
+        const gaveUp = outcome === 'exhausted' && !fatal ? { exhausted: true } : {};
         const push = retryStatePush(connection.request.connectionId, connection, outcome);
 
         if (push !== undefined) {
-            this.events.onState({ ...push, closure, ...(dropped ? {} : { reason }) });
+            this.events.onState({ ...push, closure, ...(dropped ? {} : { reason }), ...gaveUp });
         }
 
         if (outcome !== 'scheduled') {
@@ -245,13 +259,14 @@ export class ConnectionManager {
     private release(connection: LiveConnection): void {
         const { connectionId } = connection.request;
 
-        cancelAcks(connection);
-        forgetOperations(connection.operations);
-        connection.batcher.dispose();
-        connection.client.dispose();
+        retireConnection(connection);
 
         if (this.connections.get(connectionId) === connection) {
             this.connections.delete(connectionId);
+        }
+
+        if (this.closing.get(connectionId) === connection) {
+            this.closing.delete(connectionId);
         }
     }
 

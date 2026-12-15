@@ -5,6 +5,7 @@ import {
     fileRowOf,
     formBodyOf,
     type FormRow,
+    optionalField,
 } from '@mandor/interop-core';
 import type { RequestBody } from '@mandor/schema';
 
@@ -54,6 +55,7 @@ function urlencoded(body: BrunoBody): BodyMapping {
         key: row.name,
         value: row.value,
         enabled: !row.disabled,
+        ...optionalField('description', row.description),
     }));
 
     return { body: { type: 'urlencoded', fields }, degradations: [] };
@@ -62,12 +64,26 @@ function urlencoded(body: BrunoBody): BodyMapping {
 function formRow(row: BrunoFormRow): FormRow {
     if (row.file === '') {
         return {
-            field: { key: row.name, value: row.value, enabled: !row.disabled, kind: 'text' },
+            field: {
+                key: row.name,
+                value: row.value,
+                enabled: !row.disabled,
+                kind: 'text',
+                ...optionalField('description', row.description),
+            },
             degradations: [],
         };
     }
 
-    return fileRowOf({ key: row.name, source: row.file, enabled: !row.disabled }, []);
+    return fileRowOf(
+        {
+            key: row.name,
+            source: row.file,
+            enabled: !row.disabled,
+            ...optionalField('description', row.description),
+        },
+        [],
+    );
 }
 
 function form(body: BrunoBody): BodyMapping {

@@ -41,6 +41,8 @@
         "union": "union"
     },
     "query": "Query",
+    "runs": "Runs {{name}}",
+    "runsAnonymous": "anonymous",
     "schemaFetch": "Fetch schema",
     "schemaFetching": "Fetching schema…",
     "schemaNone": "No schema",
@@ -62,5 +64,6 @@
     "sourceReplace": "Replace from file…",
     "sourceUseIntrospection": "Use introspection",
     "split": "Resize the query and the variables",
-    "variables": "Variables"
+    "variables": "Variables",
+    "variablesCount": "Variables ({{count, number}})"
 }

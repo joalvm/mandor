@@ -73,7 +73,7 @@ async function bringWorkspaceIn(page: Page): Promise<void> {
 }
 
 /**
- * The trip of a whole workspace in Sync: an Mandor file comes in through the list of workspaces
+ * The trip of a whole workspace in Sync: a Mandor file comes in through the list of workspaces
  * and becomes a workspace of its own, goes out again from the page of the workspaces, and the
  * file it wrote comes in a second time without touching the first.
  */

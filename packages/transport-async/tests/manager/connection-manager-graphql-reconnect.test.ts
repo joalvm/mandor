@@ -57,7 +57,10 @@ describe('how a GraphQL socket ended', () => {
 });
 
 describe('a close the protocol calls fatal', () => {
-    /** A server that refuses the credentials again would only be asked the same five more times. */
+    /**
+     * A server that refuses the credentials again would only be asked the same five more times,
+     * and it is not a connection the window may open on its own when the network comes back.
+     */
     it('ends the tries at once, with the code of the close on the error', async () => {
         const { server, watch } = await openGraphqlManager({ reconnect: FAST_RECONNECT });
 
@@ -66,12 +69,15 @@ describe('a close the protocol calls fatal', () => {
             expect(watch.states.some((push) => push.state === 'error')).toBe(true);
         });
 
-        expect(watch.states.find((push) => push.state === 'error')).toEqual({
+        const error = watch.states.find((push) => push.state === 'error');
+
+        expect(error).toEqual({
             attempt: 0,
             closure: { code: 4401, reason: 'Unauthorized' },
             connectionId: 'api',
             state: 'error',
         });
+        expect(error).not.toHaveProperty('exhausted');
         expect(watch.states.filter((push) => push.state === 'reconnecting')).toEqual([]);
         expect(watch.states.filter((push) => push.state === 'open')).toHaveLength(1);
     });
@@ -87,6 +93,7 @@ describe('the operations a socket lost', () => {
             operationId: 'sub-2',
             payload: { query: 'subscription { ticks }' },
             origin: 'Pulso',
+            resume: true,
         });
         await waitFor(() => {
             expect(server.started()).toBe(1);
@@ -139,6 +146,7 @@ describe('the operations a socket lost', () => {
             connectionId: 'api',
             operationId: 'sub-3',
             payload: { query: 'subscription { ticks }' },
+            resume: true,
         });
         await waitFor(() => {
             expect(server.started()).toBe(1);

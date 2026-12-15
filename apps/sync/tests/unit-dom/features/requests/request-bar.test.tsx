@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RequestBar } from '../../../../src/renderer/features/requests/components/bar/RequestBar.js';
+import { GRAPHQL_RUN_NAME, lazyLoaded } from '../../support/lazy-loaded.js';
 
 afterEach(cleanup);
 
@@ -24,6 +25,7 @@ function sendBar(overrides: Partial<React.ComponentProps<typeof RequestBar>> = {
             onSend={() => undefined}
             onUrl={() => undefined}
             onVariablesChange={() => undefined}
+            resource="mandor://demo/orders/request/list"
             sending={false}
             url="http://localhost/pedidos"
             {...overrides}
@@ -61,6 +63,36 @@ describe('the bar of the request', () => {
         expect(document.querySelector('[data-part="address-bar"]')).not.toHaveClass(
             'border-border-error',
         );
+    });
+});
+
+/** GraphqlRunName beside the send: a GraphQL request says which of its operations goes out. */
+describe('the operation the send of the bar runs', () => {
+    const TWO = {
+        operationName: 'Create',
+        query: 'query List { a }\nmutation Create { b }',
+        variables: '',
+    };
+
+    it('is named beside the send, and the send stays as ready as ever', async () => {
+        draw(sendBar({ operation: TWO }));
+        await lazyLoaded(GRAPHQL_RUN_NAME);
+
+        expect(await screen.findByRole('note', { name: 'Runs Create' })).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled();
+    });
+
+    it('is the one the request holds as chosen, not the last of the document', async () => {
+        draw(sendBar({ operation: { ...TWO, operationName: 'List' } }));
+        await lazyLoaded(GRAPHQL_RUN_NAME);
+
+        expect(await screen.findByRole('note', { name: 'Runs List' })).toBeVisible();
+    });
+
+    it('is not named in a request that holds no operation', () => {
+        draw(sendBar());
+
+        expect(screen.queryByRole('note')).toBeNull();
     });
 });
 

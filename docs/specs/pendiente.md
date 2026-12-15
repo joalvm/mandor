@@ -24,15 +24,15 @@ una actualización beta → estable sobre instalación real.
 El repo ya es público y sus minutos de Actions son gratis: se pueden perseguir. Mientras tanto,
 un fallo de esta lista se relanza con `gh run rerun <run> --failed`.
 
-| Test                                                       | Síntoma                                                         | Hipótesis                                                                                                                           |
-| ---------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/async/tests/e2e/reconnect-path.spec.ts`              | tras matar el servidor queda «Disconnected», nunca «Connecting» | main no reintenta (`scheduleRetry` da `skipped` por `userClosed`) o la ventana pierde el estado (`connectionsStore.reset()` tardío) |
-| `packages/host/tests/repo/commit-scheduler.test.ts`        | llega un commit de dos                                          | `git` lento en el runner                                                                                                            |
-| `packages/host/tests/sync/merge-divergence.test.ts`        | timeout de 30 s                                                 | varios `git` por paso                                                                                                               |
-| `packages/host/tests/origin/clone-origin.handlers.test.ts` | `EBUSY` al borrar                                               | un handle abierto (vigía o `git` hijo) en el teardown                                                                               |
+| Test                                                       | Síntoma                | Hipótesis                                             |
+| ---------------------------------------------------------- | ---------------------- | ----------------------------------------------------- |
+| `packages/host/tests/repo/commit-scheduler.test.ts`        | llega un commit de dos | `git` lento en el runner                              |
+| `packages/host/tests/sync/merge-divergence.test.ts`        | timeout de 30 s        | varios `git` por paso                                 |
+| `packages/host/tests/origin/clone-origin.handlers.test.ts` | `EBUSY` al borrar      | un handle abierto (vigía o `git` hijo) en el teardown |
 
-Orden: (1) workflow manual `flakes.yml` en `windows-latest` con `--repeat-each` y traza como
-artefacto al fallar, hasta ver rojo; (2) arreglar la causa que el rojo señale, con su test de
+Orden: (1) el workflow `flakes` (`gh workflow run flakes -f spec=<ruta> -f repeat=<n>`, o una rama
+`flakes/**` para un archivo que aún no está en `main`) repite el test en `windows-latest` sin
+reintento y guarda la traza al fallar, hasta ver rojo; (2) arreglar la causa que el rojo señale, con su test de
 regresión; (3) quitar los `maxRetries` de `origin-handlers-fixture.ts` y `local-repo-layout.test.ts`:
 tapan una fuga, no la arreglan. Nunca subir reintentos ni timeouts para que pase. El techo de
 `expect.poll` (10 s) ya está en `vitest.config.ts`.
@@ -46,7 +46,6 @@ Acotados, ninguno crece sin tope. Los **decidir** se preguntan antes de tocar.
 | **Decidir**: los secretos de sesión (`rememberSessionSecrets`) crecen con cada renovación OAuth; sube el costo de redactar cada push. Topar arriesga no redactar un token viejo que un socket largo aún usa | medio |
 | **Decidir**: los secretos de un entorno borrado siguen cifrados en `userData`                                                                                                                               | bajo  |
 | Body huérfano en disco si `recordHistory` falla tras renombrar                                                                                                                                              | bajo  |
-| Cancelar antes de conectar: el socket a medio abrir vive hasta su reloj (≤ 10 s)                                                                                                                            | bajo  |
 | El diálogo de cookies pinta hasta 3300 chips sin ventana                                                                                                                                                    | bajo  |
 | Los jars de cookies no se sueltan al dejar el origen (acotados por `trimJar`)                                                                                                                               | bajo  |
 | `folded` / `examplesClosed` no se podan al borrar una carpeta                                                                                                                                               | bajo  |
@@ -56,6 +55,7 @@ Acotados, ninguno crece sin tope. Los **decidir** se preguntan antes de tocar.
 
 ## 4. Documentación pública atrasada
 
+- Registrar el schema del formato en SchemaStore cuando la URL del sitio sea definitiva.
 - `packages/README.md`: nombra `collection` (es `collections`) y le faltan `codegen`, `exchange`,
   `graphql`, `transport-sync`, `updates`. Sus tablas de dependencias se escribieron a mano: o se
   generan de los manifiestos o se quitan.
@@ -86,16 +86,16 @@ Ordenado por valor sobre costo.
 
 Paridad, no diferencia. Entra cuando un usuario lo pida.
 
-| Hueco                                       | App      | Nota                                                                                                                                                                          |
-| ------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Diagnóstico sin telemetría                  | las dos  | `mandor.log` existe y nada en la interfaz lo abre. Falta «Copiar diagnóstico» (versión, sistema, últimas líneas redactadas) y plantilla de issue. Va antes del primer release |
-| Runner de colección en la ventana           | Request  | `@mandor/runner` ya corre colecciones para la CLI; falta la superficie en la app                                                                                              |
-| SSE                                         | Realtime | Yaak y Hoppscotch lo tienen. `undici` ya está                                                                                                                                 |
-| Snippets de conexión                        | Realtime | Request genera código; Realtime no (wscat, cliente JS, Python)                                                                                                                |
-| Exportar HAR                                | Request  | HAR entra y no sale; el historial ya tiene los datos                                                                                                                          |
-| Reimportar un OpenAPI sin perder lo editado | Request  | Bruno lo tiene con cupo por plan                                                                                                                                              |
-| Accesibilidad automática                    | las dos  | `npm run design` comprueba marcado; nada corre axe ni prueba contraste por tema                                                                                               |
-| Más idiomas                                 | las dos  | Solo `en` y `es`. `npm run i18n` ya admite más                                                                                                                                |
+| Hueco                                       | App      | Nota                                                                                                                                                                       |
+| ------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Runner de colección en la ventana           | Request  | `@mandor/runner` ya corre colecciones para la CLI; falta la superficie en la app                                                                                           |
+| SSE                                         | Realtime | Yaak y Hoppscotch lo tienen. `undici` ya está                                                                                                                              |
+| Snippets de conexión                        | Realtime | Request genera código; Realtime no (wscat, cliente JS, Python)                                                                                                             |
+| Exportar HAR                                | Request  | HAR entra y no sale; el historial ya tiene los datos                                                                                                                       |
+| Reimportar un OpenAPI sin perder lo editado | Request  | Bruno lo tiene con cupo por plan                                                                                                                                           |
+| Accesibilidad automática                    | las dos  | `npm run design` comprueba marcado; nada corre axe ni prueba contraste por tema                                                                                            |
+| Comparar dos versiones de un schema GraphQL | las dos  | Qué cambió entre el schema guardado y el que llega, y qué operaciones guardadas dejan de validar contra él. Hoy el schema nuevo reemplaza al anterior sin decir qué cambió |
+| Más idiomas                                 | las dos  | Solo `en` y `es`. `npm run i18n` ya admite más                                                                                                                             |
 
 ## 6. Horizonte
 

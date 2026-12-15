@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { WsClientError } from '../../src/client/ws-client-error.js';
 import { SocketUrlError } from '../../src/url/socket-url-error.js';
 import { startEchoServer, type EchoServer } from '../support/echo-server.js';
+import { startMuteWsServer } from '../support/mute-ws-server.js';
 import { watchWsClient } from '../support/ws-client-watch.js';
 
 describe('WsClient teardown', () => {
@@ -26,6 +27,28 @@ describe('WsClient teardown', () => {
         expect(code).toBe(1000);
         expect(watched.states.at(-1)).toBe('closed');
         watched.client.dispose();
+    });
+
+    /** The button waits while the line closes: a dead link must not hold it for half a minute. */
+    it('reaches closed in seconds when the server never answers the close', async () => {
+        const mute = await startMuteWsServer();
+        const watched = watchWsClient(mute.url);
+
+        try {
+            watched.client.open();
+            await watched.opened;
+
+            const started = Date.now();
+
+            watched.client.close();
+            await watched.closed;
+
+            expect(Date.now() - started).toBeLessThan(10_000);
+            expect(watched.states.at(-1)).toBe('closed');
+        } finally {
+            watched.client.dispose();
+            await mute.close();
+        }
     });
 
     it('refuses to send while not open', () => {

@@ -8,9 +8,9 @@ import { useEffect, useMemo } from 'react';
 import { useBodyShow } from './hooks/useBodyShow.js';
 import { useBodyWindow } from './hooks/useBodyWindow.js';
 import { useSaveBody } from './hooks/useSaveBody.js';
-import { textSampleOf } from './lib/body-bytes.js';
+import { charsetOf, textSampleOf } from './lib/body-bytes.js';
 import { bodyContentOf } from './lib/body-content.js';
-import { bodyKindOf, contentTypeOf } from './lib/body-views.js';
+import { bodyKindOf, contentTypeOf, declaredTypeOf } from './lib/body-views.js';
 import { ResponseBodyBand } from './ResponseBodyBand.js';
 import { ResponseBodyView } from './ResponseBodyView.js';
 
@@ -30,7 +30,8 @@ export function ResponseBody({ resource, response }: ResponseBodyProps) {
     const copy = useCopyText();
     const body = useBodyWindow(response.body);
     const type = contentTypeOf(response);
-    const sample = useMemo(() => textSampleOf(body.bytes), [body.bytes]);
+    const charset = charsetOf(declaredTypeOf(response));
+    const sample = useMemo(() => textSampleOf(body.bytes, charset), [body.bytes, charset]);
     const kind = bodyKindOf(type, sample);
     const laidOut = body.total <= FORMAT_BYTES;
     const { format, preview, previewable, setFormat, setPreview, setWrap, wrap } = useBodyShow(
@@ -39,8 +40,18 @@ export function ResponseBody({ resource, response }: ResponseBodyProps) {
     );
     const complete = body.bytes.length >= body.total;
     const content = useMemo(
-        () => bodyContentOf({ bytes: body.bytes, complete, format, kind, laidOut, preview, type }),
-        [body.bytes, complete, format, kind, laidOut, preview, type],
+        () =>
+            bodyContentOf({
+                bytes: body.bytes,
+                charset,
+                complete,
+                format,
+                kind,
+                laidOut,
+                preview,
+                type,
+            }),
+        [body.bytes, charset, complete, format, kind, laidOut, preview, type],
     );
     const save = useSaveBody(response, kind);
     const { loadMore } = body;

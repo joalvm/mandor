@@ -19,6 +19,7 @@ import {
 import type { EnvironmentPlace } from '../../../src/environment/environment-scope.js';
 import { approvedScripts } from '../../request/support/approved-scripts.js';
 import {
+    type Route,
     SECRET,
     startSendFixture,
     TRANSPORT,
@@ -53,13 +54,16 @@ export type RunFixture = {
     stop: () => Promise<void>;
 };
 
-export async function startRunFixture(): Promise<RunFixture> {
+/** What a test adds to the server the run is made against: the routes it answers itself. */
+type RunServer = { route?: Route };
+
+export async function startRunFixture({ route }: RunServer = {}): Promise<RunFixture> {
     let arrive: (url: string) => void = () => undefined;
     const server = await startSendFixture(undefined, {
-        route: (request) => {
+        route: (request, response, body) => {
             arrive(request.url ?? '');
 
-            return false;
+            return route?.(request, response, body) ?? false;
         },
     });
     const place = { root: server.root, repo: 'local', readSecret: () => Promise.resolve(SECRET) };

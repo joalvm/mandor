@@ -9,8 +9,20 @@
         />
         <meta name="referrer" content="strict-origin-when-cross-origin" />
         <meta name="color-scheme" content="light dark" />
+        <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)" />
         <title>{{title}}</title>
         <meta name="description" content="{{description}}" />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="Mandor" />
+        <meta property="og:title" content="{{title}}" />
+        <meta property="og:description" content="{{description}}" />
+        <meta property="og:url" content="{{canonical}}" />
+        <meta property="og:image" content="{{site}}shots/card.png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="{{t.card}}" />
+        <meta name="twitter:card" content="summary_large_image" />
         <link rel="canonical" href="{{canonical}}" />
         {{alternates}}
         <link rel="icon" type="image/png" href="{{root}}icons/request.png" />
@@ -26,10 +38,11 @@
     <body>
         <a class="skip" href="#main">{{t.skip}}</a>
         <header class="top">
-            <a class="wordmark" href="{{index}}">Mandor</a>
+            <a class="wordmark" href="{{index}}" translate="no">Mandor</a>
             <nav class="top-nav" aria-label="{{t.nav.label}}">
                 <a class="top-section" href="{{index}}#request">{{t.nav.request}}</a>
                 <a class="top-section" href="{{index}}#realtime">{{t.nav.realtime}}</a>
+                <a class="top-section" href="{{index}}#cli">{{t.nav.cli}}</a>
                 <a class="top-section" href="{{index}}#download">{{t.nav.download}}</a>
                 <a href="{{home}}docs.html">{{t.nav.docs}}</a>
                 <button
@@ -71,7 +84,7 @@
                 </nav>
                 <a class="source-link" href="https://github.com/joalvm/mandor">{{t.code}}</a>
             </div>
-            <div class="tile tile-mark" aria-hidden="true">Mandor</div>
+            <div class="tile tile-mark" aria-hidden="true" translate="no">Mandor</div>
             <a class="tile tile-cta" href="{{index}}#download">
                 <span class="tile-cta-text">{{t.footer.cta}}</span>
                 <svg class="tile-arrow" viewBox="0 0 48 48" aria-hidden="true" focusable="false">

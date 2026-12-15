@@ -1,5 +1,5 @@
 import {
-    authConfigSchema,
+    agentAuthConfigSchema,
     CONNECTION_TRANSPORTS,
     connectionScriptsSchema,
     connectionSchema,
@@ -54,7 +54,7 @@ const CONNECTION_FIELDS = {
     headers: LINES.describe('The headers of the handshake.'),
     params: LINES.describe('The query the connection dials with, after what the url carries.'),
     description: z.string().exactOptional().describe('What the connection is for, in markdown.'),
-    auth: authConfigSchema.exactOptional().describe('Absent inherits from the workspace.'),
+    auth: agentAuthConfigSchema.exactOptional().describe('Absent inherits from the workspace.'),
     scripts: connectionScriptsSchema
         .exactOptional()
         .describe(

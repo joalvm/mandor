@@ -1,6 +1,8 @@
 import { degradation, importResourceSchema } from '@mandor/interop-core';
 import { describe, expect, it } from 'vitest';
 
+import { readFiles } from '../../../src/insomnia/import/read-files.js';
+import { fixtureText } from '../support/fixture.js';
 import { resourceAt, resourcesOfFixture } from '../support/resources.js';
 
 describe('readFiles: a collection of v4', () => {
@@ -105,5 +107,12 @@ describe('readFiles: a collection of v5', () => {
         expect(new Set(resources.map((each) => each.origin.sourceId))).toEqual(
             new Set(['workspace:wrk_tienda']),
         );
+    });
+
+    it('reads a file with the byte order mark an editor left in front as the file without it', async () => {
+        const text = fixtureText('collection-v4.json');
+        const withMark = await readFiles([{ path: 'a.json', text: `\uFEFF${text}` }]);
+
+        expect(withMark).toEqual(await readFiles([{ path: 'a.json', text }]));
     });
 });

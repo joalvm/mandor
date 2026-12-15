@@ -4,6 +4,7 @@ import type { GraphQLSchema } from 'graphql';
 import { useMemo } from 'react';
 
 import { DocsEntryList } from './DocsEntryList.js';
+import { DocsPage } from './DocsPage.js';
 import { DocsText } from './DocsText.js';
 import { DocsTypeList } from './DocsTypeList.js';
 import { DocsTyped } from './DocsTyped.js';
@@ -21,21 +22,16 @@ export function DocsRoot({ schema }: DocsRootProps) {
     const types = useMemo(() => schemaTypesOf(schema), [schema]);
 
     return (
-        <div
-            className="flex min-h-0 flex-1 flex-col gap-gap-section overflow-y-auto px-pad-panel pt-gap-control pb-pad-panel"
-            data-part="docs-root"
-        >
+        <DocsPage>
             <DocsText value={schema.description ?? labels('docsRootDescription')} />
             <DocsEntryList count={roots.length} title={labels('docsRootTypes')}>
                 {roots.map((root) => (
-                    <li key={root.operation}>
-                        <DocsTyped typeLabel={root.typeName}>
-                            <span className="text-text-info">{root.operation}</span>
-                        </DocsTyped>
-                    </li>
+                    <DocsTyped key={root.operation} typeLabel={root.typeName}>
+                        <span className="text-text-info">{root.operation}</span>
+                    </DocsTyped>
                 ))}
             </DocsEntryList>
             <DocsTypeList types={types} />
-        </div>
+        </DocsPage>
     );
 }

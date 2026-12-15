@@ -74,6 +74,14 @@ export function tempRepo(): TempRepo {
     };
 }
 
+/**
+ * The origin the runtime follows for a repo of a test: its user data sits beside it, where the
+ * store of secrets would keep its file, and nothing in the repo is the store's.
+ */
+export function runtimeOrigin(repo: TempRepo): { root: string; id: string; userDataDir: string } {
+    return { root: repo.root(), id: 'local', userDataDir: join(repo.root(), '..', 'user-data') };
+}
+
 /** A folder beside the repo that is no repo yet: git refuses a commit that asks for it. */
 export async function plainFolder(repo: TempRepo): Promise<string> {
     const folder = join(repo.root(), '..', 'plain');

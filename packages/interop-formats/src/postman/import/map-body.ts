@@ -1,6 +1,7 @@
 import type { InteropBodyField, InteropRequestBody } from '@mandor/interop-core';
 
 import type { PostmanBody } from '../document/postman-collection-schema.js';
+import { described } from './description-of.js';
 
 export type BodyResult = {
     body?: InteropRequestBody;
@@ -66,6 +67,7 @@ function textRow(row: Row): InteropBodyField {
         value: row.value ?? '',
         enabled: row.disabled !== true,
         kind: 'text',
+        ...described(row.description),
     };
 }
 
@@ -93,6 +95,7 @@ function formRows(row: Row): InteropBodyField[] {
         value,
         enabled: row.disabled !== true,
         kind: 'file',
+        ...described(row.description),
     }));
 }
 

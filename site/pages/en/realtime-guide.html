@@ -1,21 +1,22 @@
 <!--
 title: Get started with Mandor Realtime — Mandor
-description: Your first connection in Mandor Realtime, then saved messages, environments and variables, the files it writes, sharing a workspace through an origin, scripts and imports.
+description: Your first connection in Mandor Realtime, GraphQL, saved messages, environments, the files it writes, origins, scripts and imports.
 -->
 <article class="doc">
     <div class="doc-side">
         <a class="doc-up" href="{{home}}docs.html">Docs</a>
         <h1>Get started with Realtime</h1>
         <p class="doc-note">
-            Mandor Realtime opens WebSocket and Socket.IO connections, logs every message both ways
-            and keeps its workspace as plain files on your disk. No account, nothing to set up
-            first.
+            Mandor Realtime opens WebSocket, Socket.IO and GraphQL connections, logs every message
+            both ways and keeps its workspace as plain files on your disk. No account, nothing to
+            set up first.
         </p>
         <ul class="doc-toc">
             <li><a href="#workspace">Your workspace</a></li>
             <li><a href="#first-connection">Your first connection</a></li>
             <li><a href="#messages">Send and read</a></li>
             <li><a href="#saved">Saved messages</a></li>
+            <li><a href="#graphql">GraphQL</a></li>
             <li><a href="#environments">Environments and variables</a></li>
             <li><a href="#files">The files on disk</a></li>
             <li><a href="#origins">Share it through an origin</a></li>
@@ -47,18 +48,24 @@ description: Your first connection in Mandor Realtime, then saved messages, envi
                     <strong>New connection</strong>, with its URL still empty.
                 </li>
                 <li>
-                    Type the address in <strong>Connection URL</strong>. A WebSocket server takes
-                    <code>ws:</code> or <code>wss:</code>; a Socket.IO server takes
-                    <code>http:</code> or <code>https:</code>.
+                    Choose the <strong>Transport</strong> at the start of the address bar:
+                    WebSocket, Socket.IO or GraphQL. WebSocket and GraphQL take <code>ws:</code> or
+                    <code>wss:</code>; Socket.IO takes <code>http:</code> or <code>https:</code>.
                 </li>
                 <li>
-                    For Socket.IO, open the connection's menu, choose <strong>Settings</strong> and
-                    set its <strong>Transport</strong>: version 2, or 3 and 4.
+                    Type the address in <strong>Connection URL</strong>. For Socket.IO, the
+                    <strong>Protocol version</strong> is in the connection's
+                    <strong>Settings</strong>: v2, or v3 / v4.
                 </li>
                 <li>
                     Press <strong>Connect</strong>. <strong>Disconnect</strong> closes it again.
                 </li>
             </ol>
+            <p>
+                While it is open, the connection sends a ping every 30 s; if the pong does not come
+                back within 10 s, it takes the connection as dropped. Turn it off or tune it in the
+                <strong>Keepalive</strong> part of its <strong>Settings</strong>.
+            </p>
         </section>
 
         <section id="messages">
@@ -84,6 +91,22 @@ description: Your first connection in Mandor Realtime, then saved messages, envi
                 folder adds a <strong>New message</strong>. Opening one loads it into the composer
                 of the open connection, ready to send;
                 <kbd><kbd>Ctrl</kbd>+<kbd>S</kbd></kbd> writes your change back to it.
+            </p>
+        </section>
+
+        <section id="graphql">
+            <h2>GraphQL</h2>
+            <p>
+                A GraphQL connection speaks <code>graphql-transport-ws</code>, or the legacy
+                <code>graphql-ws</code> with the protocol on Auto. Its
+                <strong>Connection params</strong>, usually the authentication, are in its Settings.
+            </p>
+            <p>
+                The menu of a collection or a folder adds a
+                <strong>New GraphQL operation</strong>: a query, a mutation or a subscription, that
+                goes out through the open GraphQL connection. A subscription keeps receiving until
+                you stop it, and the activity groups what arrives under each operation. The editor
+                and the schema docs are the same as in Request.
             </p>
         </section>
 
@@ -186,31 +209,31 @@ workspaces/&lt;id&gt;/
             <table>
                 <tbody>
                     <tr>
-                        <td>Command palette</td>
+                        <th scope="row">Command palette</th>
                         <td>
                             <kbd><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd></kbd>
                         </td>
                     </tr>
                     <tr>
-                        <td>Send</td>
+                        <th scope="row">Send</th>
                         <td>
                             <kbd><kbd>Ctrl</kbd>+<kbd>Enter</kbd></kbd>
                         </td>
                     </tr>
                     <tr>
-                        <td>Save</td>
+                        <th scope="row">Save</th>
                         <td>
                             <kbd><kbd>Ctrl</kbd>+<kbd>S</kbd></kbd>
                         </td>
                     </tr>
                     <tr>
-                        <td>Search the workspace</td>
+                        <th scope="row">Search the workspace</th>
                         <td>
                             <kbd><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></kbd>
                         </td>
                     </tr>
                     <tr>
-                        <td>Settings</td>
+                        <th scope="row">Settings</th>
                         <td>
                             <kbd><kbd>Ctrl</kbd>+<kbd>,</kbd></kbd>
                         </td>

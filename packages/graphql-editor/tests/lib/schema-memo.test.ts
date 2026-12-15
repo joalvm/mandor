@@ -1,7 +1,8 @@
 import { buildSchema } from 'graphql';
 import { describe, expect, it, vi } from 'vitest';
 
-import { memoSchema } from '../../src/lib/schema-memo.js';
+import { memoSchema, sharedAnswer } from '../../src/lib/schema-memo.js';
+import { graphqlCacheOf } from '../support/graphql-cache.js';
 
 const SCHEMA = buildSchema('type Query { a: Int }');
 
@@ -47,5 +48,13 @@ describe('the schemas a window keeps built', () => {
         memoSchema('memo:b', build);
 
         expect(build).toHaveBeenCalledTimes(1);
+    });
+
+    it('hands every tab the first copy kept of what a server answered at a version', () => {
+        const first = graphqlCacheOf('type Query { a: Int }');
+        const copy = structuredClone(first);
+
+        expect(sharedAnswer('memo:answer', first)).toBe(first);
+        expect(sharedAnswer('memo:answer', copy)).toBe(first);
     });
 });

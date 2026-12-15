@@ -23,9 +23,10 @@ afterEach(async () => {
     }
 });
 
+/** `--verify -q` fails without a word when there is no merge: it answers nothing then. */
 function isOpen(root: string): Promise<boolean> {
     return run(['rev-parse', '-q', '--verify', 'MERGE_HEAD'], root).then(
-        () => true,
+        (head) => head !== '',
         () => false,
     );
 }

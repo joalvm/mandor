@@ -88,9 +88,9 @@ describe('resolvedRetry', () => {
 });
 
 describe('resolvedKeepalive', () => {
-    it('answers the default beat when the file saved nothing, and it is off', () => {
+    it('answers the default beat when the file saved nothing, and it is on', () => {
         expect(resolvedKeepalive(connectionOf({}))).toEqual({
-            enabled: false,
+            enabled: true,
             intervalMs: 30_000,
             pongTimeoutMs: 10_000,
         });

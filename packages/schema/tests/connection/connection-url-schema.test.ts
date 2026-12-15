@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { connectionUrlSchema, urlMatchesTransport } from '../../src/index.js';
+import { connectionAsWrittenSchema } from '../../src/connection/connection-schema.js';
+import { connectionUrlSchema, URL_UNREADABLE, urlMatchesTransport } from '../../src/index.js';
 
 describe('connectionUrlSchema', () => {
     it.each(['ws://localhost:8080', 'wss://example.com/socket', 'https://example.com'])(
@@ -39,6 +40,16 @@ describe('connectionUrlSchema', () => {
             expect(connectionUrlSchema.safeParse(url).success).toBe(false);
         },
     );
+
+    /** The open tells a url that does not read apart from one whose scheme is missing. */
+    it('says a url that does not read as one, and nothing else, does not read', () => {
+        const unreadable = connectionUrlSchema.safeParse('ws://').error?.issues ?? [];
+        const schemeless = connectionUrlSchema.safeParse('example.com/socket').error?.issues ?? [];
+
+        expect(unreadable.map(({ message }) => message)).toEqual([URL_UNREADABLE]);
+        expect(schemeless).toHaveLength(1);
+        expect(schemeless[0]?.message).not.toBe(URL_UNREADABLE);
+    });
 });
 
 describe('urlMatchesTransport', () => {
@@ -55,5 +66,26 @@ describe('urlMatchesTransport', () => {
     it('refuses the scheme of the other family', () => {
         expect(urlMatchesTransport('websocket', 'http://localhost:3000')).toBe(false);
         expect(urlMatchesTransport('socketio', 'ws://localhost:8080')).toBe(false);
+    });
+});
+
+describe('the url of a connection against its transport (connectionAsWrittenSchema)', () => {
+    it('refuses a scheme its transport does not dial, and names the ones it does', () => {
+        const read = connectionAsWrittenSchema.safeParse({
+            id: 'chat',
+            name: 'Chat',
+            transport: 'websocket',
+            url: 'https://chat.test',
+            headers: [],
+            environmentId: null,
+        });
+
+        expect(read.error?.issues).toEqual([
+            expect.objectContaining({
+                path: ['url'],
+                message:
+                    'The scheme of the url is not one its transport dials: websocket and graphql dial ws: or wss:, socket.io dials http: or https:',
+            }),
+        ]);
     });
 });

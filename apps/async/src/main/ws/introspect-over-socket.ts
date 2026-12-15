@@ -12,6 +12,7 @@ import {
     success,
     wsGraphqlSchemaRequestSchema,
     type Err,
+    type GraphqlSchemaKept,
     type Result,
     type WsGraphqlSchemaRequest,
 } from '@mandor/ipc';
@@ -22,7 +23,7 @@ import {
     readGraphqlSchemaCache,
     writeGraphqlSchemaCache,
 } from '@mandor/store-fs';
-import { OperationError } from '@mandor/transport-async';
+import { ConnectionManagerError, OperationError, WsClientError } from '@mandor/transport-async';
 import { resolveText, withDefaultScheme } from '@mandor/vars';
 
 import type { OpenedSocket } from './open-socket.js';
@@ -58,7 +59,7 @@ async function keyOf({ data: input, place }: Asked): Promise<string> {
 export async function readSocketSchema(
     deps: SchemaDeps,
     raw: unknown,
-): Promise<Result<GraphqlSchemaCache | null>> {
+): Promise<Result<GraphqlSchemaKept | null>> {
     const asked = socketRequestOf(wsGraphqlSchemaRequestSchema, raw, deps.readSecret);
 
     if (!asked.ok) {
@@ -68,25 +69,61 @@ export async function readSocketSchema(
     try {
         const { data: input, place } = asked.value;
         const key = await keyOf(asked.value);
+        const cache = await readGraphqlSchemaCache(place.root, input.workspaceId, key);
 
-        return success(await readGraphqlSchemaCache(place.root, input.workspaceId, key));
+        return success(cache === null ? null : { key, cache });
     } catch (error) {
         return failureOf(error);
     }
 }
 
-/** Why the socket gave no answer: the server refused the question, or there is no socket to ask. */
-function failureOfAsk(error: unknown): Err {
-    if (error instanceof OperationError && error.reason === 'rejected') {
-        const errors = Array.isArray(error.payload) ? error.payload : [error.payload];
+/** The server refused the question, and said why. */
+function refusedAsk(error: OperationError): Err {
+    const errors = Array.isArray(error.payload) ? error.payload : [error.payload];
 
-        return failure(
-            'graphql-introspection',
-            firstErrorMessage(errors) ?? 'The server refused the introspection query',
-        );
+    return failure(
+        'graphql-introspection',
+        firstErrorMessage(errors) ?? 'The server refused the introspection query',
+    );
+}
+
+/** The server let the question wait past its deadline. */
+function lateAsk(): Err {
+    return failure('request-timeout', 'The server did not answer the introspection query');
+}
+
+/** No socket was open to ask: the window says to connect, the way it does for one main never held. */
+function closedAsk(): Err {
+    return failure('graphql-schema-closed', 'the socket is not open');
+}
+
+/** The connection speaks no GraphQL, so it has no schema to give. */
+function notGraphqlAsk(): Err {
+    return failure('graphql-connection-not-graphql', 'the connection does not speak GraphQL');
+}
+
+const ASK_FAILURES: Partial<Record<OperationError['reason'], (error: OperationError) => Err>> = {
+    'connection-lost': closedAsk,
+    'connection-not-graphql': notGraphqlAsk,
+    rejected: refusedAsk,
+    timeout: lateAsk,
+};
+
+/**
+ * What main throws when it holds no open socket for the connection: none at all, or one between
+ * two sockets, waiting to dial again or hanging up.
+ */
+const NOT_OPEN = [ConnectionManagerError, WsClientError];
+
+/** Why the socket gave no answer; anything else is a send that failed. */
+function failureOfAsk(error: unknown): Err {
+    if (NOT_OPEN.some((closed) => error instanceof closed)) {
+        return closedAsk();
     }
 
-    return failure('ws-send-failed', String(error));
+    const known = error instanceof OperationError ? ASK_FAILURES[error.reason]?.(error) : undefined;
+
+    return known ?? failure('ws-send-failed', String(error));
 }
 
 /**
@@ -128,7 +165,7 @@ function introspectionOf(answer: unknown): Result<GraphqlSchemaCache['introspect
 export async function introspectOverSocket(
     deps: SchemaDeps,
     raw: unknown,
-): Promise<Result<GraphqlSchemaCache>> {
+): Promise<Result<GraphqlSchemaKept>> {
     const asked = socketRequestOf(wsGraphqlSchemaRequestSchema, raw, deps.readSecret);
 
     if (!asked.ok) {
@@ -137,9 +174,9 @@ export async function introspectOverSocket(
 
     const { data: input, place } = asked.value;
 
-    // A socket main does not hold has nobody to ask: what the window says is no answer.
+    // A socket main does not hold has nobody to ask: the window says to connect first.
     if (!deps.opened.has(input.connectionId)) {
-        return failure('ws-send-failed', 'the socket is not open');
+        return closedAsk();
     }
 
     try {
@@ -160,7 +197,7 @@ export async function introspectOverSocket(
 
         await writeGraphqlSchemaCache(place.root, input.workspaceId, key, cache);
 
-        return success(cache);
+        return success({ key, cache });
     } catch (error) {
         return failureOf(error);
     }

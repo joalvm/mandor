@@ -29,20 +29,21 @@ Lo que no cambia nunca:
 
 ## Hitos cerrados
 
-| Hito                                | Dejó                                                                                                                                                                                                                    | Lo prueba (e2e)                                                                                                            |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| H1 Rebanada vertical                | WebSocket de punta a punta: abrir, enviar, leer, guardar en disco                                                                                                                                                       | `realtime-road`                                                                                                            |
-| H2 Workbench                        | Rejilla de grupos, pestañas de cualquier tipo, lateral, paleta, sesión restaurada                                                                                                                                       | `workbench-path`, `group-layout`, `chrome-shape`                                                                           |
-| H3 Colecciones, entornos, variables | Árbol de colecciones, entornos, `{{var}}`, secretos                                                                                                                                                                     | `collection-path`, `environment-connection`, `globals`                                                                     |
-| H4 Async completo                   | Socket.IO v2 a v4 con acks, AsyncAPI entra y sale, reconexión, grabación, schema por mensaje                                                                                                                            | `socketio-path`, `asyncapi-*`, `reconnect-path`, `schema-editor`                                                           |
-| H5 Sync (absorbió H6)               | HTTP, GraphQL, OpenAPI, Postman, HAR, curl, snippets, historial, cookies, OAuth; instaladores con fuses                                                                                                                 | `request-road`, `request-send`, `graphql`, `import-*`, `har`, `curl-and-snippets`, `history`, `oauth-and-cookies`          |
-| H7 Orígenes y conflictos            | Orígenes conectados, sincronización, merge de tres vías, pestaña de conflicto                                                                                                                                           | `two-machines-one-origin`                                                                                                  |
-| H8 Robustez                         | Memoria plana, entrada hostil topada, arranque con presupuesto, updater por canales beta y estable, respuesta validada por esquema                                                                                      | `startup-budget`, `release-memory`, `workload-memory`, `typing-budget`, `faults`, `unreadable-file`; workflow `update-e2e` |
-| H9 Colecciones completas            | Colección y carpeta guardan docs, variables, auth y cabeceras; globales pasan al origen; una carpeta entra y sale sola                                                                                                  | `folder-exchange`, `folder-variables`, `folder-settings`, `folder-auth-headers`                                            |
-| H10 Scripts                         | Scripts en sandbox antes y después de cada envío, aprobados por máquina                                                                                                                                                 | `scripts`, `script-attacks`, `script-memory`, `installed-smoke`                                                            |
-| H11 Nombre, marco y scripts         | El producto se llama Mandor; la ventana es un marco con tres tarjetas, superposiciones sólidas y el ui-lab al día; scripts con `mandor.`, editor con tipos y contexto, bombilla que convierte Postman, Insomnia y Bruno | `chrome-shape`, `script-editor`                                                                                            |
-| H12 CLI y MCP                       | `mandor` corre colecciones de Request en terminal y CI, con reportes JSON y JUnit; un MCP por stdio y una skill para el agente de quien usa Mandor; sale a npm como `@usemandor/cli`                                    | sin e2e: `apps/cli/tests/unit-node` (`run-command`, `mcp-server`)                                                          |
-| H13 GraphQL en las dos apps         | Request crea, edita, guarda y envía requests GraphQL como tipo propio; Realtime abre conexiones GraphQL sobre WebSocket, con operaciones y suscripciones; el esquema, su documentación y el editor se escriben una vez  | `graphql-request` (Request), `graphql-connection` (Realtime)                                                               |
+| Hito                                | Dejó                                                                                                                                                                                                                                                                                                                                   | Lo prueba (e2e)                                                                                                                     |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| H1 Rebanada vertical                | WebSocket de punta a punta: abrir, enviar, leer, guardar en disco                                                                                                                                                                                                                                                                      | `realtime-road`                                                                                                                     |
+| H2 Workbench                        | Rejilla de grupos, pestañas de cualquier tipo, lateral, paleta, sesión restaurada                                                                                                                                                                                                                                                      | `workbench-path`, `group-layout`, `chrome-shape`                                                                                    |
+| H3 Colecciones, entornos, variables | Árbol de colecciones, entornos, `{{var}}`, secretos                                                                                                                                                                                                                                                                                    | `collection-path`, `environment-connection`, `globals`                                                                              |
+| H4 Async completo                   | Socket.IO v2 a v4 con acks, AsyncAPI entra y sale, reconexión, grabación, schema por mensaje                                                                                                                                                                                                                                           | `socketio-path`, `asyncapi-*`, `reconnect-path`, `schema-editor`                                                                    |
+| H5 Sync (absorbió H6)               | HTTP, GraphQL, OpenAPI, Postman, HAR, curl, snippets, historial, cookies, OAuth; instaladores con fuses                                                                                                                                                                                                                                | `request-road`, `request-send`, `graphql`, `import-*`, `har`, `curl-and-snippets`, `history`, `oauth-and-cookies`                   |
+| H7 Orígenes y conflictos            | Orígenes conectados, sincronización, merge de tres vías, pestaña de conflicto                                                                                                                                                                                                                                                          | `two-machines-one-origin`                                                                                                           |
+| H8 Robustez                         | Memoria plana, entrada hostil topada, arranque con presupuesto, updater por canales beta y estable, respuesta validada por esquema                                                                                                                                                                                                     | `startup-budget`, `release-memory`, `workload-memory`, `typing-budget`, `faults`, `unreadable-file`; workflow `update-e2e`          |
+| H9 Colecciones completas            | Colección y carpeta guardan docs, variables, auth y cabeceras; globales pasan al origen; una carpeta entra y sale sola                                                                                                                                                                                                                 | `folder-exchange`, `folder-variables`, `folder-settings`, `folder-auth-headers`                                                     |
+| H10 Scripts                         | Scripts en sandbox antes y después de cada envío, aprobados por máquina                                                                                                                                                                                                                                                                | `scripts`, `script-attacks`, `script-memory`, `installed-smoke`                                                                     |
+| H11 Nombre, marco y scripts         | El producto se llama Mandor; la ventana es un marco con tres tarjetas, superposiciones sólidas y el ui-lab al día; scripts con `mandor.`, editor con tipos y contexto, bombilla que convierte Postman, Insomnia y Bruno                                                                                                                | `chrome-shape`, `script-editor`                                                                                                     |
+| H12 CLI y MCP                       | `mandor` corre colecciones de Request en terminal y CI, con reportes JSON y JUnit; un MCP por stdio y una skill para el agente de quien usa Mandor; sale a npm como `@usemandor/cli`                                                                                                                                                   | sin e2e: `apps/cli/tests/unit-node` (`run-command`, `mcp-server`)                                                                   |
+| H13 GraphQL en las dos apps         | Request crea, edita, guarda y envía requests GraphQL como tipo propio; Realtime abre conexiones GraphQL sobre WebSocket, con operaciones y suscripciones; el esquema, su documentación y el editor se escriben una vez                                                                                                                 | `graphql-request` (Request), `graphql-connection` (Realtime)                                                                        |
+| H15 Confianza profesional           | Una reconexión no repite escrituras y la conexión revive sola; cada fallo dice qué pasó; cada formato de intercambio vuelve igual o declara lo que pierde; la CLI dice qué comprobó; el archivo de workspace es un contrato publicado, con JSON Schema, corpus de conformidad, `mandor validate` y `mandor schema`; copiar diagnóstico | `reconnect-path`, `graphql-write-once` (Realtime), `graphql-variables`, `copy-diagnostics` (Request), `mandor-round-trip` (las dos) |
 
 Entre hitos, sin número: ejemplos de respuesta en Request (`request-examples`), ids opacos en
 disco, intercambio de workspace con Insomnia y Bruno (`workspace-exchange`), tabla clave-valor
@@ -65,9 +66,10 @@ sola app cita su fila en el PR. Fila nueva = decisión nueva, con motivo.
 | Cancelar                  | desconectar, y se decide si reconecta                                                                                                                                                           | abortar; no hay nada que reconectar                                             |
 | Fin de la operación       | no hay: ventana de espera y timeout                                                                                                                                                             | la respuesta, o el timeout                                                      |
 | Volumen                   | miles de mensajes por sesión; búfer acotado                                                                                                                                                     | decenas de entradas, cada una completa                                          |
-| Reintento                 | reconexión con backoff, política de sesión                                                                                                                                                      | reintento de petición                                                           |
+| Reintento                 | reconexión con backoff, política de sesión. Al volver, solo se reanuda una suscripción; una query o una mutación en curso se da por perdida y se dice                                           | reintento de petición                                                           |
 | Documento estándar        | AsyncAPI                                                                                                                                                                                        | OpenAPI                                                                         |
 | GraphQL                   | conexión GraphQL sobre WebSocket (`graphql-transport-ws`; `graphql-ws` con `auto`); la operación es un item sin destino que sale por la conexión activa, y su actividad se agrupa por operación | request de tipo propio sobre HTTP, con su pestaña, destino y respuesta          |
+| GraphQL mal escrito       | no sale: una query que no parsea o variables que no son objeto hacen que el servidor cierre la conexión entera                                                                                  | sale como está escrito; el servidor contesta el error                           |
 | Panel al lado del item    | actividad: lista, filtros y detalle del marco                                                                                                                                                   | respuesta: body, cabeceras, cookies, tiempos; el historial es superficie aparte |
 | Vista previa de pestaña   | nunca: abre mantenida                                                                                                                                                                           | un clic abre en vista previa                                                    |
 | Pestaña suelta            | no hay                                                                                                                                                                                          | request suelto con «Guardar en…» y pegado de curl                               |
@@ -83,6 +85,26 @@ sola app cita su fila en el PR. Fila nueva = decisión nueva, con motivo.
 Tres trampas que no se unifican: el ack de Socket.IO es un par enlazado en la actividad, no un
 request; la suscripción GraphQL es transporte de Realtime; gRPC, cuando entre, entra en Realtime
 aunque sea unary.
+
+El editor de GraphQL se escribe una vez para las dos apps: revisa las variables contra la operación
+que corre, que es la que eligió el cursor o la primera con nombre, y nombra la operación junto a
+enviar cuando el documento trae varias. Un problema en las variables se marca en el editor y nunca
+frena el envío; plegadas, la banda dice cuántas variables hay escritas.
+
+En Realtime cada operación viva muestra la hora en que empezó, y su botón de detener la nombra. Un
+evento que llega después de detener conserva el nombre de su operación y se marca así: la
+conexión recuerda las últimas operaciones terminadas, solo su id y su nombre. La actividad dice,
+en una línea al principio, cuántos eventos anteriores dejó de guardar al pasar sus topes, que no
+cambian. Pedir el schema con la conexión cerrada, cayendo o esperando reconectar dice que hay que
+conectar: conectar corre scripts y abre un socket, y eso lo decide el usuario.
+
+Cada fallo tiene un código, y el código elige la frase traducida; el detalle (la línea y la
+columna de un error de sintaxis) viaja como mensaje. Un GraphQL que no sale dice si fue por las
+variables, por la sintaxis o por una suscripción por HTTP. Una dirección que el tipo de conexión
+no admite dice qué esquemas valen, y una que no se lee como URL pide arreglarla. Un envío que
+escribió y se cortó (cierre o timeout total) dice que el servidor pudo aplicar el cambio solo si
+pudo: un método fuera de GET, HEAD y OPTIONS, o una mutación GraphQL; uno que no llegó a salir no
+lo dice. Nada se bloquea: el error aparece al intentar.
 
 ## Disco
 
@@ -110,17 +132,54 @@ workspaces/<id>/
 - Escritura atómica (temporal + rename), por turnos por archivo, con vigía que recarga lo escrito
   por fuera. Lectura con `yaml` de eemeli: conserva comentarios.
 - `.mandor/` se ignora desde el `git init`, nunca entra a un commit y, si llega de un remoto, se
-  aparta y se restauran los locales.
+  aparta y se restauran los locales. La regla vive también en `.git/info/exclude`, donde ningún
+  cambio traído la quita.
+
+## Intercambio
+
+La ida y vuelta por el formato propio es exacta. Cada formato ajeno declara lo que no guarda; un
+test falla si pierde algo sin declararlo.
+
+- Cada formato de `interop-formats` lleva su libro de pérdidas (`tests/conformance/losses/`): lo
+  que no guarda, con la nota que el diálogo de exportación le dice al usuario. Una nota nueva es una
+  clave de `interop-core` con su texto en inglés y en español.
+- Un archivo roto, cortado o con un byte cambiado se lee o termina en el error de lectura de su
+  formato, nunca en otra cosa. Un BOM o los finales de línea de Windows no son roturas: se lee lo
+  mismo que sin ellos. El lector de curl contesta `invalid`, nunca lanza.
+- El archivo de workspace (`.mandor.yaml`) versión 2 se lee con `workspaceDocumentSchema`: los
+  tipos de item de cada app y el cuerpo de cada tipo. Las claves desconocidas se ignoran; un valor
+  de otro tipo o un tipo de item desconocido rechaza el archivo entero, antes de escribir nada, y
+  cada problema trae su ruta, su línea y su columna. La versión 1 se lee con el lector anterior.
+  Una petición GraphQL que un build anterior guardó como petición HTTP (body `graphql`, en la
+  petición o en un ejemplo) es parte del contrato como forma vieja: se comprueba tal como está
+  escrita, con su clave desconocida avisada como cualquier otra, y la importación la convierte como
+  el disco.
+- El contrato del archivo de workspace vive en `packages/interop-formats/contract/workspace/<revisión>/`
+  y se publica tal cual (Prettier no lo toca): `workspace.schema.json` (JSON Schema Draft 7, sale de
+  `workspaceDocumentSchema` con `npm run contract`), `examples/` (lo que cada app escribe, el
+  archivo que un tercero copia) y `conformance/` (archivos válidos e inválidos y `cases.json`,
+  que dice de cada uno si es válido y dónde empieza su primer problema). Un test corre el corpus
+  por `parseMandorDocument` y por Ajv sobre el JSON Schema: si no dan el mismo veredicto, se
+  arregla el esquema zod, no el caso.
+- Cada app tiene su e2e `mandor-round-trip`: siembra la muestra completa, la exporta desde el
+  diálogo, la importa en un workspace nuevo y compara las carpetas de los dos en disco, archivo a
+  archivo, con los nombres que ve el usuario en vez de los ids que cada importación acuña. Lo que
+  la app exporta se compara además con la muestra misma, sin sus valores secretos, entrada por
+  entrada: un campo que el escritor del disco pierde falta en los dos lados de la primera
+  comparación, y en esta no.
 
 ## Variables, secretos y auth
 
 - Precedencia, del más fuerte al más débil: `script › carpeta (la más honda primero) › entorno
 activo › colección › globales del origen › dinámicas`. No hay variables de workspace.
 - Una variable sin definir queda como texto literal. Presupuesto por resolución (profundidad 10,
-  100 000 expansiones, 16 MiB); lo que sobra queda literal.
+  100 000 expansiones, 16 MiB), compartido por los campos de una petición o conexión y por las
+  variables que ve un script; lo que sobra queda literal.
 - Secreto = variable de entorno marcada. Valor en `safeStorage`, referencia en `.mandor/`, cadena
   vacía en el YAML. Todo lo que cruza a la ventana, al log, a la grabación o a una exportación
   pasa por la redacción. Un token escrito a mano en una cabecera es texto normal y sincroniza.
+  Un valor que alguien escribe a mano en un secreto, fuera de la app, pasa a `safeStorage` y el
+  archivo se commitea sin él; si `safeStorage` no lo toma, el archivo no se commitea.
 - Auth: mismos esquemas en las dos apps; cambia dónde se aplican (conexión en Realtime; request,
   carpeta o colección en Request). OAuth con PKCE por loopback y client credentials, por la misma
   red que los envíos.
@@ -131,6 +190,16 @@ Origen = repo git que el usuario no ve. Sincronizar trae, fusiona en tres vías 
 (`@mandor/merge`) y envía. Lo que no fusiona solo abre una pestaña de conflicto con una pregunta
 por diferencia. Nunca `push --force`. URL de origen: `https:`, `ssh:`, `file:` o forma scp, sin
 host ni usuario que empiece con guion.
+
+- Los commits de Mandor no se firman ni corren hooks, sea cual sea la configuración de git de la
+  persona.
+- Al abrir un origen se repara lo que dejó un cierre a medias: se aborta un merge abierto (con sus
+  registros de conflicto) y se borran los locks de git de más de un minuto. Al salir, y al
+  reiniciar para actualizar, se esperan las escrituras, los commits y el turno de cada repo, 15 s
+  como mucho.
+- Un commit que git rechaza se reintenta solo a los 2, 10 y 30 s; después espera al siguiente
+  flush. Tras un fallo de sincronización, los commits y el intervalo no acortan la espera del
+  reintento; el foco de la ventana sí.
 
 ## Scripts
 
@@ -182,22 +251,38 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
   llega a ningún request, o si es de Realtime: sus mensajes van por una conexión de la app. Lo
   que un script fija pasa al siguiente request y a ninguna otra corrida; cookies en memoria.
   `--env` (si no existe, sale 2 con los que hay y por qué no se leyó cada archivo roto),
-  `--var`, `--tags`, `--exclude-tags`, `--bail`, `--no-scripts`, `--insecure`, `--cacert`.
+  `--var`, `--tags`, `--exclude-tags`, `--bail`, `--strict`, `--no-scripts`, `--insecure`,
+  `--cacert`.
   `--out` se comprueba antes del primer envío. Un cuerpo grande va a una carpeta temporal de la
   corrida y se suelta al acabar su request; la carpeta se va al acabar la corrida o al salir el
   proceso a mitad, y un disco que falla a mitad de un cuerpo no tumba el proceso.
 - **Reporte para personas**, por defecto: encabezado, spinner en el request que corre, línea con
   método, nombres, estado con su texto y tiempo; tests, error y consola de scripts debajo; al
-  cerrar, los fallos repetidos y los totales. Nunca pregunta. Sin TTY, con `CI` o con
+  cerrar, los fallos repetidos y los totales, y cuántos requests no comprobó ningún test
+  (`not verified`; el paso que pasó sin comprobación lleva `○` y no `✓`). Nunca pregunta. Sin TTY, con `CI` o con
   `TERM=dumb`, no redibuja; sin TTY o con `NO_COLOR`, sin color. La línea viva mide columnas
   (CJK y emoji valen dos) y nunca se parte; cada aviso sale una vez por corrida. A la terminal
   solo llegan colores y saltos, ninguna secuencia que traiga el texto de una corrida.
-- **Para programas y CI**: `--json`, un documento en stdout (el resultado zod de `runner`) y nada
-  más. `--out <carpeta>` escribe `mandor-results.json` y `mandor-junit.xml`; `--reporter` deja
-  uno.
-- **Código de salida**: 0 todo pasó; 1 un request o un test falló, o un archivo no se leyó; 2
-  comando mal escrito, o dirección que no coincide o no llega a ningún request; 130 Ctrl+C o
-  SIGTERM: la corrida dice lo que corrió, y otro comando cortado antes de escribir no escribió
+- **Para programas y CI**: `--json`, un documento en stdout (el resultado zod de `runner`, con
+  `reportVersion: 1` arriba) y nada más. `--out <carpeta>` escribe `mandor-results.json` y
+  `mandor-junit.xml`; `--reporter` deja uno. Los tres informes leen el veredicto del runner y
+  cuentan lo mismo: pasados, fallados y `unverified`. JUnit cuenta el fallo de `--strict` en su
+  suite y en el total, avisa `not verified` en el `system-out` del request, y cada suite lleva como
+  `properties` el `verified` y el `scriptsSkipped` de su request (JUnit solo admite propiedades
+  dentro de una suite); nunca `<skipped>`, porque el request corrió.
+  `reportVersion` sube solo si se quita un campo o cambia su sentido; añadir uno no lo sube.
+- **Qué es pasar**: un request pasa si respondió y ningún test falló. Uno sin tests pasa aunque
+  responda 500: nadie lo comprobó, y el informe lo cuenta como no comprobado (`verified` falso en
+  su paso, `totals.unverified`). `--strict` falla el request que ningún test comprobó si
+  responde 400 o más (`failure: status`) o con errores de GraphQL dentro de su 200
+  (`failure: graphql-errors`); con tests mandan los tests. `--strict` con `--no-scripts` sale 2
+  antes de enviar nada: sin scripts no corre ningún test y todo request sin comprobar fallaría. Un
+  paso de GraphQL lleva el `operationName` que se envió.
+- **Código de salida**: 0 nada falló (un request sin tests pasa, y la corrida dice cuántos); 1 un
+  request o un test falló, o un archivo no se leyó, y con `--strict` también un request sin tests
+  con estado de 400 o más o con errores de GraphQL; 2
+  comando mal escrito, o dirección que no coincide o no llega a ningún request; 130 Ctrl+C,
+  SIGTERM o SIGHUP (la terminal se cerró): la corrida dice lo que corrió, y otro comando cortado antes de escribir no escribió
   nada. Un segundo Ctrl+C sale en el acto. Si quien lee la salida cierra la tubería, el código
   no cambia.
 - **Secretos**: un valor llega solo de `--var nombre=valor` o de `MANDOR_VAR_<NOMBRE>`; nunca del
@@ -220,6 +305,27 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
   con algo ajeno y lo que el documento ya no trae quedan fuera, y el reporte dice por qué.
   `--prune` quita lo último; `--dry-run` cuenta sin escribir; `--json`, un documento. Un
   secreto importado queda con nombre y sin valor. Sale 1 si una entrada no se escribió.
+- **`validate <archivo>`**: dice si un archivo de workspace (`.mandor.yaml`) cumple el formato,
+  leído como lo leen las apps (`parseMandorDocument`): lo que pasa aquí se importa. Lee ese
+  archivo y nada más, con el tope de tamaño del import: ni red, ni orígenes, ni secretos, y no
+  escribe. Cada problema sale como `archivo:línea:columna  severidad  ruta  mensaje`. Una clave
+  que el formato no lista es un aviso (las apps la dejan fuera); `--strict` la vuelve error. Un
+  archivo de formato 1 lleva el aviso `format 1: read, never written`, y cada item suyo se
+  comprueba como lo comprueba la importación antes de escribirlo: el que no lee es un error en su
+  ruta. `--json` imprime
+  `{ reportVersion: 1, valid, formatVersion, app, problems }`, con `severity`, `path`, `message`,
+  `line` y `column` en cada problema. Sale 0 sin errores, 1 con alguno, 2 si el archivo falta, es
+  una carpeta o el comando está mal escrito, 130 si lo cortan.
+- **`schema [--out <archivo>]`**: imprime el JSON Schema del archivo de workspace que esta CLI
+  escribe, o lo guarda en `--out` (hace la carpeta). Es, byte a byte, el archivo versionado del
+  contrato. Un JSON Schema dice la forma y lo que un patrón o un `const` pueden decir (un secreto
+  solo en un entorno, la ruta de un body), y no lo demás (el nombre de un doc, la url de una
+  conexión según su transporte, el orden de las esperas de un reintento): eso lo comprueba
+  `mandor validate`, y el esquema lo avisa en su descripción.
+- **Tres numeraciones**, que no se derivan una de otra: `formatVersion`, el entero que el archivo
+  declara (esta versión lee 1 y 2, y escribe 2); la revisión del contrato, un semver (`2.0.0`)
+  que nombra el schema y el corpus de ese formato y se mueve con él; y la versión de la app, la
+  de su release.
 - **Commit**: lo que la CLI escribe en un origen de la máquina queda en un commit, con el
   armador de mensajes de la app y solo la carpeta del workspace: con la app cerrada nadie más
   lo commitea, y la sincronización espera un árbol limpio. Si git lo rechaza, queda escrito y
@@ -240,9 +346,12 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
     - Ejecutar, solo con `--allow-execute` (sin él las tools no se listan): `send_request`
       envía un request y responde estado, headers, body (cortado a 32 KB de UTF-8 sin partir
       un carácter, con tamaño; binario o grande, solo tamaño y tipo) y tests; `run_collection`
-      corre colección, carpeta o request, con tags y bail, y responde cada paso sin body:
-      suelta cada respuesta al contarla, y de un script saltado guarda nombre, nivel, evento y
-      tamaño, no su código. El destino es el que el item tiene escrito. Realtime no ejecuta. Un
+      corre colección, carpeta o request, con tags, bail y `strict`, y responde cada paso sin
+      body, con `verified`, `failure` y `operationName`, y `totals.unverified`: suelta cada
+      respuesta al contarla, y de un script saltado guarda nombre, nivel, evento y tamaño, no su
+      código. `send_request` añade `verified` y los `graphqlErrors` si los hay; cada descripción
+      dice qué es `passed`. Sin `--allow-scripts` no corre ningún test y todo request queda sin
+      comprobar. El destino es el que el item tiene escrito. Realtime no ejecuta. Un
       token de OAuth se pide una vez por servidor, no en cada llamada. `variables` del agente
       valen solo para ese envío, por encima del entorno, pero resuelven como lo que fija un
       script: un nombre marcado secreto sigue secreto, y un destino que muevan no recibe ningún
@@ -279,6 +388,7 @@ Decididos por el usuario. No se reabren; lo que choque con uno se pregunta.
 | Límite                                  | Valor                                                                                                              |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | Import en worker                        | 60 s, 1024 MB                                                                                                      |
+| Lo elegido para importar                | 256 MiB por archivo y 1 GiB en total, medido antes de leer; ventana, CLI y MCP                                     |
 | `readFileText`                          | rechaza más de 64 MiB                                                                                              |
 | Archivos abiertos a la vez              | 32                                                                                                                 |
 | Respuesta de Request por defecto        | 50 MiB                                                                                                             |
@@ -287,39 +397,46 @@ Decididos por el usuario. No se reabren; lo que choque con uno se pregunta.
 | Historial de Request                    | 500 entradas y 30 días por defecto (ajustes: 100–5000, 7–365), 1 GiB de bodies por workspace; inline hasta 64 KiB  |
 | Cookies                                 | 180 por dominio, 3300 por jar, 4096 B por cookie                                                                   |
 | Actividad de Realtime en ventana        | 500 entradas por defecto (ajustes: 200–2000), 2 MiB; main entrega hasta 2000                                       |
+| Operaciones terminadas recordadas       | 50 por conexión, solo id y nombre                                                                                  |
 | Grabación de Realtime                   | cola de 64 MiB; pasado, descarta y escribe una línea de hueco                                                      |
 | Socket.IO por polling                   | 16 MiB                                                                                                             |
-| Reconexión                              | 500 ms a 8 s, 5 intentos, cuenta a cero tras 5 s abierta                                                           |
+| Keepalive de Realtime                   | encendido por defecto: ping cada 30 s, caída si no hay pong en 10 s                                                |
+| Esquemas GraphQL guardados              | 256 MiB por workspace; al pasarse se borran los menos usados y se vuelven a pedir                                  |
+| Reconexión                              | 500 ms a 8 s, 5 intentos, cuenta a cero tras 5 s abierta; agotados, la conexión se abre otra vez al volver la red  |
 | `content-encoding` apilados             | 5                                                                                                                  |
 | Respuesta de token OAuth                | 1 MiB                                                                                                              |
 | ReDoS en `pattern`                      | motor lineal de V8 en las ventanas; patrón que no acepta queda fuera y el veredicto lo dice. Main sin motor lineal |
 | Cabeceras sensibles en historial        | en claro, como Postman                                                                                             |
 | Borrar workspace                        | borra su historial y sus bodies                                                                                    |
+| YAML con millones de nodos              | sin tope: leerlo cuesta ~500 B de memoria por byte en main; quien escribe en el repo ya es de confianza            |
+| Markdown dibujado                       | hasta 256 KiB y 128 caracteres de sangría, cita o marcador al abrir una línea; pasado, texto plano                 |
+| Salir y reiniciar para actualizar       | esperan lo pendiente 15 s como mucho                                                                               |
+| Actualizador (Windows y AppImage)       | sha512 del mismo release, sin firma de editor; la confianza es la cuenta de GitHub y la aprobación de `release`    |
 
 ## Repetidos a propósito
 
 `npm run depcruise` avisa de nombres que exporta más de un módulo. Estos se quedan. Un nombre
 nuevo en el aviso pide una fila aquí o un nombre distinto.
 
-| Nombre                                                                                                  | Dónde                                                                     | Motivo                                                                                                                                             |
-| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `createConnection`, `createWorkspace`, `deleteConnection`, `createDoc`, `renameDoc`                     | `schema`, `store-fs`, features                                            | Mismo verbo en capas distintas: `schema` arma, `store-fs` escribe, la feature lo pide por el bridge                                                |
-| `initRepo`                                                                                              | `git`, `store-fs`                                                         | `git` crea o adopta; `store-fs` escribe el esqueleto encima                                                                                        |
-| `addOrigin`, `checkOrigin`, `listOrigins`, `removeOrigin`, `renameOrigin`                               | `host`, `repos`                                                           | Los dos lados de la misma llamada al bridge                                                                                                        |
-| `retryConnectionNow`, `openSocket`, `OpenTarget`, `stopOperation`, `LiveOperation`                      | `transport-async`, Async                                                  | El transporte actúa; la app lo pide por el bridge                                                                                                  |
-| `ActivityRecord`                                                                                        | `ipc`, `transport-async`                                                  | Espejo: el transporte no importa contratos; lo fija `ws-activity.test-d.ts`                                                                        |
-| `HttpResponse`, `SyncResponse`                                                                          | `schema`, `transport-sync`                                                | Espejo: `transport-stays-a-leaf`                                                                                                                   |
-| `SocketIoVersion`, `tlsOptionsOf`                                                                       | `schema`, transportes                                                     | Los transportes son hojas y cada uno escribe la forma que habla                                                                                    |
-| `isRecord`                                                                                              | `graphql`, `interop-core`, `validate`                                     | `validate` y `graphql` no dependen de ningún `@mandor/*`                                                                                           |
-| `IconName`                                                                                              | `icons`, `ui`                                                             | Reexportación, una definición                                                                                                                      |
-| `ImportPlan`, `ImportPlanEntry`, `InteropReport`                                                        | `interop-core`, `ipc`                                                     | Reexportación del contrato, una definición                                                                                                         |
-| `conflictId`, `ConflictRead`                                                                            | `merge`, `store-fs`, `repos`                                              | Tres alturas del mismo choque: archivo, pregunta, pestaña                                                                                          |
-| lectores `xOf` (`authOf`, `schemaOf`, `rowsOf`, `textOf`…)                                              | formatos, `interop-core`, `codegen`, `graphql`, `validate`, features, CLI | Internos a su archivo: cada uno lee su propia forma                                                                                                |
-| `collectionSchema`, `environmentSchema`, `variableSchema`, `FOLDER_FILE`                                | `interop-formats` (Bruno), `schema`, `store-fs`                           | El esquema de Bruno es interno a su formato                                                                                                        |
-| `FormRow`, `ClientCredentialsFields`, `ProxySettings`, `ResponseBody`, `BodyWindow`, `GraphqlOperation` | `ui`, features, `schema`, `ipc`                                           | El componente se llama como el dato que muestra                                                                                                    |
-| `sendItem`                                                                                              | `runner`, Request                                                         | Los dos lados del envío: la ventana lo pide por el bridge y `runner` lo hace en main                                                               |
-| `ListedWorkspace`                                                                                       | `ipc`, CLI                                                                | El mismo listado en dos bordes: la ventana lo recibe por el bridge, `mandor ls` lo imprime sin la app                                              |
-| `runCommand`, `RunOptions`, `RunTarget`                                                                 | CLI, `ui`, `script`, `runner`                                             | El subcomando `run` de la CLI, sus opciones y su destino; en los otros, un comando del editor, una corrida del motor y cada request de una corrida |
+| Nombre                                                                                                                                     | Dónde                                                                     | Motivo                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createConnection`, `createWorkspace`, `deleteConnection`, `createDoc`, `renameDoc`, `deleteDoc`                                           | `schema`, `store-fs`, features                                            | Mismo verbo en capas distintas: `schema` arma, `store-fs` escribe, la feature lo pide por el bridge                                                |
+| `initRepo`                                                                                                                                 | `git`, `store-fs`                                                         | `git` crea o adopta; `store-fs` escribe el esqueleto encima                                                                                        |
+| `addOrigin`, `checkOrigin`, `listOrigins`, `removeOrigin`, `renameOrigin`                                                                  | `host`, `repos`                                                           | Los dos lados de la misma llamada al bridge                                                                                                        |
+| `retryConnectionNow`, `openSocket`, `OpenTarget`, `stopOperation`, `LiveOperation`                                                         | `transport-async`, Async                                                  | El transporte actúa; la app lo pide por el bridge                                                                                                  |
+| `ActivityRecord`                                                                                                                           | `ipc`, `transport-async`                                                  | Espejo: el transporte no importa contratos; lo fija `ws-activity.test-d.ts`                                                                        |
+| `HttpResponse`, `SyncResponse`                                                                                                             | `schema`, `transport-sync`                                                | Espejo: `transport-stays-a-leaf`                                                                                                                   |
+| `SocketIoVersion`, `tlsOptionsOf`                                                                                                          | `schema`, transportes                                                     | Los transportes son hojas y cada uno escribe la forma que habla                                                                                    |
+| `isRecord`                                                                                                                                 | `graphql`, `interop-core`, `validate`                                     | `validate` y `graphql` no dependen de ningún `@mandor/*`                                                                                           |
+| `IconName`                                                                                                                                 | `icons`, `ui`                                                             | Reexportación, una definición                                                                                                                      |
+| `ImportPlan`, `ImportPlanEntry`, `InteropReport`                                                                                           | `interop-core`, `ipc`                                                     | Reexportación del contrato, una definición                                                                                                         |
+| `conflictId`, `ConflictRead`                                                                                                               | `merge`, `store-fs`, `repos`                                              | Tres alturas del mismo choque: archivo, pregunta, pestaña                                                                                          |
+| lectores `xOf` (`authOf`, `schemaOf`, `rowsOf`, `textOf`…)                                                                                 | formatos, `interop-core`, `codegen`, `graphql`, `validate`, features, CLI | Internos a su archivo: cada uno lee su propia forma                                                                                                |
+| `collectionSchema`, `environmentSchema`, `variableSchema`, `FOLDER_FILE`                                                                   | `interop-formats` (Bruno), `schema`, `store-fs`                           | El esquema de Bruno es interno a su formato                                                                                                        |
+| `FormRow`, `ClientCredentialsFields`, `ProxySettings`, `ResponseBody`, `BodyWindow`, `GraphqlOperation`, `RequestScripts`, `VariableTrace` | `ui`, features, Request, `schema`, `ipc`, `vars`                          | El componente se llama como el dato que muestra                                                                                                    |
+| `sendItem`                                                                                                                                 | `runner`, Request                                                         | Los dos lados del envío: la ventana lo pide por el bridge y `runner` lo hace en main                                                               |
+| `ListedWorkspace`                                                                                                                          | `ipc`, CLI                                                                | El mismo listado en dos bordes: la ventana lo recibe por el bridge, `mandor ls` lo imprime sin la app                                              |
+| `runCommand`, `RunOptions`, `RunTarget`                                                                                                    | CLI, `ui`, `script`, `runner`                                             | El subcomando `run` de la CLI, sus opciones y su destino; en los otros, un comando del editor, una corrida del motor y cada request de una corrida |
 
 ## Publicación
 
@@ -332,7 +449,11 @@ Una release sale del botón del workflow `release` (o `gh workflow run release -
    estable promueve la última beta: su versión sin sufijo, construida del mismo commit, con las
    notas desde la estable anterior. Si `main` cambió algún workflow desde esa beta, el plan la
    rechaza y pide otra beta: GitHub no deja al token de la corrida publicar sobre un commit cuyos
-   workflows ninguna rama guarda tal cual. Ningún commit sube la versión del manifiesto.
+   workflows ninguna rama guarda tal cual. Ninguna release sale mientras la revisión del contrato
+   del archivo de workspace que escribe el commit que construye (`WORKSPACE_CONTRACT_REVISION`,
+   leída de ese commit: el de su beta, en una estable) no está en `PUBLISHED_CONTRACT_REVISIONS`
+   de `main`: su schema se llama por una dirección que aún no responde.
+   Ningún commit sube la versión del manifiesto.
 2. **build**: los tres sistemas construyen ese commit. Windows, un instalador por arquitectura.
 3. **smoke**: Linux y Windows instalan su instalador, lo abren como esa versión y lo cierran, con
    los tests de `main` (`release-smoke.spec.ts` de cada app).
@@ -390,6 +511,9 @@ public`). Al aprobar, la corrida encuentra esos mismos bytes en npm y solo crea 
   runtime): en Apple silicon se abre con «Abrir igualmente» en vez de decir que está dañada.
   Squirrel.Mac solo instala apps con Developer ID, así que en macOS el updater avisa y abre los
   releases (`manual-only`), como desde el deb. `installers` comprueba la firma ad hoc en el PR.
+- Límite de confianza del updater (Windows y AppImage): comprueba el sha512 que publica el mismo
+  release, sin firma de editor ni clave propia. La confianza descansa en la cuenta de GitHub y en
+  la aprobación del environment `release`; es decisión tomada, no un hueco pendiente.
 
 ## Web
 
@@ -399,8 +523,9 @@ las páginas de `site/pages/<idioma>/`, y llena las descargas de cada app y sist
 del repo. Los idiomas son las claves de `i18n.json`, en su orden: el primero (inglés) en `/`, cada
 otro en `/<código en minúsculas>/`, todos con las mismas páginas.
 
-- Landing, Docs (guía corta por app; verificar e instalar) y legales: privacidad, términos,
-  licencias y avisos de terceros, marcas y seguridad. Contacto solo por GitHub.
+- Landing (las dos apps, los archivos, la CLI y las descargas), Docs (guía corta por app y de
+  la CLI; verificar e instalar) y legales: privacidad, términos, licencias y avisos de terceros,
+  marcas y seguridad. Contacto solo por GitHub.
 - Sumar un idioma: una clave en `i18n.json` con `language.name` (en su propia lengua) y
   `language.dir` (`ltr` o `rtl`), y `site/pages/<código>/` con las páginas del inglés. El build
   añade el `hreflang`, la entrada del menú de idiomas y el `dir`; los cortes, flechas y campos del
@@ -408,8 +533,44 @@ otro en `/<código en minúsculas>/`, todos con las mismas páginas.
   tracking negativo.
 - `tools/tests/site/` prueba el build: mismas páginas en cada idioma, `hreflang` y menú completos,
   un idioma `rtl` añadido, enlaces y anclas que existen, un `h1`, sin script ni `style=`.
-- `pages.yml` lo publica en un push a `main` que toca el sitio, tras un `release` que termina bien
-  (descargas nuevas) o a mano.
+- `pages.yml` lo publica en un push a `main` que toca el sitio, el contrato del archivo de
+  workspace o la lista de sus revisiones publicadas, tras un `release` que termina bien (descargas
+  nuevas) o a mano.
+
+### Formato publicado
+
+La carpeta del contrato y lo que lleva están en §Intercambio; aquí, cómo sale a la web y cómo
+cambia.
+
+- **Dónde.** Cada revisión publicada se copia, byte a byte, a
+  `https://joalvm.github.io/mandor/schemas/workspace/<revisión>/`, que es la dirección del `$id` de
+  su `workspace.schema.json`. `schemas/index.json` lista cada una (`revision`, `formatVersion`,
+  `schema` y `sums`, con direcciones absolutas) y nombra la última en `latest`. La página
+  `open-format` de la web dice qué es el archivo, cómo validarlo y qué versión lee cada app.
+- **Tres números, ninguno deriva de otro.** El `formatVersion` que el archivo declara
+  (`BUNDLE_FORMAT`, un entero); la revisión del contrato, un semver propio (patch corrige
+  descripciones y ejemplos, minor añade claves opcionales, major es un `BUNDLE_FORMAT` nuevo y su
+  primer número es el formato que describe); y la versión de cada app.
+- **Congelado.** Una revisión que está en `PUBLISHED_CONTRACT_REVISIONS` no se edita. Su
+  `SHA256SUMS` lo escribe `npm run contract` mientras la revisión no está en la lista, y
+  `frozen-revision.test.ts` compara cada archivo con él: un byte cambiado, un archivo de más o de
+  menos falla, y una entrada que no es archivo ni carpeta (un enlace) también. Como la lista vive
+  en la carpeta que avala, el test fija además el sha256 de cada `SHA256SUMS` publicado: cambiar
+  un archivo y su línea juntos sigue fallando. Lo que cambia es otra revisión, en otra dirección. El sitio sirve solo las
+  revisiones de la lista, no cada carpeta: la que aún se escribe no sale.
+- **Ejemplos.** Mientras la revisión está abierta, su ejemplo completo es lo que el formato
+  escribe de la muestra de conformidad, y es el mismo archivo que el caso completo del corpus.
+  Publicada, guarda los ejemplos con que salió: la muestra es dato de test y sigue creciendo, y
+  un ejemplo mejor es una revisión que alguien decide publicar, nunca una que la muestra obliga.
+- **Una revisión nueva.** Se sube `WORKSPACE_CONTRACT_REVISION`; se copian los casos de
+  `conformance/` de la anterior y se ajustan, con su `cases.json`; `npm run contract` escribe el
+  schema, los ejemplos y las sumas; se copia el `LICENSE` y se escribe el `CHANGELOG.md`, que abre
+  con `# <revisión> `; se añade a `PUBLISHED_CONTRACT_REVISIONS` y el sha256 de su `SHA256SUMS`
+  a `frozen-revision.test.ts`; y se actualizan en
+  `open-format.html`, en los dos idiomas, la dirección del schema y la tabla de lo que lee cada
+  app (un test exige que la página nombre el schema de la última revisión).
+- **Licencia.** El schema, los ejemplos y los casos de conformidad van con Apache-2.0 (el
+  `LICENSE` de cada revisión), no con la AGPL de las apps: es un contrato que un tercero copia.
 
 ## Licencia y marca
 
@@ -440,7 +601,13 @@ design` comprueba marcado y tokens. Estándar de interfaz e iconos: skills `ui-d
   sangría, cierre de llaves y ajuste de línea), Temas, lo propio de cada app (defaults y
   retención), Scripts, Proxy, Certificados, Actualizaciones, Atajos y Acerca de. Acerca de no
   lleva título: la marca y el nombre de la app lo encabezan, debajo versión, runtimes, sistema y
-  arquitectura, copiar informe, sitio y licencias.
+  arquitectura, copiar informe, copiar diagnóstico, reportar un problema, sitio y licencias.
+- Copiar diagnóstico (Acerca de, las dos apps): main compone el texto al pedirlo y la ventana solo
+  lo lleva al portapapeles. Lleva versión, runtimes, sistema, idioma, canal de actualización y las
+  últimas 200 líneas de `mandor.log`. Quita los secretos de la sesión, también los marcados
+  después de escribirse la línea, y la carpeta personal (`~`); la ruta del log no sale de main.
+  Nada se envía: la persona lo lee y lo pega donde quiera, por ejemplo en el formulario de bug
+  del repo, que el enlace «Reportar un problema» abre en su navegador.
 - La línea de estado alterna el diseño de paneles vertical u horizontal (también en la paleta).
   Consola (errores, en gris) y campana (sin leer, en acento) marcan su cuenta de 1 a 9+ en la
   esquina del icono. Barras de 4 px.

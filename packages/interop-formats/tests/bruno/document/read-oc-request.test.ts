@@ -39,13 +39,18 @@ describe('requestOf', () => {
                 method: 'POST',
                 url: 'https://api.test/pets/:id?q=1',
                 description: 'Una nota',
-                headers: [{ name: 'X', value: '1', disabled: false }],
-                params: [{ name: 'q', value: '1', disabled: false }],
-                pathParams: [{ name: 'id', value: '7', disabled: false }],
+                headers: [{ name: 'X', value: '1', description: '', disabled: false }],
+                params: [{ name: 'q', value: '1', description: '', disabled: false }],
+                pathParams: [{ name: 'id', value: '7', description: '', disabled: false }],
                 body: bodyNode('json', { text: '{}' }),
                 auth: { type: 'bearer', token: 't' },
             }),
         );
+    });
+
+    it('takes a request that writes no auth for one that asks for none, and inherit as inherit', () => {
+        expect(requestOf({ http: {} }, 'A')?.auth).toEqual({ type: 'none' });
+        expect(requestOf({ http: { auth: 'inherit' } }, 'A')?.auth).toEqual({ type: 'inherit' });
     });
 
     it('reads a GraphQL request, whose method is POST unless it says another', () => {

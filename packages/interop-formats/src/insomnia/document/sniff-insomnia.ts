@@ -1,4 +1,9 @@
-import { documentRootOf, isRecord, type InteropFile } from '@mandor/interop-core';
+import {
+    documentRootOf,
+    isRecord,
+    withoutByteOrderMark,
+    type InteropFile,
+} from '@mandor/interop-core';
 
 import { InsomniaParseError } from './insomnia-parse-error.js';
 
@@ -52,7 +57,10 @@ export function looksLikeInsomnia(text: string): boolean {
 
 /** Whether every file is an Insomnia one: a collection with its environments is one import. */
 export function looksLikeInsomniaFiles(files: readonly InteropFile[]): boolean {
-    return files.length > 0 && files.every((file) => looksLikeInsomnia(file.text));
+    return (
+        files.length > 0 &&
+        files.every((file) => looksLikeInsomnia(withoutByteOrderMark(file).text))
+    );
 }
 
 function versionOfV5(type: string): InsomniaVersion {

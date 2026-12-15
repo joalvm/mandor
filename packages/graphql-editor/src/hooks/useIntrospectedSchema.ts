@@ -1,9 +1,9 @@
-import { failure, type ErrorCode, type Result } from '@mandor/ipc';
-import type { GraphqlSchemaCache } from '@mandor/schema';
+import { failure, type ErrorCode, type GraphqlSchemaKept, type Result } from '@mandor/ipc';
 import { fireAndForget } from '@mandor/shell';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import type { GraphqlSchemaAsk, GraphqlSchemaFacts } from '../lib/graphql-schema-view.js';
+import { sharedAnswer } from '../lib/schema-memo.js';
 
 /** What a server said of its schema. */
 type IntrospectedFacts = GraphqlSchemaFacts & { source: 'introspection' };
@@ -12,17 +12,23 @@ type IntrospectedFacts = GraphqlSchemaFacts & { source: 'introspection' };
 type PlacedFacts = IntrospectedFacts & { place: string };
 
 type IntrospectedSchemaOptions = {
+    /**
+     * Whether the server can be asked right now: `false` while the socket that asks it is shut.
+     * When it turns true, the error that said to connect first is gone; nothing is asked. Left out
+     * it is always true, as for the request, whose ask does not wait on a connection.
+     */
+    askable?: boolean;
     /** Off for what reads a schema of the workspace instead: nothing is read and nothing asked. */
     asking: boolean;
     /** Asks the server for its schema, the way the app asks. */
-    introspect: () => Promise<Result<GraphqlSchemaCache>>;
+    introspect: () => Promise<Result<GraphqlSchemaKept>>;
     /**
      * The server on screen, said in a key that changes whenever what is read or asked changes: the
      * url, the environment, the query. `null` when there is no server to read from yet.
      */
     place: string | null;
     /** The schema kept for that server, or `null` when none was ever fetched. */
-    read: () => Promise<Result<GraphqlSchemaCache | null>>;
+    read: () => Promise<Result<GraphqlSchemaKept | null>>;
 };
 
 /** Nothing kept and nothing asked: a server that was never looked at. */
@@ -51,32 +57,37 @@ function factsAt(learned: PlacedFacts | null, place: string | null): Introspecte
 }
 
 /**
- * The version of what a server said: the server it was said for and the hour of the answer. Two
- * requests at the same server share the schema built from it.
+ * What was learned of a server on screen: the schema kept for it, or nothing. Its version is the
+ * key the schema is kept under and the hour of the answer, so the requests and connections that
+ * reach the same server in the same environment share the schema built from it, and one copy of
+ * what it answered. With nothing kept, the version is the place on screen.
  */
-function versionOf(place: string, cache: GraphqlSchemaCache | null): string {
-    return `introspection:${place}@${cache?.fetchedAt ?? 'none'}`;
+function learnedAt(place: string, kept: GraphqlSchemaKept | null): PlacedFacts {
+    if (kept === null) {
+        return { ...NO_FACTS, place, version: `introspection:${place}@none` };
+    }
+
+    const version = `introspection:${kept.key}@${kept.cache.fetchedAt}`;
+
+    return { ...NO_FACTS, cache: sharedAnswer(version, kept.cache), place, version };
 }
 
 /** The schema the server answers with, or the code of why it gave none. */
 function introspected(
-    introspect: () => Promise<Result<GraphqlSchemaCache>>,
-): Promise<GraphqlSchemaCache | ErrorCode> {
+    introspect: () => Promise<Result<GraphqlSchemaKept>>,
+): Promise<GraphqlSchemaKept | ErrorCode> {
     return introspect()
         .catch(() => failure('unknown', 'The schema could not be asked for'))
         .then((result) => (result.ok ? result.value : result.error.code));
 }
 
 /** A failed ask leaves the schema that was kept; a schema answered replaces it. */
-function answered(
-    facts: IntrospectedFacts,
-    answer: GraphqlSchemaCache | ErrorCode,
-): IntrospectedFacts {
+function answered(learned: PlacedFacts, answer: GraphqlSchemaKept | ErrorCode): PlacedFacts {
     if (typeof answer === 'string') {
-        return { ...facts, error: answer, loading: false };
+        return { ...learned, error: answer, loading: false };
     }
 
-    return { ...NO_FACTS, cache: answer };
+    return learnedAt(learned.place, answer);
 }
 
 /**
@@ -88,14 +99,27 @@ function answered(
  * socket.
  */
 export function useIntrospectedSchema({
+    askable = true,
     asking,
     introspect,
     place,
     read,
 }: IntrospectedSchemaOptions): GraphqlSchemaAsk & { facts: IntrospectedFacts } {
     const [learned, setLearned] = useState<PlacedFacts | null>(null);
+    const [wasAskable, setWasAskable] = useState(askable);
     /** Which ask is the current one: a later answer to an earlier one is dropped. */
     const turn = useRef(0);
+
+    // The answer «connect first» is true only while the socket is shut: the render that finds it
+    // open drops it, so it is never seen beside an open connection.
+    if (askable !== wasAskable) {
+        setWasAskable(askable);
+
+        if (askable && learned?.error === 'graphql-schema-closed') {
+            setLearned({ ...learned, error: null });
+        }
+    }
+
     // Off, nothing is asked of any server: what was learned for it is not shown either.
     const at = asking ? place : null;
     const facts = factsAt(learned, at);
@@ -114,10 +138,8 @@ export function useIntrospectedSchema({
                 // A kept schema that cannot be read is no schema: the server can still be asked.
                 .catch(() => failure('unknown', 'The kept schema could not be read'))
                 .then((result) => {
-                    const cache = result.ok ? result.value : null;
-
                     if (turn.current === mine) {
-                        setLearned({ ...NO_FACTS, cache, place, version: versionOf(place, cache) });
+                        setLearned(learnedAt(place, result.ok ? result.value : null));
                     }
                 }),
         );
@@ -134,11 +156,7 @@ export function useIntrospectedSchema({
         fireAndForget(
             introspected(introspect).then((answer) => {
                 if (turn.current === mine) {
-                    setLearned((now) => {
-                        const next = answered(now ?? NO_FACTS, answer);
-
-                        return { ...next, place, version: versionOf(place, next.cache) };
-                    });
+                    setLearned((now) => answered(now ?? learnedAt(place, null), answer));
                 }
             }),
         );

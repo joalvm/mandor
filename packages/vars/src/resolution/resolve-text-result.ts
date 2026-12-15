@@ -12,15 +12,6 @@ export type UsedVariable = {
     secret: boolean;
 };
 
-/** A name appears once in `used`: it resolves the same way every time within one resolution. */
-export function pushUsedOnce(used: UsedVariable[], entry: UsedVariable): void {
-    if (used.some((candidate) => candidate.name === entry.name)) {
-        return;
-    }
-
-    used.push(entry);
-}
-
 /** A name nobody defined, with the offsets in the template where it appeared. */
 export type MissingVariable = {
     name: string;
@@ -45,16 +36,67 @@ export type ResolveTextResult = {
     withheld?: string[];
 };
 
-/** Adds the withheld names of a piece to a result, each name once. */
-export function mergeWithheld(
-    result: { withheld?: string[] },
-    names: readonly string[] = [],
-): void {
-    for (const name of names) {
-        result.withheld ??= [];
+/**
+ * What a resolution gathers as its pieces come in: each name once, in the order it first came.
+ * The names are indexed, so a template of thousands of distinct names costs as many steps, not
+ * their square: a request comes down from an origin like any file.
+ */
+export type Gathered = {
+    used: UsedVariable[];
+    missing: MissingVariable[];
+    withheld: string[];
+    usedNames: Set<string>;
+    missingByName: Map<string, MissingVariable>;
+    withheldNames: Set<string>;
+};
 
-        if (!result.withheld.includes(name)) {
-            result.withheld.push(name);
+export function gathering(): Gathered {
+    return {
+        used: [],
+        missing: [],
+        withheld: [],
+        usedNames: new Set(),
+        missingByName: new Map(),
+        withheldNames: new Set(),
+    };
+}
+
+/** A name resolves the same way every time within one resolution: its first entry says it all. */
+export function gatherUsed(gathered: Gathered, entry: UsedVariable): void {
+    if (gathered.usedNames.has(entry.name)) {
+        return;
+    }
+
+    gathered.usedNames.add(entry.name);
+    gathered.used.push(entry);
+}
+
+/** One entry per name; every appearance adds its offsets, so the interface paints them all. */
+export function gatherMissing(gathered: Gathered, entry: MissingVariable): void {
+    const existing = gathered.missingByName.get(entry.name);
+
+    if (existing === undefined) {
+        gathered.missingByName.set(entry.name, entry);
+        gathered.missing.push(entry);
+
+        return;
+    }
+
+    for (const position of entry.positions) {
+        existing.positions.push(position);
+    }
+}
+
+export function gatherWithheld(gathered: Gathered, names: readonly string[] = []): void {
+    for (const name of names) {
+        if (!gathered.withheldNames.has(name)) {
+            gathered.withheldNames.add(name);
+            gathered.withheld.push(name);
         }
     }
+}
+
+/** The withheld names of what was gathered, or nothing when none was: the field stays absent. */
+export function withheldOf(gathered: Gathered): { withheld?: string[] } {
+    return gathered.withheld.length === 0 ? {} : { withheld: gathered.withheld };
 }

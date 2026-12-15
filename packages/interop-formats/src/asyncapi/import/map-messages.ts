@@ -1,6 +1,8 @@
 import type { MessageInterface } from '@asyncapi/parser';
 import { type InteropMessage, type InteropPayloadSchema, isRecord } from '@mandor/interop-core';
+import type { MessagePayloadType } from '@mandor/schema';
 
+import { CONTENT_TYPES, payloadTypeOfContent } from '../document/content-types.js';
 import { stripParserNotes } from '../document/parser-notes.js';
 import { unknownKeys } from '../document/unknown-keys.js';
 
@@ -28,20 +30,37 @@ export function messageOf(
     const identified = typeof declaredId === 'string' ? declaredId : undefined;
     const name = named ?? identified ?? fallbackName;
     const payload = message.payload();
-    const examples = examplesOf(message);
+    const contentType = message.contentType();
+    const type = payloadTypeOfContent(contentType);
+    const examples = examplesOf(message, type);
 
     return {
         name,
         // The sample the document shipped is what the item opens with on the way back: the
         // workspace reads this field as the body, and an absent one would read as an empty one.
         payload: examples[0],
-        payloadType: payload === undefined ? undefined : 'json',
+        payloadType: payload === undefined && contentType === undefined ? undefined : type,
         payloadSchema:
             payload === undefined ? undefined : registerSchema(name, payload, payloadSchemas),
         headers: undefined,
         examples,
-        extras: rawMessage === undefined ? {} : unknownKeys(rawMessage, KNOWN),
+        extras: rawMessage === undefined ? {} : extrasOf(rawMessage, type),
     };
+}
+
+/**
+ * What the message carries that no mapping claimed. The content type is claimed when it is the
+ * one that says the way the payload is read; any other rides along as it came.
+ */
+function extrasOf(
+    rawMessage: Record<string, unknown>,
+    type: MessagePayloadType,
+): Record<string, unknown> {
+    const extras = unknownKeys(rawMessage, KNOWN);
+
+    return extras['contentType'] === CONTENT_TYPES[type]
+        ? Object.fromEntries(Object.entries(extras).filter(([key]) => key !== 'contentType'))
+        : extras;
 }
 
 function registerSchema(
@@ -57,11 +76,22 @@ function registerSchema(
     return name;
 }
 
-function examplesOf(message: MessageInterface): string[] {
+/** A sample as the text of the payload it is: a JSON one is written out, any other is its string. */
+const TEXTS_OF_SAMPLES: Readonly<Record<MessagePayloadType, (sample: unknown) => string>> = {
+    json: (sample) => JSON.stringify(sample),
+    text: textOfSample,
+    binary: textOfSample,
+};
+
+function textOfSample(sample: unknown): string {
+    return typeof sample === 'string' ? sample : JSON.stringify(sample);
+}
+
+function examplesOf(message: MessageInterface, type: MessagePayloadType): string[] {
     return message.examples().map((example) => {
         const written = stripParserNotes(example.json());
         const sample = isRecord(written) && 'payload' in written ? written['payload'] : written;
 
-        return JSON.stringify(sample);
+        return TEXTS_OF_SAMPLES[type](sample);
     });
 }

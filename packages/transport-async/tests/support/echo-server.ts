@@ -1,5 +1,7 @@
 import { WebSocketServer, type WebSocket } from 'ws';
 
+import { socketTally } from './socket-tally.js';
+
 export type EchoServer = {
     /** ws:// URL on an ephemeral loopback port, ready to hand to a client. */
     readonly url: string;
@@ -11,6 +13,12 @@ export type EchoServer = {
     pingCount(): number;
     /** Clients still connected, so a test can watch a socket die. */
     clientCount(): number;
+    /** The sockets nobody has ended yet, the most there were at once, and how many were accepted. */
+    live(): number;
+    peakLive(): number;
+    accepted(): number;
+    /** What the clients sent, as text, in the order the server received it. */
+    received(): string[];
     /** Sends one binary frame to every client, the way a server push looks. */
     broadcastBinary(bytes: Uint8Array): void;
     /** Sends one text frame to every client, the way a stream of events looks. */
@@ -35,22 +43,27 @@ export async function startEchoServer(port = 0): Promise<EchoServer> {
         handleProtocols: (offered) => [...offered][0] ?? false,
     });
     const clients = new Set<WebSocket>();
+    const tally = socketTally();
+    const received: string[] = [];
     let headers: Record<string, string | string[] | undefined> = {};
     let protocol = '';
     let pings = 0;
 
     server.on('connection', (socket, request) => {
         clients.add(socket);
+        tally.enter(socket);
         headers = request.headers;
         protocol = socket.protocol;
         socket.on('ping', () => {
             pings += 1;
         });
         socket.on('message', (data: Buffer, isBinary: boolean) => {
+            received.push(data.toString());
             socket.send(data, { binary: isBinary });
         });
         socket.on('close', () => {
             clients.delete(socket);
+            tally.leave(socket);
         });
     });
 
@@ -70,6 +83,10 @@ export async function startEchoServer(port = 0): Promise<EchoServer> {
         lastProtocol: () => protocol,
         pingCount: () => pings,
         clientCount: () => clients.size,
+        live: tally.live,
+        peakLive: tally.peakLive,
+        accepted: tally.accepted,
+        received: () => received,
         broadcastBinary: (bytes: Uint8Array) => {
             for (const client of clients) {
                 client.send(bytes, { binary: true });
@@ -82,6 +99,7 @@ export async function startEchoServer(port = 0): Promise<EchoServer> {
         },
         closeClients: (code: number) => {
             for (const client of clients) {
+                tally.leave(client);
                 client.close(code);
             }
         },

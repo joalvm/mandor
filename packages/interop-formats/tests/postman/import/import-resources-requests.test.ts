@@ -52,7 +52,7 @@ describe('request-resource: what each request of the collection becomes', () => 
 
         expect(legacy.fields['auth']).toEqual({ type: 'none' });
         expect(legacy.degradations).toEqual([
-            degradation('authNoEquivalentRequest', { type: 'digest' }),
+            degradation('authNoEquivalentRequest', { type: 'hawk' }),
         ]);
         expect(item('no-auth').fields['auth']).toEqual({ type: 'none' });
     });

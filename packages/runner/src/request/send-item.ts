@@ -16,6 +16,7 @@ import { scriptOutputPush, type SendMarks } from './script-output-push.js';
 import { scriptPlaceOf, type ScriptsOutput } from './send-chain.js';
 import type { SendObserver, SentRequest } from './send-event.js';
 import type { SyncTransport } from './sync-transport.js';
+import { writesOf } from './writes-of.js';
 
 /**
  * What a send asks of whoever sends: the scripts, the transport of Request, where tokens are kept,
@@ -47,6 +48,11 @@ type Trace = {
     /** The root whose store the bodies of the send go to, and are read from. */
     bodies: string;
     hold: BodyHold;
+    /**
+     * Whether the request that leaves may change what the server keeps, known once the scripts ran.
+     * Until then it is told as if it did: a refusal before it left never reads it.
+     */
+    writes: boolean;
 } & SendMarks;
 
 /** A send once its scripts ran: what the window asked, and the guard it resolves with. */
@@ -83,6 +89,9 @@ async function dispatch(
 
     try {
         const { request } = guard.applied;
+
+        trace.writes = writesOf(request);
+
         const dispatched = await dispatchItem(context, { ...input, request }, {}, trace.signal);
 
         if (!dispatched.ok) {
@@ -191,7 +200,7 @@ export async function sendItem(
 ): Promise<Result<HttpResponse>> {
     const startedAt = new Date();
     const bodies = deps.bodiesRoot ?? place.root;
-    const trace: Trace = { signal, sent: undefined, bodies, hold: bodyHold(bodies) };
+    const trace: Trace = { signal, sent: undefined, bodies, hold: bodyHold(bodies), writes: true };
     let outcome: Result<HttpResponse>;
 
     try {
@@ -199,7 +208,7 @@ export async function sendItem(
 
         outcome = await sendWithScripts(deps, place, http, trace);
     } catch (error) {
-        outcome = failureOfSend(error, deps.transport.sendReasonOf);
+        outcome = failureOfSend(error, deps.transport.sendReasonOf, { writes: trace.writes });
     }
 
     try {

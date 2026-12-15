@@ -46,7 +46,7 @@ type Received = {
 };
 
 /** Answers a request the fixture's own routes do not: true when it did. */
-type Route = (request: IncomingMessage, response: ServerResponse, body: string) => boolean;
+export type Route = (request: IncomingMessage, response: ServerResponse, body: string) => boolean;
 
 /** What a test adds to the fixture: routes, variables, jars and a network of its own. */
 type FixtureOptions = {

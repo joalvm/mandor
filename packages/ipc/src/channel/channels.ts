@@ -69,6 +69,7 @@ export const CHANNELS = {
     appRelaunch: 'app:relaunch',
     appAbout: 'app:about',
     appOpenLicenses: 'app:open-licenses',
+    appDiagnostics: 'app:diagnostics',
     appearanceConfigure: 'appearance:configure',
     windowReady: 'window:ready',
     repoChanged: 'repo:changed',

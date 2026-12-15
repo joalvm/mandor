@@ -167,6 +167,18 @@ describe('registering connections from an agent', () => {
         expect(await connectionAt(id)).toMatchObject({ url: 'wss://chat.test/socket' });
     });
 
+    it('refuses an auth with a key no scheme lists, naming the key', async () => {
+        const answer = await session.call('create_connection', {
+            workspace: 'Chat',
+            name: 'Typo',
+            url: 'wss://chat.test/socket',
+            auth: { type: 'bearer', token: 't', prefx: 'Token' },
+        });
+
+        expect(answer.isError).toBe(true);
+        expect(answer.text).toContain('prefx');
+    });
+
     it('writes nothing when the connection changed since the agent read it', async () => {
         const { id, hash } = await live();
         const file = connectionFile(fixture.realtimeRoot, 'chat', id.replace('chat/', ''));

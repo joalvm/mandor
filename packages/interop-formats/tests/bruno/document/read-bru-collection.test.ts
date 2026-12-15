@@ -17,7 +17,9 @@ describe('readBru: the folder of fixtures', () => {
         expect(document).toMatchObject({
             name: 'Tienda de Mascotas',
             description: 'Todo lo de la tienda.',
-            headers: [{ name: 'Accept', value: 'application/json', disabled: false }],
+            headers: [
+                { name: 'Accept', value: 'application/json', description: '', disabled: false },
+            ],
             auth: { type: 'bearer', token: '{{token}}' },
             variables: [{ name: 'region', value: 'eu', disabled: false, secret: false }],
             scripts: { onBeforeRequest: { source: "console.log('hola')" } },
@@ -36,7 +38,7 @@ describe('readBru: the folder of fixtures', () => {
         ]);
         expect(document.children[0]).toMatchObject({
             auth: { type: 'inherit' },
-            headers: [{ name: 'X-Team', value: 'perros', disabled: false }],
+            headers: [{ name: 'X-Team', value: 'perros', description: '', disabled: false }],
             children: [
                 { name: 'Lista de mascotas' },
                 {

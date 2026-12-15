@@ -88,6 +88,31 @@ describe('what a format loses of an item', () => {
         ).toContain('messageDetailsDropped');
     });
 
+    it('says the name of a message that the address it travels on may replace', () => {
+        const rules: UnkeptLevels = {
+            ...NOTHING_KEPT_BACK,
+            message: { named: 'messageNamedByAddress' },
+        };
+
+        expect(itemNoteOf(message({ channel: 'pedidos' }), rules).unkept).toEqual([
+            'messageNamedByAddress',
+        ]);
+        expect(itemNoteOf(message({ channel: 'Saluda' }), rules)).toEqual({});
+        expect(itemNoteOf(message({ payload: 'a' }), rules)).toEqual({});
+    });
+
+    it('says the acknowledgement a message waits for when the format has no place for it', () => {
+        const rules: UnkeptLevels = {
+            ...NOTHING_KEPT_BACK,
+            message: { acknowledgement: 'acknowledgementDropped' },
+        };
+
+        expect(
+            itemNoteOf(message({ expectAck: { enabled: false, timeoutMs: 1 } }), rules).unkept,
+        ).toEqual(['acknowledgementDropped']);
+        expect(itemNoteOf(message({ channel: 'a' }), rules)).toEqual({});
+    });
+
     it('has nothing to say of an item of any other kind', () => {
         const other: CollectionItem = { kind: 'grpc', name: 'Otro', tags: ['a'], body: {} };
 
@@ -121,5 +146,79 @@ describe('what a format loses of an item', () => {
         expect(
             itemNoteOf(request({ bodySchema: '{}', examples: [{ schema: '{}' }] }), rules).unkept,
         ).toEqual(['schemasDropped']);
+    });
+
+    it('counts the schema of a row among the schemas a format loses', () => {
+        const rules: UnkeptLevels = {
+            ...NOTHING_KEPT_BACK,
+            request: { schemas: 'schemasDropped' },
+        };
+        const row = { key: 'a', value: '1', enabled: true, schema: '{"type":"string"}' };
+
+        expect(itemNoteOf(request({ query: [row] }), rules).unkept).toEqual(['schemasDropped']);
+    });
+
+    it('says the details a request holds and the format has no place for, once each', () => {
+        const rules: UnkeptLevels = {
+            ...NOTHING_KEPT_BACK,
+            request: {
+                lost: { authPrefix: 'authDetailsDropped', lineMeta: 'lineDetailsDropped' },
+            },
+        };
+        const row = { key: 'a', value: '1', enabled: true, meta: { type: 'string' } };
+        const held = { auth: { type: 'bearer', token: 't', prefix: 'Token' }, headers: [row] };
+
+        expect(itemNoteOf(request(held), rules).unkept).toEqual([
+            'authDetailsDropped',
+            'lineDetailsDropped',
+        ]);
+        expect(itemNoteOf(request({ auth: { type: 'bearer', token: 't' } }), rules)).toEqual({});
+    });
+
+    it('says the url of a request only when something goes before its path', () => {
+        const rules: UnkeptLevels = {
+            ...NOTHING_KEPT_BACK,
+            request: { baseUrl: 'baseUrlReplaced' },
+        };
+        const noteOf = (url: string) => itemNoteOf(request({ url }), rules).unkept;
+
+        expect(noteOf('{{baseUrl}}/pedidos')).toEqual(['baseUrlReplaced']);
+        expect(noteOf('https://api.test/pedidos')).toEqual(['baseUrlReplaced']);
+        expect(noteOf('/pedidos')).toBeUndefined();
+        expect(noteOf('')).toBeUndefined();
+        expect(itemNoteOf(request({ url: '{{baseUrl}}/a' }), NOTHING_KEPT_BACK)).toEqual({});
+    });
+
+    it('says a GraphQL request that leaves as the POST it sends, and not an HTTP one', () => {
+        const rules: UnkeptLevels = {
+            ...NOTHING_KEPT_BACK,
+            request: { graphqlAsHttp: 'graphqlAsPost' },
+        };
+        const graphql = { graphql: { query: '{ a }', variables: '' } };
+
+        expect(itemNoteOf(graphqlRequest(graphql), rules).unkept).toEqual(['graphqlAsPost']);
+        expect(itemNoteOf(request({ method: 'POST', url: '/a' }), rules)).toEqual({});
+        expect(itemNoteOf(graphqlRequest(graphql), NOTHING_KEPT_BACK)).toEqual({});
+    });
+
+    it('reads the details of a GraphQL request as the item keeps them', () => {
+        const rules: UnkeptLevels = {
+            ...NOTHING_KEPT_BACK,
+            request: {
+                lost: {
+                    operationName: 'operationNameDropped',
+                    graphqlSchema: 'graphqlSchemaDropped',
+                },
+            },
+        };
+        const held = {
+            graphql: { query: '{ a }', variables: '', operationName: 'Pide' },
+            schema: 'tienda',
+        };
+
+        expect(itemNoteOf(graphqlRequest(held), rules).unkept).toEqual([
+            'graphqlSchemaDropped',
+            'operationNameDropped',
+        ]);
     });
 });

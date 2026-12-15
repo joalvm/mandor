@@ -6,6 +6,7 @@ import {
     formBodyOf,
     type FormRow,
     isRecord,
+    optionalField,
 } from '@mandor/interop-core';
 import type { RequestBody } from '@mandor/schema';
 
@@ -66,6 +67,7 @@ function urlencoded(body: InsomniaBody): BodyMapping {
         key: row.name,
         value: row.value,
         enabled: !row.disabled,
+        ...optionalField('description', row.description),
     }));
 
     return { body: { type: 'urlencoded', fields }, degradations: [] };
@@ -78,12 +80,26 @@ function form(body: InsomniaBody): BodyMapping {
 function formRow(row: InsomniaRow): FormRow {
     if (row.type !== 'file') {
         return {
-            field: { key: row.name, value: row.value, enabled: !row.disabled, kind: 'text' },
+            field: {
+                key: row.name,
+                value: row.value,
+                enabled: !row.disabled,
+                kind: 'text',
+                ...optionalField('description', row.description),
+            },
             degradations: [],
         };
     }
 
-    return fileRowOf({ key: row.name, source: row.fileName, enabled: !row.disabled }, []);
+    return fileRowOf(
+        {
+            key: row.name,
+            source: row.fileName,
+            enabled: !row.disabled,
+            ...optionalField('description', row.description),
+        },
+        [],
+    );
 }
 
 function binary(body: InsomniaBody): BodyMapping {

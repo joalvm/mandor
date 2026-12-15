@@ -1,4 +1,9 @@
-import { collectionItemMark, type CollectionItem, effectiveItemKind } from '@mandor/schema';
+import {
+    collectionItemMark,
+    type CollectionItem,
+    effectiveItemKind,
+    itemBodyProblem,
+} from '@mandor/schema';
 import { z } from 'zod';
 
 import { childrenInOrder } from './children-in-order.js';
@@ -11,43 +16,29 @@ import {
     itemId,
     SETTINGS_ID,
 } from './outline-ids.js';
+import { nodeOf, type OutlineNode } from './outline-node.js';
 import {
     connectionKindOf,
     itemKindOf,
     OUTLINE_KINDS,
     OUTLINE_LOSSES,
-    type OutlineKind,
     type OutlineLoss,
     type UnwrittenKinds,
-    unwrittenReasonOf,
 } from './outline-kind.js';
 import { itemNoteOf } from './unkept-of-item.js';
 import {
+    collectionNoteOf,
     connectionNoteOf,
+    hasSettings,
     levelNoteOf,
+    settingsNoteOf,
     unkeptIn,
     unwrittenIn,
     variablesNoteOf,
     type UnkeptLevels,
 } from './unkept-parts.js';
+import { leftOutRoutes } from './unkept-routes.js';
 import type { WorkspaceData, WorkspaceFolderNode } from './workspace-data.js';
-
-/**
- * One node of what a workspace would export. A node with a `reason` is left out: the reason is
- * the format's, and an empty one is a branch with nothing left to write under it.
- */
-export type OutlineNode = {
-    children: OutlineNode[];
-    id: string;
-    kind: OutlineKind;
-    label: string;
-    /** The method of a request, which the tree wears in place of a glyph; other nodes carry none. */
-    mark?: string | undefined;
-    /** Why it does not leave; empty when a branch is barred only because its children are. */
-    reason?: OutlineLoss | '' | undefined;
-    /** What the format does not keep of this level, or keeps somewhere else. It is still written. */
-    unkept?: OutlineLoss[] | undefined;
-};
 
 export const outlineNodeSchema: z.ZodType<OutlineNode> = z.lazy(() =>
     z
@@ -63,30 +54,15 @@ export const outlineNodeSchema: z.ZodType<OutlineNode> = z.lazy(() =>
         .strict(),
 );
 
-/** A leaf answers for its kind; a branch is barred, wordless, when every child under it is. */
-function reasonOf(
-    own: OutlineLoss | undefined,
-    children: readonly OutlineNode[],
-): OutlineNode['reason'] {
-    if (children.length === 0) {
-        return own;
-    }
-
-    return children.every((child) => child.reason !== undefined) ? '' : undefined;
-}
-
-/** What the format says of the nodes: which it leaves out, and what it loses of each level. */
-type OutlineRules = { unwritten: UnwrittenKinds; unkept: UnkeptLevels };
-
-function nodeOf(
-    base: Pick<OutlineNode, 'id' | 'kind' | 'label' | 'mark' | 'unkept'>,
-    children: OutlineNode[],
-    unwritten: UnwrittenKinds,
-): OutlineNode {
-    const reason = reasonOf(unwrittenReasonOf(base.kind, unwritten), children);
-
-    return { ...base, children, ...(reason === undefined ? {} : { reason }) };
-}
+/**
+ * What the format says of the nodes: which it leaves out, and what it loses of each level. `left`
+ * is, for the collection being walked, the requests it leaves out because of their route.
+ */
+type OutlineRules = {
+    unwritten: UnwrittenKinds;
+    unkept: UnkeptLevels;
+    left: ReadonlyMap<string, OutlineLoss>;
+};
 
 function itemNode(
     holder: string,
@@ -95,10 +71,10 @@ function itemNode(
     rules: OutlineRules,
 ): OutlineNode {
     const mark = collectionItemMark({ ...item, kind: effectiveItemKind(item.kind, item.body) });
-
-    return nodeOf(
+    const id = itemId(holder, index);
+    const node = nodeOf(
         {
-            id: itemId(holder, index),
+            id,
             kind: itemKindOf(item),
             label: item.name,
             ...(mark === undefined ? {} : { mark }),
@@ -107,6 +83,18 @@ function itemNode(
         [],
         rules.unwritten,
     );
+    const barred = unreadableReasonOf(item) ?? rules.left.get(id);
+
+    return node.reason === undefined && barred !== undefined ? { ...node, reason: barred } : node;
+}
+
+/**
+ * An item the app cannot open as it is saved, its body not one of its kind or its kind one no
+ * app opens, does not leave in any format: none could read it back, and Mandor would write a
+ * file it refuses.
+ */
+function unreadableReasonOf(item: CollectionItem): OutlineLoss | undefined {
+    return itemBodyProblem(item.kind, item.body) === undefined ? undefined : 'itemUnreadable';
 }
 
 function folderNode(
@@ -143,25 +131,27 @@ function collectionNode(
     rules: OutlineRules,
 ): OutlineNode {
     const id = collectionId(index);
+    const left = leftOutRoutes(rules.unkept.request?.routes, id, source);
 
     return nodeOf(
         {
             id,
             kind: 'collection',
             label: source.name,
-            ...levelNoteOf(source, rules.unkept.collection, rules.unkept),
+            ...collectionNoteOf(source, rules.unkept),
         },
-        childrenOf(id, source, rules),
+        childrenOf(id, source, { ...rules, left }),
         rules.unwritten,
     );
 }
 
 /**
- * The settings of the workspace, when it has any: its auth and the globals of its origin. The label is the
- * window's to say, because main knows no words; the node only says what it stands for.
+ * The settings of the workspace, when it has any: its auth, the globals of its origin, and the
+ * name a format cannot keep. The label is the window's to say, because main knows no words; the
+ * node only says what it stands for.
  */
 function settingsNodes(data: WorkspaceData, rules: OutlineRules): OutlineNode[] {
-    if (data.auth === undefined && data.globals.length === 0) {
+    if (!hasSettings(data, rules.unkept)) {
         return [];
     }
 
@@ -171,7 +161,7 @@ function settingsNodes(data: WorkspaceData, rules: OutlineRules): OutlineNode[] 
                 id: SETTINGS_ID,
                 kind: 'settings',
                 label: '',
-                ...variablesNoteOf(data.globals, rules.unkept),
+                ...settingsNoteOf(data, rules.unkept),
             },
             [],
             rules.unwritten,
@@ -194,13 +184,15 @@ export function workspaceOutline(
     return workspaceNodes(data, here, unkeptIn(data, unkept));
 }
 
+const NOTHING_LEFT: ReadonlyMap<string, OutlineLoss> = new Map();
+
 function workspaceNodes(
     data: WorkspaceData,
     unwritten: UnwrittenKinds,
     unkept: UnkeptLevels,
 ): OutlineNode[] {
     return [
-        ...settingsNodes(data, { unwritten, unkept }),
+        ...settingsNodes(data, { unwritten, unkept, left: NOTHING_LEFT }),
         ...data.connections.map((connection) =>
             nodeOf(
                 {
@@ -226,7 +218,7 @@ function workspaceNodes(
             ),
         ),
         ...data.collections.map((collection, index) =>
-            collectionNode(collection, index, { unwritten, unkept }),
+            collectionNode(collection, index, { unwritten, unkept, left: NOTHING_LEFT }),
         ),
         ...data.docs.map((doc) =>
             nodeOf({ id: docId(doc), kind: 'doc', label: doc.title }, [], unwritten),

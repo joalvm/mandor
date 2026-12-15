@@ -4,10 +4,10 @@ import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { collectionRunSchema } from '@mandor/runner';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { runMandor } from '../../../src/cli/run-mandor.js';
+import { runReportSchema } from '../../../src/report/json-report.js';
 import { type CliFixture, startCliFixture } from '../support/cli-fixture.js';
 import { type TestIo, testIo } from '../support/test-io.js';
 
@@ -67,7 +67,7 @@ function run(args: readonly string[]): TestIo {
 }
 
 function stepOf({ out }: TestIo) {
-    return collectionRunSchema.parse(JSON.parse(out.text())).steps[0];
+    return runReportSchema.parse(JSON.parse(out.text())).steps[0];
 }
 
 describe('mandor run against a server whose certificate no bundled authority signed', () => {

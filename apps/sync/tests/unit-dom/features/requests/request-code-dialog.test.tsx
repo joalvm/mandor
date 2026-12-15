@@ -118,9 +118,13 @@ describe('the request as code', () => {
     });
 
     it('tells the failure with the text of its code, and cannot copy', () => {
-        draw({ state: 'failed', error: 'snippet-failed' });
+        draw({ state: 'failed', error: 'request-invalid' });
 
-        expect(screen.getByText('Mandor could not write the request as code.')).toBeVisible();
+        expect(
+            screen.getByText(
+                'The request carries something HTTP does not allow. The detail says what.',
+            ),
+        ).toBeVisible();
         expect(screen.getByRole('button', { name: 'Copy' })).toBeDisabled();
     });
 

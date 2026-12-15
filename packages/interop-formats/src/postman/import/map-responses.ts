@@ -1,15 +1,10 @@
-import type { InteropResponseExample } from '@mandor/interop-core';
+import { mediaTypeOf, PLAIN_BODY_TYPES, type InteropResponseExample } from '@mandor/interop-core';
 import type { ResponseCookie } from '@mandor/schema';
 
 import type { PostmanResponse } from '../document/postman-collection-schema.js';
 import { exampleRequestOf } from './example-request-of.js';
 
-const PREVIEW_TYPES = new Map([
-    ['json', 'application/json'],
-    ['xml', 'application/xml'],
-    ['html', 'text/html'],
-    ['text', 'text/plain'],
-]);
+const PREVIEW_TYPES = new Map<string, string>(Object.entries(PLAIN_BODY_TYPES));
 
 /**
  * The saved examples of a request, with the status and the content type they were saved with, what
@@ -48,15 +43,13 @@ function detailsOf(response: PostmanResponse): ExampleDetails {
     };
 }
 
-/** The headers it answered with, when they say more than the type, which has its own field. */
+/** The headers it answered with, as they came: the type is read of them, not taken out. */
 function headersOf(response: PostmanResponse): [string, string][] {
-    const pairs = (response.header ?? []).flatMap((row): [string, string][] => {
+    return (response.header ?? []).flatMap((row): [string, string][] => {
         const key = row.key ?? '';
 
         return key.trim() === '' ? [] : [[key, row.value ?? '']];
     });
-
-    return pairs.some(([key]) => key.toLowerCase() !== 'content-type') ? pairs : [];
 }
 
 function cookiesOf(response: PostmanResponse): ResponseCookie[] {
@@ -92,9 +85,10 @@ function nameOf(name: string | null | undefined, status: string): string {
     return status === '' ? 'response' : status;
 }
 
+/** The media type the headers say, or the one the preview says when they say none. */
 function contentTypeOf(response: PostmanResponse): string {
     const header = response.header?.find((row) => row.key?.toLowerCase() === 'content-type');
-    const preview = PREVIEW_TYPES.get(response._postman_previewlanguage ?? '');
+    const said = mediaTypeOf(header?.value ?? '');
 
-    return header?.value ?? preview ?? '';
+    return said === '' ? (PREVIEW_TYPES.get(response._postman_previewlanguage ?? '') ?? '') : said;
 }

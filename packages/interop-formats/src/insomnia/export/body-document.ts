@@ -1,6 +1,6 @@
 import {
     chooseByKey,
-    namedRowsOf,
+    describedRowsOf,
     type FormatDocument,
     type KeyHandlers,
 } from '@mandor/interop-core';
@@ -10,12 +10,19 @@ function textBody(mimeType: string): (body: { content: string }) => FormatDocume
     return (body) => ({ mimeType, text: body.content });
 }
 
-/** The variables of a GraphQL body are JSON text; Insomnia keeps them as the object they are. */
-function variablesOf(text: string): unknown {
-    try {
-        return JSON.parse(text) as unknown;
-    } catch {
+/**
+ * The variables of a GraphQL body are JSON text; Insomnia keeps them as the object they are.
+ * What is not JSON stays the text it is, so it comes back as it was written, and none is none.
+ */
+function variablesOf(text: string): { variables?: unknown } {
+    if (text.trim() === '') {
         return {};
+    }
+
+    try {
+        return { variables: JSON.parse(text) as unknown };
+    } catch {
+        return { variables: text };
     }
 }
 
@@ -33,7 +40,7 @@ const BODIES: KeyHandlers<'type', SendableBody, FormatDocument | undefined> = {
     xml: textBody('application/xml'),
     urlencoded: (body) => ({
         mimeType: 'application/x-www-form-urlencoded',
-        params: namedRowsOf(body.fields),
+        params: describedRowsOf(body.fields),
     }),
     form: (body) => ({
         mimeType: 'multipart/form-data',
@@ -42,6 +49,9 @@ const BODIES: KeyHandlers<'type', SendableBody, FormatDocument | undefined> = {
             .map((field) => ({
                 name: field.key,
                 ...FIELD_VALUES[field.kind](field.value),
+                ...(field.description === undefined || field.description === ''
+                    ? {}
+                    : { description: field.description }),
                 ...(field.enabled ? {} : { disabled: true }),
             })),
     }),
@@ -50,7 +60,7 @@ const BODIES: KeyHandlers<'type', SendableBody, FormatDocument | undefined> = {
         mimeType: 'application/graphql',
         text: JSON.stringify({
             query: body.query,
-            variables: variablesOf(body.variables),
+            ...variablesOf(body.variables),
             ...(body.operationName === undefined ? {} : { operationName: body.operationName }),
         }),
     }),

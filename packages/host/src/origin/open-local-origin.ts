@@ -48,7 +48,7 @@ export async function openLocalOrigin(
 
         await rememberOrigin(userDataDir, local);
         setActiveOrigin(local);
-        openOriginRuntime(local, logger);
+        openOriginRuntime({ ...local, userDataDir }, logger);
     } catch (error) {
         // Starting with no origin still leaves an app the user can work in once one is added.
         // Refusing to start leaves them nothing at all.

@@ -19,7 +19,8 @@ function sizeOf(bytes, lang) {
         bytes / 1_000_000,
     );
 
-    return `${megabytes} MB`;
+    // A size never breaks away from its unit at the end of a line.
+    return `${megabytes}\u00a0MB`;
 }
 
 /** One installer as a band: what machine it is for, what kind of file it is, its name and size. */
@@ -124,10 +125,13 @@ export function downloadsMarkup(downloads, context) {
         return `<div class="panel" data-system="${system}"><h3 class="panel-title">${title}</h3>${groups.join('')}</div>`;
     });
 
+    const group = escapeHtml(context.words.system);
+    const tabs = SYSTEMS.map((system) => tabOf(system, context)).join('');
+
     return [
         '<div class="downloads">',
-        SYSTEMS.map(pickOf).join(''),
-        `<div class="tabs">${SYSTEMS.map((system) => tabOf(system, context)).join('')}</div>`,
+        // The radios stay inside the group that names them, so a reader hears what they choose.
+        `<div class="tabs" role="radiogroup" aria-label="${group}">${SYSTEMS.map(pickOf).join('')}${tabs}</div>`,
         `<div class="panels">${panels.join('')}</div>`,
         '</div>',
     ].join('');

@@ -13,17 +13,30 @@ export type GraphqlOperationInput = {
     operationName?: string | undefined;
 };
 
-/** What a GraphQL server takes of an operation, whether it travels over HTTP or a socket. */
+/**
+ * What a GraphQL server takes of an operation, whether it travels over HTTP or a socket. The
+ * variables are an object, unless the way out lets them go as written.
+ */
 export type GraphqlOperationRequest = {
     query: string;
-    variables: Record<string, unknown> | undefined;
+    variables: unknown;
     operationName: string | undefined;
 };
 
-/** Whether a subscription may leave: over HTTP it cannot, over a socket it is what the socket is for. */
-export type GraphqlOperationLimits = { subscriptions: boolean };
+/**
+ * What a way out lets leave. A subscription goes over a socket, which is what it lives on, and
+ * not over HTTP. What was written goes as it is over HTTP, where the server answers a query that
+ * does not parse and variables that are not an object; over a socket the common servers close the
+ * line on them, and every operation running on it goes too.
+ */
+export type GraphqlOperationLimits = { subscriptions: boolean; asWritten: boolean };
 
-function variablesOf(text: string): Record<string, unknown> | undefined {
+/**
+ * The variables, with the comments and trailing commas the editor lets them have. As written, a
+ * value that is not an object goes as it is and a text that is not JSON goes as a string, so the
+ * body stays JSON and the server can answer it.
+ */
+function variablesOf(text: string, asWritten: boolean): unknown {
     const errors: ParseError[] = [];
     const value: unknown = parseJsonc(text, errors, { allowTrailingComma: true });
 
@@ -31,17 +44,43 @@ function variablesOf(text: string): Record<string, unknown> | undefined {
         return undefined;
     }
 
-    if (errors.length > 0 || !isRecord(value)) {
+    if (errors.length === 0 && isRecord(value)) {
+        return value;
+    }
+
+    if (!asWritten) {
         throw new GraphqlPayloadError('variables', 'The variables are not a JSON object');
     }
 
-    return value;
+    return errors.length > 0 ? text : value;
 }
 
 /**
- * The operation a server is asked to run. Throws a `GraphqlPayloadError` for what must not
- * leave the machine: a query that does not parse, variables that are not an object, and a
- * subscription where the limits do not let one go.
+ * A document that does not parse, as it goes where the limits let it: with the name it was given,
+ * since there are no operations to read one from.
+ */
+function unparsedRequest(
+    input: GraphqlOperationInput,
+    limits: GraphqlOperationLimits,
+    message: string,
+): GraphqlOperationRequest {
+    if (!limits.asWritten) {
+        throw new GraphqlPayloadError('syntax', message);
+    }
+
+    const name = input.operationName ?? '';
+
+    return {
+        query: input.query,
+        variables: variablesOf(input.variables, true),
+        operationName: name === '' ? undefined : name,
+    };
+}
+
+/**
+ * The operation a server is asked to run. Throws a `GraphqlPayloadError` for what the limits do
+ * not let leave: a subscription, and, where nothing goes as written, a query that does not parse
+ * and variables that are not an object.
  */
 export function graphqlOperationRequest(
     input: GraphqlOperationInput,
@@ -51,7 +90,7 @@ export function graphqlOperationRequest(
     const parsed = operationsOf(query);
 
     if (!parsed.ok) {
-        throw new GraphqlPayloadError('syntax', parsed.message);
+        return unparsedRequest(input, limits, parsed.message);
     }
 
     const operationName = sentNameOf(parsed.operations, input.operationName ?? '');
@@ -60,12 +99,15 @@ export function graphqlOperationRequest(
         !limits.subscriptions &&
         chosenOf(parsed.operations, operationName)?.kind === 'subscription'
     ) {
-        throw new GraphqlPayloadError('subscription', 'Subscriptions are not sent from Sync');
+        throw new GraphqlPayloadError(
+            'subscription',
+            'Subscriptions are sent over a socket, not over HTTP',
+        );
     }
 
     return {
         query,
-        variables: variablesOf(variables),
+        variables: variablesOf(variables, limits.asWritten),
         operationName: operationName === '' ? undefined : operationName,
     };
 }

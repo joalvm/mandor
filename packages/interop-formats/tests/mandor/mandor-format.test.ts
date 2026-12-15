@@ -17,7 +17,14 @@ describe('the Mandor workspace as a format the app lists', () => {
     it('covers the whole workspace and asks the person for one file', () => {
         expect(format.scopes).toEqual(['workspace']);
         expect(format.input).toBe('file');
-        expect(format.unwritten).toEqual({});
+    });
+
+    /** Each file is of one app: the items of the other have no place in it, and the outline says so. */
+    it.each([
+        ['sync', { message: 'itemUnreadable' }],
+        ['async', { request: 'itemUnreadable' }],
+    ] as const)('has no place in a file of %s for the items of the other app', (app, unwritten) => {
+        expect(mandorFormatFor(app).unwritten).toEqual(unwritten);
     });
 
     it('recognizes a bundle of either app, and one file only', () => {

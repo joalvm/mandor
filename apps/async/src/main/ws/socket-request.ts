@@ -1,9 +1,7 @@
-import { activeRepo } from '@mandor/host';
-import { failure, success, type Result } from '@mandor/ipc';
+import { activeRepo, checkedRequest, type ToldAt } from '@mandor/host';
+import { success, type Result } from '@mandor/ipc';
 import type { EnvironmentPlace, ReadSecretValue } from '@mandor/runner';
-
-/** What a contract schema answers: the request it read, or why it is not one. */
-type Parsed<T> = { success: true; data: T } | { success: false; error: { message: string } };
+import type { ZodType } from 'zod';
 
 /** A request a window made of a socket, read against its contract and placed in the open repo. */
 export type SocketRequest<T> = { data: T; place: EnvironmentPlace };
@@ -14,14 +12,15 @@ export type SocketRequest<T> = { data: T; place: EnvironmentPlace };
  * the contract's, or that arrives with no repo open, is refused before anything else happens.
  */
 export function socketRequestOf<T>(
-    schema: { safeParse: (raw: unknown) => Parsed<T> },
+    schema: ZodType<T>,
     raw: unknown,
     readSecret: ReadSecretValue,
+    told: readonly ToldAt[] = [],
 ): Result<SocketRequest<T>> {
-    const request = schema.safeParse(raw);
+    const request = checkedRequest(schema, raw, told);
 
-    if (!request.success) {
-        return failure('bad-request', request.error.message);
+    if (!request.ok) {
+        return request;
     }
 
     const repo = activeRepo();
@@ -31,7 +30,7 @@ export function socketRequestOf<T>(
     }
 
     return success({
-        data: request.data,
+        data: request.value,
         place: { root: repo.value.root, repo: repo.value.id, readSecret },
     });
 }

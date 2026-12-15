@@ -14,6 +14,11 @@ export type LiveOperation = {
     origin: string | undefined;
     /** A silent operation answers its caller; absent, it answers the timeline. */
     answer: Answer | undefined;
+    /**
+     * Whether a new socket asks for it again. A write sent twice is done twice, so only what can
+     * be asked twice resumes; the rest leaves the book when its socket is lost.
+     */
+    resume: boolean;
 };
 
 /** The operations alive on a GraphQL socket, by the name the server knows them by. */

@@ -2,7 +2,7 @@ import { getNodeValue, parseTree, type Node, type ParseError } from 'jsonc-parse
 
 import { compileSchema } from '../compile-schema/compile-schema.js';
 import { maskedTemplates, templateRanges } from '../template-mask/template-mask.js';
-import { closestRangeOf, nodeAt, type TextRange } from '../text-range/range-of-pointer.js';
+import { closestRangeOf, textNodeAt, type TextRange } from '../text-range/range-of-pointer.js';
 import type { SchemaIssue } from '../validate-value/schema-issue.js';
 import { validateValue } from '../validate-value/validate-value.js';
 
@@ -18,16 +18,50 @@ export type TemplateIssue = SchemaIssue & {
 /** The values that hold others: what they owe is about their members, never about a template. */
 const CONTAINERS: ReadonlySet<string> = new Set(['array', 'object']);
 
+/**
+ * The rules that judge the keys of an object, not the values under them: a template stands for a
+ * value and never for a key, so a key no rule allows is refused whatever it holds.
+ */
+const KEY_RULES: ReadonlySet<string> = new Set([
+    'additionalProperties',
+    'dependencies',
+    'dependentRequired',
+    'maxProperties',
+    'minProperties',
+    'propertyNames',
+    'required',
+    'unevaluatedProperties',
+]);
+
 function overlaps(range: TextRange, template: TextRange): boolean {
     return range.from < template.to && template.from < range.to;
 }
 
+/**
+ * Whether an issue judges the key and not its value. `unevaluatedProperties` also refuses a key
+ * a branch names (`$ref`, `allOf`) when its value fails that branch: then another issue speaks
+ * of the same place, and the refusal is about the value like that one.
+ */
+function judgesKey(issue: SchemaIssue, issues: readonly SchemaIssue[]): boolean {
+    if (issue.keyword !== 'unevaluatedProperties') {
+        return KEY_RULES.has(issue.keyword);
+    }
+
+    return !issues.some((other) => other !== issue && other.path === issue.path);
+}
+
 /** Whether an issue speaks of a value a template stands for, which only the send will know. */
-function aboutTemplate(root: Node, issue: SchemaIssue, templates: readonly TextRange[]): boolean {
-    const node = nodeAt(root, issue.path);
+function aboutTemplate(
+    root: Node,
+    issue: SchemaIssue,
+    issues: readonly SchemaIssue[],
+    templates: readonly TextRange[],
+): boolean {
+    const node = textNodeAt(root, issue.path);
     const range = closestRangeOf(root, issue.path);
 
     return (
+        !judgesKey(issue, issues) &&
         !CONTAINERS.has(String(node?.type)) &&
         templates.some((template) => overlaps(range, template))
     );
@@ -38,8 +72,9 @@ function aboutTemplate(root: Node, issue: SchemaIssue, templates: readonly TextR
  * the place in the text that earned it. A body the parser cannot read answers nothing — the
  * syntax linter is already speaking — and a template is never a refusal, because it stands for
  * whatever the schema asks for, bare or quoted, alone or inside a string: masked, it reads as a
- * value of its own width. An object holding one still owes its keys. The values are never
- * resolved here: what this answers is what the text itself can promise.
+ * value of its own width. An object holding one still owes its keys, and a key no rule allows is
+ * refused even when a template is its value. The values are never resolved here: what this
+ * answers is what the text itself can promise.
  */
 export function validateTemplateText(schemaText: string, text: string): TemplateIssue[] {
     if (schemaText.trim() === '') {
@@ -60,9 +95,10 @@ export function validateTemplateText(schemaText: string, text: string): Template
     }
 
     const templates = templateRanges(text);
+    const issues = validateValue(compiled.schema, getNodeValue(root));
 
-    return validateValue(compiled.schema, getNodeValue(root)).flatMap((issue) => {
-        if (aboutTemplate(root, issue, templates)) {
+    return issues.flatMap((issue) => {
+        if (aboutTemplate(root, issue, issues, templates)) {
             return [];
         }
 

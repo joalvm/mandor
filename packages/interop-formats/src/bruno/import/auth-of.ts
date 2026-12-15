@@ -2,6 +2,7 @@ import {
     type AuthDraft,
     type AuthResult,
     type AuthSubject,
+    awsv4Draft,
     checkedAuth,
     clientCredentialsDraft,
     codeFlowDraft,
@@ -16,6 +17,8 @@ const BUILDERS = new Map<string, Builder>([
     ['basic', basic],
     ['bearer', bearer],
     ['apikey', apikey],
+    ['digest', digest],
+    ['awsv4', awsv4Draft],
     ['oauth2', oauth2],
 ]);
 
@@ -71,6 +74,12 @@ function apikey(fields: BrunoAuth, type: string): AuthDraft {
     return { auth: { type, name: textOf(fields['key']), value, in: where }, degradations: [] };
 }
 
+function digest(fields: BrunoAuth, type: string): AuthDraft {
+    const password = textOf(fields['password']);
+
+    return { auth: { type, username: textOf(fields['username']), password }, degradations: [] };
+}
+
 /** The flows of oauth2 that Mandor holds, by the name OpenCollection gives them. */
 const FLOWS = new Map<string, Builder>([
     ['client_credentials', clientCredentials],
@@ -88,6 +97,7 @@ function clientCredentials(fields: BrunoAuth): AuthDraft {
         clientSecret: textOf(fields['clientSecret']),
         clientAuth: CLIENT_AUTHS.get(textOf(fields['placement'])) ?? 'basic',
         scope: textOf(fields['scope']),
+        audience: textOf(fields['audience']),
     });
 }
 

@@ -68,6 +68,7 @@ describe('why a connection could not open, as the manager tells it', () => {
                     attempt: 2,
                     closure: A_CLOSURE,
                     connectionId: 'gateway',
+                    exhausted: true,
                     reason: 'refused',
                     state: 'error',
                 },

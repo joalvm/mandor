@@ -20,6 +20,25 @@ describe('headersOf', () => {
         ]);
     });
 
+    it('keeps what the row says it is for, as text or as an object, and no blank one', () => {
+        const rows = headersOf({
+            header: [
+                { key: 'A', value: '1', description: 'La A' },
+                { key: 'B', value: '2', description: { content: 'La B', type: 'text/markdown' } },
+                { key: 'C', value: '3', description: '  ' },
+                { key: 'D', value: '4', description: null },
+            ],
+        });
+
+        expect(rows.map(({ name, description }) => [name, description])).toEqual([
+            ['A', 'La A'],
+            ['B', 'La B'],
+            ['C', undefined],
+            ['D', undefined],
+        ]);
+        expect(rows[2]).not.toHaveProperty('description');
+    });
+
     it('has none for a request with no headers', () => {
         expect(headersOf({})).toEqual([]);
     });

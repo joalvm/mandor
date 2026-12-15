@@ -8,8 +8,9 @@ import {
     type ConnectionChanges,
     type Empty,
 } from '@mandor/ipc';
-import { newId, type Connection } from '@mandor/schema';
+import { newId, URL_UNREADABLE, type Connection } from '@mandor/schema';
 import {
+    failureOf,
     guardedWrite,
     type HandlerIpc,
     nameOnDisk,
@@ -17,6 +18,7 @@ import {
     reportUnreadable,
     reshapeRepo,
     rootedHandler,
+    type ToldAt,
     type UnreadableDeps,
 } from '@mandor/host';
 import {
@@ -87,6 +89,15 @@ function listChannel({ notices, logger }: UnreadableDeps) {
     });
 }
 
+/**
+ * A url the contract refuses while the person types it is told on the connection with what to
+ * fix: how it is written when it does not read as one, its scheme otherwise.
+ */
+const URL_REFUSED: readonly ToldAt[] = [
+    { path: ['changes', 'url'], message: URL_UNREADABLE, code: 'ws-url-invalid' },
+    { path: ['changes', 'url'], code: 'ws-url-scheme' },
+];
+
 // The edit may arrive at the very moment the window is going away — the renderer flushes what it
 // owes on its way out — and `guardedWrite` holds it for the quit.
 const updateChannel = rootedHandler(
@@ -111,6 +122,8 @@ const updateChannel = rootedHandler(
 
         return readConnection(root, workspaceId, connectionId);
     },
+    failureOf,
+    URL_REFUSED,
 );
 
 /** Where one connection sits inside the repo, spelled for git. */

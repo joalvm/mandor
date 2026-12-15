@@ -6,6 +6,7 @@ import { composerEventsStore } from '../../../events/composer-events-store.js';
 import { asyncBridge } from '../../../app/async-bridge.js';
 import { liveOperationsStore } from '../../../operation-composer/live-operations-store.js';
 import { operationComposerStore } from '../../../operation-composer/operation-composer-store.js';
+import { connectionsStore } from '../connections-store.js';
 
 /**
  * What the connection stops holding when its view closes: the socket, and the buffer of what
@@ -14,7 +15,9 @@ import { operationComposerStore } from '../../../operation-composer/operation-co
  *
  * The close goes to main whatever state the window last saw: main may still hold a socket the
  * window reads as closed — a retry waiting out its backoff — and closing an id main does not
- * hold is already a no-op there.
+ * hold is already a no-op there. That is why the mark of a connection that ran out of tries goes
+ * here too: main let go of it then, so no state will come back to take it away, and a view the
+ * person closed is not one to open again when the network returns.
  */
 export function releaseConnection(connectionId: string, resource: ResourceUri): void {
     fireAndForget(asyncBridge.ws.close({ connectionId }));
@@ -22,4 +25,5 @@ export function releaseConnection(connectionId: string, resource: ResourceUri): 
     composerEventsStore.getState().clear(connectionId);
     operationComposerStore.getState().clear(connectionId);
     liveOperationsStore.getState().clear(connectionId);
+    connectionsStore.getState().setRevivable(connectionId, false);
 }

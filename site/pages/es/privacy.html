@@ -1,11 +1,11 @@
 <!--
 title: Privacidad — Mandor
-description: Qué hacen Mandor Realtime, Mandor Request y este sitio con tus datos: el autor no recibe ninguno, y GitHub ve las consultas de actualizaciones y las visitas a este sitio.
+description: Qué hacen Mandor, su CLI y este sitio con tus datos: el autor no recibe ninguno, y GitHub ve las consultas de actualizaciones y las visitas.
 -->
 <article class="doc">
     <div class="doc-side">
         <h1>Privacidad</h1>
-        <p class="doc-meta">Vigente desde el 26 de noviembre de 2026</p>
+        <p class="doc-meta">Vigente desde el 13 de diciembre de 2026</p>
         <p class="doc-note">
             Un resumen claro de lo que pasa con tus datos. Informa; no es asesoría legal ni
             reemplaza la revisión de un abogado.
@@ -14,6 +14,7 @@ description: Qué hacen Mandor Realtime, Mandor Request y este sitio con tus dat
             <li><a href="#who">Quién responde</a></li>
             <li><a href="#apps">Lo que guardan las apps</a></li>
             <li><a href="#traffic">Lo que envían las apps</a></li>
+            <li><a href="#cli">La CLI y tu agente</a></li>
             <li><a href="#updates">La consulta de actualizaciones</a></li>
             <li><a href="#site">Este sitio</a></li>
             <li><a href="#github">Lo que publicas en GitHub</a></li>
@@ -76,6 +77,20 @@ description: Qué hacen Mandor Realtime, Mandor Request y este sitio con tus dat
                     hacen por su cuenta, descrita abajo.
                 </li>
             </ul>
+        </section>
+
+        <section id="cli">
+            <h2>La CLI y tu agente</h2>
+            <p>
+                <code>mandor</code>, la CLI, lee los mismos archivos que las apps y envía requests
+                solo a los servidores que ellos indican. No tiene telemetría ni consulta
+                actualizaciones: npm es quien la instala y la actualiza, bajo sus propias reglas.
+            </p>
+            <p>
+                <code>mandor mcp</code> entrega a un agente de IA lo que te pide de tus workspaces.
+                Eso va al agente y a quien lo ejecuta, bajo sus propias reglas; el valor de una
+                variable secreta nunca va con él. El autor no recibe nada.
+            </p>
         </section>
 
         <section id="updates">

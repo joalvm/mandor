@@ -66,3 +66,30 @@ por job: Linux ×1, Windows ×2, macOS ×10.
   `tools/site/` o su workflow, tras un `release` que termina bien, o a mano; nunca en un PR.
   `tools/tests/site/` prueba el build en `verify`; `tools/tests/ci/pages-workflow.test.mjs` fija su
   forma.
+- `flakes` repite un test en Windows para cazar un fallo que el gate no enseña. Solo a mano o con un
+  push a `flakes/**`: nunca en un PR ni por horario, y nada lo espera. Ver abajo;
+  `tools/tests/ci/flakes-workflow.test.mjs` fija su forma.
+
+## Repetir un test en Windows
+
+`.github/workflows/flakes.yml` corre un archivo una y otra vez en `windows-latest`, sin reintento
+que lo esconda, y guarda la traza de las pasadas que fallaron. Sirve para un test que falla de vez
+en cuando en el runner de Windows y al reintentar pasa: desde un PR no se puede perseguir, porque
+el reintento lo deja en verde. No es un check de nada y no arranca solo.
+
+- Un e2e (`apps/<app>/tests/e2e/*.spec.ts`) corre con Playwright, tras construir esa app, con
+  `--repeat-each=<n>`, `--retries=0` y `--trace=retain-on-failure`. Si falla, sube `test-results/`
+  como artefacto `flakes-test-results` (siete días). Para tras cinco fallos.
+- Cualquier otro archivo corre con vitest, `<n>` pasadas seguidas; el paso falla si alguna falló y
+  dice cuántas.
+- Lo que se pide llega al script `tools/ci/flakes-target.mjs` por `env`, nunca dentro de un
+  `run`, y se valida: una ruta que parece ruta, un número de 1 a 999 y un archivo que existe en la
+  rama. Lo que no casa termina el job con la razón.
+
+Dos formas de lanzarlo:
+
+- `gh workflow run flakes -f spec=<ruta> -f repeat=<n>` (30 por defecto), para un archivo que ya
+  está en `main`: GitHub solo deja lanzar a mano un workflow que ya está en la rama predeterminada.
+- Un archivo que sigue en una rama de trabajo: una rama `flakes/<nombre>` salida de ella, con un
+  commit vacío cuyo título es exactamente `flakes: <ruta> x<n>`, y `git push`. El run se ve en
+  `gh run list --workflow flakes`. Al terminar se borra la rama, local y en el servidor.

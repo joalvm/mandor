@@ -46,6 +46,16 @@ describe('the schemas a path of a body reaches', () => {
         expect(typesAt('{}', ['b'])).toEqual([]);
     });
 
+    /** The checker leaves the pattern out; the help of the editor reads the name as it does. */
+    it('walks a name past a pattern no engine reads in time, as any other', () => {
+        const schema = JSON.stringify({
+            additionalProperties: { type: 'boolean' },
+            patternProperties: { '^(a|aa){1,40}$': { type: 'number' } },
+        });
+
+        expect(typesAt(schema, ['aa'])).toEqual(['boolean']);
+    });
+
     it('walks the items of a tuple, of draft-07 too, and the ones past it', () => {
         const tuple = JSON.stringify({
             items: { type: 'number' },

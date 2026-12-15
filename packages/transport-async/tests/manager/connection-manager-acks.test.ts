@@ -3,10 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     armAck,
     cancelAcks,
+    emissionOf,
     recordReply,
     settleAck,
     type AckBook,
 } from '../../src/manager/ack-waiting.js';
+import type { SendConnectionRequest } from '../../src/manager/connection-requests.js';
+import { SocketIoSendError } from '../../src/client/socketio-send-error.js';
 import { startSocketIoServer, type SocketIoServer } from '../support/socketio-server.js';
 import { watchManager } from '../support/manager-watch.js';
 import { waitFor } from '../support/wait-for.js';
@@ -36,11 +39,16 @@ describe('the book of open waits', () => {
         return { connection, recorded };
     }
 
+    /** An emission named and sent: its wait is open. */
+    function armed(connection: AckBook, request: SendConnectionRequest): void {
+        armAck(connection, emissionOf(connection, request).send);
+    }
+
     it('closes a wait on its own when the timeout runs out', () => {
         vi.useFakeTimers();
         const { connection, recorded } = connectionOf();
 
-        armAck(connection, {
+        armed(connection, {
             connectionId: 'gateway',
             data: 'hola',
             event: 'chat:message',
@@ -57,7 +65,7 @@ describe('the book of open waits', () => {
     it('records an answer that names no wait it holds, without a time', () => {
         const { connection, recorded } = connectionOf();
 
-        armAck(connection, {
+        armed(connection, {
             connectionId: 'gateway',
             data: 'hola',
             expectAck: { timeoutMs: 5_000 },
@@ -81,7 +89,7 @@ describe('the book of open waits', () => {
     it('answers how long the answer took, and forgets the wait', () => {
         const { connection } = connectionOf();
 
-        armAck(connection, {
+        armed(connection, {
             connectionId: 'gateway',
             data: 'hola',
             event: 'chat:message',
@@ -96,7 +104,7 @@ describe('the book of open waits', () => {
     it('forgets every wait when the connection goes away', () => {
         const { connection } = connectionOf();
 
-        armAck(connection, {
+        armed(connection, {
             connectionId: 'gateway',
             data: 'hola',
             expectAck: { timeoutMs: 5_000 },
@@ -187,6 +195,43 @@ describe('a send that waits for an ack', () => {
 
         expect(timeout?.replyTo).toBe(emission?.id);
         expect(timeout?.data).toBe('');
+
+        await watched.manager.close({ connectionId: 'gateway' });
+    });
+
+    it('leaves no wait behind for an emission that never left', { timeout: 45_000 }, async () => {
+        server = await startSocketIoServer();
+        const watched = watchManager();
+
+        await watched.manager.open({
+            connectionId: 'gateway',
+            transport: 'socketio',
+            url: server.url,
+        });
+        server.ignore('silent:event');
+
+        // Socket.IO has no unnamed emission: this one is refused before it leaves.
+        await expect(
+            watched.manager.send({
+                connectionId: 'gateway',
+                data: 'hola',
+                expectAck: { timeoutMs: 20 },
+            }),
+        ).rejects.toBeInstanceOf(SocketIoSendError);
+        await watched.manager.send({
+            connectionId: 'gateway',
+            data: 'hola',
+            event: 'silent:event',
+            expectAck: { timeoutMs: 60 },
+        });
+
+        await waitFor(() => {
+            const emission = watched.records.find((record) => record.id !== undefined);
+
+            expect(emission).toBeDefined();
+            expect(watched.records.some((record) => record.replyTo === emission?.id)).toBe(true);
+        });
+        expect(watched.records.filter((record) => record.timedOut === true)).toHaveLength(1);
 
         await watched.manager.close({ connectionId: 'gateway' });
     });

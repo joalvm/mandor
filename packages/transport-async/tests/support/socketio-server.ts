@@ -1,11 +1,27 @@
 import { createServer } from 'node:http';
+import type { Socket as Line } from 'node:net';
 import { Server, type Socket } from 'socket.io';
+
+import { socketTally } from './socket-tally.js';
 
 export type SocketIoServer = {
     /** http:// URL on an ephemeral loopback port, ready to hand to a client. */
     readonly url: string;
     /** Clients still connected, so a test can watch a socket die. */
     clientCount(): number;
+    /** The sockets nobody has ended yet, the most there were at once, and how many were accepted. */
+    live(): number;
+    peakLive(): number;
+    accepted(): number;
+    /** The text each emission carried, in the order the server received it, whatever its event. */
+    received(): string[];
+    /**
+     * Destroys every line a client holds and goes on listening, the way a restart looks: nothing
+     * is said on the way out, so the server keeps no clock waiting for a goodbye that never comes.
+     * The sessions go with the lines: a client caught between two polls holds none to break, and
+     * finds out at its next one, which asks for a session nobody knows.
+     */
+    cutClients(): void;
     /** Emits one named event to every client, the way a server push looks. */
     broadcast(event: string, data?: unknown): void;
     /** Names one event the server neither echoes nor answers, the way a silent peer looks. */
@@ -36,6 +52,9 @@ export async function startSocketIoServer(port?: number): Promise<SocketIoServer
     const http = createServer();
     const server = new Server(http);
     const clients = new Set<Socket>();
+    const lines = new Set<Line>();
+    const tally = socketTally();
+    const received: string[] = [];
     const ignored = new Set<string>();
     const emptyAcked = new Set<string>();
     let closed = false;
@@ -45,6 +64,7 @@ export async function startSocketIoServer(port?: number): Promise<SocketIoServer
     // would: the root one every server exposes, plus any single-segment one a test names.
     const wire = (socket: Socket): void => {
         clients.add(socket);
+        tally.enter(socket);
         handshake = {
             headers: socket.handshake.headers,
             query: socket.handshake.query,
@@ -53,6 +73,10 @@ export async function startSocketIoServer(port?: number): Promise<SocketIoServer
 
         socket.onAny((event: string, ...raw: unknown[]) => {
             const ack = raw.at(-1);
+
+            if (typeof raw[0] === 'string') {
+                received.push(raw[0]);
+            }
 
             if (ignored.has(event)) {
                 return;
@@ -75,9 +99,16 @@ export async function startSocketIoServer(port?: number): Promise<SocketIoServer
 
         socket.on('disconnect', () => {
             clients.delete(socket);
+            tally.leave(socket);
         });
     };
 
+    http.on('connection', (line: Line) => {
+        lines.add(line);
+        line.once('close', () => {
+            lines.delete(line);
+        });
+    });
     server.on('connection', wire);
     server.of(/^\/[\w-]+$/u).on('connection', wire);
 
@@ -94,6 +125,20 @@ export async function startSocketIoServer(port?: number): Promise<SocketIoServer
     return {
         url: `http://127.0.0.1:${String(address.port)}`,
         clientCount: () => clients.size,
+        live: tally.live,
+        peakLive: tally.peakLive,
+        accepted: tally.accepted,
+        received: () => received,
+        cutClients: () => {
+            for (const line of lines) {
+                line.destroy();
+            }
+
+            for (const socket of clients) {
+                tally.leave(socket);
+                socket.conn.close(true);
+            }
+        },
         broadcast: (event, data) => {
             if (data === undefined) {
                 emitNamed(server)(event);
@@ -149,4 +194,34 @@ function isAck(value: unknown): value is (...reply: unknown[]) => void {
  */
 function emitNamed(emitter: Socket | Server): (event: string, ...data: unknown[]) => void {
     return emitter.emit.bind(emitter) as (event: string, ...data: unknown[]) => void;
+}
+
+/**
+ * A Socket.IO server whose `/stuck` namespace never lets anyone in: its middleware never answers,
+ * the way an auth check that hangs looks. The engine opens; the join never does.
+ */
+export async function startStuckNamespaceServer(): Promise<{
+    url: string;
+    close: () => Promise<void>;
+}> {
+    const http = createServer();
+    const server = new Server(http);
+
+    server.of('/stuck').use(() => undefined);
+    await new Promise<void>((resolve) => {
+        http.listen(0, '127.0.0.1', resolve);
+    });
+
+    const address = http.address();
+
+    if (address === null || typeof address === 'string') {
+        throw new Error('the test server listens on a port');
+    }
+
+    return {
+        url: `http://127.0.0.1:${String(address.port)}/stuck`,
+        close: async () => {
+            await server.close();
+        },
+    };
 }

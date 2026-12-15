@@ -1,6 +1,7 @@
-import { concreteAuthSchema, type CollectionItem, type ConcreteAuth } from '@mandor/schema';
+import { authConfigSchema, type CollectionItem, type ConcreteAuth } from '@mandor/schema';
 
 import { chooseByKey, type KeyHandlers } from '../choose/choose-by-key.js';
+import { concreteAuthOf } from '../export/concrete-auth-of.js';
 import type { InteropSecurityScheme } from '../ir/interop-document.js';
 import { irEqual } from '../ir/ir-equal.js';
 
@@ -28,11 +29,15 @@ export function defaultSecurityOf(
     return name === null ? [] : [name];
 }
 
-/** The auth the request itself carries, without inheriting: the folder's is registered apart. */
-export function ownAuthOf(item: CollectionItem): ConcreteAuth | undefined {
-    const auth = concreteAuthSchema.safeParse(item.body['auth']);
+/**
+ * The auth the request itself carries, without inheriting: the folder's is registered apart. A
+ * level that says it inherits inherits, whatever else it carries, as every reader of the chain
+ * takes it.
+ */
+export function ownAuthOf(item: Pick<CollectionItem, 'body'>): ConcreteAuth | undefined {
+    const auth = authConfigSchema.safeParse(item.body['auth']);
 
-    return auth.success ? auth.data : undefined;
+    return auth.success ? concreteAuthOf(auth.data) : undefined;
 }
 
 /**

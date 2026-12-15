@@ -1,8 +1,8 @@
 import {
     childrenInOrder,
     claimStem,
+    describedRowsOf,
     listedRows,
-    namedRowsOf,
     type FormatFile,
     type WorkspaceFolderNode,
 } from '@mandor/interop-core';
@@ -37,7 +37,7 @@ export function folderFilesOf(
                 info: { name: folder.name, type: 'folder', seq },
                 ...(description === undefined ? {} : { docs: description }),
                 request: {
-                    ...listedRows('headers', namedRowsOf(headers)),
+                    ...listedRows('headers', describedRowsOf(headers)),
                     ...listedRows('variables', variableDocumentsOf(variables)),
                     ...authEntryOf(auth),
                     ...listedRows('scripts', scriptBlocksOf(scripts)),

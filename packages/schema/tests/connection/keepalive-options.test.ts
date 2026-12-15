@@ -7,9 +7,10 @@ import {
 } from '../../src/connection/keepalive-options.js';
 
 describe('DEFAULT_KEEPALIVE_OPTIONS', () => {
-    it('stays off, and when on it pings every thirty seconds and waits ten for the pong', () => {
+    /** A line that died without closing would otherwise read as open until a send fails. */
+    it('is on, pinging every thirty seconds and waiting ten for the pong', () => {
         expect(DEFAULT_KEEPALIVE_OPTIONS).toEqual({
-            enabled: false,
+            enabled: true,
             intervalMs: 30_000,
             pongTimeoutMs: 10_000,
         });

@@ -7,7 +7,11 @@ export type TakenRoutes = Map<string, Set<string>>;
  * The id a name takes on disk, free of the ones already taken. A name an id cannot keep still
  * has to enter, so it takes the plain word of its kind: `slugify` throws only for such a name.
  */
-export function slugFor(name: string, taken: readonly string[], fallback: string): string {
+export function slugFor(
+    name: string,
+    taken: readonly string[] | ReadonlySet<string>,
+    fallback: string,
+): string {
     try {
         return slugify(name, taken);
     } catch {
@@ -23,7 +27,7 @@ export function claimRoute(
     fallback: string,
 ): string {
     const used = taken.get(parent) ?? new Set<string>();
-    const slug = slugFor(name, [...used], fallback);
+    const slug = slugFor(name, used, fallback);
 
     taken.set(parent, used.add(slug));
 

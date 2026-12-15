@@ -67,6 +67,7 @@ describe('what a socket delivers and what it writes, put on the timeline', () =>
             },
             origin: undefined,
             payload: { query: '{ hello }' },
+            resume: false,
         });
 
         recordIncoming(connection, {

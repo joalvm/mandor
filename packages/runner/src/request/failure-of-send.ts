@@ -26,21 +26,55 @@ const CODE_OF_REASON: Record<SyncSendReason, ErrorCode> = {
 };
 
 /**
- * The refusal a failed send comes back with. The transport it was handed says whether the error
- * is its own and why; the reason decides the code. The rest is an error of any run.
+ * The codes a send that wrote says instead when it was cut short after it connected: the server may
+ * have applied the change before the answer failed to come. The other reasons never got past the
+ * door, so they say the same whatever the send wrote.
  */
-export function failureOfSend(error: unknown, reasonOf: SyncTransport['sendReasonOf']): Err {
+const CODE_OF_CUT_WRITE: Partial<Record<SyncSendReason, ErrorCode>> = {
+    closed: 'request-closed-unsure',
+    'timeout-total': 'request-timeout-unsure',
+};
+
+/** One code for each reason a GraphQL payload cannot be built: the window says which one it was. */
+const CODE_OF_PAYLOAD: Record<GraphqlPayloadError['reason'], ErrorCode> = {
+    variables: 'graphql-variables-invalid',
+    syntax: 'graphql-query-syntax',
+    subscription: 'graphql-subscription-over-http',
+};
+
+/**
+ * The code a GraphQL payload that cannot be built crosses the bridge with, here and over a socket.
+ * The detail, such as the line and column of a syntax error, still travels as the message.
+ */
+export function graphqlPayloadCode(error: GraphqlPayloadError): ErrorCode {
+    return CODE_OF_PAYLOAD[error.reason];
+}
+
+function codeOfReason(reason: SyncSendReason, { writes }: { writes: boolean }): ErrorCode {
+    return (writes ? CODE_OF_CUT_WRITE[reason] : undefined) ?? CODE_OF_REASON[reason];
+}
+
+/**
+ * The refusal a failed send comes back with. The transport it was handed says whether the error
+ * is its own and why; the reason decides the code, and whether the send writes decides whether a
+ * cut one says the server may have applied it. The rest is an error of any run.
+ */
+export function failureOfSend(
+    error: unknown,
+    reasonOf: SyncTransport['sendReasonOf'],
+    sent: { writes: boolean },
+): Err {
     const reason = reasonOf(error);
 
     if (reason !== undefined) {
         return failure(
-            CODE_OF_REASON[reason],
+            codeOfReason(reason, sent),
             error instanceof Error ? error.message : String(error),
         );
     }
 
     if (error instanceof GraphqlPayloadError) {
-        return failure('bad-request', error.message);
+        return failure(graphqlPayloadCode(error), error.message);
     }
 
     if (error instanceof RepoFileError) {

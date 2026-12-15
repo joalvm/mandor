@@ -16,6 +16,7 @@ type ConnectionsActions = {
     setConnectionState: (connectionId: string, state: WsState, attempt?: number) => void;
     setRecording: (connectionId: string, recording: RecordStatus) => void;
     setRenaming: (connectionId: string | null) => void;
+    setRevivable: (connectionId: string, revivable: boolean) => void;
     upsertConnection: (connection: Connection) => void;
 };
 
@@ -91,6 +92,7 @@ function actionsFor(set: ConnectionsStoreApi['setState']): ConnectionsActions {
                 openedAt: without(state.openedAt, connectionId),
                 recordings: without(state.recordings, connectionId),
                 renaming: state.renaming === connectionId ? null : state.renaming,
+                revivable: without(state.revivable, connectionId),
                 states: without(state.states, connectionId),
             }));
         },
@@ -114,6 +116,19 @@ function actionsFor(set: ConnectionsStoreApi['setState']): ConnectionsActions {
         setRenaming: (renaming) => {
             set({ renaming });
         },
+        setRevivable: (connectionId, revivable) => {
+            set((state) => {
+                if ((state.revivable[connectionId] === true) === revivable) {
+                    return state;
+                }
+
+                return {
+                    revivable: revivable
+                        ? { ...state.revivable, [connectionId]: true }
+                        : without(state.revivable, connectionId),
+                };
+            });
+        },
         setConnectionState: (connectionId, wsState, attempt) => {
             set((state) => ({
                 states: { ...state.states, [connectionId]: wsState },
@@ -127,6 +142,7 @@ function actionsFor(set: ConnectionsStoreApi['setState']): ConnectionsActions {
         upsertConnection: (connection) => {
             set((state) => ({
                 connections: upsert(state.connections, connection).toSorted(byName),
+                revivable: without(state.revivable, connection.id),
             }));
         },
     };

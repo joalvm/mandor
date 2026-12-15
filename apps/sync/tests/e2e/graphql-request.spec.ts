@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { expect, test, type ElectronApplication, type Locator, type Page } from '@playwright/test';
 
+import { SUGGEST_KEY } from '../../../../packages/ui/tests/support/editor-keys.js';
 import { editorLines } from '../../../../packages/ui/tests/support/editor-lines.js';
 import { openSection } from '../../../../packages/ui/tests/support/open-section.js';
 import { itemText, localRepo, PERSONAL } from './support/disk-names.js';
@@ -96,7 +97,7 @@ test('a GraphQL request born from the add asks for its schema and offers it whil
     expect(introspections(server)).toBe(1);
 
     await writeQuery(page, '{ us');
-    await page.keyboard.press('ControlOrMeta+Space');
+    await page.keyboard.press(SUGGEST_KEY);
 
     await expect(page.locator('.suggest-widget')).toContainText('user');
     await page.keyboard.press('Escape');
@@ -138,6 +139,39 @@ test('the documentation of the fetched schema opens beside the query and is walk
 
     await expect(docs).toHaveCount(0);
     await expect(rail).toBeVisible();
+});
+
+/**
+ * A type of hundreds of fields draws the ones in view of its page, and the others as the page
+ * scrolls to them: the last field is reached and seen, and the list never holds them all at once.
+ */
+test('the documentation of a large type draws the fields in view, down to the last one', async () => {
+    const docs = page.getByRole('region', { name: 'Documentation' });
+    const fields = docs.getByRole('region', { name: 'Fields' });
+
+    await page.getByRole('button', { name: 'Documentation', exact: true }).click();
+    await docs
+        .getByRole('region', { name: 'All schema types' })
+        .getByText('Catalog', { exact: true })
+        .click();
+
+    await expect(fields.getByRole('heading')).toContainText('600');
+    await expect(fields.getByRole('listitem').first()).toContainText('Item 0 of the catalog.');
+    expect(await fields.getByRole('listitem').count()).toBeLessThan(100);
+
+    await expect
+        .poll(async () => {
+            await docs.locator('[data-part="docs-page"]').evaluate((scroller) => {
+                scroller.scrollTop = scroller.scrollHeight;
+            });
+
+            return fields.getByRole('listitem').last().textContent();
+        })
+        .toContain('item599');
+    await expect(fields.getByRole('listitem').last()).toBeInViewport();
+    expect(await fields.getByRole('listitem').count()).toBeLessThan(100);
+
+    await docs.getByRole('button', { name: 'Hide documentation' }).click();
 });
 
 /** As in GraphiQL: the operation the caret was last in runs, not the first of the document. */
@@ -221,7 +255,7 @@ test('a schema file imported from the section of the schema is the one the edito
 
     await openSection(page, 'Query');
     await writeQuery(page, '{ or');
-    await page.keyboard.press('ControlOrMeta+Space');
+    await page.keyboard.press(SUGGEST_KEY);
 
     await expect(page.locator('.suggest-widget')).toContainText('order');
     await page.keyboard.press('Escape');

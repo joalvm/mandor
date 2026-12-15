@@ -1,4 +1,4 @@
-import { useMessages } from '@mandor/i18n';
+import { useLanguage, useMessages } from '@mandor/i18n';
 import { fireAndForget } from '@mandor/shell';
 import { IconButton } from '@mandor/ui';
 import { useStore } from 'zustand';
@@ -8,6 +8,7 @@ import {
     NO_LIVE_OPERATIONS,
 } from '../../../operation-composer/live-operations-store.js';
 import { stopOperation } from '../../../operation-composer/stop-operation.js';
+import { formatActivityTime } from '../../lib/format-activity-time.js';
 
 type LiveOperationsProps = {
     /** The connection whose operations stand here; none for a timeline that belongs to no connection. */
@@ -15,13 +16,16 @@ type LiveOperationsProps = {
 };
 
 /**
- * The operations still alive on a connection, in a line over its timeline, each with the way to
- * stop it. A subscription goes on until somebody says so, and a list that hid it would leave the
- * way out to whoever remembered to look. The line is there only while one runs, in the gray of
- * the rest of the chrome: nothing here is a state to alarm about.
+ * The operations still alive on a connection, in a line over its timeline, each with the time it
+ * started and the way to stop it. Two subscriptions of one name tell apart by that time: an
+ * ordinal would change meaning the moment the first one ended. A subscription goes on until
+ * somebody says so, and a list that hid it would leave the way out to whoever remembered to look.
+ * The line is there only while one runs, in the gray of the rest of the chrome: nothing here is a
+ * state to alarm about.
  */
 export function LiveOperations({ connectionId }: LiveOperationsProps) {
     const messages = useMessages('connections');
+    const language = useLanguage();
     const alive = useStore(
         liveOperationsStore,
         (state) =>
@@ -39,8 +43,9 @@ export function LiveOperations({ connectionId }: LiveOperationsProps) {
             className="flex h-section shrink-0 items-center gap-gap-control overflow-hidden border-b border-border-subtle px-pad-panel text-xs text-text-secondary"
             data-part="live-operations"
         >
-            {alive.map(({ name, operationId }) => {
+            {alive.map(({ name, operationId, startedAt }) => {
                 const label = name ?? messages('operationAnonymous');
+                const time = formatActivityTime(startedAt, language);
 
                 return (
                     <li
@@ -49,9 +54,17 @@ export function LiveOperations({ connectionId }: LiveOperationsProps) {
                         key={operationId}
                     >
                         <span className="min-w-0 truncate">{label}</span>
+                        <time
+                            className="shrink-0 tabular-nums"
+                            dateTime={new Date(startedAt).toISOString()}
+                        >
+                            {time}
+                        </time>
                         <IconButton
                             icon="close"
-                            label={messages('stopOperation', { name: label })}
+                            label={messages('stopOperation', {
+                                name: messages('liveOperationSince', { name: label, time }),
+                            })}
                             onClick={() => {
                                 fireAndForget(stopOperation(connectionId, operationId));
                             }}

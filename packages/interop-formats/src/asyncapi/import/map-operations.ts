@@ -1,4 +1,8 @@
-import type { AsyncAPIDocumentInterface, OperationInterface } from '@asyncapi/parser';
+import type {
+    AsyncAPIDocumentInterface,
+    MessageInterface,
+    OperationInterface,
+} from '@asyncapi/parser';
 import {
     type InteropOperation,
     type InteropPayloadSchema,
@@ -48,7 +52,7 @@ export function operationsOf(
                     ? undefined
                     : messageOf(
                           first,
-                          rawMessageOf(rawOperation),
+                          resolvedMessageOf(first),
                           operation.id() ?? fallback,
                           payloadSchemas,
                       );
@@ -87,22 +91,13 @@ function rawOperationOf(
     return isRecord(leaf) ? leaf : undefined;
 }
 
-function rawMessageOf(
-    rawOperation: Record<string, unknown> | undefined,
-): Record<string, unknown> | undefined {
-    const direct = rawOperation?.['message'];
+/**
+ * The message as the document says it once its pointers are followed: an operation points at the
+ * message of its channel, and the channel at the one of `components`, so what the message carries
+ * is not where the operation is written.
+ */
+function resolvedMessageOf(message: MessageInterface): Record<string, unknown> | undefined {
+    const written: unknown = message.json();
 
-    if (isRecord(direct)) {
-        return direct;
-    }
-
-    const listed = rawOperation?.['messages'];
-
-    if (!Array.isArray(listed)) {
-        return undefined;
-    }
-
-    const first: unknown = listed[0];
-
-    return isRecord(first) ? first : undefined;
+    return isRecord(written) ? written : undefined;
 }

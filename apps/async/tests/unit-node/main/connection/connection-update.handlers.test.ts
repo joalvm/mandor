@@ -173,7 +173,7 @@ describe('updating a connection from the renderer', () => {
     it('refuses a change that would break the connection', async () => {
         await expect(
             update({ ...WORKSPACE, connectionId: ecoId, changes: { url: 'file:///etc/passwd' } }),
-        ).resolves.toMatchObject({ ok: false, error: { code: 'bad-request' } });
+        ).resolves.toMatchObject({ ok: false, error: { code: 'ws-url-scheme' } });
 
         await expect(
             update({ ...WORKSPACE, connectionId: ecoId, changes: {} }),
@@ -181,6 +181,17 @@ describe('updating a connection from the renderer', () => {
             ok: true,
             value: { url: 'wss://echo.example/socket' },
         });
+    });
+
+    /** The refusal lands on the connection while the person types: it says what to fix. */
+    it.each([
+        ['ws://', 'ws-url-invalid'],
+        ['ws://echo example', 'ws-url-invalid'],
+        ['echo.example/socket', 'ws-url-scheme'],
+    ])('refuses the url %s with the code that says what is wrong with it', async (url, code) => {
+        await expect(
+            update({ ...WORKSPACE, connectionId: ecoId, changes: { url } }),
+        ).resolves.toMatchObject({ ok: false, error: { code } });
     });
 
     it('answers a connection that is not there with a read failure', async () => {

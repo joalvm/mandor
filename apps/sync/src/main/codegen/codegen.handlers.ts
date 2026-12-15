@@ -1,4 +1,4 @@
-import { curlRequestOf, snippetOf, SnippetError, type SnippetRequest } from '@mandor/codegen';
+import { curlRequestOf, snippetOf, type SnippetRequest } from '@mandor/codegen';
 import { activeRepo, type HandlerIpc } from '@mandor/host';
 import {
     type ReadSecretValue,
@@ -60,21 +60,11 @@ async function snippetOfInput(
     }
 
     const { request, leftOutFile } = snippetRequestOf(resolved.value);
-    // Before the library: it encodes the url, and a secret already encoded no longer matches.
+    // Before writing: a writer may encode the url, and a secret already encoded no longer matches.
     // Only what was marked secret is hidden; a value written by hand leaves as it was written.
     const safe = redactMessage(request) as SnippetRequest;
 
-    try {
-        const code = snippetOf(safe, input.target, resolved.value.settings);
-
-        return success({ code, leftOutFile });
-    } catch (error) {
-        if (error instanceof SnippetError) {
-            return failure('snippet-failed', error.message);
-        }
-
-        throw error;
-    }
+    return success({ code: snippetOf(safe, input.target, resolved.value.settings), leftOutFile });
 }
 
 async function snippet(deps: CodegenHandlerDeps, raw: unknown): Promise<Result<Snippet>> {
@@ -88,7 +78,7 @@ async function snippet(deps: CodegenHandlerDeps, raw: unknown): Promise<Result<S
         return await snippetOfInput(deps, input.data);
     } catch (error) {
         // The same refusals a send gives for the same request, from the same function.
-        return failureOfSend(error, notSent);
+        return failureOfSend(error, notSent, { writes: false });
     }
 }
 

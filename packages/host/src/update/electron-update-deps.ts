@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 
 import { app, shell } from 'electron';
 
-import { settle } from '../runtime/hold-quit-for-session.js';
+import { settleInTime } from '../runtime/hold-quit-for-session.js';
 import type { Logger } from '../log/create-logger.js';
 import { createUpdateDeps } from './create-update-deps.js';
 
@@ -18,7 +18,7 @@ export function electronUpdateDeps(logger: Logger, homepage: string) {
         homepage,
         logger,
         openExternal: (url) => shell.openExternal(url),
-        settle,
+        settle: () => settleInTime(),
         version: app.getVersion(),
     });
 }

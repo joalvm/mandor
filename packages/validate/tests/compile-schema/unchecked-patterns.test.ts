@@ -26,6 +26,12 @@ describe('where a schema writes the patterns no check reads', () => {
         ]);
     });
 
+    it('lands on the name of patternProperties the checker leaves out, not on its schema', () => {
+        const text = '{"patternProperties": {"^x-": {}, "^(a|aa){1,40}$": {"type": "number"}}}';
+
+        expect(uncheckedPatternRanges(text)).toEqual([rangeOf(text, '"^(a|aa){1,40}$"')]);
+    });
+
     it('lands nowhere in a schema whose patterns are all checked', () => {
         expect(uncheckedPatternRanges('{"pattern": "^(a+)+$"}')).toEqual([]);
     });

@@ -16,15 +16,32 @@ describe('websocketDocumentOf', () => {
         expect(insomniaIdOf('ws-req', 'lobby')).toMatch(/^ws-req_[0-9a-f]{32}$/);
     });
 
-    it('writes the headers, the subprotocols in their header, and the switched off ones marked', () => {
+    it('writes the headers in their order, the switched off ones marked, and the subprotocols last', () => {
         const document = websocketDocumentOf(LOBBY, undefined);
 
         expect(document['headers']).toEqual([
             { name: 'x-room', value: '7' },
-            { name: 'Sec-WebSocket-Protocol', value: 'chat, superchat' },
             { name: 'x-off', value: '1', disabled: true },
+            { name: 'Sec-WebSocket-Protocol', value: 'chat, superchat' },
         ]);
         expect(document['parameters']).toEqual([{ name: 'room', value: '1' }]);
+    });
+
+    it('writes what each header and each parameter says of itself', () => {
+        const document = websocketDocumentOf(
+            {
+                ...LOBBY,
+                headers: [{ key: 'x-room', value: '7', enabled: true, description: 'La sala' }],
+                params: [{ key: 'room', value: '1', enabled: true, description: 'Cuál' }],
+            },
+            undefined,
+        );
+
+        expect(document['headers']).toEqual([
+            { name: 'x-room', value: '7', description: 'La sala' },
+            { name: 'Sec-WebSocket-Protocol', value: 'chat, superchat' },
+        ]);
+        expect(document['parameters']).toEqual([{ name: 'room', value: '1', description: 'Cuál' }]);
     });
 
     it('speaks its own auth, and the one of the workspace when it has none', () => {

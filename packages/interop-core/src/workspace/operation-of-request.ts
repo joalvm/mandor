@@ -23,9 +23,10 @@ export type RequestFolder = { name: string; auth?: ConcreteAuth | undefined };
 
 /**
  * The body keys this turn claims for typed fields: the envelope's own — kind, name, tags,
- * origin —, every field of the request model, and the auth the file carries beside them.
- * Everything else the body holds stays loose and rides back as extras, which is what makes a
- * key the import kept come out again.
+ * origin —, every field of the request model, those only a GraphQL request has (its operation
+ * and its schema) and the scripts, and the auth the file carries beside them. Everything else
+ * the body holds stays loose and rides back as extras, which is what makes a key the import
+ * kept come out again: a key of the model never does, no document has a place for it.
  */
 const CLAIMED_REQUEST_KEYS = new Set([
     'kind',
@@ -44,6 +45,9 @@ const CLAIMED_REQUEST_KEYS = new Set([
     'settings',
     'description',
     'auth',
+    'graphql',
+    'schema',
+    'scripts',
 ]);
 
 /**

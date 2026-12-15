@@ -61,7 +61,7 @@ export { type ConnectionPatch, connectionTextWith } from './connection/connectio
 export { updateConnection } from './connection/update-connection.js';
 export { type ConnectionEdit, editConnection } from './connection/edit-connection.js';
 
-export { atomicWrite } from './disk/atomic-write.js';
+export { atomicWrite, isWriteTemporary } from './disk/atomic-write.js';
 export { ChangedOnDiskError } from './disk/changed-on-disk-error.js';
 export { contentHashOf } from './disk/content-hash.js';
 export { type Hashed, readHashed } from './disk/read-hashed.js';
@@ -165,4 +165,5 @@ export { writeDefaultEnvironment } from './workspace/write-default-environment.j
 export { applyImportPlan } from './import/apply-import-plan.js';
 export { buildImportPlan, type ImportKeeps } from './import/build-import-plan.js';
 export { heldOf, holdSecrets, type HeldSecrets } from './import/held-secrets.js';
-export { readPicked } from './import/read-picked.js';
+export { PICK_LIMITS, readPicked } from './import/read-picked.js';
+export { PickTooLargeError } from './import/pick-too-large-error.js';

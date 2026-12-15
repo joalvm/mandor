@@ -46,6 +46,13 @@ describe('reading a workspace as the intermediate model', () => {
         });
     });
 
+    it('says again what the workspace says of itself', () => {
+        expect(workspaceToIr(workspace({ description: 'Todo lo de la tienda.' })).description).toBe(
+            'Todo lo de la tienda.',
+        );
+        expect(workspaceToIr(workspace())).not.toHaveProperty('description');
+    });
+
     it('turns every connection into the server its url speaks', () => {
         const ir = workspaceToIr(
             workspace({
@@ -152,6 +159,31 @@ describe('reading a workspace as the intermediate model', () => {
         expect(ir.channels).toEqual([
             { name: '{{tenant}}.pedidos', address: '{{tenant}}.pedidos', extras: {} },
         ]);
+    });
+
+    it('says nothing of a GraphQL operation of a socket: no operation, no channel', () => {
+        const ir = workspaceToIr(
+            workspace({
+                collections: [
+                    {
+                        name: 'tienda',
+                        settings: { variables: [], headers: [] },
+                        folders: [],
+                        items: [
+                            item({ name: 'saludo', body: { channel: 'saludos' } }),
+                            item({
+                                kind: 'operation',
+                                name: 'contar',
+                                body: { graphql: { query: 'subscription { n }' } },
+                            }),
+                        ],
+                    },
+                ],
+            }),
+        );
+
+        expect(ir.operations.map(({ name }) => name)).toEqual(['saludo']);
+        expect(ir.channels.map(({ name }) => name)).toEqual(['saludos']);
     });
 
     /** The channel an item answers for is the same the document turns into a channel. */

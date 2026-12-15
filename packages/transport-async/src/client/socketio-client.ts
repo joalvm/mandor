@@ -1,3 +1,4 @@
+import { DEFAULT_HANDSHAKE_TIMEOUT_MS } from './client-network.js';
 import { SocketIoSendError } from './socketio-send-error.js';
 import type { AsyncClientEvents, AsyncClientSend } from './async-client.js';
 import { dialSocketIo, type DialedSocket, type SocketIoDialOptions } from './socketio-dial.js';
@@ -27,6 +28,7 @@ export type SocketIoClientOptions = SocketIoDialOptions & {
 export class SocketIoClient {
     private socket: DialedSocket | undefined;
     private current: WsClientState = 'idle';
+    private deadline: ReturnType<typeof setTimeout> | undefined;
 
     constructor(
         private readonly url: string,
@@ -49,6 +51,7 @@ export class SocketIoClient {
         const socket = dialSocketIo(uriWithNamespace(this.url, namespace), dial);
 
         this.socket = socket;
+        this.armDeadline(socket);
 
         socket.on('connect', () => {
             this.setState('open');
@@ -108,24 +111,77 @@ export class SocketIoClient {
         const wasOpen = this.current === 'open';
 
         this.setState('closing');
-        this.socket?.disconnect();
+
+        if (wasOpen) {
+            this.socket?.disconnect();
+
+            return;
+        }
 
         // The protocol fires no ending for a socket that never joined, and whoever waits for one
         // would wait for ever: the attempt it just dropped ends here, the way an aborted
-        // websocket attempt ends.
-        if (!wasOpen) {
-            this.setState('closed');
-            this.events.onClose(HANGUP_CLOSE_CODE, '');
-        }
+        // websocket attempt ends. Its request in flight goes with it, not at the clock of the
+        // handshake.
+        this.dropAttempt();
+        this.setState('closed');
+        this.events.onClose(HANGUP_CLOSE_CODE, '');
     }
 
     dispose(): void {
         const socket = this.socket;
+        const joining = this.current === 'connecting';
 
         this.socket = undefined;
+        this.stopDeadline();
         socket?.removeAllListeners();
         socket?.disconnect();
+
+        if (joining) {
+            socket?.abort();
+        }
+
         this.current = 'closed';
+    }
+
+    /**
+     * The join answers to the handshake timeout as a whole: the protocol's own clock stops once
+     * the engine opens, and a namespace that never answers would hold the attempt for as long as
+     * the server cares to. Past it, the attempt fails the way the engine fails one of its own.
+     * Every end of the attempt stops the clock, so one that runs out always finds it joining.
+     */
+    private armDeadline(socket: DialedSocket): void {
+        this.deadline = setTimeout(() => {
+            this.dropAttempt();
+            this.handleError(new Error('timeout'));
+        }, this.options.handshakeTimeoutMs ?? DEFAULT_HANDSHAKE_TIMEOUT_MS);
+
+        socket.on('connect', () => {
+            this.stopDeadline();
+        });
+        socket.on('connect_error', () => {
+            this.stopDeadline();
+        });
+        socket.on('disconnect', () => {
+            this.stopDeadline();
+        });
+    }
+
+    private stopDeadline(): void {
+        clearTimeout(this.deadline);
+        this.deadline = undefined;
+    }
+
+    /**
+     * Ends an attempt that has not opened, and silences it: what the protocol would still say of
+     * it — a failed handshake after the end — is no news, and what is in flight is destroyed.
+     */
+    private dropAttempt(): void {
+        const socket = this.socket;
+
+        this.stopDeadline();
+        socket?.removeAllListeners();
+        socket?.disconnect();
+        socket?.abort();
     }
 
     private setState(state: WsClientState): void {
@@ -134,6 +190,12 @@ export class SocketIoClient {
     }
 
     private handleDisconnect(reason: string): void {
+        // The protocol says it twice of an attempt whose line broke before it joined: a failed
+        // handshake and then an ending. It ended with the first, and a second would be retried too.
+        if (this.current === 'closed') {
+            return;
+        }
+
         this.setState('closed');
         this.events.onClose(CLOSE_CODE_OF_REASON.get(reason) ?? HANGUP_CLOSE_CODE, reason);
     }

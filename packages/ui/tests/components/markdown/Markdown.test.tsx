@@ -93,4 +93,15 @@ describe('markdown', () => {
 
         expect(container.firstElementChild).toHaveAttribute('data-text-zoom', '4');
     });
+
+    /** A doc comes down from an origin like any file: one built to nest deep must not stop the window. */
+    it('shows a text that nests too deep as it is written, at once', () => {
+        const deep = `${'>'.repeat(20_000)} hondo`;
+        const started = performance.now();
+        const { container } = render(<Markdown value={deep} />);
+
+        expect(container.querySelector('[data-part="markdown-plain"]')?.textContent).toBe(deep);
+        expect(screen.queryByRole('blockquote')).toBeNull();
+        expect(performance.now() - started).toBeLessThan(2_000);
+    });
 });

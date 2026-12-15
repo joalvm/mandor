@@ -15,6 +15,7 @@ describe('the starting point of the connections slice', () => {
             openedAt: {},
             recordings: {},
             renaming: null,
+            revivable: {},
             states: {},
         });
     });
