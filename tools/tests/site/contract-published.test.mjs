@@ -133,57 +133,59 @@ describe('the contract in the built site', () => {
 });
 
 describe('the contract a site is given', () => {
-    const repos = [];
+    const folders = [];
 
+    /** A repository holding the folders of these revisions. */
     async function repo(revisions) {
         const root = await repoWith(revisions);
 
-        repos.push(root);
+        folders.push(root);
 
         return root;
     }
 
-    async function written(revisions, published) {
-        const repoRoot = await repo(revisions);
+    /** What writing the contract of a repository into a new site folder does, for these published. */
+    async function writeInto(repoRoot, published, siteUrl = SITE_URL) {
         const outDir = await mkdtemp(join(tmpdir(), 'mandor-contract-out-'));
 
-        repos.push(outDir);
-        await writeContract({ repoRoot, outDir, siteUrl: 'https://example.test/docs/', published });
+        folders.push(outDir);
+        await writeContract({ repoRoot, outDir, siteUrl, published });
 
         return outDir;
     }
 
+    async function written(revisions, published) {
+        return writeInto(await repo(revisions), published, 'https://example.test/docs/');
+    }
+
+    async function indexOf(outDir) {
+        return JSON.parse(await readFile(join(outDir, 'schemas/index.json'), 'utf8')).workspace;
+    }
+
     afterAll(async () => {
-        await Promise.all(repos.map((folder) => rm(folder, { recursive: true, force: true })));
+        await Promise.all(folders.map((folder) => rm(folder, { recursive: true, force: true })));
     });
 
     it('serves only the revisions it is told are published, not each folder it finds', async () => {
         const outDir = await written(['2.0.0', '3.0.0'], ['2.0.0']);
+        const { revisions } = await indexOf(outDir);
 
         expect(await readdir(join(outDir, 'schemas/workspace'))).toEqual(['2.0.0']);
-
-        const index = JSON.parse(await readFile(join(outDir, 'schemas/index.json'), 'utf8'));
-
-        expect(index.workspace.revisions.map((entry) => entry.revision)).toEqual(['2.0.0']);
+        expect(revisions.map((entry) => entry.revision)).toEqual(['2.0.0']);
     });
 
     it('orders revisions as numbers, so 2.10.0 comes after 2.9.0', async () => {
         const outDir = await written(['2.0.0', '2.9.0', '2.10.0'], ['2.10.0', '2.0.0', '2.9.0']);
-        const index = JSON.parse(await readFile(join(outDir, 'schemas/index.json'), 'utf8'));
+        const { latest, revisions } = await indexOf(outDir);
 
-        expect(index.workspace.revisions.map((entry) => entry.revision)).toEqual([
-            '2.0.0',
-            '2.9.0',
-            '2.10.0',
-        ]);
-        expect(index.workspace.latest).toBe('2.10.0');
+        expect(revisions.map((entry) => entry.revision)).toEqual(['2.0.0', '2.9.0', '2.10.0']);
+        expect(latest).toBe('2.10.0');
     });
 
     it('writes the addresses on the site address it is given, and the major as the format', async () => {
-        const outDir = await written(['3.1.4'], ['3.1.4']);
-        const index = JSON.parse(await readFile(join(outDir, 'schemas/index.json'), 'utf8'));
+        const { revisions } = await indexOf(await written(['3.1.4'], ['3.1.4']));
 
-        expect(index.workspace.revisions).toEqual([
+        expect(revisions).toEqual([
             {
                 revision: '3.1.4',
                 formatVersion: 3,
@@ -195,26 +197,18 @@ describe('the contract a site is given', () => {
 
     it('stops, naming the revision, when a published revision has no folder', async () => {
         const repoRoot = await repo(['2.0.0']);
-        const outDir = await mkdtemp(join(tmpdir(), 'mandor-contract-out-'));
 
-        repos.push(outDir);
-
-        await expect(
-            writeContract({ repoRoot, outDir, siteUrl: SITE_URL, published: ['2.0.0', '2.1.0'] }),
-        ).rejects.toThrow(`The published revision 2.1.0 has no folder at ${CONTRACT}/2.1.0/.`);
+        await expect(writeInto(repoRoot, ['2.0.0', '2.1.0'])).rejects.toThrow(
+            `The published revision 2.1.0 has no folder at ${CONTRACT}/2.1.0/.`,
+        );
     });
 
     it.each(['2.0', 'v2.0.0', '2.0.0-beta.1', '', '2.x.0'])(
         'stops when the published revision "%s" is not MAJOR.MINOR.PATCH',
         async (revision) => {
-            const repoRoot = await repo([]);
-            const outDir = await mkdtemp(join(tmpdir(), 'mandor-contract-out-'));
-
-            repos.push(outDir);
-
-            await expect(
-                writeContract({ repoRoot, outDir, siteUrl: SITE_URL, published: [revision] }),
-            ).rejects.toThrow(`The published revision "${revision}" is not MAJOR.MINOR.PATCH.`);
+            await expect(writeInto(await repo([]), [revision])).rejects.toThrow(
+                `The published revision "${revision}" is not MAJOR.MINOR.PATCH.`,
+            );
         },
     );
 
@@ -222,26 +216,19 @@ describe('the contract a site is given', () => {
         'stops when a published revision is missing its %s',
         async (name) => {
             const repoRoot = await repo(['2.0.0']);
-            const outDir = await mkdtemp(join(tmpdir(), 'mandor-contract-out-'));
 
-            repos.push(outDir);
             await rm(join(repoRoot, CONTRACT, '2.0.0', name));
 
-            await expect(
-                writeContract({ repoRoot, outDir, siteUrl: SITE_URL, published: ['2.0.0'] }),
-            ).rejects.toThrow(`The published revision 2.0.0 has no ${name}.`);
+            await expect(writeInto(repoRoot, ['2.0.0'])).rejects.toThrow(
+                `The published revision 2.0.0 has no ${name}.`,
+            );
         },
     );
 
     it('stops when no revision is published, since the site would have no latest', async () => {
-        const repoRoot = await repo([]);
-        const outDir = await mkdtemp(join(tmpdir(), 'mandor-contract-out-'));
-
-        repos.push(outDir);
-
-        await expect(
-            writeContract({ repoRoot, outDir, siteUrl: SITE_URL, published: [] }),
-        ).rejects.toThrow('No revision of the contract is published.');
+        await expect(writeInto(await repo([]), [])).rejects.toThrow(
+            'No revision of the contract is published.',
+        );
     });
 });
 
