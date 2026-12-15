@@ -23,7 +23,7 @@ import {
     readGraphqlSchemaCache,
     writeGraphqlSchemaCache,
 } from '@mandor/store-fs';
-import { OperationError } from '@mandor/transport-async';
+import { ConnectionManagerError, OperationError, WsClientError } from '@mandor/transport-async';
 import { resolveText, withDefaultScheme } from '@mandor/vars';
 
 import type { OpenedSocket } from './open-socket.js';
@@ -92,13 +92,35 @@ function lateAsk(): Err {
     return failure('request-timeout', 'The server did not answer the introspection query');
 }
 
+/** No socket was open to ask: the window says to connect, the way it does for one main never held. */
+function closedAsk(): Err {
+    return failure('graphql-schema-closed', 'the socket is not open');
+}
+
+/** The connection speaks no GraphQL, so it has no schema to give. */
+function notGraphqlAsk(): Err {
+    return failure('graphql-connection-not-graphql', 'the connection does not speak GraphQL');
+}
+
 const ASK_FAILURES: Partial<Record<OperationError['reason'], (error: OperationError) => Err>> = {
+    'connection-lost': closedAsk,
+    'connection-not-graphql': notGraphqlAsk,
     rejected: refusedAsk,
     timeout: lateAsk,
 };
 
-/** Why the socket gave no answer; a reason the table does not name means no socket to ask. */
+/**
+ * What main throws when it holds no open socket for the connection: none at all, or one between
+ * two sockets, waiting to dial again or hanging up.
+ */
+const NOT_OPEN = [ConnectionManagerError, WsClientError];
+
+/** Why the socket gave no answer; anything else is a send that failed. */
 function failureOfAsk(error: unknown): Err {
+    if (NOT_OPEN.some((closed) => error instanceof closed)) {
+        return closedAsk();
+    }
+
     const known = error instanceof OperationError ? ASK_FAILURES[error.reason]?.(error) : undefined;
 
     return known ?? failure('ws-send-failed', String(error));
@@ -154,7 +176,7 @@ export async function introspectOverSocket(
 
     // A socket main does not hold has nobody to ask: the window says to connect first.
     if (!deps.opened.has(input.connectionId)) {
-        return failure('graphql-schema-closed', 'the socket is not open');
+        return closedAsk();
     }
 
     try {
