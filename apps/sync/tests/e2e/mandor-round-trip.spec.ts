@@ -4,7 +4,10 @@ import { join } from 'node:path';
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 
 import { FULL_SYNC_WORKSPACE } from '../../../../packages/interop-formats/tests/conformance/full-sync-workspace.js';
-import { mandorTextOf } from '../../../../packages/interop-formats/tests/conformance/support/sample-text.js';
+import {
+    exportedAgainstSample,
+    mandorTextOf,
+} from '../../../../packages/interop-formats/tests/conformance/support/sample-text.js';
 import { diskTree, onDisk, workspaceNamed } from '../../../../tools/workspace/disk-by-name.mjs';
 import { snapshotOf, workspaceFiles } from '../../../../tools/workspace/workspace-snapshot.mjs';
 import { launch, makeSandbox } from './support/launch-app.js';
@@ -23,6 +26,14 @@ const HOLDS = [
     'graphql-schemas/Tienda.yaml',
     'graphql-schemas/Tienda.graphql',
 ];
+
+/** What the files of the sample on the disk lack of it, and the connections Request never writes. */
+function outOfPlace(files: readonly string[]): string[] {
+    return [
+        ...HOLDS.filter((label) => !files.includes(label)),
+        ...files.filter((label) => label.startsWith('connections/')),
+    ];
+}
 
 /** A workspace of the disk of the run, every file of it written with the names it goes by. */
 async function snapshotOnDisk(repoRoot: string, name: string): Promise<Record<string, string>> {
@@ -73,10 +84,11 @@ test('a workspace that goes out and comes in again is the same workspace on the 
         await bringIn(page, NAME, exported, `${NAME} (2)`);
 
         const first = await snapshotOnDisk(sandbox.repoRoot, NAME);
-        const files = Object.keys(first);
 
-        expect(HOLDS.filter((label) => !files.includes(label))).toEqual([]);
-        expect(files.filter((label) => label.startsWith('connections/'))).toEqual([]);
+        expect(outOfPlace(Object.keys(first))).toEqual([]);
+        // What leaves is the sample as it came in, its secret values aside: a field the import
+        // does not write to the disk is missing from both workspaces, and only shows here.
+        expect(await exportedAgainstSample('sync', FULL_SYNC_WORKSPACE, exported)).toEqual([]);
         await expect
             .poll(() => snapshotOnDisk(sandbox.repoRoot, `${NAME} (2)`), { timeout: 15_000 })
             .toEqual(first);

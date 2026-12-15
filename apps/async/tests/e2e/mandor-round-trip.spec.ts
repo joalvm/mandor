@@ -4,7 +4,10 @@ import { join } from 'node:path';
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 
 import { FULL_ASYNC_WORKSPACE } from '../../../../packages/interop-formats/tests/conformance/full-async-workspace.js';
-import { mandorTextOf } from '../../../../packages/interop-formats/tests/conformance/support/sample-text.js';
+import {
+    exportedAgainstSample,
+    mandorTextOf,
+} from '../../../../packages/interop-formats/tests/conformance/support/sample-text.js';
 import { diskTree, onDisk, workspaceNamed } from '../../../../tools/workspace/disk-by-name.mjs';
 import { snapshotOf, workspaceFiles } from '../../../../tools/workspace/workspace-snapshot.mjs';
 import { expectFirstRun } from './support/first-run.js';
@@ -76,6 +79,9 @@ test('a workspace that goes out and comes in again is the same workspace on the 
         const files = Object.keys(first);
 
         expect(HOLDS.filter((label) => !files.includes(label))).toEqual([]);
+        // What leaves is the sample as it came in, its secret values aside: a field the import
+        // does not write to the disk is missing from both workspaces, and only shows here.
+        expect(await exportedAgainstSample('async', FULL_ASYNC_WORKSPACE, exported)).toEqual([]);
         expect(files.filter((label) => label.startsWith('connections/'))).toHaveLength(
             FULL_ASYNC_WORKSPACE.connections.length,
         );

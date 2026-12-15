@@ -70,13 +70,15 @@ function itemOf(resource: ImportResource): CollectionItem {
         throw new Error(`the item ${resource.route} names no kind`);
     }
 
+    // The tags a document gives an item are the item's, beside its body, as the import writes them.
+    const { tags, ...body } = resource.fields;
     const stored = parseCollectionItem(
         collectionItemFields({
             kind: resource.itemKind,
             name: resource.name,
-            tags: [],
+            tags: Array.isArray(tags) ? tags.filter((tag) => typeof tag === 'string') : [],
             origin: resource.origin,
-            body: withExamplesApart(resource.fields),
+            body: withExamplesApart(body),
         }),
     );
 
