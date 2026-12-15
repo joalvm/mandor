@@ -16,6 +16,7 @@ import {
 import { credentialsAsHeader } from '../url/url-credentials.js';
 import { pollingAgentOf } from './polling-agent-of.js';
 import { proxyAgentOf } from './proxy-agent-of.js';
+import { dropStalledUpgrade, type EngineHolder } from './stalled-upgrade.js';
 
 /** How the bytes travel underneath the Socket.IO protocol. */
 export type EngineTransport = 'websocket-only' | 'polling-only' | 'polling-then-upgrade';
@@ -83,14 +84,14 @@ const DIALS: Record<SocketIoVersion, Dial> = {
     v2: dialV2,
     v4: (uri, options) => {
         const dialing = dialingOf(uri, options);
+        const socket = io(uri, {
+            ...dialing.options,
+            ...(options.auth === undefined ? {} : { auth: options.auth }),
+        });
 
-        return Object.assign(
-            io(uri, {
-                ...dialing.options,
-                ...(options.auth === undefined ? {} : { auth: options.auth }),
-            }),
-            { abort: dialing.abort },
-        );
+        dropStalledUpgrade(socket.io);
+
+        return Object.assign(socket, { abort: dialing.abort });
     },
 };
 
@@ -157,6 +158,7 @@ type V2Packet = { data: unknown[] };
 type AnyListener = (event: string, ...args: unknown[]) => void;
 
 type V2Socket = Omit<DialedSocket, 'abort' | 'onAny'> & {
+    readonly io: EngineHolder;
     onevent: (packet: V2Packet) => void;
 };
 
@@ -173,6 +175,8 @@ function dialV2(uri: string, options: SocketIoDialOptions): DialedSocket {
     }) as V2Socket;
     const anyListeners: AnyListener[] = [];
     const deliver = socket.onevent.bind(socket);
+
+    dropStalledUpgrade(socket.io);
 
     socket.onevent = (packet) => {
         const [event, ...args] = packet.data;

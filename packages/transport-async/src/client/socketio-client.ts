@@ -190,6 +190,12 @@ export class SocketIoClient {
     }
 
     private handleDisconnect(reason: string): void {
+        // The protocol says it twice of an attempt whose line broke before it joined: a failed
+        // handshake and then an ending. It ended with the first, and a second would be retried too.
+        if (this.current === 'closed') {
+            return;
+        }
+
         this.setState('closed');
         this.events.onClose(CLOSE_CODE_OF_REASON.get(reason) ?? HANGUP_CLOSE_CODE, reason);
     }
