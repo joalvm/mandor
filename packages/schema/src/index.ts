@@ -247,6 +247,7 @@ export {
     exampleKeys,
     examplesApart,
     uniqueExampleName,
+    withExamplesApart,
 } from './request/example-keys.js';
 export type { RequestLine } from './request/request-line.js';
 export {

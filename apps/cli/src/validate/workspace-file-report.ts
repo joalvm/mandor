@@ -1,5 +1,6 @@
 import { documentRootOf, isRecord } from '@mandor/interop-core';
 import {
+    bundleItemBody,
     MandorParseError,
     type MandorProblem,
     mandorProblems,
@@ -8,6 +9,7 @@ import {
 import {
     FormatVersionError,
     itemBodyIssue,
+    withExamplesApart,
     workspaceDocumentSchema,
     type WorkspaceKind,
 } from '@mandor/schema';
@@ -97,14 +99,44 @@ function itemIssuesIn(folder: unknown, path: KeyPath): ItemIssue[] {
     ];
 }
 
+/**
+ * The import leaves out the examples with no name, so a place among the examples it writes is one
+ * further on in the file: the place is told where the file has it.
+ */
+function placeInFile(body: Record<string, unknown>, place: PropertyKey[]): PropertyKey[] {
+    const [head, first, at, ...rest] = place;
+    const examples = body['examples'];
+
+    if (
+        head !== 'body' ||
+        first !== 'examples' ||
+        typeof at !== 'number' ||
+        !Array.isArray(examples)
+    ) {
+        return place;
+    }
+
+    const named = examples.flatMap((example: unknown, index) =>
+        isRecord(example) && typeof example['name'] === 'string' ? [index] : [],
+    );
+
+    return ['body', 'examples', named[at] ?? at, ...rest];
+}
+
 function itemIssueAt(item: unknown, path: KeyPath): ItemIssue[] {
     if (!isRecord(item) || typeof item['kind'] !== 'string' || !isRecord(item['body'])) {
         return [];
     }
 
-    const issue = itemBodyIssue(item['kind'], item['body']);
+    // What is checked is the body the import writes: scripts kept apart joined, examples filed.
+    const body = item['body'];
+    const issue = itemBodyIssue(item['kind'], withExamplesApart(bundleItemBody(body)));
 
-    return issue === undefined ? [] : [{ path: [...path, ...issue.path], message: issue.message }];
+    if (issue === undefined) {
+        return [];
+    }
+
+    return [{ path: [...path, ...placeInFile(body, issue.path)], message: issue.message }];
 }
 
 /**

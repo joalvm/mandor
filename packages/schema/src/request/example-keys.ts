@@ -73,3 +73,23 @@ export function uniqueExampleName(examples: Named, wanted: string): string {
 
     return name;
 }
+
+function isNamed(value: unknown): value is { name: string } {
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        typeof Reflect.get(value, 'name') === 'string'
+    );
+}
+
+/**
+ * The body of an item as an import writes it: a format lets two examples of a request share a
+ * name, and the tree files each under its own; an example with no name has no file, and is left out.
+ */
+export function withExamplesApart(body: Record<string, unknown>): Record<string, unknown> {
+    const examples = body['examples'];
+
+    return Array.isArray(examples)
+        ? { ...body, examples: examplesApart(examples.filter(isNamed)) }
+        : body;
+}

@@ -1,13 +1,13 @@
 import {
     collectionResourceOf,
-    definedOnly,
     inSequence,
     fingerprintOf,
     underCollection,
     type ImportResource,
 } from '@mandor/interop-core';
-import { foldImportedScripts, requestScriptsSchema, type WorkspaceBundle } from '@mandor/schema';
+import { foldImportedScripts, type WorkspaceBundle } from '@mandor/schema';
 
+import { bundleItemBody } from './bundle-item-body.js';
 import { mandorOrigin } from './mandor-origin.js';
 import { claimSlug } from './claim-slug.js';
 
@@ -18,23 +18,8 @@ type BundleFolder = BundleCollection['folders'][number];
 /** Where a group of items files: the route they hang from and the names its directory has taken. */
 type Directory = { route: string; taken: Set<string> };
 
-/**
- * The body of an item, with what an older bundle left beside its scripts joined to them, after
- * the own text of each moment.
- */
-function bodyOf(body: BundleItem['body']): Record<string, unknown> {
-    if (!('importedScripts' in body)) {
-        return body;
-    }
-
-    const { importedScripts, ...rest } = body;
-    const own = requestScriptsSchema.safeParse(rest['scripts']);
-
-    return definedOnly({ ...rest, scripts: foldImportedScripts(own.data, importedScripts) });
-}
-
 function itemOf(item: BundleItem, route: string, sourceId: string): ImportResource {
-    const body = bodyOf(item.body);
+    const body = bundleItemBody(item.body);
     const fields = item.tags.length === 0 ? body : { ...body, tags: item.tags };
 
     return {

@@ -1,5 +1,5 @@
 import type { ImportPlanEntry, ResourcePlace } from '@mandor/interop-core';
-import { collectionPlace, examplesApart, itemBodyProblem } from '@mandor/schema';
+import { collectionPlace, itemBodyProblem, withExamplesApart } from '@mandor/schema';
 
 import { createCollectionItem } from '../collection/create-collection-item.js';
 import { removeCollectionNode } from '../collection/remove-collection-node.js';
@@ -73,23 +73,6 @@ function tagsApart(fields: Record<string, unknown>): {
     const named = Array.isArray(tags) ? tags.filter((tag) => typeof tag === 'string') : [];
 
     return { tags: named, body };
-}
-
-function isNamed(value: unknown): value is { name: string } {
-    return (
-        typeof value === 'object' &&
-        value !== null &&
-        typeof Reflect.get(value, 'name') === 'string'
-    );
-}
-
-/** A format lets two examples of a request share a name; the tree files each under its own. */
-function withExamplesApart(fields: Record<string, unknown>): Record<string, unknown> {
-    const examples = fields['examples'];
-
-    return Array.isArray(examples)
-        ? { ...fields, examples: examplesApart(examples.filter(isNamed)) }
-        : fields;
 }
 
 function itemKindOf(entry: WritableEntry): string {
