@@ -20,7 +20,7 @@ a [`specs/mandor.md`](../specs/mandor.md). Lo que falta, sin plan todavía:
 | H12 — CLI y MCP                | hecho     |
 | H13 — GraphQL en las dos apps  | hecho     |
 | H14 — Docs publicadas y vars   | pendiente |
-| H15 — Confianza profesional    | abierto   |
+| H15 — Confianza profesional    | hecho     |
 
 - Un solo hito `abierto`. Sus planes se escriben al abrirlo, mirando el código que dejó el
   anterior. `docs/plans/hito-N/README.md` lleva una fila por plan con prerequisitos y estado.
