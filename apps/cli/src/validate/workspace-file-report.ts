@@ -1,11 +1,16 @@
-import { documentRootOf } from '@mandor/interop-core';
+import { documentRootOf, isRecord } from '@mandor/interop-core';
 import {
     MandorParseError,
     type MandorProblem,
     mandorProblems,
     parseMandorDocument,
 } from '@mandor/interop-formats';
-import { FormatVersionError, workspaceDocumentSchema, type WorkspaceKind } from '@mandor/schema';
+import {
+    FormatVersionError,
+    itemBodyIssue,
+    workspaceDocumentSchema,
+    type WorkspaceKind,
+} from '@mandor/schema';
 
 import { unknownKeys } from './unknown-keys.js';
 
@@ -69,11 +74,58 @@ function refusedAt(text: string, error: unknown): MandorProblem[] {
     throw error;
 }
 
-/** The first format is read as it always was, and no build writes it: the file is fine and the number is old. */
-function oldFormat(text: string): FileProblem[] {
-    return mandorProblems(text, [{ path: ['formatVersion'], message: FORMAT_ONE }]).map(
-        (found) => ({ severity: 'warning', ...found }),
+/** The keys down to a place of the file. */
+type KeyPath = (string | number)[];
+
+/** What an item gets wrong, at the keys down to it from the root of the file. */
+type ItemIssue = { path: PropertyKey[]; message: string };
+
+/** The first thing wrong with each item of a collection or a folder, at any depth below it. */
+function itemIssuesIn(folder: unknown, path: KeyPath): ItemIssue[] {
+    if (!isRecord(folder)) {
+        return [];
+    }
+
+    const items = Array.isArray(folder['items']) ? folder['items'] : [];
+    const folders = Array.isArray(folder['folders']) ? folder['folders'] : [];
+
+    return [
+        ...items.flatMap((item: unknown, index) => itemIssueAt(item, [...path, 'items', index])),
+        ...folders.flatMap((inner: unknown, index) =>
+            itemIssuesIn(inner, [...path, 'folders', index]),
+        ),
+    ];
+}
+
+function itemIssueAt(item: unknown, path: KeyPath): ItemIssue[] {
+    if (!isRecord(item) || typeof item['kind'] !== 'string' || !isRecord(item['body'])) {
+        return [];
+    }
+
+    const issue = itemBodyIssue(item['kind'], item['body']);
+
+    return issue === undefined ? [] : [{ path: [...path, ...issue.path], message: issue.message }];
+}
+
+/**
+ * The first format is read as it always was, and no build writes it: the number is old, and each
+ * item is checked as the import checks it before it writes one.
+ */
+function oldFormat(text: string, root: Root): FileProblem[] {
+    const collections = Array.isArray(root['collections']) ? root['collections'] : [];
+    const items = collections.flatMap((collection: unknown, index) =>
+        itemIssuesIn(collection, ['collections', index]),
     );
+
+    return [
+        ...mandorProblems(text, [{ path: ['formatVersion'], message: FORMAT_ONE }]).map(
+            (found): FileProblem => ({ severity: 'warning', ...found }),
+        ),
+        ...mandorProblems(text, items).map((found): FileProblem => ({
+            severity: 'error',
+            ...found,
+        })),
+    ];
 }
 
 /** The keys of a file the contract does not list: ignored by the apps, and an error only when asked. */

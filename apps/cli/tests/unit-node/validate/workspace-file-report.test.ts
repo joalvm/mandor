@@ -211,3 +211,43 @@ describe('an old GraphQL body (workspaceFileReport)', () => {
         });
     });
 });
+
+describe('a file of the first format (workspaceFileReport)', () => {
+    const text = [
+        'mandor: workspace',
+        'formatVersion: 1',
+        'app: sync',
+        'workspace:',
+        '    name: Old',
+        'collections:',
+        '    - name: Pets',
+        '      items:',
+        '          - kind: request',
+        '            name: Fine',
+        '            body:',
+        '                url: https://api.test/pets',
+        '      folders:',
+        '          - name: Broken',
+        '            items:',
+        '                - kind: request',
+        '                  name: Number',
+        '                  body:',
+        '                      url: 5',
+        '',
+    ].join('\n');
+
+    it('checks each item as the import does, and puts what it refuses where it is', () => {
+        const report = workspaceFileReport(text, false);
+
+        expect(report.valid).toBe(false);
+        expect(report.problems).toEqual([
+            expect.objectContaining({ severity: 'warning', path: 'formatVersion' }),
+            expect.objectContaining({
+                severity: 'error',
+                path: 'collections.0.folders.0.items.0.body.url',
+                line: 19,
+                column: 28,
+            }),
+        ]);
+    });
+});

@@ -57,26 +57,38 @@ export const itemBodySchemas = {
 /** A map, so a kind named like a property of an object is a kind nobody opens. */
 const SCHEMA_OF_KIND = new Map<string, z.ZodType>(Object.entries(itemBodySchemas));
 
+/** The first thing wrong with an item: the keys down to it from the item, and what it is. */
+type ItemBodyIssue = { path: PropertyKey[]; message: string };
+
 /**
- * Why a body is not one of its kind, said with the path of the field, or undefined when it is.
- * The body is read as the disk reads it, so a request of HTTP that an older release wrote with a
- * GraphQL body is a body of the kind it becomes. A kind no app opens has no body to be right.
+ * The first thing wrong with the body of an item of a kind, with the keys down to it from the
+ * item, or undefined when the body is one of its kind. The body is read as the disk reads it, so
+ * a request of HTTP that an older release wrote with a GraphQL body is a body of the kind it
+ * becomes. A kind no app opens has no body to be right.
  */
-export function itemBodyProblem(kind: string, body: Record<string, unknown>): string | undefined {
+export function itemBodyIssue(
+    kind: string,
+    body: Record<string, unknown>,
+): ItemBodyIssue | undefined {
     const current = currentItemOf(kind, body);
     const schema = SCHEMA_OF_KIND.get(current.kind);
 
     if (schema === undefined) {
-        return `kind: "${kind}" is not a kind of item any app opens`;
+        return { path: ['kind'], message: `"${kind}" is not a kind of item any app opens` };
     }
 
-    const read = schema.safeParse(current.fields);
+    const issue = schema.safeParse(current.fields).error?.issues[0];
 
-    if (read.success) {
-        return undefined;
-    }
+    return issue === undefined
+        ? undefined
+        : { path: ['body', ...issue.path], message: issue.message };
+}
 
-    return read.error.issues.map(
-        (issue) => `${['body', ...issue.path].join('.')}: ${issue.message}`,
-    )[0];
+/** Why a body is not one of its kind, said with the path of the field, or undefined when it is. */
+export function itemBodyProblem(kind: string, body: Record<string, unknown>): string | undefined {
+    const issue = itemBodyIssue(kind, body);
+
+    return issue === undefined
+        ? undefined
+        : `${issue.path.map(String).join('.')}: ${issue.message}`;
 }

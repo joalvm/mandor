@@ -294,7 +294,9 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
   archivo y nada más, con el tope de tamaño del import: ni red, ni orígenes, ni secretos, y no
   escribe. Cada problema sale como `archivo:línea:columna  severidad  ruta  mensaje`. Una clave
   que el formato no lista es un aviso (las apps la dejan fuera); `--strict` la vuelve error. Un
-  archivo de formato 1 es válido con el aviso `format 1: read, never written`. `--json` imprime
+  archivo de formato 1 lleva el aviso `format 1: read, never written`, y cada item suyo se
+  comprueba como lo comprueba la importación antes de escribirlo: el que no lee es un error en su
+  ruta. `--json` imprime
   `{ reportVersion: 1, valid, formatVersion, app, problems }`, con `severity`, `path`, `message`,
   `line` y `column` en cada problema. Sale 0 sin errores, 1 con alguno, 2 si el archivo falta, es
   una carpeta o el comando está mal escrito, 130 si lo cortan.

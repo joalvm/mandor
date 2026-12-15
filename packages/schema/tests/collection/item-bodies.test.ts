@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { itemBodyProblem, itemBodySchemas } from '../../src/collection/item-bodies.js';
+import {
+    itemBodyIssue,
+    itemBodyProblem,
+    itemBodySchemas,
+} from '../../src/collection/item-bodies.js';
 
 describe('itemBodyProblem', () => {
     it.each([
@@ -64,5 +68,19 @@ describe('itemBodyProblem', () => {
             'operation',
             'request',
         ]);
+    });
+});
+
+describe('itemBodyIssue', () => {
+    it('says where in the item the first problem is, and what it is', () => {
+        expect(itemBodyIssue('request', { url: 5 })?.path).toEqual(['body', 'url']);
+        expect(itemBodyIssue('folder', {})).toEqual({
+            path: ['kind'],
+            message: '"folder" is not a kind of item any app opens',
+        });
+    });
+
+    it('finds nothing in a body of its kind', () => {
+        expect(itemBodyIssue('request', { url: 'https://a.test' })).toBeUndefined();
     });
 });
