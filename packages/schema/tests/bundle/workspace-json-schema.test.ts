@@ -112,6 +112,9 @@ describe('workspaceJsonSchema', () => {
         expect(schema['description']).toContain(
             'Its patterns are regular expressions of ECMA-262 read with the u flag',
         );
+        // Draft 7 asks for ECMA-262 and leaves the flag out: the description does not lend it the flag.
+        expect(schema['description']).toContain('Draft 7 asks for ECMA-262 and not for the flag');
+        expect(schema['description']).not.toContain('as JSON Schema defines them');
         expect(patterns.some((pattern) => pattern.includes('\\p{'))).toBe(true);
         expect(() => patterns.map((pattern) => new RegExp(pattern, 'u'))).not.toThrow();
     });

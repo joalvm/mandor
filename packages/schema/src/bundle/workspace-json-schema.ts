@@ -9,10 +9,11 @@ const DESCRIPTION =
     'A workspace of Mandor Request or Mandor Realtime in one file, as the apps export it and ' +
     'import it. A key this schema does not list is ignored by the apps, not refused. Rules about ' +
     'a value that a schema cannot say (the name of a doc, the url of a connection, the order of ' +
-    'the waits of a retry) are checked by the apps and by "mandor validate". Its patterns are regular expressions of ECMA-262 read ' +
-    'with the u flag, as JSON Schema defines them: the id of an entity takes letters of any ' +
-    'script by their Unicode class (\\p{Ll} and the like), which a validator of another dialect ' +
-    'of regular expression has to translate.';
+    'the waits of a retry) are checked by the apps and by "mandor validate". Its patterns are ' +
+    'regular expressions of ECMA-262 read with the u flag, as Ajv 8 and the editors read them; ' +
+    'Draft 7 asks for ECMA-262 and not for the flag. The id of an entity takes letters of any ' +
+    'script by their Unicode class (\\p{Ll} and the like), which a validator that reads patterns ' +
+    'without the flag, or in another dialect of regular expression, has to translate.';
 
 /**
  * The contract of the workspace file as a JSON Schema of Draft 7, written from the schema the
