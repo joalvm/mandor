@@ -526,6 +526,10 @@ cambia.
   `frozen-revision.test.ts` compara cada archivo con él: un byte cambiado, un archivo de más o de
   menos falla. Lo que cambia es otra revisión, en otra dirección. El sitio sirve solo las
   revisiones de la lista, no cada carpeta: la que aún se escribe no sale.
+- **Ejemplos.** Mientras la revisión está abierta, su ejemplo completo es lo que el formato
+  escribe de la muestra de conformidad, y es el mismo archivo que el caso completo del corpus.
+  Publicada, guarda los ejemplos con que salió: la muestra es dato de test y sigue creciendo, y
+  un ejemplo mejor es una revisión que alguien decide publicar, nunca una que la muestra obliga.
 - **Una revisión nueva.** Se sube `WORKSPACE_CONTRACT_REVISION`; se copian los casos de
   `conformance/` de la anterior y se ajustan, con su `cases.json`; `npm run contract` escribe el
   schema, los ejemplos y las sumas; se copia el `LICENSE` y se escribe el `CHANGELOG.md`, que abre
