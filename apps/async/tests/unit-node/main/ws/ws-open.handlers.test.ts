@@ -162,6 +162,17 @@ describe('opening a socket from the renderer', () => {
         expect(opened).toEqual([]);
     });
 
+    it('refuses an address with the right scheme that does not read as a url, as one to fix', async () => {
+        await expect(
+            call({
+                ...openRequest(),
+                transport: 'websocket',
+                template: { url: 'ws://echo example' },
+            }),
+        ).resolves.toMatchObject({ ok: false, error: { code: 'ws-url-invalid' } });
+        expect(opened).toEqual([]);
+    });
+
     it('carries activity with the environment used to resolve it', async () => {
         await call(openRequest());
         events.onActivity({

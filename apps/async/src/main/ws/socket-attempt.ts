@@ -52,6 +52,12 @@ const CODE_OF_OPERATION: Record<OperationError['reason'], ErrorCode> = {
     timeout: 'request-timeout',
 };
 
+/** An address that does not read is the person's to fix; a scheme the type does not take, to change. */
+const CODE_OF_URL: Record<SocketUrlError['reason'], ErrorCode> = {
+    unparsable: 'ws-url-invalid',
+    scheme: 'ws-url-scheme',
+};
+
 /**
  * What a socket refuses with a code of its own: parameters that are no object stop the open, an
  * address of a scheme the connection type does not take never reaches a socket, a payload that
@@ -61,7 +67,7 @@ const CODE_OF_OPERATION: Record<OperationError['reason'], ErrorCode> = {
  */
 const CODE_OF_CLASS: readonly CodeOf[] = [
     ofClass(SocketOpenCancelledError, () => 'ws-open-cancelled'),
-    ofClass(SocketUrlError, () => 'ws-url-scheme'),
+    ofClass(SocketUrlError, ({ reason }) => CODE_OF_URL[reason]),
     ofClass(GraphqlConnectionParamsError, () => 'graphql-connection-params-invalid'),
     ofClass(GraphqlPayloadError, graphqlPayloadCode),
     ofClass(OperationError, ({ reason }) => CODE_OF_OPERATION[reason]),

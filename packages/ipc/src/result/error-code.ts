@@ -21,6 +21,7 @@ export const errorCodeSchema = z.enum([
     'ws-connection-lost',
     'ws-send-failed',
     'ws-url-scheme',
+    'ws-url-invalid',
     'graphql-closed-ack-timeout',
     'graphql-closed-already-subscribed',
     'graphql-closed-bad-request',

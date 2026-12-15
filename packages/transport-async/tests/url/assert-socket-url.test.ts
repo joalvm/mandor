@@ -15,6 +15,19 @@ function carriedBy(transport: SocketTransport, value: string): string {
     throw new Error('the url was let through');
 }
 
+/** Why `value` was refused, as the refusal says it. */
+function reasonOf(transport: SocketTransport, value: string): string {
+    try {
+        assertSocketUrl(transport, value);
+    } catch (error) {
+        expect(error).toBeInstanceOf(SocketUrlError);
+
+        return error instanceof SocketUrlError ? error.reason : '';
+    }
+
+    throw new Error('the url was let through');
+}
+
 describe('assertSocketUrl', () => {
     it('lets a websocket url through when the transport dials websocket', () => {
         expect(assertSocketUrl('websocket', 'ws://localhost:3000/socket').protocol).toBe('ws:');
@@ -77,6 +90,16 @@ describe('assertSocketUrl', () => {
         ['websocket', 'ws//user:secret@example.com'],
     ] as const)('carries nothing the url held when %s refuses %s', (transport, value) => {
         expect(carriedBy(transport, value)).not.toContain('secret');
+    });
+
+    /** The window words the two apart: a url to fix, or a scheme the connection type does not take. */
+    it.each([
+        ['websocket', 'ws://', 'unparsable'],
+        ['socketio', 'not a url', 'unparsable'],
+        ['websocket', 'https://example.com', 'scheme'],
+        ['socketio', 'file:///etc/passwd', 'scheme'],
+    ] as const)('says why %s refuses %s: %s', (transport, value, reason) => {
+        expect(reasonOf(transport, value)).toBe(reason);
     });
 
     it('refuses a string that is not a url at all', () => {

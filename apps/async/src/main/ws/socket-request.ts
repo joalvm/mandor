@@ -3,7 +3,10 @@ import { failure, success, type ErrorCode, type Result } from '@mandor/ipc';
 import type { EnvironmentPlace, ReadSecretValue } from '@mandor/runner';
 
 /** Why a contract schema refused a request: its text, and each place of the request it found at fault. */
-type Refusal = { message: string; issues: readonly { path: readonly PropertyKey[] }[] };
+type Refusal = {
+    message: string;
+    issues: readonly { path: readonly PropertyKey[]; message: string }[];
+};
 
 /** What a contract schema answers: the request it read, or why it is not one. */
 type Parsed<T> = { success: true; data: T } | { success: false; error: Refusal };
@@ -15,17 +18,29 @@ export type SocketRequest<T> = { data: T; place: EnvironmentPlace };
  * A place of the request whose refusal says more than `bad-request`: the code the person is told
  * with when the contract finds that place at fault, because what is wrong there is theirs to fix.
  */
-export type ToldAt = { path: readonly PropertyKey[]; code: ErrorCode };
+export type ToldAt = {
+    path: readonly PropertyKey[];
+    /** What the contract has to say there for this code; any refusal there when left out. */
+    message?: string;
+    code: ErrorCode;
+};
 
 function isAt(path: readonly PropertyKey[], place: readonly PropertyKey[]): boolean {
     return path.length === place.length && path.every((key, index) => key === place[index]);
 }
 
-function refusalCode(refusal: Refusal, told: ToldAt | undefined): ErrorCode {
-    const atFault =
-        told !== undefined && refusal.issues.some((issue) => isAt(issue.path, told.path));
+function fits(issue: Refusal['issues'][number], place: ToldAt): boolean {
+    return (
+        isAt(issue.path, place.path) &&
+        (place.message === undefined || issue.message === place.message)
+    );
+}
 
-    return atFault ? told.code : 'bad-request';
+/** The code of the first place the refusal is at, in the order they are named; `bad-request` if none. */
+function refusalCode(refusal: Refusal, told: readonly ToldAt[]): ErrorCode {
+    const place = told.find((each) => refusal.issues.some((issue) => fits(issue, each)));
+
+    return place?.code ?? 'bad-request';
 }
 
 /**
@@ -37,7 +52,7 @@ export function socketRequestOf<T>(
     schema: { safeParse: (raw: unknown) => Parsed<T> },
     raw: unknown,
     readSecret: ReadSecretValue,
-    told?: ToldAt,
+    told: readonly ToldAt[] = [],
 ): Result<SocketRequest<T>> {
     const request = schema.safeParse(raw);
 

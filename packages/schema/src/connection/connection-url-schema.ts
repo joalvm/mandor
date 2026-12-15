@@ -13,10 +13,15 @@ const SCHEME = /^$|^\{\{[^{}]*\}\}|^wss?:\/\/|^https?:\/\//;
 const HAS_TEMPLATE = /\{\{[^{}]*\}\}/;
 const SCHEME_FROM_VARIABLE = /^\{\{[^{}]*\}\}/;
 
+/** What the contract says of a url whose scheme is fine and which still does not read as a url. */
+export const URL_UNREADABLE = 'not an address that reads as a URL';
+
 export const connectionUrlSchema = z
     .string()
     .regex(SCHEME)
-    .refine((value) => value === '' || HAS_TEMPLATE.test(value) || URL.canParse(value));
+    .refine((value) => value === '' || HAS_TEMPLATE.test(value) || URL.canParse(value), {
+        error: URL_UNREADABLE,
+    });
 
 const SCHEMES: Record<ConnectionTransport, RegExp> = {
     graphql: /^wss?:\/\//,

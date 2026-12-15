@@ -94,7 +94,11 @@ export {
     DEFAULT_CONNECTION_TRANSPORT,
     type ConnectionTransport,
 } from './connection/connection-transport.js';
-export { connectionUrlSchema, urlMatchesTransport } from './connection/connection-url-schema.js';
+export {
+    connectionUrlSchema,
+    URL_UNREADABLE,
+    urlMatchesTransport,
+} from './connection/connection-url-schema.js';
 export { urlForTransport } from './connection/url-for-transport.js';
 export { connectionTransportSchema } from './connection/connection-transport-schema.js';
 export {

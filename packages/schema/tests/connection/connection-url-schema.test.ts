@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { connectionUrlSchema, urlMatchesTransport } from '../../src/index.js';
+import { connectionUrlSchema, URL_UNREADABLE, urlMatchesTransport } from '../../src/index.js';
 
 describe('connectionUrlSchema', () => {
     it.each(['ws://localhost:8080', 'wss://example.com/socket', 'https://example.com'])(
@@ -39,6 +39,16 @@ describe('connectionUrlSchema', () => {
             expect(connectionUrlSchema.safeParse(url).success).toBe(false);
         },
     );
+
+    /** The open tells a url that does not read apart from one whose scheme is missing. */
+    it('says a url that does not read as one, and nothing else, does not read', () => {
+        const [unreadable] = connectionUrlSchema.safeParse('ws://').error?.issues ?? [];
+        const [schemeless] =
+            connectionUrlSchema.safeParse('example.com/socket').error?.issues ?? [];
+
+        expect(unreadable?.message).toBe(URL_UNREADABLE);
+        expect(schemeless?.message).not.toBe(URL_UNREADABLE);
+    });
 });
 
 describe('urlMatchesTransport', () => {

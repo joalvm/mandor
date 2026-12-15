@@ -15,7 +15,7 @@ import type {
     NetworkFor,
     ReadSecretValue,
 } from '@mandor/runner';
-import type { ConnectionScripts, ConnectionTransport } from '@mandor/schema';
+import { URL_UNREADABLE, type ConnectionScripts, type ConnectionTransport } from '@mandor/schema';
 
 import {
     beforeConnectEntries,
@@ -64,10 +64,14 @@ type OpenDeps = {
 };
 
 /**
- * The address of an open the contract refuses is one the connection type does not take: the person
- * is told which addresses fit, the same words a scheme a variable carried is told with at the dial.
+ * The address of an open the contract refuses: one that does not read as a url is told to be
+ * fixed, and any other is one the connection type does not take, told with the addresses that
+ * fit. The same words tell a url a variable carried at the dial.
  */
-const ADDRESS_REFUSED: ToldAt = { path: ['template', 'url'], code: 'ws-url-scheme' };
+const ADDRESS_REFUSED: readonly ToldAt[] = [
+    { path: ['template', 'url'], message: URL_UNREADABLE, code: 'ws-url-invalid' },
+    { path: ['template', 'url'], code: 'ws-url-scheme' },
+];
 
 /** A socket whose script ran does not retry on its own: it would reuse what the script fetched. */
 const NO_RECONNECT = { baseMs: 0, ceilingMs: 0, maxAttempts: 0 };
