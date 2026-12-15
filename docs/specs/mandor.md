@@ -503,8 +503,37 @@ otro en `/<código en minúsculas>/`, todos con las mismas páginas.
   tracking negativo.
 - `tools/tests/site/` prueba el build: mismas páginas en cada idioma, `hreflang` y menú completos,
   un idioma `rtl` añadido, enlaces y anclas que existen, un `h1`, sin script ni `style=`.
-- `pages.yml` lo publica en un push a `main` que toca el sitio, tras un `release` que termina bien
-  (descargas nuevas) o a mano.
+- `pages.yml` lo publica en un push a `main` que toca el sitio, el contrato del archivo de
+  workspace o la lista de sus revisiones publicadas, tras un `release` que termina bien (descargas
+  nuevas) o a mano.
+
+### Formato publicado
+
+La carpeta del contrato y lo que lleva están en §Intercambio; aquí, cómo sale a la web y cómo
+cambia.
+
+- **Dónde.** Cada revisión publicada se copia, byte a byte, a
+  `https://joalvm.github.io/mandor/schemas/workspace/<revisión>/`, que es la dirección del `$id` de
+  su `workspace.schema.json`. `schemas/index.json` lista cada una (`revision`, `formatVersion`,
+  `schema` y `sums`, con direcciones absolutas) y nombra la última en `latest`. La página
+  `open-format` de la web dice qué es el archivo, cómo validarlo y qué versión lee cada app.
+- **Tres números, ninguno deriva de otro.** El `formatVersion` que el archivo declara
+  (`BUNDLE_FORMAT`, un entero); la revisión del contrato, un semver propio (patch corrige
+  descripciones y ejemplos, minor añade claves opcionales, major es un `BUNDLE_FORMAT` nuevo y su
+  primer número es el formato que describe); y la versión de cada app.
+- **Congelado.** Una revisión que está en `PUBLISHED_CONTRACT_REVISIONS` no se edita. Su
+  `SHA256SUMS` lo escribe `npm run contract` mientras la revisión no está en la lista, y
+  `frozen-revision.test.ts` compara cada archivo con él: un byte cambiado, un archivo de más o de
+  menos falla. Lo que cambia es otra revisión, en otra dirección. El sitio sirve solo las
+  revisiones de la lista, no cada carpeta: la que aún se escribe no sale.
+- **Una revisión nueva.** Se sube `WORKSPACE_CONTRACT_REVISION`; se copian los casos de
+  `conformance/` de la anterior y se ajustan, con su `cases.json`; `npm run contract` escribe el
+  schema, los ejemplos y las sumas; se copia el `LICENSE` y se escribe el `CHANGELOG.md`, que abre
+  con `# <revisión> `; se añade a `PUBLISHED_CONTRACT_REVISIONS`; y se actualizan en
+  `open-format.html`, en los dos idiomas, la dirección del schema y la tabla de lo que lee cada
+  app (un test exige que la página nombre el schema de la última revisión).
+- **Licencia.** El schema, los ejemplos y los casos de conformidad van con Apache-2.0 (el
+  `LICENSE` de cada revisión), no con la AGPL de las apps: es un contrato que un tercero copia.
 
 ## Licencia y marca
 

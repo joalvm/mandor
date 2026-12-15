@@ -10,20 +10,20 @@ escritura, que una conexión se recupere sola, que un error diga qué pasó, que
 exportar no pierda nada sin decirlo, que un verde de la CLI signifique algo y que el formato
 propio sea un contrato que otros puedan leer y validar.
 
-| Plan                                       | Entrega                                                                                    | Prerequisitos | Estado    |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------ | ------------- | --------- |
-| [01](01-realtime-no-repite-escrituras.md)  | Tras reconectar solo se reanudan las suscripciones; queries y mutations nunca se repiten   | ninguno       | hecho     |
-| [02](02-conexiones-estables.md)            | Conectar se cancela, la conexión revive al volver la red y un test de caos lo sostiene     | 01            | hecho     |
-| [03](03-sesion-realtime-legible.md)        | Operaciones vivas distinguibles, eventos tardíos con nombre y actividad que dice qué soltó | 01            | hecho     |
-| [04](04-errores-que-dicen-que-paso.md)     | Cada fallo de GraphQL, de URL y de envío cortado tiene su código y su texto                | 01            | hecho     |
-| [05](05-graphql-variables-y-operacion.md)  | El editor revisa las variables contra la operación y nombra la que corre                   | ninguno       | hecho     |
-| [06](06-intercambio-sin-perdida.md)        | Cada formato vuelve igual o declara lo que pierde; un archivo roto da un error con nombre  | ninguno       | hecho     |
-| [07](07-cli-veredicto-fiable.md)           | La CLI dice qué comprobó y qué no, con `--strict` y un solo veredicto en los informes      | ninguno       | hecho     |
-| [08](08-formato-contrato-estricto.md)      | El archivo de workspace se lee con tipos estrictos y errores con línea y columna           | 06            | hecho     |
-| [09](09-formato-json-schema-y-validate.md) | JSON Schema generado, casos de conformidad, `mandor validate` y `mandor schema`            | 08            | hecho     |
-| [10](10-formato-publicado.md)              | El contrato se publica en la web con revisiones congeladas                                 | 09            | en curso  |
-| [11](11-copiar-diagnostico.md)             | «Copiar diagnóstico» sin telemetría y plantilla de issue                                   | ninguno       | hecho     |
-| [12](12-seguimiento-graphql.md)            | Cargas perezosas esperadas, nombres repetidos resueltos y margen de heap al arrancar       | ninguno       | hecho     |
+| Plan                                       | Entrega                                                                                    | Prerequisitos | Estado |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------ | ------------- | ------ |
+| [01](01-realtime-no-repite-escrituras.md)  | Tras reconectar solo se reanudan las suscripciones; queries y mutations nunca se repiten   | ninguno       | hecho  |
+| [02](02-conexiones-estables.md)            | Conectar se cancela, la conexión revive al volver la red y un test de caos lo sostiene     | 01            | hecho  |
+| [03](03-sesion-realtime-legible.md)        | Operaciones vivas distinguibles, eventos tardíos con nombre y actividad que dice qué soltó | 01            | hecho  |
+| [04](04-errores-que-dicen-que-paso.md)     | Cada fallo de GraphQL, de URL y de envío cortado tiene su código y su texto                | 01            | hecho  |
+| [05](05-graphql-variables-y-operacion.md)  | El editor revisa las variables contra la operación y nombra la que corre                   | ninguno       | hecho  |
+| [06](06-intercambio-sin-perdida.md)        | Cada formato vuelve igual o declara lo que pierde; un archivo roto da un error con nombre  | ninguno       | hecho  |
+| [07](07-cli-veredicto-fiable.md)           | La CLI dice qué comprobó y qué no, con `--strict` y un solo veredicto en los informes      | ninguno       | hecho  |
+| [08](08-formato-contrato-estricto.md)      | El archivo de workspace se lee con tipos estrictos y errores con línea y columna           | 06            | hecho  |
+| [09](09-formato-json-schema-y-validate.md) | JSON Schema generado, casos de conformidad, `mandor validate` y `mandor schema`            | 08            | hecho  |
+| [10](10-formato-publicado.md)              | El contrato se publica en la web con revisiones congeladas                                 | 09            | hecho  |
+| [11](11-copiar-diagnostico.md)             | «Copiar diagnóstico» sin telemetría y plantilla de issue                                   | ninguno       | hecho  |
+| [12](12-seguimiento-graphql.md)            | Cargas perezosas esperadas, nombres repetidos resueltos y margen de heap al arrancar       | ninguno       | hecho  |
 
 Orden sugerido: 01 → 02 → 03 → 04 (comparten los archivos del gestor de conexiones y los
 códigos de error), 12 en cualquier momento antes de 05 (su guard de cargas perezosas atrapa lo

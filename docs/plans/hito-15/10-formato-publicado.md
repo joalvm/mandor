@@ -170,7 +170,7 @@ contains site/pages/es/docs.html "open-format"
 mano: construir el sitio y leer la página en los dos idiomas, con el enlace del schema
 funcionando en local.
 
-### [ ] Fase 4: La spec fija cómo cambia el contrato
+### [x] Fase 4: La spec fija cómo cambia el contrato
 
 **Objetivo.** `docs/specs/mandor.md` dice dónde vive el contrato, cómo se publica una revisión
 nueva y qué no puede cambiar.

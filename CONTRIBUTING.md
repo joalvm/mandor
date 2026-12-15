@@ -42,16 +42,20 @@ for Claude Code and Codex.
 Tests and gates run in Docker, never on the host. Each `ci:*` builds an image from the working
 tree, uncommitted changes included.
 
-| Gate              | Command                       | When                                           |
-| ----------------- | ----------------------------- | ---------------------------------------------- |
-| tests of a file   | `npm run ci:test -- <paths>`  | red and green of each change                   |
-| check             | `npm run ci:check -- <paths>` | after a coherent block of edits                |
-| verify            | `npm run ci:verify`           | before asking for review                       |
-| full rehearsal    | `npm run ci:local`            | QA, verify and the end-to-end of both apps     |
-| installers        | `npm run ci:installers`       | changes to packaging                           |
-| generated sources | `i18n` · `tokens` · `icons`   | after changing their source; commit the output |
+| Gate              | Command                                  | When                                           |
+| ----------------- | ---------------------------------------- | ---------------------------------------------- |
+| tests of a file   | `npm run ci:test -- <paths>`             | red and green of each change                   |
+| check             | `npm run ci:check -- <paths>`            | after a coherent block of edits                |
+| verify            | `npm run ci:verify`                      | before asking for review                       |
+| full rehearsal    | `npm run ci:local`                       | QA, verify and the end-to-end of both apps     |
+| installers        | `npm run ci:installers`                  | changes to packaging                           |
+| generated sources | `i18n` · `tokens` · `icons` · `contract` | after changing their source; commit the output |
 
 - `ci:check` formats a throwaway copy: run `npx prettier --write <paths>` on the host first.
+- `npm run contract` writes the published contract of the workspace file: the JSON Schema, the
+  examples and the sums of the revision in `packages/interop-formats/contract/workspace/`. A
+  revision that is published (listed in `PUBLISHED_CONTRACT_REVISIONS`) is not edited: a change
+  is a new revision, and a test compares each of its files with its `SHA256SUMS`.
 - `verify` = format → generated sources up to date → design → guards → plans → lint →
   dependency boundaries → unused code and dependencies → duplicated code → types → tests → build.
   Tests run DOM and runtime integration projects without coverage, then the pure packages' own

@@ -55,6 +55,7 @@ Acotados, ninguno crece sin tope. Los **decidir** se preguntan antes de tocar.
 
 ## 4. Documentación pública atrasada
 
+- Registrar el schema del formato en SchemaStore cuando la URL del sitio sea definitiva.
 - `packages/README.md`: nombra `collection` (es `collections`) y le faltan `codegen`, `exchange`,
   `graphql`, `transport-sync`, `updates`. Sus tablas de dependencias se escribieron a mano: o se
   generan de los manifiestos o se quitan.
