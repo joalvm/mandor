@@ -1649,6 +1649,11 @@ a:not(
     font-weight: 600;
 }
 
+/* A name that heads a row breaks only where its words do: cut anywhere, formatVersion reads as two. */
+.doc-body th > code {
+    overflow-wrap: normal;
+}
+
 /* A chord is a key of keys, the way HTML writes one: the outer one only holds its keys on one line. */
 .doc-body kbd:has(> kbd) {
     min-width: 0;

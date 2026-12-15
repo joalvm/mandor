@@ -112,11 +112,18 @@ collections: []</code></pre>
             </p>
             <pre><code># yaml-language-server: $schema={{site}}schemas/workspace/2.0.0/workspace.schema.json</code></pre>
             <p>
-                Un schema no lo dice todo. Que una variable secreta viva solo en un entorno, el
-                nombre de un doc, la url de una conexión, la ruta dentro de un body y el orden de
-                las esperas de un reintento las comprueban <code>mandor validate</code> y las apps,
-                no el editor.
+                Un schema no lo dice todo. Estas reglas las comprueban
+                <code>mandor validate</code> y las apps, no un editor:
             </p>
+            <ul>
+                <li>una variable secreta vive solo en un entorno;</li>
+                <li>el nombre de un doc es un nombre de archivo;</li>
+                <li>la ruta de un archivo dentro de un body no es absoluta;</li>
+                <li>
+                    la url de una conexión se lee como URL, con un esquema que admite su transporte;
+                </li>
+                <li>la espera más larga de un reintento no es más corta que la primera.</li>
+            </ul>
             <p>
                 Sus patrones son expresiones regulares de ECMA-262 leídas con la bandera
                 <code>u</code>, como las define JSON Schema: un id admite letras de cualquier

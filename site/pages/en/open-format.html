@@ -107,11 +107,16 @@ collections: []</code></pre>
             </p>
             <pre><code># yaml-language-server: $schema={{site}}schemas/workspace/2.0.0/workspace.schema.json</code></pre>
             <p>
-                A schema cannot say everything. That a secret variable lives only in an environment,
-                the name of a doc, the url of a connection, the path inside a body and the order of
-                the waits of a retry are checked by <code>mandor validate</code> and by the apps,
-                not by the editor.
+                A schema cannot say everything. These rules are checked by
+                <code>mandor validate</code> and by the apps, not by an editor:
             </p>
+            <ul>
+                <li>a secret variable lives only in an environment;</li>
+                <li>the name of a doc is a file name;</li>
+                <li>the path of a file inside a body is not absolute;</li>
+                <li>the url of a connection reads as a URL, with a scheme its transport dials;</li>
+                <li>the longest wait of a retry is not shorter than the first.</li>
+            </ul>
             <p>
                 Its patterns are regular expressions of ECMA-262 read with the <code>u</code> flag,
                 as JSON Schema defines them: an id takes letters of any script by their Unicode
