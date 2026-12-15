@@ -11,6 +11,7 @@ import type { z } from 'zod';
 
 import { MandorParseError } from './mandor-parse-error.js';
 import { mandorProblems, problemLine } from './mandor-problems.js';
+import { rootAsToday } from './root-as-today.js';
 
 const NOT_A_WORKSPACE = 'This is not a Mandor workspace file';
 
@@ -38,11 +39,11 @@ const ROOT_KEPT: Record<WorkspaceKind, (root: Root) => Root> = {
 
 /**
  * From the second version on the file has to meet the contract of its app: the kinds of item it
- * opens, and the body of each. Once it does, it is read as it is written, so a body keeps every
- * key it carries, the ones a later release added included.
+ * opens, and the body of each, as the disk reads them. Once it does, it is read as it is written,
+ * so a body keeps every key it carries, the ones a later release added included.
  */
 function readByContract(root: Root): Reading {
-    const contract = workspaceDocumentSchema.safeParse(root);
+    const contract = workspaceDocumentSchema.safeParse(rootAsToday(root));
 
     if (!contract.success) {
         return { ok: false, issues: contract.error.issues };

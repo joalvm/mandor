@@ -183,7 +183,7 @@ texto por código (`format-newer`, y el de archivo inválido). Las posiciones so
 **Cierre.** `npm run ci:test -- packages/interop-formats/tests/mandor packages/schema/tests/format packages/host/tests`
 y `npm run ci:check -- packages/interop-formats packages/schema packages/host`.
 
-### [ ] Fase 4: Todo lo que Mandor exporta cumple la vista estricta
+### [x] Fase 4: Todo lo que Mandor exporta cumple la vista estricta
 
 **Objetivo.** Un test demuestra que el escritor no puede producir un archivo que el lector
 estricto rechace, en las dos apps.
@@ -212,4 +212,4 @@ contains docs/specs/mandor.md "workspaceDocumentSchema"
 
 ## Deudas
 
-Ninguna todavía.
+Ninguna.

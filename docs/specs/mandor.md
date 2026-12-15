@@ -130,6 +130,11 @@ test falla si pierde algo sin declararlo.
 - Un archivo roto, cortado o con un byte cambiado se lee o termina en el error de lectura de su
   formato, nunca en otra cosa. Un BOM o los finales de línea de Windows no son roturas: se lee lo
   mismo que sin ellos. El lector de curl contesta `invalid`, nunca lanza.
+- El archivo de workspace (`.mandor.yaml`) versión 2 se lee con `workspaceDocumentSchema`: los
+  tipos de item de cada app y el cuerpo de cada tipo. Las claves desconocidas se ignoran; un valor
+  de otro tipo o un tipo de item desconocido rechaza el archivo entero, antes de escribir nada, y
+  cada problema trae su ruta, su línea y su columna. La versión 1 se lee con el lector anterior.
+  Una petición GraphQL que un build anterior guardó como petición HTTP se lee como la lee el disco.
 - Cada app tiene su e2e `mandor-round-trip`: siembra la muestra completa, la exporta desde el
   diálogo, la importa en un workspace nuevo y compara las carpetas de los dos en disco, archivo a
   archivo, con los nombres que ve el usuario en vez de los ids que cada importación acuña.
