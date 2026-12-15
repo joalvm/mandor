@@ -77,6 +77,10 @@ export { parseCollectionsFile } from './collection/parse-collections-file.js';
 export { reconciledOrder } from './collection/reconciled-order.js';
 
 export { workspaceBundleSchema, type WorkspaceBundle } from './bundle/workspace-bundle-schema.js';
+export {
+    workspaceDocumentSchema,
+    type WorkspaceDocumentInput,
+} from './bundle/workspace-document-schema.js';
 
 export { createConnection, type CreateConnectionInput } from './connection/create-connection.js';
 export { connectionFieldsSchema, connectionSchema } from './connection/connection-schema.js';

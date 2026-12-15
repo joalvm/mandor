@@ -64,7 +64,7 @@ El plan no añade dependencias.
 
 Ningún paquete nuevo.
 
-### [ ] Fase 1: La versión 2 tiene una vista estricta por app y por tipo de item
+### [x] Fase 1: La versión 2 tiene una vista estricta por app y por tipo de item
 
 **Objetivo.** Un esquema dice, para cada app, qué tipos de item existen y qué forma tiene el
 cuerpo de cada uno, a cualquier profundidad de carpetas.

@@ -41,20 +41,23 @@ export const connectionFieldsSchema = z.object({
     scripts: connectionScriptsSchema.optional(),
 });
 
+/**
+ * A connection as this version writes it, headers as lines. The pair of transport and url is the
+ * rule the file is read by: a websocket dialls ws(s), socket.io dials http(s), and a GraphQL one
+ * dials ws(s) too. One transport per connection is what makes the url mean one thing. An empty
+ * url says no scheme at all, so it disagrees with neither.
+ */
+export const connectionAsWrittenSchema = connectionFieldsSchema.superRefine(
+    (connection, context) => {
+        if (connection.url !== '' && !urlMatchesTransport(connection.transport, connection.url)) {
+            context.addIssue({ code: 'custom', message: 'url', path: ['url'] });
+        }
+    },
+);
+
 // A file written before the headers were lines still reads: its records become the lines they
 // stood for, so no file on disk needs migrating by hand.
 export const connectionSchema = z.preprocess(
     withHeaderLines,
-    connectionFieldsSchema
-        // The pair is the rule the file is read by: a websocket dialls ws(s), socket.io dials
-        // http(s), and a GraphQL one dials ws(s) too. One transport per connection is what makes the url mean one thing. An empty
-        // url says no scheme at all, so it disagrees with neither.
-        .superRefine((connection, context) => {
-            if (
-                connection.url !== '' &&
-                !urlMatchesTransport(connection.transport, connection.url)
-            ) {
-                context.addIssue({ code: 'custom', message: 'url', path: ['url'] });
-            }
-        }),
+    connectionAsWrittenSchema,
 ) satisfies z.ZodType<Connection>;

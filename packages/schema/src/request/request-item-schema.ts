@@ -52,22 +52,25 @@ function withoutUntouched(value: unknown): unknown {
     return untouched ? {} : value;
 }
 
+/** The settings a request names, each one optional: what a file writes, before the old block is read. */
+export const requestSettingsFieldsSchema = z.object({
+    timeoutMs: timeoutMsSchema.optional(),
+    followRedirects: z.boolean().optional(),
+    maxRedirects: maxRedirectsSchema.optional(),
+    keepMethodOnRedirect: z.boolean().optional(),
+    validateTls: z.boolean().optional(),
+    httpVersion: httpVersionSchema.optional(),
+    useCookieJar: z.boolean().optional(),
+    followAuthorizationOnRedirect: z.boolean().optional(),
+    maxResponseSizeMiB: z.number().int().nonnegative().max(1_048_576).optional(),
+    tlsMinVersion: tlsVersionSchema.optional(),
+    tlsMaxVersion: tlsVersionSchema.optional(),
+    tlsCiphers: z.string().max(4096).optional(),
+});
+
 export const requestSettingsSchema = z.preprocess(
     withoutUntouched,
-    z.object({
-        timeoutMs: timeoutMsSchema.optional(),
-        followRedirects: z.boolean().optional(),
-        maxRedirects: maxRedirectsSchema.optional(),
-        keepMethodOnRedirect: z.boolean().optional(),
-        validateTls: z.boolean().optional(),
-        httpVersion: httpVersionSchema.optional(),
-        useCookieJar: z.boolean().optional(),
-        followAuthorizationOnRedirect: z.boolean().optional(),
-        maxResponseSizeMiB: z.number().int().nonnegative().max(1_048_576).optional(),
-        tlsMinVersion: tlsVersionSchema.optional(),
-        tlsMaxVersion: tlsVersionSchema.optional(),
-        tlsCiphers: z.string().max(4096).optional(),
-    }),
+    requestSettingsFieldsSchema,
 ) satisfies z.ZodType<RequestSettingsOverrides>;
 
 /** What a method may look like, as a validator: the one field `method` of the request uses. */
@@ -95,7 +98,7 @@ export const requestBodySchema = z.discriminatedUnion('type', [
 ]);
 
 /** What an example changes of its request: absent is inherited, so nothing here has a default. */
-const requestExampleOverridesSchema = z.object({
+export const requestExampleOverridesSchema = z.object({
     query: z.array(requestLineSchema).optional(),
     headers: z.array(requestLineSchema).optional(),
     pathParams: z.array(requestLineSchema).optional(),
@@ -106,7 +109,7 @@ const requestExampleOverridesSchema = z.object({
     description: z.string().optional(),
 }) satisfies z.ZodType<RequestExampleOverrides>;
 
-const requestExampleSchema = z.object({
+export const requestExampleSchema = z.object({
     name: z.string(),
     status: z.string(),
     contentType: z.string(),
