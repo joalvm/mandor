@@ -116,6 +116,9 @@ export class WsClient {
             return;
         }
 
+        // The person cancelled: the error the abort raises is not a failure, and would show one.
+        this.socket?.removeAllListeners('error');
+        this.socket?.on('error', () => undefined);
         this.attempt?.abort();
         this.socket?.terminate();
     }

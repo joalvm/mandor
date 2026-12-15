@@ -111,6 +111,8 @@ describe('cancelling a connection that is still dialling', () => {
             );
 
             expect(watched.states.at(-1)?.state).toBe('closed');
+            // The person cancelled: nothing failed, so the socket never reads as an error.
+            expect(watched.states.map((push) => push.state)).not.toContain('error');
             expect(vi.getTimerCount()).toBe(0);
             watched.manager.disposeAll();
         },
