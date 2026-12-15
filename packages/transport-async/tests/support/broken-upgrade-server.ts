@@ -1,4 +1,4 @@
-import { createServer } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { EventEmitter } from 'node:events';
 import type { AddressInfo, Socket as Line } from 'node:net';
 import { Server } from 'socket.io';
@@ -40,7 +40,7 @@ export async function startBrokenUpgradeServer({
         broken += 1;
     }
 
-    server.engine.use((request, _response, next) => {
+    server.engine.use((request: IncomingMessage, _: ServerResponse, next: () => void) => {
         if (request.headers.upgrade === undefined) {
             next();
 
