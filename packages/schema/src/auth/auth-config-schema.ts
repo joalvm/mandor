@@ -89,3 +89,22 @@ export const authConfigSchema = z.union([
     inheritAuthSchema,
     concreteAuthSchema,
 ]) satisfies z.ZodType<AuthConfig>;
+
+/**
+ * The auth a writer that is no person at a form sends, an agent over MCP: a key no scheme lists
+ * is a typo to tell it, not a later release to leave alone, and a level that inherits says only
+ * that. What it writes is then read like any file, with `authConfigSchema`.
+ */
+export const agentAuthConfigSchema = z.union([
+    inheritAuthSchema.strict(),
+    z.discriminatedUnion('type', [
+        noAuthSchema.strict(),
+        basicAuthSchema.strict(),
+        bearerAuthSchema.strict(),
+        apiKeyAuthSchema.strict(),
+        digestAuthSchema.strict(),
+        awsSigV4AuthSchema.strict(),
+        clientCredentialsSchema.strict(),
+        codePkceSchema.strict(),
+    ]),
+]) satisfies z.ZodType<AuthConfig>;

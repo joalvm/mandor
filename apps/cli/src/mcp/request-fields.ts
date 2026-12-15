@@ -1,4 +1,4 @@
-import { authConfigSchema, requestScriptsSchema } from '@mandor/schema';
+import { agentAuthConfigSchema, requestScriptsSchema } from '@mandor/schema';
 import { z } from 'zod';
 
 import { LINES } from './line-schema.js';
@@ -13,7 +13,7 @@ export const SENDABLE_FIELDS = {
     query: LINES,
     headers: LINES,
     pathParams: LINES.describe('The value of each {name} in the path of the url.'),
-    auth: authConfigSchema
+    auth: agentAuthConfigSchema
         .optional()
         .describe(
             'Absent inherits from the folders and the workspace; {inherit: true} goes back to that.',

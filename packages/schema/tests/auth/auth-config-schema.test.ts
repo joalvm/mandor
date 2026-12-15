@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { API_KEY_PLACEMENTS } from '../../src/auth/api-key-placement.js';
-import { authConfigSchema } from '../../src/auth/auth-config-schema.js';
+import { agentAuthConfigSchema, authConfigSchema } from '../../src/auth/auth-config-schema.js';
 
 describe('authConfigSchema', () => {
     it('reads inherit as one shape that carries nothing else', () => {
@@ -154,5 +154,33 @@ describe('a key of an auth that no scheme lists (authConfigSchema)', () => {
         expect(authConfigSchema.parse({ inherit: true, type: 'bearer', token: 't' })).toEqual({
             inherit: true,
         });
+    });
+});
+
+describe('the auth an agent sends (agentAuthConfigSchema)', () => {
+    /** A key no scheme lists is a typo to tell the agent, not a later release to leave alone. */
+    it('refuses a key no scheme lists, naming it', () => {
+        const sent = agentAuthConfigSchema.safeParse({
+            type: 'bearer',
+            token: 't',
+            prefx: 'Token',
+        });
+
+        expect(sent.success).toBe(false);
+        expect(JSON.stringify(sent.error?.issues)).toContain('prefx');
+    });
+
+    it('refuses an inherit that says more than that', () => {
+        expect(
+            agentAuthConfigSchema.safeParse({ inherit: true, type: 'bearer', token: 't' }).success,
+        ).toBe(false);
+    });
+
+    it('reads a scheme and an inherit that say only what they are', () => {
+        expect(agentAuthConfigSchema.parse({ type: 'bearer', token: 't' })).toEqual({
+            type: 'bearer',
+            token: 't',
+        });
+        expect(agentAuthConfigSchema.parse({ inherit: true })).toEqual({ inherit: true });
     });
 });
