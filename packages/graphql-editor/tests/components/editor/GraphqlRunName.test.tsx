@@ -1,5 +1,5 @@
 import { MessagesProvider } from '@mandor/i18n';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { GraphqlRunName } from '../../../src/components/editor/GraphqlRunName.js';
@@ -8,19 +8,25 @@ afterEach(cleanup);
 
 const TWO = 'query List { a }\nmutation Create { b }';
 
+const OWNER = 'mandor://demo/orders/request/list';
+
 function draw(query: string, operationName?: string, language: 'en' | 'es' = 'en') {
-    const element = (name?: string) => (
+    const element = (name?: string, text = query, owner = OWNER) => (
         <MessagesProvider preferences={{ language }}>
-            <GraphqlRunName operationName={name} query={query} />
+            <GraphqlRunName operationName={name} owner={owner} query={text} />
         </MessagesProvider>
     );
     const view = render(element(operationName));
 
     return {
-        again: (name?: string) => {
-            view.rerender(element(name));
+        again: (name?: string, text?: string, owner?: string) => {
+            view.rerender(element(name, text, owner));
         },
     };
+}
+
+function shown(): Element | null {
+    return document.querySelector('[data-part="graphql-run-name"]');
 }
 
 /** GraphqlRunName: which operation of the document the send runs, said beside the send. */
@@ -49,6 +55,22 @@ describe('the name of the operation that runs', () => {
         expect(screen.getByRole('note', { name: 'Runs List' })).toBeVisible();
 
         again('Create');
+
+        expect(screen.getByRole('note', { name: 'Runs Create' })).toBeVisible();
+    });
+
+    /** A long document parsed at every key lags the typing: it is read once it stops changing. */
+    it('reads the document again once it stops changing, and another document at once', async () => {
+        const { again } = draw(TWO, 'List');
+
+        again('List', 'query List { a }');
+
+        expect(screen.getByRole('note', { name: 'Runs List' })).toBeVisible();
+        await waitFor(() => {
+            expect(shown()).toBeNull();
+        });
+
+        again('Create', TWO, 'mandor://demo/orders/request/create');
 
         expect(screen.getByRole('note', { name: 'Runs Create' })).toBeVisible();
     });

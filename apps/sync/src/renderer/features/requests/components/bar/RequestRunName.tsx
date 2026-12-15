@@ -12,17 +12,23 @@ const GraphqlRunNameLoaded = lazy(async () => ({
 type RequestRunNameProps = {
     /** What the request sends when it is GraphQL; nothing when it is not. */
     operation: GraphqlBlock | undefined;
+    /** The request the name is of: another one is read at once. */
+    owner: string;
 };
 
 /** Which operation the send runs, drawn once it has loaded; nothing for a request of HTTP. */
-export function RequestRunName({ operation }: RequestRunNameProps) {
+export function RequestRunName({ operation, owner }: RequestRunNameProps) {
     if (operation === undefined) {
         return null;
     }
 
     return (
         <Suspense fallback={null}>
-            <GraphqlRunNameLoaded operationName={operation.operationName} query={operation.query} />
+            <GraphqlRunNameLoaded
+                operationName={operation.operationName}
+                owner={owner}
+                query={operation.query}
+            />
         </Suspense>
     );
 }

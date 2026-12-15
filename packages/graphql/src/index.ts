@@ -14,7 +14,12 @@ export {
     graphqlOperationRequest,
     type GraphqlOperationRequest,
 } from './request/graphql-operation-request.js';
-export { runOperationKind, runOperationName } from './request/operation-to-run.js';
+export {
+    runChoiceOf,
+    runOperationKind,
+    runOperationName,
+    type RunChoice,
+} from './request/operation-to-run.js';
 export { graphqlErrorsOf } from './response/graphql-errors-of.js';
 export { INTROSPECTION_QUERY } from './introspection/introspection-query.js';
 export { schemaOf } from './introspection/schema-of.js';

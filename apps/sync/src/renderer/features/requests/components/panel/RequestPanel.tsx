@@ -113,6 +113,7 @@ export function RequestPanel() {
                         }}
                         onVariablesChange={declare}
                         operation={graphqlBlockOf(current)}
+                        resource={resource}
                         sending={sending}
                         url={composeUrlOf(current.url, current.query)}
                     >

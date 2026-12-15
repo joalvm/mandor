@@ -59,7 +59,11 @@ export function GraphqlOperationHalf({
                 parts={crumbs}
                 transport={connection.transport}
             >
-                <GraphqlRunName operationName={block.operationName} query={block.query} />
+                <GraphqlRunName
+                    operationName={block.operationName}
+                    owner={resource}
+                    query={block.query}
+                />
                 <IconButton
                     icon="send"
                     label={messages('send')}

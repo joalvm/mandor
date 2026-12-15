@@ -33,15 +33,33 @@ export function chosenOf(
  * document does not parse: a row of the history says it only when there is a name to say.
  */
 export function runOperationName(query: string, chosen: string | undefined): string | undefined {
+    return runChoiceOf(query, chosen)?.name;
+}
+
+/** What a document offers to run: how many operations it holds, and the name of the one that runs. */
+export type RunChoice = {
+    name: string | undefined;
+    operations: number;
+};
+
+/**
+ * What a document offers to run, read in one parse: how many operations it holds, fragments
+ * apart, and the name of the one a send runs, by the rule of `runOperationName`. Nothing for a
+ * document that does not parse.
+ */
+export function runChoiceOf(query: string, chosen: string | undefined): RunChoice | null {
     const parsed = operationsOf(query);
 
     if (!parsed.ok) {
-        return undefined;
+        return null;
     }
 
     const name = sentNameOf(parsed.operations, chosen ?? '');
 
-    return chosenOf(parsed.operations, name)?.name ?? undefined;
+    return {
+        name: chosenOf(parsed.operations, name)?.name ?? undefined,
+        operations: parsed.operations.length,
+    };
 }
 
 /**

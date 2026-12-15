@@ -7,6 +7,7 @@ import {
     CollapsibleHeader,
     schemaLintOf,
     SplitHalf,
+    useSettledValue,
     type EditorVariables,
 } from '@mandor/ui';
 import { useMemo } from 'react';
@@ -43,10 +44,12 @@ function VariablesBand({
     const issueMessage = useEditorIssueMessage();
     const { block, modelKey, onChange, view } = useGraphqlEditor();
     const { operationName, query } = block;
+    // The query is read once it stops changing: a long one parsed at every key lagged the typing.
+    const settledQuery = useSettledValue(query, modelKey);
     /** The text of the shape, not an object: it keeps its identity while the query is edited elsewhere. */
     const shape = useMemo(
-        () => variablesSchemaOf(query, operationName, view.schema),
-        [operationName, query, view.schema],
+        () => variablesSchemaOf(settledQuery, operationName, view.schema),
+        [operationName, settledQuery, view.schema],
     );
     const schemaLint = useMemo(() => schemaLintOf(shape ?? undefined), [shape]);
     /** The editor compares these by identity: a new object each render would rebuild its providers. */

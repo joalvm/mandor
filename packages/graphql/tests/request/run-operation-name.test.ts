@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { runOperationName } from '../../src/request/operation-to-run.js';
+import { runChoiceOf, runOperationName } from '../../src/request/operation-to-run.js';
 
 describe('runOperationName', () => {
     it('is the name of the only operation, chosen or not', () => {
@@ -27,5 +27,28 @@ describe('runOperationName', () => {
 
     it('is nothing for a document that does not parse: the editor says why', () => {
         expect(runOperationName('query {', undefined)).toBeUndefined();
+    });
+});
+
+describe('runChoiceOf', () => {
+    /** One parse gives both: how many operations there are to choose among, and the one that runs. */
+    it('counts the operations of the document and names the one a send runs', () => {
+        expect(runChoiceOf('query A { a } query B { b }', 'B')).toEqual({
+            name: 'B',
+            operations: 2,
+        });
+        expect(runChoiceOf('{ x } query A { a }', undefined)).toEqual({ name: 'A', operations: 2 });
+        expect(runChoiceOf('query A { ...F } fragment F on Q { a }', undefined)).toEqual({
+            name: 'A',
+            operations: 1,
+        });
+    });
+
+    it('counts an operation without a name, and names none', () => {
+        expect(runChoiceOf('{ a } { b }', undefined)).toEqual({ name: undefined, operations: 2 });
+    });
+
+    it('is nothing for a document that does not parse', () => {
+        expect(runChoiceOf('query {', undefined)).toBeNull();
     });
 });

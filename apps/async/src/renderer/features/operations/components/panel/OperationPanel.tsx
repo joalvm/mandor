@@ -78,6 +78,7 @@ export function OperationPanel() {
             >
                 <GraphqlRunName
                     operationName={current.graphql.operationName}
+                    owner={resource}
                     query={current.graphql.query}
                 />
                 <OperationSend

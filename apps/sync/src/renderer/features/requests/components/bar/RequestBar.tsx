@@ -18,6 +18,8 @@ type RequestBarProps = {
     onVariablesChange: (variables: readonly Variable[]) => void;
     /** What a GraphQL request sends: it says beside the send which of its operations runs. */
     operation?: GraphqlBlock | undefined;
+    /** The request the bar is of: what is read of its text is read at once for another one. */
+    resource: string;
     /** A send is in flight: the button that sent is the one that cuts it. */
     sending: boolean;
     url: string;
@@ -38,6 +40,7 @@ export function RequestBar({
     onUrl,
     onVariablesChange,
     operation,
+    resource,
     sending,
     url,
 }: PropsWithChildren<RequestBarProps>) {
@@ -59,7 +62,7 @@ export function RequestBar({
                     value={url}
                 />
             </AddressBar>
-            <RequestRunName operation={operation} />
+            <RequestRunName operation={operation} owner={resource} />
             <SendButton onCancel={onCancel} onSend={onSend} sending={sending} />
         </div>
     );

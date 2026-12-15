@@ -24,6 +24,7 @@ function sendBar(overrides: Partial<React.ComponentProps<typeof RequestBar>> = {
             onSend={() => undefined}
             onUrl={() => undefined}
             onVariablesChange={() => undefined}
+            resource="mandor://demo/orders/request/list"
             sending={false}
             url="http://localhost/pedidos"
             {...overrides}
