@@ -115,6 +115,56 @@ describe('mandorProblems', () => {
         ]);
     });
 
+    it('points at the key and not at the value when the problem is the key itself', () => {
+        const text = [
+            'workspace:',
+            '    name: A',
+            '    owner:',
+            '        who: nobody',
+            'extra: 1',
+            '"quoted": 2',
+            '',
+        ].join('\n');
+        const key = (
+            ...path: (number | string)[]
+        ): { path: (number | string)[]; message: string; atKey: true } => ({
+            path,
+            message: 'unknown',
+            atKey: true,
+        });
+
+        expect(
+            mandorProblems(text, [key('workspace', 'owner'), key('extra'), key('quoted')]).map(
+                ({ line, column }) => [line, column],
+            ),
+        ).toEqual([
+            [3, 5],
+            [5, 1],
+            [6, 1],
+        ]);
+        // The same place asked as a value is where its block starts, one line below its key.
+        expect(mandorProblems(text, [at('workspace', 'owner')])[0]).toMatchObject({
+            line: 4,
+            column: 9,
+        });
+    });
+
+    it('falls back to the nearest parent when the key is not in the text, or its holder is not a map', () => {
+        const text = 'list:\n    - a\n';
+
+        expect(
+            mandorProblems(text, [
+                { path: ['list', 0, 'x'], message: 'unknown', atKey: true },
+                { path: ['missing', 'deeper'], message: 'unknown', atKey: true },
+                { path: ['list', 'x'], message: 'unknown', atKey: true },
+            ]).map(({ line, column }) => [line, column]),
+        ).toEqual([
+            [2, 7],
+            [1, 1],
+            [2, 5],
+        ]);
+    });
+
     it('keeps the order and the message of every problem, and names a key that is not text', () => {
         const text = 'a: 1\nb: 2\n';
         const found = mandorProblems(text, [

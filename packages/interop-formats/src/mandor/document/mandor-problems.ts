@@ -1,4 +1,4 @@
-import { isNode, LineCounter, parseDocument, type Document } from 'yaml';
+import { isMap, isNode, isScalar, LineCounter, parseDocument, type Document } from 'yaml';
 
 /** What is wrong in one place of a workspace file: the field, what is wrong with it and where it is. */
 export type MandorProblem = {
@@ -11,8 +11,11 @@ export type MandorProblem = {
     column: number;
 };
 
-/** What a validator says of a field, as zod does: the path to it and what is wrong. */
-type Issue = { path: readonly PropertyKey[]; message: string };
+/**
+ * What a validator says of a field, as zod does: the path to it and what is wrong. A problem
+ * with the key itself, like a key nobody lists, is told `atKey`: it is the key that is pointed at.
+ */
+type Issue = { path: readonly PropertyKey[]; message: string; atKey?: boolean };
 
 /** The mark some editors put before the text: it takes no column, so the positions leave it out. */
 const LEADING_MARK = /^\uFEFF/u;
@@ -22,11 +25,31 @@ function startOf(node: unknown): number | undefined {
     return isNode(node) ? node.range?.[0] : undefined;
 }
 
+/** The offset the key at the end of a path starts at, when its holder is a map the document placed. */
+function keyStartOf(document: Document, path: readonly PropertyKey[]): number | undefined {
+    const holder = document.getIn(path.slice(0, -1), true);
+    const name = String(path.at(-1));
+
+    if (!isMap(holder)) {
+        return undefined;
+    }
+
+    return startOf(
+        holder.items.find(({ key }) => isScalar(key) && String(key.value) === name)?.key,
+    );
+}
+
 /**
  * Where a field starts. A key the file leaves out has no place, so the nearest parent that exists
  * stands for it: the file can point at what holds the field, and nothing else.
  */
-function offsetOf(document: Document, path: readonly PropertyKey[]): number {
+function offsetOf(document: Document, { path, atKey }: Issue): number {
+    const key = atKey === true ? keyStartOf(document, path) : undefined;
+
+    if (key !== undefined) {
+        return key;
+    }
+
     for (let depth = path.length; depth > 0; depth -= 1) {
         const start = startOf(document.getIn(path.slice(0, depth), true));
 
@@ -47,10 +70,15 @@ export function mandorProblems(text: string, issues: readonly Issue[]): MandorPr
     const lines = new LineCounter();
     const document = parseDocument(text.replace(LEADING_MARK, ''), { lineCounter: lines });
 
-    return issues.map(({ path, message }) => {
-        const { line, col } = lines.linePos(offsetOf(document, path));
+    return issues.map((issue) => {
+        const { line, col } = lines.linePos(offsetOf(document, issue));
 
-        return { path: path.map(String).join('.'), message, line, column: col };
+        return {
+            path: issue.path.map(String).join('.'),
+            message: issue.message,
+            line,
+            column: col,
+        };
     });
 }
 

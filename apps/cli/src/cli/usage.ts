@@ -13,6 +13,7 @@ Commands:
   run <address>   Run a collection, a folder or a request of Mandor Request
   ls [address]    List the workspaces of this machine, with what each one holds
   import <path>   Import an OpenAPI, Postman, Insomnia, Bruno, HAR or AsyncAPI document
+  validate <file> Check a workspace file of Mandor against the format
   mcp             Serve the workspaces of this machine to an agent, over MCP
 
 Options:
@@ -156,6 +157,38 @@ Exit codes:
   1    the document cannot be read as its format, or an entry could not be written
   2    the command is written wrong, or the workspace or the document is not one it imports
   130  Ctrl+C, a SIGTERM or a closed terminal cut it before it wrote anything
+`;
+
+/** What `mandor validate --help` prints. */
+export const VALIDATE_USAGE = `Usage: mandor validate <file> [options]
+
+Checks a workspace file of Mandor Request or Mandor Realtime against the format, the way the
+apps read it when they import it: what passes here imports. It prints each problem with the
+line and the column it is at. It reads only that file: it sends nothing to the network,
+writes nothing and opens no origin or secret.
+
+A key the format does not list is a warning: the apps leave it out and read the rest. A file
+of format 1 is read as it always was, and told to be old.
+
+Options:
+  --strict      Make a key the format does not list an error
+  --json        Print the report as one JSON document, for a program
+  -h, --help    Show this help
+
+--json prints { reportVersion, valid, formatVersion, app, problems }. Each problem has a
+severity ("error" or "warning"), its path (the keys down to the field, joined with "."; empty
+for the file itself), a message, and its line and column, from 1.
+
+Examples:
+  mandor validate shop.mandor.yaml
+  mandor validate shop.mandor.yaml --strict
+  mandor validate shop.mandor.yaml --json
+
+Exit codes:
+  0    the file meets the format; a warning is told and does not fail it
+  1    the file has an error, or with --strict a key the format does not list
+  2    the command is written wrong, or the file cannot be read
+  130  Ctrl+C, a SIGTERM or a closed terminal cut it
 `;
 
 /** What `mandor mcp --help` prints. */

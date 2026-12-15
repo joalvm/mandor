@@ -170,7 +170,7 @@ excepción: se arregla el esquema zod.
 **Cierre.** `npm run contract` (host), `npm run ci:test -- packages/interop-formats/tests/mandor/contract`
 y `npm run ci:check -- packages/interop-formats`. Luego `npm audit` en cero.
 
-### [ ] Fase 3: `mandor validate` contesta si un archivo cumple el formato
+### [x] Fase 3: `mandor validate` contesta si un archivo cumple el formato
 
 **Objetivo.** `mandor validate archivo.mandor.yaml` lista los problemas con línea y columna y
 sale con 0 o 1, sin tocar red, disco ni secretos.
