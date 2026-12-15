@@ -2,7 +2,7 @@ import { readFile, rm, writeFile } from 'node:fs/promises';
 
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 
-import { CARET_KEYS } from '../../../../packages/ui/tests/support/caret-keys.js';
+import { CARET_KEYS } from '../../../../packages/ui/tests/support/editor-keys.js';
 import { editorLines } from '../../../../packages/ui/tests/support/editor-lines.js';
 import {
     ATTACK,

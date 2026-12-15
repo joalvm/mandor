@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { expect, test, type ElectronApplication, type Locator, type Page } from '@playwright/test';
 
-import { CARET_KEYS } from '../../../../packages/ui/tests/support/caret-keys.js';
+import { CARET_KEYS } from '../../../../packages/ui/tests/support/editor-keys.js';
 import { editorLines } from '../../../../packages/ui/tests/support/editor-lines.js';
 import { writeQuery } from './support/graphql-flow.js';
 import { startLocalHttpServer, type LocalHttpServer } from './support/local-http-server.js';

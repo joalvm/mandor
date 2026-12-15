@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { expect, test, type ElectronApplication, type Locator, type Page } from '@playwright/test';
 
+import { SUGGEST_KEY } from '../../../../packages/ui/tests/support/editor-keys.js';
 import { editorLines } from '../../../../packages/ui/tests/support/editor-lines.js';
 import { openSection } from '../../../../packages/ui/tests/support/open-section.js';
 import { itemText, localRepo, PERSONAL } from './support/disk-names.js';
@@ -96,7 +97,7 @@ test('a GraphQL request born from the add asks for its schema and offers it whil
     expect(introspections(server)).toBe(1);
 
     await writeQuery(page, '{ us');
-    await page.keyboard.press('ControlOrMeta+Space');
+    await page.keyboard.press(SUGGEST_KEY);
 
     await expect(page.locator('.suggest-widget')).toContainText('user');
     await page.keyboard.press('Escape');
@@ -254,7 +255,7 @@ test('a schema file imported from the section of the schema is the one the edito
 
     await openSection(page, 'Query');
     await writeQuery(page, '{ or');
-    await page.keyboard.press('ControlOrMeta+Space');
+    await page.keyboard.press(SUGGEST_KEY);
 
     await expect(page.locator('.suggest-widget')).toContainText('order');
     await page.keyboard.press('Escape');

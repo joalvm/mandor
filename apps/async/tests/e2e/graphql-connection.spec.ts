@@ -7,7 +7,7 @@ import {
     type GraphqlServer,
 } from '../../../../packages/transport-async/tests/support/graphql-server.js';
 import { speakLegacy } from '../../../../packages/transport-async/tests/support/legacy-graphql-socket.js';
-import { CARET_KEYS } from '../../../../packages/ui/tests/support/caret-keys.js';
+import { CARET_KEYS, SUGGEST_KEY } from '../../../../packages/ui/tests/support/editor-keys.js';
 import { writeInEditor } from '../../../../packages/ui/tests/support/write-in-editor.js';
 import { chooseEnvironment, createEnvironment } from './support/environment.js';
 import {
@@ -61,7 +61,7 @@ async function suggestFromSchema(page: Page): Promise<void> {
     await page.getByRole('button', { name: 'Fetch schema' }).click();
     await expect(page.getByText(/^Schema from/)).toBeVisible();
     await writeOperation(page, '{ he');
-    await page.keyboard.press('ControlOrMeta+Space');
+    await page.keyboard.press(SUGGEST_KEY);
     await expect(page.locator('.suggest-widget')).toContainText('hello');
     await page.keyboard.press('Escape');
 }

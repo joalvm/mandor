@@ -10,3 +10,6 @@ export const CARET_KEYS = {
     toEnd: `ControlOrMeta+${ENDS.end}`,
     selectToEnd: `ControlOrMeta+Shift+${ENDS.end}`,
 } as const;
+
+/** What asks an editor for its suggestions: Control on every system, macOS included. */
+export const SUGGEST_KEY = 'Control+Space';

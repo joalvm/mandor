@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { CARET_KEYS } from './caret-keys.js';
+import { CARET_KEYS } from './editor-keys.js';
 import { editorLines } from './editor-lines.js';
 
 /**
