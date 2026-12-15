@@ -19,3 +19,6 @@ export async function lazyLoaded(load: ModuleLoad): Promise<void> {
 /** The sections of a GraphQL request (`RequestSections`). */
 export const GRAPHQL_SECTIONS: ModuleLoad = () =>
     import('../../../src/renderer/features/requests/components/panel/GraphqlSections.js');
+
+/** The name of the operation that runs, beside the send (`RequestRunName`). */
+export const GRAPHQL_RUN_NAME: ModuleLoad = () => import('@mandor/graphql-editor');

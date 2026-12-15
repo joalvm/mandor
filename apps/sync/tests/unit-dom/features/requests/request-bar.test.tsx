@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RequestBar } from '../../../../src/renderer/features/requests/components/bar/RequestBar.js';
+import { GRAPHQL_RUN_NAME, lazyLoaded } from '../../support/lazy-loaded.js';
 
 afterEach(cleanup);
 
@@ -75,6 +76,7 @@ describe('the operation the send of the bar runs', () => {
 
     it('is named beside the send, and the send stays as ready as ever', async () => {
         draw(sendBar({ operation: TWO }));
+        await lazyLoaded(GRAPHQL_RUN_NAME);
 
         expect(await screen.findByRole('note', { name: 'Runs Create' })).toBeVisible();
         expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled();
@@ -82,6 +84,7 @@ describe('the operation the send of the bar runs', () => {
 
     it('is the one the request holds as chosen, not the last of the document', async () => {
         draw(sendBar({ operation: { ...TWO, operationName: 'List' } }));
+        await lazyLoaded(GRAPHQL_RUN_NAME);
 
         expect(await screen.findByRole('note', { name: 'Runs List' })).toBeVisible();
     });
