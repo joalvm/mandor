@@ -4,7 +4,7 @@ import type { ManagerWatch } from './manager-watch.js';
 import { waitFor } from './wait-for.js';
 
 /** A message the client gave as sent. `exposed`: a cut reached the server before it heard it. */
-export type Offer = { id: string; exposed: boolean };
+type Offer = { id: string; exposed: boolean };
 
 export type ChaosRun = {
     offered: Offer[];
