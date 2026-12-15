@@ -1,6 +1,6 @@
 ---
 name: mandor
-description: Work with API collections kept in Mandor through its CLI (`mandor`) and its MCP server (`mandor mcp`) - list, register, import, run and test HTTP and GraphQL requests, and Realtime messages, GraphQL operations and connections. Use when the person asks to add or fix requests, import an OpenAPI, Postman or AsyncAPI document, run a collection and its tests, or run Mandor in CI.
+description: Work with API collections kept in Mandor through its CLI (`mandor`) and its MCP server (`mandor mcp`) - list, register, import, validate, run and test HTTP and GraphQL requests, and Realtime messages, GraphQL operations and connections. Use when the person asks to add or fix requests, import an OpenAPI, Postman or AsyncAPI document, run a collection and its tests, or run Mandor in CI.
 ---
 
 # Mandor
@@ -62,6 +62,19 @@ A whole API from one document, instead of request by request:
 - MCP: `import_document`.
 - CLI: `mandor import openapi.yaml --workspace Payments`; `--dry-run --json` first tells what it
   would do. Importing again updates what it wrote and keeps what the person edited.
+
+## Validate a workspace file
+
+A `*.mandor.yaml` file you wrote, to give to the person for their app: check it before you hand it
+over, never after.
+
+- CLI: `mandor validate file.mandor.yaml --json`. It reads that one file and nothing else, and
+  exits 0 when the file meets the format, 1 when it does not, 2 when the command is wrong.
+  Each problem has `severity`, `path` (the keys down to the field), `message`, `line` and
+  `column`: fix the field at that line and run it again until `valid` is true.
+- A key the format does not list is a warning, because the apps leave it out; `--strict` makes it
+  an error. Fix those too: the person would lose what the key says.
+- `mandor schema` prints the JSON Schema of the format, to read what a field takes.
 
 ## Run and test
 

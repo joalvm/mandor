@@ -213,7 +213,7 @@ contains apps/cli/src/cli/usage.ts "mandor validate"
 **Cierre.** `npm run ci:test -- apps/cli/tests/unit-node/validate apps/cli/tests/unit-node/cli`
 y `npm run ci:check -- apps/cli`.
 
-### [ ] Fase 4: `mandor schema` entrega el contrato, y las guías lo explican
+### [x] Fase 4: `mandor schema` entrega el contrato, y las guías lo explican
 
 **Objetivo.** `mandor schema` imprime el JSON Schema de la versión que esa CLI escribe; la
 guía, la skill y la spec dicen cómo validar un archivo.

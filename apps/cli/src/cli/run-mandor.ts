@@ -4,6 +4,7 @@ import { importCommand } from '../import/import-command.js';
 import { listCommand } from '../list/list-command.js';
 import { mcpCommand } from '../mcp/mcp-command.js';
 import { runCommand } from '../run/run-command.js';
+import { schemaCommand } from '../validate/schema-command.js';
 import { validateCommand } from '../validate/validate-command.js';
 import type { CliIo } from './cli-io.js';
 import { EXIT_CODE } from './exit-code.js';
@@ -30,6 +31,7 @@ const COMMANDS = new Map<string, Command>([
     ['import', importCommand],
     ['mcp', mcpCommand],
     ['validate', validateCommand],
+    ['schema', schemaCommand],
 ]);
 
 const FLAGS = new Map<string, (io: CliIo) => number>([

@@ -1,6 +1,6 @@
 <!--
 title: Empieza con la CLI — Mandor
-description: Instala mandor, corre las colecciones de Mandor Request en una terminal o en CI, importa documentos y sirve tus workspaces a un agente de IA por MCP.
+description: Instala mandor, corre las colecciones de Mandor Request en una terminal o en CI, importa documentos, valida archivos de workspace y sirve tus workspaces a un agente de IA por MCP.
 -->
 <article class="doc">
     <div class="doc-side">
@@ -19,6 +19,7 @@ description: Instala mandor, corre las colecciones de Mandor Request en una term
             <li><a href="#secrets">Variables y secretos</a></li>
             <li><a href="#ci">En CI</a></li>
             <li><a href="#import">Importa un documento</a></li>
+            <li><a href="#validate">Valida un archivo de workspace</a></li>
             <li><a href="#agent">Para tu agente</a></li>
         </ul>
     </div>
@@ -196,6 +197,73 @@ description: Instala mandor, corre las colecciones de Mandor Request en una term
             <p>
                 Lo que la CLI escribe en un origen de este equipo se guarda como lo guarda la app, y
                 la app lo envía al sincronizar. <code>mandor</code> nunca lo envía por su cuenta.
+            </p>
+        </section>
+
+        <section id="validate">
+            <h2>Valida un archivo de workspace</h2>
+            <pre><code>mandor validate shop.mandor.yaml</code></pre>
+            <p>
+                Dice si un archivo de workspace, el <code>.mandor.yaml</code> que las dos apps
+                exportan e importan, cumple el formato, como lo leen las apps: lo que pasa aquí se
+                importa. Cada problema trae la línea y la columna donde está, y las claves hasta su
+                campo:
+            </p>
+            <pre><code>shop.mandor.yaml:9:19  error  collections.0.items.0.kind  Invalid discriminator value. Expected &#39;request&#39; | &#39;graphql&#39;
+shop.mandor.yaml has 1 error.</code></pre>
+            <p>
+                Lee ese archivo y nada más: ni red, ni origen, ni secreto, y no escribe nada. Una
+                clave que el formato no lista es un aviso, porque las apps la dejan fuera y leen el
+                resto; <code>--strict</code> la vuelve un error. <code>--json</code> imprime el
+                informe como un documento JSON para un programa, con <code>reportVersion</code>,
+                <code>valid</code>, <code>formatVersion</code>, <code>app</code> y los
+                <code>problems</code>, cada uno con su <code>severity</code>, <code>path</code>,
+                <code>message</code>, <code>line</code> y <code>column</code>.
+            </p>
+            <table>
+                <tbody>
+                    <tr>
+                        <th scope="row"><code>0</code></th>
+                        <td>El archivo cumple el formato. Un aviso se dice y no lo hace fallar.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><code>1</code></th>
+                        <td>
+                            El archivo tiene un error, o con <code>--strict</code> una clave que
+                            sobra.
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><code>2</code></th>
+                        <td>El comando está mal escrito, o el archivo no se puede leer.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><code>130</code></th>
+                        <td>Ctrl+C, una señal o una terminal cerrada lo cortó.</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p>
+                Un archivo lleva tres números, y ninguno es la versión de la app. El
+                <code>formatVersion</code> que declara dice cómo está escrito: esta versión lee 1 y
+                2, y escribe 2. La revisión del contrato, como <code>2.0.0</code>, nombra el schema
+                que describe ese formato; se mueve con el formato y nunca con una versión de la app.
+                Un archivo de un formato más nuevo que el que esta versión lee se rechaza, y el
+                problema dice cuál es.
+            </p>
+            <p>
+                Para que tu editor revise el archivo mientras escribes, escribe el schema una vez:
+            </p>
+            <pre><code>mandor schema --out workspace.schema.json</code></pre>
+            <p>
+                Luego apunta el editor a él. Con la extensión YAML de VS Code, un comentario en la
+                primera línea del archivo lo hace:
+            </p>
+            <pre><code># yaml-language-server: $schema=workspace.schema.json</code></pre>
+            <p>
+                Un schema no lo dice todo: que una variable secreta viva solo en un entorno, el
+                nombre de un doc, la url de una conexión y la ruta dentro de un body las comprueban
+                <code>mandor validate</code> y las apps, no el editor.
             </p>
         </section>
 

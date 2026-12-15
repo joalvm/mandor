@@ -14,6 +14,7 @@ Commands:
   ls [address]    List the workspaces of this machine, with what each one holds
   import <path>   Import an OpenAPI, Postman, Insomnia, Bruno, HAR or AsyncAPI document
   validate <file> Check a workspace file of Mandor against the format
+  schema [--out]  Print the JSON Schema of the workspace file, for an editor
   mcp             Serve the workspaces of this machine to an agent, over MCP
 
 Options:
@@ -188,6 +189,29 @@ Exit codes:
   0    the file meets the format; a warning is told and does not fail it
   1    the file has an error, or with --strict a key the format does not list
   2    the command is written wrong, or the file cannot be read
+  130  Ctrl+C, a SIGTERM or a closed terminal cut it
+`;
+
+/** What `mandor schema --help` prints. */
+export const SCHEMA_USAGE = `Usage: mandor schema [options]
+
+Prints the JSON Schema of the workspace file this version of Mandor writes: the same format
+"mandor validate" checks a file against. Point an editor at it to check the file as it is typed.
+
+Options:
+  --out <file>  Write it to a file, in a folder that is made if it is not there
+  -h, --help    Show this help
+
+A schema says the shape of the file and no more: that a secret variable lives only in an
+environment, the name of a doc, the url of a connection and the path inside a body are checked by
+"mandor validate" and by the apps.
+
+Examples:
+  mandor schema --out workspace.schema.json
+
+Exit codes:
+  0    the schema was printed or written
+  2    the command is written wrong, or the file cannot be written
   130  Ctrl+C, a SIGTERM or a closed terminal cut it
 `;
 

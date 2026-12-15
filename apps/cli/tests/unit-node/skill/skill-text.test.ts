@@ -48,7 +48,10 @@ describe('the skill an agent learns mandor from', () => {
 
     it('teaches the commands of the CLI, and each flag of the server', async () => {
         const { text } = await skill();
-        const taught = ['mandor ls', 'mandor run', 'mandor import', '--allow-execute'];
+        const taught = [
+            ...['mandor ls', 'mandor run', 'mandor import', 'mandor validate'],
+            ...['mandor schema', '--allow-execute'],
+        ];
 
         expect(
             [...taught, '--allow-secrets-env', '--allow-scripts'].filter(

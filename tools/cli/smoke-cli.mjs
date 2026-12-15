@@ -31,6 +31,20 @@ const SLOW = '/slow';
 /** How a run cut by Ctrl+C or SIGTERM exits. */
 const CANCELLED = 130;
 
+/** The contract of the workspace file the format publishes, one folder per revision. */
+const CONTRACT = join(
+    import.meta.dirname,
+    ...['..', '..', 'packages', 'interop-formats', 'contract', 'workspace'],
+);
+
+/** The example of Mandor Request that the latest revision of the format publishes. */
+async function publishedExample() {
+    const revisions = await readdir(CONTRACT);
+    const [latest] = revisions.sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+
+    return join(CONTRACT, latest, 'examples', 'request.mandor.yaml');
+}
+
 /** Runs the entry with `args` and answers how it exited and what it wrote. */
 function mandor(place, args) {
     return outcome(startMandor(place, args));
@@ -154,6 +168,28 @@ async function smokeCommands(place, expected) {
 }
 
 /**
+ * The format of the workspace file, as the command line gives it: the example the format
+ * publishes is valid, and the schema it prints is the one an editor reads.
+ */
+async function smokeFormat(place) {
+    const checked = await mandor(place, ['validate', await publishedExample()]);
+
+    expectThat(
+        checked.code === 0 && checked.stdout.includes(' is valid'),
+        'mandor validate exits 0 on the example the format publishes',
+        checked,
+    );
+
+    const schema = await mandor(place, ['schema']);
+
+    expectThat(
+        schema.code === 0 && parsedRun(schema.stdout)?.$schema?.includes('draft-07') === true,
+        'mandor schema prints the JSON Schema of the workspace file',
+        schema,
+    );
+}
+
+/**
  * A reader that leaves before it reads, as `mandor ls | head -1` may: what is left to say has
  * nobody to read it, and the program still exits with its code and writes no crash.
  */
@@ -232,6 +268,7 @@ async function main(entry, expected) {
         await cp(REPO, place.repo, { recursive: true });
         await mkdir(place.tmp);
         await smokeCommands(place, expected);
+        await smokeFormat(place);
         await smokeClosedPipe(place);
         await smokeSigterm(place);
         await smokeMcp(place);

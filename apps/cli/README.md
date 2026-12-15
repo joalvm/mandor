@@ -32,6 +32,12 @@ work syncs to with `--repo <dir>`.
   wrote; what you edited since, and what the document no longer has, stay as they are.
   `--prune` removes what the document dropped, `--dry-run` tells what it would do, `--json`
   prints it for a program.
+- `mandor validate <file>` tells whether a workspace file (`.mandor.yaml`) meets the format, as the
+  apps read it, with the line and the column of each problem. It reads that one file and nothing
+  else. A key the format does not list is a warning, and an error with `--strict`; `--json` prints
+  the report for a program.
+- `mandor schema` prints the JSON Schema of that file, or writes it with `--out <file>`, for an
+  editor to check the file as it is typed.
 
 The main options of `run`:
 
@@ -47,7 +53,8 @@ The main options of `run`:
 | `--json`                                 | Print the run as one JSON document, for a program                                  |
 | `--out <dir>`, `--reporter <json,junit>` | Write `mandor-results.json` and `mandor-junit.xml` for CI                          |
 
-`mandor run --help`, `mandor ls --help` and `mandor import --help` list every option.
+`mandor run --help`, `mandor ls --help`, `mandor import --help`, `mandor validate --help` and
+`mandor schema --help` list every option.
 
 ## Use with agents
 
@@ -126,12 +133,12 @@ report prints it. Without one, `{{name}}` is sent as written.
 
 ## Exit codes
 
-| Code  | Meaning                                                                                                                                                                                  |
-| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`   | No request or test failed; a request no test checked passes, and the report counts it as not verified                                                                                    |
-| `1`   | A request or a test failed, a file under the address could not be read, or an import could not write an entry; with `--strict`, also a request no test checked that answered 400 or more |
-| `2`   | The command is written wrong, the address matches nothing, more than one or no request, or the app does not import the document                                                          |
-| `130` | Ctrl+C, a SIGTERM or a closed terminal cut the run or the import                                                                                                                         |
+| Code  | Meaning                                                                                                                                                                                                                                                                          |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`   | No request or test failed; a request no test checked passes, and the report counts it as not verified                                                                                                                                                                            |
+| `1`   | A request or a test failed, a file under the address could not be read, an import could not write an entry, or a workspace file has an error; with `--strict`, also a request no test checked that answered 400 or more, or a key `validate` finds that the format does not list |
+| `2`   | The command is written wrong, the address matches nothing, more than one or no request, the app does not import the document, or a file to import or validate cannot be read                                                                                                     |
+| `130` | Ctrl+C, a SIGTERM or a closed terminal cut the run, the import or the check                                                                                                                                                                                                      |
 
 ## License
 

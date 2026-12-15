@@ -135,6 +135,13 @@ test falla si pierde algo sin declararlo.
   de otro tipo o un tipo de item desconocido rechaza el archivo entero, antes de escribir nada, y
   cada problema trae su ruta, su línea y su columna. La versión 1 se lee con el lector anterior.
   Una petición GraphQL que un build anterior guardó como petición HTTP se lee como la lee el disco.
+- El contrato del archivo de workspace vive en `packages/interop-formats/contract/workspace/<revisión>/`
+  y se publica tal cual (Prettier no lo toca): `workspace.schema.json` (JSON Schema Draft 7, sale de
+  `workspaceDocumentSchema` con `npm run contract`), `examples/` (lo que cada app escribe, el
+  archivo que un tercero copia) y `conformance/` (archivos válidos e inválidos y `cases.json`,
+  que dice de cada uno si es válido y dónde empieza su primer problema). Un test corre el corpus
+  por `parseMandorDocument` y por Ajv sobre el JSON Schema: si no dan el mismo veredicto, se
+  arregla el esquema zod, no el caso.
 - Cada app tiene su e2e `mandor-round-trip`: siembra la muestra completa, la exporta desde el
   diálogo, la importa en un workspace nuevo y compara las carpetas de los dos en disco, archivo a
   archivo, con los nombres que ve el usuario en vez de los ids que cada importación acuña.
@@ -276,6 +283,24 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
   con algo ajeno y lo que el documento ya no trae quedan fuera, y el reporte dice por qué.
   `--prune` quita lo último; `--dry-run` cuenta sin escribir; `--json`, un documento. Un
   secreto importado queda con nombre y sin valor. Sale 1 si una entrada no se escribió.
+- **`validate <archivo>`**: dice si un archivo de workspace (`.mandor.yaml`) cumple el formato,
+  leído como lo leen las apps (`parseMandorDocument`): lo que pasa aquí se importa. Lee ese
+  archivo y nada más, con el tope de tamaño del import: ni red, ni orígenes, ni secretos, y no
+  escribe. Cada problema sale como `archivo:línea:columna  severidad  ruta  mensaje`. Una clave
+  que el formato no lista es un aviso (las apps la dejan fuera); `--strict` la vuelve error. Un
+  archivo de formato 1 es válido con el aviso `format 1: read, never written`. `--json` imprime
+  `{ reportVersion: 1, valid, formatVersion, app, problems }`, con `severity`, `path`, `message`,
+  `line` y `column` en cada problema. Sale 0 sin errores, 1 con alguno, 2 si el archivo falta, es
+  una carpeta o el comando está mal escrito, 130 si lo cortan.
+- **`schema [--out <archivo>]`**: imprime el JSON Schema del archivo de workspace que esta CLI
+  escribe, o lo guarda en `--out` (hace la carpeta). Es, byte a byte, el archivo versionado del
+  contrato. Un JSON Schema dice la forma y no lo que depende de dos campos a la vez (un secreto
+  solo en un entorno, el nombre de un doc, la url de una conexión según su transporte, la ruta
+  de un body): eso lo comprueba `mandor validate`, y el esquema lo avisa en su descripción.
+- **Tres numeraciones**, que no se derivan una de otra: `formatVersion`, el entero que el archivo
+  declara (esta versión lee 1 y 2, y escribe 2); la revisión del contrato, un semver (`2.0.0`)
+  que nombra el schema y el corpus de ese formato y se mueve con él; y la versión de la app, la
+  de su release.
 - **Commit**: lo que la CLI escribe en un origen de la máquina queda en un commit, con el
   armador de mensajes de la app y solo la carpeta del workspace: con la app cerrada nadie más
   lo commitea, y la sincronización espera un árbol limpio. Si git lo rechaza, queda escrito y

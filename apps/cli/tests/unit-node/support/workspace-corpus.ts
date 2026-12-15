@@ -37,3 +37,8 @@ export function corpusCases(): CorpusCase[] {
 export function corpusText(file: string): string {
     return readFileSync(contractPath('conformance', file), 'utf8');
 }
+
+/** The JSON Schema of the workspace file as the format publishes it, at the revision this build writes. */
+export function publishedSchemaText(): string {
+    return readFileSync(contractPath('workspace.schema.json'), 'utf8');
+}
