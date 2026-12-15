@@ -149,7 +149,7 @@ test falla si pierde algo sin declararlo.
 - El archivo de workspace (`.mandor.yaml`) versión 2 se lee con `workspaceDocumentSchema`: los
   tipos de item de cada app y el cuerpo de cada tipo. Las claves desconocidas se ignoran; un valor
   de otro tipo o un tipo de item desconocido rechaza el archivo entero, antes de escribir nada, y
-  cada problema trae su ruta, su línea y su columna. La versión 1 se lee con el lector anterior.
+  cada problema trae su ruta, su línea y su columna.
   Una petición GraphQL que un build anterior guardó como petición HTTP (body `graphql`, en la
   petición o en un ejemplo) es parte del contrato como forma vieja: se comprueba tal como está
   escrita, con su clave desconocida avisada como cualquier otra, y la importación la convierte como
@@ -309,10 +309,8 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
   leído como lo leen las apps (`parseMandorDocument`): lo que pasa aquí se importa. Lee ese
   archivo y nada más, con el tope de tamaño del import: ni red, ni orígenes, ni secretos, y no
   escribe. Cada problema sale como `archivo:línea:columna  severidad  ruta  mensaje`. Una clave
-  que el formato no lista es un aviso (las apps la dejan fuera); `--strict` la vuelve error. Un
-  archivo de formato 1 lleva el aviso `format 1: read, never written`, y cada item suyo se
-  comprueba como lo comprueba la importación antes de escribirlo: el que no lee es un error en su
-  ruta. `--json` imprime
+  que el formato no lista es un aviso (las apps la dejan fuera); `--strict` la vuelve error.
+  `--json` imprime
   `{ reportVersion: 1, valid, formatVersion, app, problems }`, con `severity`, `path`, `message`,
   `line` y `column` en cada problema. Sale 0 sin errores, 1 con alguno, 2 si el archivo falta, es
   una carpeta o el comando está mal escrito, 130 si lo cortan.
@@ -323,7 +321,8 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
   conexión según su transporte, el orden de las esperas de un reintento): eso lo comprueba
   `mandor validate`, y el esquema lo avisa en su descripción.
 - **Tres numeraciones**, que no se derivan una de otra: `formatVersion`, el entero que el archivo
-  declara (esta versión lee 1 y 2, y escribe 2); la revisión del contrato, un semver (`2.0.0`)
+  declara (hoy 1; las apps 0.1.0, anteriores al contrato, escriben un 2 en el mismo archivo, y
+  ese 2 se rechaza como formato más nuevo); la revisión del contrato, un semver (`1.0.0`)
   que nombra el schema y el corpus de ese formato y se mueve con él; y la versión de la app, la
   de su release.
 - **Commit**: lo que la CLI escribe en un origen de la máquina queda en un commit, con el

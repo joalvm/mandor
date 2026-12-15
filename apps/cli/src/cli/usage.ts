@@ -168,9 +168,7 @@ apps read it when they import it: what passes here imports. It prints each probl
 line and the column it is at. It reads only that file: it sends nothing to the network,
 writes nothing and opens no origin or secret.
 
-A key the format does not list is a warning: the apps leave it out and read the rest. A file
-of format 1 is read as it always was, each item checked as the import checks it, and told to be
-old.
+A key the format does not list is a warning: the apps leave it out and read the rest.
 
 Options:
   --strict      Make a key the format does not list an error

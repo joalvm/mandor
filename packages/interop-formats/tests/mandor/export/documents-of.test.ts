@@ -21,7 +21,7 @@ describe('documentsOf a workspace bundle', () => {
 
     it('opens with what says it is a workspace of the app that wrote it', () => {
         expect(textOfSync()).toMatch(
-            /^mandor: workspace\nformatVersion: 2\napp: sync\nworkspace:\n/u,
+            /^mandor: workspace\nformatVersion: 1\napp: sync\nworkspace:\n/u,
         );
     });
 

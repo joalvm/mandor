@@ -5,9 +5,8 @@ import {
     underCollection,
     type ImportResource,
 } from '@mandor/interop-core';
-import { foldImportedScripts, type WorkspaceBundle } from '@mandor/schema';
+import { ownScriptsOrNothing, type WorkspaceBundle } from '@mandor/schema';
 
-import { bundleItemBody } from './bundle-item-body.js';
 import { mandorOrigin } from './mandor-origin.js';
 import { claimSlug } from './claim-slug.js';
 
@@ -19,8 +18,7 @@ type BundleFolder = BundleCollection['folders'][number];
 type Directory = { route: string; taken: Set<string> };
 
 function itemOf(item: BundleItem, route: string, sourceId: string): ImportResource {
-    const body = bundleItemBody(item.body);
-    const fields = item.tags.length === 0 ? body : { ...body, tags: item.tags };
+    const fields = item.tags.length === 0 ? item.body : { ...item.body, tags: item.tags };
 
     return {
         place: 'item',
@@ -45,25 +43,15 @@ function itemsOf(
     });
 }
 
-/**
- * What a folder declares of itself: an absent value and an empty list are no decision. What an
- * older bundle left beside its scripts joins them.
- */
-function settingsOf({
-    description,
-    variables,
-    auth,
-    headers,
-    importedScripts,
-    scripts,
-}: BundleFolder) {
+/** What a folder declares of itself: an absent value and an empty list are no decision. */
+function settingsOf({ description, variables, auth, headers, scripts }: BundleFolder) {
     return Object.fromEntries(
         Object.entries({
             description,
             variables,
             auth,
             headers,
-            scripts: foldImportedScripts(scripts, importedScripts),
+            scripts: ownScriptsOrNothing(scripts),
         }).filter(
             ([, value]) => value !== undefined && !(Array.isArray(value) && value.length === 0),
         ),
@@ -111,25 +99,19 @@ function levelResources(
     return inSequence(level.sequence, { folders, items }).flat();
 }
 
-/** Where a collection files, and what an older bundle left for every request of the workspace. */
-type Filing = { route: string; sourceId: string; shared: unknown };
-
-/**
- * One collection and what hangs from it. What an older bundle left for every request of the
- * workspace goes first in the root of each collection, where it keeps running for all of them.
- */
+/** One collection, filed at its route, and what hangs from it. */
 function oneCollection(
     collection: BundleCollection,
-    { route, sourceId, shared }: Filing,
+    route: string,
+    sourceId: string,
 ): ImportResource[] {
-    const own = foldImportedScripts(collection.scripts, collection.importedScripts);
     const head = collectionResourceOf({
         name: collection.name,
         description: collection.description,
         auth: collection.auth,
         variables: collection.variables,
         headers: collection.headers,
-        scripts: foldImportedScripts(own, shared, 'before'),
+        scripts: ownScriptsOrNothing(collection.scripts),
         origin: { kind: 'mandor', sourceId },
     });
     const top: Directory = { route, taken: new Set() };
@@ -141,13 +123,7 @@ function oneCollection(
 export function collectionResourcesOf(bundle: WorkspaceBundle, sourceId: string): ImportResource[] {
     const taken = new Set<string>();
 
-    const shared = bundle.workspace.importedScripts;
-
     return bundle.collections.flatMap((collection) =>
-        oneCollection(collection, {
-            route: claimSlug(taken, collection.name, 'collection'),
-            sourceId,
-            shared,
-        }),
+        oneCollection(collection, claimSlug(taken, collection.name, 'collection'), sourceId),
     );
 }

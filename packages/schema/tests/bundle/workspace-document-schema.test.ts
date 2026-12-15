@@ -6,7 +6,7 @@ import {
     type WorkspaceDocumentInput,
 } from '../../src/bundle/workspace-document-schema.js';
 
-const WORKSPACE = { mandor: 'workspace', formatVersion: 2, workspace: { name: 'Tienda' } } as const;
+const WORKSPACE = { mandor: 'workspace', formatVersion: 1, workspace: { name: 'Tienda' } } as const;
 
 const SYNC: WorkspaceDocumentInput = { ...WORKSPACE, app: 'sync' };
 
@@ -181,7 +181,7 @@ describe('workspaceDocumentSchema', () => {
         ]);
     });
 
-    it.each([[1], [3], ['2'], [2.5], [undefined]])('refuses %s as the version', (version) => {
+    it.each([[0], [2], ['1'], [1.5], [undefined]])('refuses %s as the version', (version) => {
         expect(problemPaths({ ...SYNC, formatVersion: version })).toEqual(['formatVersion']);
     });
 

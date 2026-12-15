@@ -28,8 +28,6 @@ const bundleFolderFields = z.object({
     auth: authConfigSchema.optional(),
     headers: z.array(requestLineSchema).default([]),
     scripts: requestScriptsSchema.optional(),
-    /** What an import left beside the scripts in a bundle written before they joined them. */
-    importedScripts: z.unknown().optional(),
     items: z.array(bundleItemSchema).default([]),
     /** How folders and items mix, when a folder comes after an item. */
     sequence: z.array(z.enum(['folder', 'item'])).optional(),
@@ -37,8 +35,7 @@ const bundleFolderFields = z.object({
 
 /**
  * A collection or a folder, one shape as on the disk: what it declares of itself, the folders
- * inside it at any depth and its items. A bundle of the first version has no key but the items,
- * the auth and the description, and stays flat: it lost its tree when it was written.
+ * inside it at any depth and its items.
  */
 type BundleFolder = z.infer<typeof bundleFolderFields> & { folders: BundleFolder[] };
 
@@ -57,8 +54,6 @@ const bundleWorkspaceSchema = z.object({
     name: entityNameSchema,
     auth: authConfigSchema.optional(),
     variables: z.array(plainVariableSchema).default([]),
-    /** What an import left for every request in a bundle written before scripts joined it. */
-    importedScripts: z.unknown().optional(),
 });
 
 /**

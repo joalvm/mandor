@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { WORKSPACE_SCHEMA_ID } from '../../src/bundle/bundle-format.js';
+import { BUNDLE_FORMAT, WORKSPACE_SCHEMA_ID } from '../../src/bundle/bundle-format.js';
 import {
     workspaceJsonSchema,
     workspaceJsonSchemaText,
@@ -156,7 +156,7 @@ describe('workspaceJsonSchema', () => {
             'async',
         ]);
         expect(offered.map((properties) => objectAt(properties, 'formatVersion')['const'])).toEqual(
-            [2, 2],
+            [BUNDLE_FORMAT, BUNDLE_FORMAT],
         );
     });
 

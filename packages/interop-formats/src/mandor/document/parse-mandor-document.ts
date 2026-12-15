@@ -16,10 +16,6 @@ const NOT_A_WORKSPACE = 'This is not a Mandor workspace file';
 
 type Root = Record<string, unknown>;
 
-/** What reading a version of the file comes to: the bundle, or what the file got wrong. */
-type Reading =
-    { ok: true; bundle: WorkspaceBundle } | { ok: false; issues: readonly z.core.$ZodIssue[] };
-
 /**
  * The refusal of a text that is no workspace: where it stops reading as YAML, when that is why,
  * or that it reads and is not one. A text that read as JSON read: YAML is not asked about it.
@@ -32,15 +28,6 @@ function notAWorkspace(text: string, root: Root | null): MandorParseError {
         : new MandorParseError([NOT_A_WORKSPACE], []);
 }
 
-/** The first version is read as it always was: every kind of item, each body kept whole. */
-function readLoosely(root: Root): Reading {
-    const read = workspaceBundleSchema.safeParse(root);
-
-    return read.success
-        ? { ok: true, bundle: read.data }
-        : { ok: false, issues: read.error.issues };
-}
-
 /** The file as an app reads it: Request has no connections, so a file of it that lists some leaves them out. */
 const ROOT_KEPT: Record<WorkspaceKind, (root: Root) => Root> = {
     sync: (root) =>
@@ -49,57 +36,34 @@ const ROOT_KEPT: Record<WorkspaceKind, (root: Root) => Root> = {
 };
 
 /**
- * From the second version on the file has to meet the contract of its app: the kinds of item it
- * opens, and the body of each, as the disk reads them. Once it does, it is read as it is written,
- * so a body keeps every key it carries, the ones a later release added included.
- */
-function readByContract(root: Root): Reading {
-    const contract = workspaceDocumentSchema.safeParse(root);
-
-    if (!contract.success) {
-        return { ok: false, issues: contract.error.issues };
-    }
-
-    return readLoosely(ROOT_KEPT[contract.data.app](root));
-}
-
-/**
- * How each version of the file is read. Adding a version without its reader does not compile: the
- * table has to name the one this build writes.
- */
-const READERS = { 1: readLoosely, 2: readByContract } as const satisfies Record<
-    number,
-    (root: Root) => Reading
->;
-
-type ReadableVersion = keyof typeof READERS;
-
-/** A version this build reads: one of the table, which is every one up to the one it writes. */
-function isReadable(version: number): version is ReadableVersion {
-    return Object.hasOwn(READERS, version);
-}
-
-/**
  * Only a whole number past the one this build writes is a newer file, which updating reads. Any
- * other value that is no version, a number or not, goes to the current reader, which says what
- * is wrong with it at the version.
+ * other value that is no version, a number or not, is for the contract to refuse at the version.
  */
-function readerFor(version: unknown): (root: Root) => Reading {
-    if (typeof version !== 'number') {
-        return READERS[BUNDLE_FORMAT];
-    }
-
-    if (Number.isInteger(version) && version > BUNDLE_FORMAT) {
+function assertNotNewer(version: unknown): void {
+    if (typeof version === 'number' && Number.isInteger(version) && version > BUNDLE_FORMAT) {
         throw new FormatVersionError(version, BUNDLE_FORMAT, 'workspace-file');
     }
+}
 
-    return isReadable(version) ? READERS[version] : READERS[BUNDLE_FORMAT];
+/** The file as a schema reads it, or its refusal: each thing wrong, where the text has it. */
+function readAs<T>(schema: z.ZodType<T>, text: string, root: Root): T {
+    const read = schema.safeParse(root);
+
+    if (!read.success) {
+        const located = mandorProblems(text, read.error.issues);
+
+        throw new MandorParseError(located.map(problemLine), located);
+    }
+
+    return read.data;
 }
 
 /**
- * The text of a workspace bundle, read and checked whole. Every version up to the one this build
- * writes is read; a newer one, or one that never existed, is refused and named. A bundle of
- * the other app is refused too, since its items would have no tab here.
+ * The text of a workspace bundle, read and checked whole. A newer format is refused and named. The
+ * file has to meet the contract of its app: the kinds of item it opens, and the body of each, as
+ * the disk reads them. Once it does, it is read as it is written, so a body keeps every key it
+ * carries, the ones a later release added included. A bundle of the other app is refused too,
+ * since its items would have no tab here.
  */
 export function parseMandorDocument(text: string, app: WorkspaceKind): WorkspaceBundle {
     const root = documentRootOf(text);
@@ -108,17 +72,13 @@ export function parseMandorDocument(text: string, app: WorkspaceKind): Workspace
         throw notAWorkspace(text, root);
     }
 
-    const reading = readerFor(root['formatVersion'])(root);
+    assertNotNewer(root['formatVersion']);
 
-    if (!reading.ok) {
-        const located = mandorProblems(text, reading.issues);
+    const contract = readAs(workspaceDocumentSchema, text, root);
 
-        throw new MandorParseError(located.map(problemLine), located);
+    if (contract.app !== app) {
+        throw new ImportOtherAppError(contract.app, app);
     }
 
-    if (reading.bundle.app !== app) {
-        throw new ImportOtherAppError(reading.bundle.app, app);
-    }
-
-    return reading.bundle;
+    return readAs(workspaceBundleSchema, text, ROOT_KEPT[app](root));
 }

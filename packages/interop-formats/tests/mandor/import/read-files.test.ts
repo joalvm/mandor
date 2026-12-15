@@ -46,7 +46,7 @@ describe('readFiles of a workspace bundle', () => {
     it('refuses a bundle of another version', async () => {
         const newer = {
             path: 'x.yaml',
-            text: sync.text.replace('formatVersion: 1', 'formatVersion: 3'),
+            text: sync.text.replace('formatVersion: 1', 'formatVersion: 2'),
         };
 
         await expect(readFiles([newer], 'sync')).rejects.toBeInstanceOf(FormatVersionError);

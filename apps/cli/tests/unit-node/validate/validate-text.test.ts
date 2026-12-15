@@ -8,7 +8,7 @@ function reportOf(...problems: FileProblem[]): FileReport {
     return {
         reportVersion: 1,
         valid: problems.every(({ severity }) => severity !== 'error'),
-        formatVersion: 2,
+        formatVersion: 1,
         app: 'sync',
         problems,
     };

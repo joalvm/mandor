@@ -7,7 +7,7 @@ import { globalsResourceOf } from '../../../src/mandor/import/globals-resource.j
 function bundleWith(globals: unknown[]) {
     return workspaceBundleSchema.parse({
         mandor: 'workspace',
-        formatVersion: 2,
+        formatVersion: 1,
         app: 'sync',
         workspace: { name: 'Tienda' },
         globals,

@@ -120,7 +120,7 @@ describe('mandor validate', () => {
         expect(code).toBe(EXIT_CODE.passed);
         expect(out.text()).toBe(
             `${JSON.stringify(
-                { reportVersion: 1, valid: true, formatVersion: 2, app: 'async', problems: [] },
+                { reportVersion: 1, valid: true, formatVersion: 1, app: 'async', problems: [] },
                 null,
                 2,
             )}\n`,
@@ -196,7 +196,7 @@ describe('mandor validate on a machine with its origins', () => {
             'net.mandor.yaml',
             [
                 'mandor: workspace',
-                'formatVersion: 2',
+                'formatVersion: 1',
                 'app: sync',
                 'workspace:',
                 '    name: Net',

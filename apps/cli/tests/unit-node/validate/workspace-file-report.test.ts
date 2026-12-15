@@ -13,14 +13,12 @@ const UNKNOWN_KEYS = [
     ['collections.0.items.0.body.examples.0.cookies.0.partitioned', 32, 29],
 ] as const;
 
-const OLD_FORMAT = 'mandor: workspace\nformatVersion: 1\napp: sync\nworkspace:\n    name: Old\n';
-
 describe('workspaceFileReport', () => {
     it('says a file that meets the contract is valid, with its version and its app', () => {
         expect(workspaceFileReport(corpusText('valid/minimal-sync.mandor.yaml'), false)).toEqual({
             reportVersion: 1,
             valid: true,
-            formatVersion: 2,
+            formatVersion: 1,
             app: 'sync',
             problems: [],
         });
@@ -72,31 +70,13 @@ describe('workspaceFileReport', () => {
         ]);
     });
 
-    it('reads a file of the first format as it always was and tells it is never written', () => {
-        expect(workspaceFileReport(OLD_FORMAT, true)).toEqual({
-            reportVersion: 1,
-            valid: true,
-            formatVersion: 1,
-            app: 'sync',
-            problems: [
-                {
-                    severity: 'warning',
-                    path: 'formatVersion',
-                    message: 'format 1: read, never written',
-                    line: 2,
-                    column: 16,
-                },
-            ],
-        });
-    });
-
     it('puts each problem of a file the contract refuses where it is, as an error', () => {
         const report = workspaceFileReport(
             corpusText('invalid/item-kind-unknown.mandor.yaml'),
             false,
         );
 
-        expect(report).toMatchObject({ valid: false, formatVersion: 2, app: 'sync' });
+        expect(report).toMatchObject({ valid: false, formatVersion: 1, app: 'sync' });
         expect(report.problems).toHaveLength(1);
         expect(report.problems[0]).toMatchObject({
             severity: 'error',
@@ -112,12 +92,12 @@ describe('workspaceFileReport', () => {
             false,
         );
 
-        expect(report).toMatchObject({ valid: false, formatVersion: 3, app: 'sync' });
+        expect(report).toMatchObject({ valid: false, formatVersion: 2, app: 'sync' });
         expect(report.problems).toEqual([
             {
                 severity: 'error',
                 path: 'formatVersion',
-                message: 'Workspace file format 3 is newer than this version reads (2)',
+                message: 'Workspace file format 2 is newer than this version reads (1)',
                 line: 2,
                 column: 16,
             },
@@ -133,7 +113,7 @@ describe('workspaceFileReport', () => {
 
         expect(text).toMatchObject({ valid: false, formatVersion: null, app: 'sync' });
         expect(text.problems[0]).toMatchObject({ path: 'formatVersion', line: 2, column: 16 });
-        expect(web).toMatchObject({ valid: false, formatVersion: 2, app: null });
+        expect(web).toMatchObject({ valid: false, formatVersion: 1, app: null });
         expect(web.problems[0]).toMatchObject({ path: 'app', line: 3, column: 6 });
     });
 
@@ -171,7 +151,7 @@ describe('workspaceFileReport', () => {
 describe('an old GraphQL body (workspaceFileReport)', () => {
     const text = [
         'mandor: workspace',
-        'formatVersion: 2',
+        'formatVersion: 1',
         'app: sync',
         'workspace:',
         '    name: Old',
