@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { describeRetainers, heapRetainers, retainersOf } from '../../e2e/support/heap-retainers.js';
+import { describeRetainers, heapRetainers, retainersOf } from './heap-retainers.js';
 import { snapshotOf, type NodeSpec } from './snapshot-of.js';
 
 const SCRIPT_URL = 'mandor://app/assets/index.js';

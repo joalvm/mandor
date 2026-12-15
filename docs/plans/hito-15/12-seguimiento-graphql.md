@@ -175,7 +175,7 @@ regla del archivo, y la medición queda escrita junto al techo.
 
 ```check
 contains apps/async/tests/e2e/support/budgets.ts "startup heap:"
-file apps/async/tests/e2e/support/heap-retainers.ts
+file packages/host/tests/support/heap-retainers.ts
 no-match docs/specs/pendiente.md /Heap de arranque sin margen/
 no-match docs/specs/pendiente.md /Seguimiento del hito GraphQL/
 ```
@@ -184,7 +184,7 @@ no-match docs/specs/pendiente.md /Seguimiento del hito GraphQL/
 
 - Medir: `npm run ci:e2e -- async/tests/e2e/startup-budget`, dos veces; anotar el heap del
   informe.
-- `apps/async/tests/e2e/support/heap-retainers.ts` (nuevo, ayuda de medición que se queda):
+- `packages/host/tests/support/heap-retainers.ts` (nuevo, ayuda de medición que se queda):
   con la ventana en reposo, toma una instantánea de heap por CDP y devuelve los veinte
   constructores y los veinte módulos (por URL de script) que más retienen. `startup-budget.spec.ts`
   lo adjunta al informe del test cuando el heap pasa del 90 % del techo: la próxima vez el

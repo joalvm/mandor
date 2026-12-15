@@ -158,7 +158,7 @@ type SnapshotSession = {
 };
 
 /** What it needs of the window: to open a session on itself. */
-type SnapshotPage<Self> = {
+export type SnapshotPage<Self> = {
     context: () => { newCDPSession: (page: Self) => Promise<SnapshotSession> };
 };
 

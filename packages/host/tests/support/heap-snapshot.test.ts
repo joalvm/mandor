@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { graphOf, parseSnapshot } from '../../e2e/support/heap-snapshot.js';
+import { graphOf, parseSnapshot } from './heap-snapshot.js';
 import { snapshotOf } from './snapshot-of.js';
 
 describe('the heap snapshot a window hands over', () => {

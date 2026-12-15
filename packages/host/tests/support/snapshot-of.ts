@@ -1,4 +1,4 @@
-import type { HeapSnapshot } from '../../e2e/support/heap-snapshot.js';
+import type { HeapSnapshot } from './heap-snapshot.js';
 
 /** An edge of a node: where it goes, and its name (the number of an element or a hidden one). */
 type EdgeSpec = { name: string; to: number; type?: string };
