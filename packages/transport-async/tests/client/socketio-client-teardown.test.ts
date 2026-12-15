@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { startSilentServer } from '../support/network-servers.js';
 import { startSocketIoServer, type SocketIoServer } from '../support/socketio-server.js';
 import { waitFor } from '../support/wait-for.js';
 import { watchSocketIoClient } from '../support/socketio-client-watch.js';
@@ -84,5 +85,32 @@ describe('SocketIoClient teardown', () => {
 
         expect(client.state).toBe('closed');
         expect(seen.closed).toHaveLength(0);
+    });
+
+    /** Its request in flight would hold the socket until the clock of the handshake ran out. */
+    it('lets go at once of an attempt disposed while connecting, and says nothing of it', async () => {
+        const silent = await startSilentServer();
+        const { client, seen } = watchSocketIoClient(`http://127.0.0.1:${String(silent.port)}`, {
+            engineTransport: 'polling-only',
+        });
+
+        client.open();
+
+        await waitFor(() => {
+            expect(silent.reached()).toBe(1);
+        });
+
+        client.dispose();
+
+        await vi.waitFor(
+            async () => {
+                expect(await silent.held()).toBe(0);
+            },
+            { timeout: 1_000 },
+        );
+        await silent.close();
+
+        expect(client.state).toBe('closed');
+        expect(seen).toEqual({ closed: [], errors: [], messages: [], states: ['connecting'] });
     });
 });

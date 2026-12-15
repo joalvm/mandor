@@ -147,15 +147,10 @@ export class SocketIoClient {
      * The join answers to the handshake timeout as a whole: the protocol's own clock stops once
      * the engine opens, and a namespace that never answers would hold the attempt for as long as
      * the server cares to. Past it, the attempt fails the way the engine fails one of its own.
+     * Every end of the attempt stops the clock, so one that runs out always finds it joining.
      */
     private armDeadline(socket: DialedSocket): void {
         this.deadline = setTimeout(() => {
-            this.deadline = undefined;
-
-            if (this.socket !== socket || this.current !== 'connecting') {
-                return;
-            }
-
             this.dropAttempt();
             this.handleError(new Error('timeout'));
         }, this.options.handshakeTimeoutMs ?? DEFAULT_HANDSHAKE_TIMEOUT_MS);
