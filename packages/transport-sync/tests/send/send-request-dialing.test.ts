@@ -17,10 +17,15 @@ afterEach(async () => {
     peer = undefined;
 });
 
-async function startSilentPeer(): Promise<SilentPeer> {
+/** A peer that takes the connection, and the next moment resets it when `resets` says so. */
+async function startSilentPeer(resets = false): Promise<SilentPeer> {
     const sockets = new Set<net.Socket>();
     const server = net.createServer((socket) => {
         sockets.add(socket);
+
+        if (resets) {
+            socket.resetAndDestroy();
+        }
     });
     const reached = once(server, 'connection').then(() => undefined);
 
@@ -79,7 +84,8 @@ describe('sendRequest before the socket is up', () => {
         expect(reasonOf(await sending)).toBe('aborted');
     });
 
-    it('stops at the total timeout during the handshake', async () => {
+    /** Nothing was sent, so nothing was applied: the clock ran out before the request had a socket. */
+    it('stops at the total timeout during the handshake, as a connect timeout', async () => {
         peer = await startSilentPeer();
         const error = await sendRequest(
             request(`https://127.0.0.1:${String(peer.port)}/`, {
@@ -88,10 +94,10 @@ describe('sendRequest before the socket is up', () => {
             new AbortController().signal,
         ).catch((caught: unknown) => caught);
 
-        expect(reasonOf(error)).toBe('timeout-total');
+        expect(reasonOf(error)).toBe('timeout-connect');
     });
 
-    it('stops at the total timeout while the proxy never answers the tunnel', async () => {
+    it('stops at the total timeout while the proxy never answers the tunnel, as a connect timeout', async () => {
         peer = await startSilentPeer();
         const error = await sendRequest(
             request('https://example.test/', {
@@ -101,7 +107,7 @@ describe('sendRequest before the socket is up', () => {
             new AbortController().signal,
         ).catch((caught: unknown) => caught);
 
-        expect(reasonOf(error)).toBe('timeout-total');
+        expect(reasonOf(error)).toBe('timeout-connect');
     });
 
     /** A proxy script of the system that never answers would hold the send with no way out. */
@@ -128,7 +134,7 @@ describe('sendRequest before the socket is up', () => {
         expect(reasonOf(await sending)).toBe('aborted');
     });
 
-    it('stops at the total timeout while the network of the url is worked out', async () => {
+    it('stops at the total timeout while the network of the url is worked out, as a connect timeout', async () => {
         const error = await sendRequest(
             request('https://example.test/', {
                 dial: () => new Promise(() => undefined),
@@ -137,6 +143,17 @@ describe('sendRequest before the socket is up', () => {
             new AbortController().signal,
         ).catch((caught: unknown) => caught);
 
-        expect(reasonOf(error)).toBe('timeout-total');
+        expect(reasonOf(error)).toBe('timeout-connect');
+    });
+
+    /** A reset before the request had its socket did not cut a send: the server never got one. */
+    it('tells a connection reset during the handshake as a server it could not reach', async () => {
+        peer = await startSilentPeer(true);
+        const error = await sendRequest(
+            request(`https://127.0.0.1:${String(peer.port)}/`, { method: 'POST' }),
+            new AbortController().signal,
+        ).catch((caught: unknown) => caught);
+
+        expect(reasonOf(error)).toBe('unreachable');
     });
 });
