@@ -1,5 +1,5 @@
 import type { ImportPlanEntry, ResourcePlace } from '@mandor/interop-core';
-import { collectionPlace, examplesApart } from '@mandor/schema';
+import { collectionPlace, examplesApart, itemBodyProblem } from '@mandor/schema';
 
 import { createCollectionItem } from '../collection/create-collection-item.js';
 import { removeCollectionNode } from '../collection/remove-collection-node.js';
@@ -17,6 +17,7 @@ import { writeGraphqlSchemaEntry } from './write-graphql-schema-entry.js';
 import { writeWorkspaceEntry } from './write-workspace-entry.js';
 import { keepGlobals, writeGlobalsEntry } from './write-globals-entry.js';
 import { createUnlessTaken } from './create-unless-taken.js';
+import { ImportItemInvalidError } from './import-item-invalid-error.js';
 import type { WritableEntry } from './writable-entry.js';
 
 /**
@@ -40,19 +41,26 @@ async function writeItemOf(root: string, workspaceId: string, entry: WritableEnt
     const { parent, name: id } = collectionPlace(entry.route);
     const name = resource.name;
     const kind = itemKindOf(entry);
+    const { tags, body: fields } = tagsApart(resource.fields);
+    const body = withExamplesApart(fields);
+    const problem = itemBodyProblem(kind, body);
+
+    // A plan built by hand skips the reader, so what is written is checked here, before anything is.
+    if (problem !== undefined) {
+        throw new ImportItemInvalidError(entry.route, problem);
+    }
 
     // The plan already picked the id of the item: it is the last segment of its route.
     await createUnlessTaken(() =>
         createCollectionItem(root, workspaceId, parent, { id, kind, name }),
     );
-    const { tags, body } = tagsApart(resource.fields);
 
     await writeItem(root, workspaceId, entry.route, {
         kind,
         name,
         tags,
         origin: resource.origin,
-        body: withExamplesApart(body),
+        body,
     });
 }
 

@@ -111,7 +111,7 @@ se toleran (decisión base).
 **Cierre.** `npm run ci:test -- packages/schema/tests/bundle` y
 `npm run ci:check -- packages/schema`.
 
-### [ ] Fase 2: El lector usa la vista estricta, y lo inválido no llega al disco
+### [x] Fase 2: El lector usa la vista estricta, y lo inválido no llega al disco
 
 **Objetivo.** Un archivo de versión 2 con un tipo de item desconocido o un cuerpo mal formado
 se rechaza entero al leerlo; uno de versión 1 se sigue leyendo como hoy.

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { authConfigSchema } from '../auth/auth-config-schema.js';
+import { itemBodySchemas } from '../collection/item-bodies.js';
 import { connectionAsWrittenSchema } from '../connection/connection-schema.js';
 import { docNameSchema } from '../doc/doc-name-schema.js';
 import { environmentSchema } from '../environment/environment-schema.js';
@@ -8,19 +9,10 @@ import { plainVariableSchema } from '../environment/plain-variable-schema.js';
 import { variableSchema } from '../environment/variable-schema.js';
 import { entityNameSchema } from '../fields/entity-name-schema.js';
 import { MESSAGE_ITEM_KIND } from '../message/message-item-kind.js';
-import { messageItemSchema } from '../message/message-item-schema.js';
 import { OPERATION_ITEM_KIND } from '../operation/operation-item-kind.js';
-import { operationItemSchema } from '../operation/operation-item-schema.js';
 import { GRAPHQL_REQUEST_ITEM_KIND } from '../request/graphql-request-item-kind.js';
-import { graphqlRequestItemFields } from '../request/graphql-request-item-schema.js';
 import { REQUEST_ITEM_KIND } from '../request/request-item-kind.js';
-import {
-    requestExampleOverridesSchema,
-    requestExampleSchema,
-    requestItemFields,
-    requestLineSchema,
-    requestSettingsFieldsSchema,
-} from '../request/request-item-schema.js';
+import { requestLineSchema } from '../request/request-item-schema.js';
 import { savedGraphqlSchemaSchema } from '../saved-graphql-schema/saved-graphql-schema.js';
 import { requestScriptsSchema } from '../script/own-scripts-schema.js';
 import { BUNDLE_FORMAT } from './bundle-format.js';
@@ -36,38 +28,17 @@ function itemOf<Kind extends string, Body extends z.ZodType>(kind: Kind, body: B
 }
 
 /**
- * The settings of a request and of its examples as a file writes them. The disk reads the old
- * block of default settings as a request that keeps none, which rewrites a value that is valid
- * either way; here the value stays as it is.
- */
-const writtenSettings = {
-    settings: requestSettingsFieldsSchema.default({}),
-    examples: z
-        .array(
-            requestExampleSchema.extend({
-                request: requestExampleOverridesSchema
-                    .extend({ settings: requestSettingsFieldsSchema.optional() })
-                    .optional(),
-            }),
-        )
-        .default([]),
-};
-
-/**
  * The kinds of item each app opens, each with the schema its body is read with on the disk. The
  * name travels in the envelope, so the body does not carry it.
  */
 const syncItemSchema = z.discriminatedUnion('kind', [
-    itemOf(REQUEST_ITEM_KIND, requestItemFields.omit({ name: true }).extend(writtenSettings)),
-    itemOf(
-        GRAPHQL_REQUEST_ITEM_KIND,
-        graphqlRequestItemFields.omit({ name: true }).extend(writtenSettings),
-    ),
+    itemOf(REQUEST_ITEM_KIND, itemBodySchemas[REQUEST_ITEM_KIND]),
+    itemOf(GRAPHQL_REQUEST_ITEM_KIND, itemBodySchemas[GRAPHQL_REQUEST_ITEM_KIND]),
 ]);
 
 const asyncItemSchema = z.discriminatedUnion('kind', [
-    itemOf(MESSAGE_ITEM_KIND, messageItemSchema.omit({ name: true })),
-    itemOf(OPERATION_ITEM_KIND, operationItemSchema.omit({ name: true })),
+    itemOf(MESSAGE_ITEM_KIND, itemBodySchemas[MESSAGE_ITEM_KIND]),
+    itemOf(OPERATION_ITEM_KIND, itemBodySchemas[OPERATION_ITEM_KIND]),
 ]);
 
 /** What a collection or a folder declares of itself, before what hangs from it. */
