@@ -44,6 +44,20 @@ describe('the page of the workspace file format', () => {
         expect(page).toContain('<h1>');
     });
 
+    /** Who looks for the format starts at the home or ends at the foot of whatever page they read. */
+    it.each(CODES)(
+        'is linked from the home and from the foot of every page in %s',
+        async (code) => {
+            const home = await read(code, 'index.html');
+            const [body, foot] = home.split('<footer');
+            const privacy = await read(code, 'privacy.html');
+
+            expect(body).toContain('href="open-format.html"');
+            expect(foot).toContain('href="open-format.html"');
+            expect(privacy.split('<footer')[1]).toContain('href="open-format.html"');
+        },
+    );
+
     it.each(CODES)(
         'names, in %s, the schema of the newest published revision and the files beside it',
         async (code) => {
