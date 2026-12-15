@@ -17,7 +17,7 @@
         "unused": "knip --no-progress",
         "duplicates": "jscpd --config .jscpd.json",
         "check": "node tools/check.mjs",
-        "contract": "vitest run --project=node-core packages/interop-formats/tests/mandor/contract/written-contract.test.ts packages/interop-formats/tests/mandor/contract/written-examples.test.ts -u",
+        "contract": "vitest run --project=node-core packages/interop-formats/tests/mandor/contract/written-contract.test.ts packages/interop-formats/tests/mandor/contract/written-examples.test.ts -u && vitest run --project=node-core packages/interop-formats/tests/mandor/contract/written-sums.test.ts packages/interop-formats/tests/mandor/contract/frozen-revision.test.ts -u",
         "ci:build": "docker compose -f compose.ci.yaml build ci",
         "ci:local": "node tools/ci/docker-ci.mjs ci",
         "ci:verify": "node tools/ci/docker-ci.mjs verify",

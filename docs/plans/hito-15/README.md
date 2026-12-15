@@ -21,7 +21,7 @@ propio sea un contrato que otros puedan leer y validar.
 | [07](07-cli-veredicto-fiable.md)           | La CLI dice qué comprobó y qué no, con `--strict` y un solo veredicto en los informes      | ninguno       | hecho     |
 | [08](08-formato-contrato-estricto.md)      | El archivo de workspace se lee con tipos estrictos y errores con línea y columna           | 06            | hecho     |
 | [09](09-formato-json-schema-y-validate.md) | JSON Schema generado, casos de conformidad, `mandor validate` y `mandor schema`            | 08            | hecho     |
-| [10](10-formato-publicado.md)              | El contrato se publica en la web con revisiones congeladas                                 | 09            | pendiente |
+| [10](10-formato-publicado.md)              | El contrato se publica en la web con revisiones congeladas                                 | 09            | en curso  |
 | [11](11-copiar-diagnostico.md)             | «Copiar diagnóstico» sin telemetría y plantilla de issue                                   | ninguno       | hecho     |
 | [12](12-seguimiento-graphql.md)            | Cargas perezosas esperadas, nombres repetidos resueltos y margen de heap al arrancar       | ninguno       | hecho     |
 

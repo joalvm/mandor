@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
     BUNDLE_FORMAT,
+    PUBLISHED_CONTRACT_REVISIONS,
     WORKSPACE_CONTRACT_REVISION,
     WORKSPACE_SCHEMA_ID,
 } from '../../src/bundle/bundle-format.js';
@@ -20,6 +21,27 @@ describe('WORKSPACE_CONTRACT_REVISION', () => {
     /** A reader of the format before it changed cannot read the file after: the major says so. */
     it('moves its major with the format the file declares, and with nothing else', () => {
         expect(Number(WORKSPACE_CONTRACT_REVISION.split('.')[0])).toBe(BUNDLE_FORMAT);
+    });
+});
+
+describe('PUBLISHED_CONTRACT_REVISIONS', () => {
+    it('starts with 2.0.0, the first revision of the format that was published', () => {
+        expect(PUBLISHED_CONTRACT_REVISIONS.at(0)).toBe('2.0.0');
+    });
+
+    it('writes each revision as MAJOR.MINOR.PATCH, oldest first and none twice', () => {
+        const byNumber = new Intl.Collator('en', { numeric: true }).compare;
+
+        for (const revision of PUBLISHED_CONTRACT_REVISIONS) {
+            expect(revision).toMatch(/^\d+\.\d+\.\d+$/u);
+        }
+
+        expect(PUBLISHED_CONTRACT_REVISIONS.toSorted(byNumber)).toEqual(
+            PUBLISHED_CONTRACT_REVISIONS,
+        );
+        expect(new Set(PUBLISHED_CONTRACT_REVISIONS).size).toBe(
+            PUBLISHED_CONTRACT_REVISIONS.length,
+        );
     });
 });
 

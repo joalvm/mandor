@@ -60,7 +60,7 @@ El plan no añade dependencias.
 
 Ningún paquete nuevo.
 
-### [ ] Fase 1: La revisión 2.0.0 queda congelada con sus sumas
+### [x] Fase 1: La revisión 2.0.0 queda congelada con sus sumas
 
 **Objetivo.** Los archivos de la revisión llevan su licencia, su registro de cambios y sus
 sumas; un test falla si alguno cambia.

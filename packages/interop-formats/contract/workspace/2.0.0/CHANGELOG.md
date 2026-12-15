@@ -1,0 +1,19 @@
+# 2.0.0 — First published revision of the workspace format, version 2.
+
+The contract of the file a workspace is exported to and imported from: the `.mandor.yaml` of
+Mandor Request and Mandor Realtime, with `formatVersion: 2`.
+
+## What it covers
+
+- `workspace.schema.json`: the JSON Schema (Draft 7) of the file, one branch for each app. It is
+  what `mandor schema` writes.
+- `examples/`: the complete file each app writes, ready to copy.
+- `conformance/`: files a reader must accept and files it must refuse, and `cases.json`, which says
+  of each one whether it is valid and where its first problem is.
+- `SHA256SUMS`: the sum of every other file of the revision, as `sha256sum` writes it.
+- `LICENSE`: Apache-2.0, the license of everything in this folder.
+
+## What does not change
+
+A published revision never changes. A correction, a new optional key or a new format is another
+revision, published at its own address.

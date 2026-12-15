@@ -14,5 +14,13 @@ export const BUNDLE_FORMAT = 2;
  */
 export const WORKSPACE_CONTRACT_REVISION = '2.0.0';
 
+/**
+ * The revisions of the contract that are published, oldest first. Its files sit at the address of
+ * its schema and never change again: a test compares them with the sums written when it went out.
+ * A revision enters this list once its folder is complete, with its `CHANGELOG.md` and `LICENSE`.
+ * The folder of a revision not listed yet is still being written, and the site does not serve it.
+ */
+export const PUBLISHED_CONTRACT_REVISIONS: readonly string[] = ['2.0.0'];
+
 /** Where the schema of this revision is published, and what the schema calls itself. */
 export const WORKSPACE_SCHEMA_ID = `https://joalvm.github.io/mandor/schemas/workspace/${WORKSPACE_CONTRACT_REVISION}/workspace.schema.json`;

@@ -150,6 +150,7 @@ export { FormatError } from './format/format-error.js';
 export { FormatVersionError } from './format/format-version-error.js';
 export {
     BUNDLE_FORMAT,
+    PUBLISHED_CONTRACT_REVISIONS,
     WORKSPACE_CONTRACT_REVISION,
     WORKSPACE_SCHEMA_ID,
 } from './bundle/bundle-format.js';
