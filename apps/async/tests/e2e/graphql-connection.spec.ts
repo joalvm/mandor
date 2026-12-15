@@ -7,6 +7,7 @@ import {
     type GraphqlServer,
 } from '../../../../packages/transport-async/tests/support/graphql-server.js';
 import { speakLegacy } from '../../../../packages/transport-async/tests/support/legacy-graphql-socket.js';
+import { CARET_KEYS } from '../../../../packages/ui/tests/support/caret-keys.js';
 import { writeInEditor } from '../../../../packages/ui/tests/support/write-in-editor.js';
 import { chooseEnvironment, createEnvironment } from './support/environment.js';
 import {
@@ -189,7 +190,7 @@ test('names the operation of the document the send runs, and sends that one', as
 
         await expect(named).toHaveText('Counting');
 
-        await page.keyboard.press('ControlOrMeta+Home');
+        await page.keyboard.press(CARET_KEYS.toStart);
 
         await expect(named).toHaveText('Hi');
 

@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
+import { CARET_KEYS } from './caret-keys.js';
 import { editorLines } from './editor-lines.js';
 
 /**
@@ -18,6 +19,6 @@ export async function writeInEditor(
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.press('Backspace');
     await page.keyboard.insertText(text);
-    await page.keyboard.press('ControlOrMeta+Shift+End');
+    await page.keyboard.press(CARET_KEYS.selectToEnd);
     await page.keyboard.press('Delete');
 }

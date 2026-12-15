@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { expect, test, type ElectronApplication, type Locator, type Page } from '@playwright/test';
 
+import { CARET_KEYS } from '../../../../packages/ui/tests/support/caret-keys.js';
 import { editorLines } from '../../../../packages/ui/tests/support/editor-lines.js';
 import { writeQuery } from './support/graphql-flow.js';
 import { startLocalHttpServer, type LocalHttpServer } from './support/local-http-server.js';
@@ -72,7 +73,7 @@ async function writeVariables(text: string): Promise<void> {
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.press('Backspace');
     await page.keyboard.insertText(text);
-    await page.keyboard.press('ControlOrMeta+Shift+End');
+    await page.keyboard.press(CARET_KEYS.selectToEnd);
     await page.keyboard.press('Delete');
 }
 
@@ -90,11 +91,11 @@ test('a document of two operations says which one the send runs, and the caret c
     await expect(runName()).toHaveText('GetUser');
 
     await editorLines(page, 'graphql-editor').first().click();
-    await page.keyboard.press('ControlOrMeta+Home');
+    await page.keyboard.press(CARET_KEYS.toStart);
 
     await expect(runName()).toHaveText('Other');
 
-    await page.keyboard.press('ControlOrMeta+End');
+    await page.keyboard.press(CARET_KEYS.toEnd);
 
     await expect(runName()).toHaveText('GetUser');
     await expect(page.getByRole('note', { name: 'Runs GetUser' })).toBeVisible();
