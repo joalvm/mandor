@@ -84,7 +84,10 @@ describe('ConnectionManager reconnect', () => {
         watched.manager.disposeAll();
     });
 
-    /** The window waits for an end it can read: a wait nobody dials after is closed, and says so. */
+    /**
+     * The window waits for an end it can read: a wait nobody dials after is closed, and says so the
+     * way any close the person asked for does, through closing, where the live operations end.
+     */
     it('settles closed, and holds nothing, when the user cancels the wait to dial again', async () => {
         vi.useFakeTimers();
         server = await startEchoServer();
@@ -101,7 +104,10 @@ describe('ConnectionManager reconnect', () => {
 
         await watched.manager.close({ connectionId: 'gateway' });
 
-        expect(watched.states.at(-1)).toEqual({ connectionId: 'gateway', state: 'closed' });
+        expect(watched.states.slice(-2)).toEqual([
+            { connectionId: 'gateway', state: 'closing' },
+            { connectionId: 'gateway', state: 'closed' },
+        ]);
         expect(vi.getTimerCount()).toBe(0);
         watched.manager.disposeAll();
     });
