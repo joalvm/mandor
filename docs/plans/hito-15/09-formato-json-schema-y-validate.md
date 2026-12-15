@@ -124,7 +124,7 @@ contains .prettierignore "packages/interop-formats/contract/"
 `npm run ci:test -- packages/schema/tests/bundle packages/interop-formats/tests/mandor/contract`
 y `npm run ci:check -- packages/schema packages/interop-formats`.
 
-### [ ] Fase 2: Un corpus de casos dice qué acepta el formato, y Ajv está de acuerdo
+### [x] Fase 2: Un corpus de casos dice qué acepta el formato, y Ajv está de acuerdo
 
 **Objetivo.** Hay archivos válidos, inválidos e históricos con su veredicto esperado; el lector
 de Mandor y Ajv dan ese mismo veredicto para todos.
@@ -134,7 +134,7 @@ file packages/interop-formats/contract/workspace/2.0.0/conformance/cases.json
 file packages/interop-formats/contract/workspace/2.0.0/examples/request.mandor.yaml
 file packages/interop-formats/contract/workspace/2.0.0/examples/realtime.mandor.yaml
 file packages/interop-formats/tests/mandor/contract/conformance.test.ts
-contains packages/interop-formats/package.json "\"ajv\": \"8.20.0\""
+contains packages/interop-formats/package.json ""ajv": "8.20.0""
 ```
 
 **Cambios.**

@@ -7,15 +7,18 @@ const TITLE = 'Mandor workspace file';
 
 const DESCRIPTION =
     'A workspace of Mandor Request or Mandor Realtime in one file, as the apps export it and ' +
-    'import it. A key this schema does not list is ignored by the apps, not refused.';
+    'import it. A key this schema does not list is ignored by the apps, not refused. Rules about ' +
+    'a value that a schema cannot say (a secret only in an environment, the name of a doc, the ' +
+    'url of a connection, a path inside a body) are checked by the apps and by "mandor validate".';
 
 /**
  * The contract of the workspace file as a JSON Schema of Draft 7, written from the schema the
- * reader checks with and never by hand: what the reader refuses, this refuses. It is the view of
- * what a person writes (a key with a default may be left out), and the folders that hang from
- * folders are definitions its references point at, so it is one document with no other file.
- * A part of the contract JSON Schema cannot say fails here, which is the signal to change the
- * schema of the reader.
+ * reader checks with and never by hand: what this refuses, the reader refuses. The rules of a
+ * value that a schema cannot say only the reader checks, and the description says so. It is the
+ * view of what a person writes (a key with a default may be left out), and the folders that hang
+ * from folders are definitions its references point at, so it is one document with no other
+ * file. A part of the contract JSON Schema cannot represent fails here, which is the signal to
+ * change the schema of the reader.
  */
 export function workspaceJsonSchema(): Record<string, unknown> {
     const { $schema, ...contract } = z.toJSONSchema(workspaceDocumentSchema, {

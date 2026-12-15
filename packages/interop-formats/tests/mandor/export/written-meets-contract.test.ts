@@ -13,6 +13,7 @@ import { parseMandorDocument } from '../../../src/mandor/document/parse-mandor-d
 import { FULL_ASYNC_WORKSPACE } from '../../conformance/full-async-workspace.js';
 import { FULL_SYNC_WORKSPACE } from '../../conformance/full-sync-workspace.js';
 import { ASYNC_WORKSPACE, SYNC_WORKSPACE } from '../support/sample-workspace.js';
+import { writtenText } from '../support/written-text.js';
 
 const EMPTY: WorkspaceData = {
     name: 'Vacío',
@@ -31,18 +32,6 @@ const WRITTEN: readonly Written[] = [
     { app: 'async', complete: FULL_ASYNC_WORKSPACE, small: ASYNC_WORKSPACE },
 ];
 
-/** The text the format of an app writes for a workspace, as the file a person would open. */
-async function textWritten(app: WorkspaceKind, data: WorkspaceData): Promise<string> {
-    const codec = await mandorFormatFor(app).load();
-    const [file] = codec.documentsOf(data);
-
-    if (file === undefined) {
-        throw new Error('the format wrote no file');
-    }
-
-    return codec.textOf(file.document);
-}
-
 /** What the contract finds wrong in a text, each as the path of the field and what is wrong with it. */
 function problemsOf(text: string): string[] {
     const read = workspaceDocumentSchema.safeParse(documentRootOf(text));
@@ -60,17 +49,17 @@ describe.each(WRITTEN)('what the format of $app writes', ({ app, complete, small
         ['small', small],
         ['empty', EMPTY],
     ])('meets the contract of its own file, for the %s workspace', async (_, data) => {
-        expect(problemsOf(await textWritten(app, data))).toEqual([]);
+        expect(problemsOf(await writtenText(app, data))).toEqual([]);
     });
 
     it('writes a file that says it is of its own app', async () => {
-        expect(documentRootOf(await textWritten(app, small))?.['app']).toBe(app);
+        expect(documentRootOf(await writtenText(app, small))?.['app']).toBe(app);
     });
 });
 
 describe('the contract used as the proof', () => {
     it('finds what is wrong in a file that does not meet it, or the rest would prove nothing', async () => {
-        const written = await textWritten('sync', SYNC_WORKSPACE);
+        const written = await writtenText('sync', SYNC_WORKSPACE);
         const text = written.replace('kind: request', 'kind: note');
 
         expect(text).not.toBe(written);
@@ -109,7 +98,7 @@ describe('a workspace with an item the app cannot open', () => {
         const format = mandorFormatFor('sync');
         const nodes = workspaceOutline(WITH_UNREADABLE, format.unwritten, format.unkept);
         const picked = selectWorkspaceData(WITH_UNREADABLE, new Set(pickable(nodes)), 'workspace');
-        const text = await textWritten('sync', picked);
+        const text = await writtenText('sync', picked);
 
         expect(problemsOf(text)).toEqual([]);
         expect(

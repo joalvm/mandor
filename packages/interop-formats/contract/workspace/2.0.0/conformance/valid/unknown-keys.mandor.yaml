@@ -1,0 +1,17 @@
+mandor: workspace
+formatVersion: 2
+app: sync
+revision: a key of a later release
+workspace:
+    name: Unknown keys
+    owner: nobody
+collections:
+    - name: Pets
+      color: green
+      items:
+          - kind: request
+            name: List pets
+            pinned: true
+            body:
+                url: '{{baseUrl}}/pets'
+                lastSeen: yesterday

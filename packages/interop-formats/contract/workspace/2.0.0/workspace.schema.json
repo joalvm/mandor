@@ -2,7 +2,7 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "https://joalvm.github.io/mandor/schemas/workspace/2.0.0/workspace.schema.json",
     "title": "Mandor workspace file",
-    "description": "A workspace of Mandor Request or Mandor Realtime in one file, as the apps export it and import it. A key this schema does not list is ignored by the apps, not refused.",
+    "description": "A workspace of Mandor Request or Mandor Realtime in one file, as the apps export it and import it. A key this schema does not list is ignored by the apps, not refused. Rules about a value that a schema cannot say (a secret only in an environment, the name of a doc, the url of a connection, a path inside a body) are checked by the apps and by \"mandor validate\".",
     "oneOf": [
         {
             "type": "object",
