@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { ConcreteAuth } from '@mandor/schema';
 
-import { schemesOf } from '../../src/workspace/security-of-auth.js';
+import { ownAuthOf, schemesOf } from '../../src/workspace/security-of-auth.js';
 
 describe('the security schemes an auth chain speaks', () => {
     it('names no scheme for an auth without one', () => {
@@ -132,5 +132,19 @@ describe('the security schemes an auth chain speaks', () => {
 
         expect(nameOf(folder)).toBe('bearerAuth');
         expect(nameOf(item)).toBe('bearerAuth');
+    });
+});
+
+describe('the auth a request carries itself', () => {
+    const KEY = { type: 'apikey', name: 'X-Key', value: 'v', in: 'header' };
+
+    /** A level that says it inherits inherits, whatever else it carries, as every reader takes it. */
+    it('reads a level that says it inherits as no auth of its own', () => {
+        expect(ownAuthOf({ body: { auth: { inherit: true, ...KEY } } })).toBeUndefined();
+    });
+
+    it('reads the scheme a level carries, and nothing when it carries none', () => {
+        expect(ownAuthOf({ body: { auth: KEY } })).toEqual(KEY);
+        expect(ownAuthOf({ body: {} })).toBeUndefined();
     });
 });
