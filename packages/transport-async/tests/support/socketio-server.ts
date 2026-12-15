@@ -18,6 +18,8 @@ export type SocketIoServer = {
     /**
      * Destroys every line a client holds and goes on listening, the way a restart looks: nothing
      * is said on the way out, so the server keeps no clock waiting for a goodbye that never comes.
+     * The sessions go with the lines: a client caught between two polls holds none to break, and
+     * finds out at its next one, which asks for a session nobody knows.
      */
     cutClients(): void;
     /** Emits one named event to every client, the way a server push looks. */
@@ -128,12 +130,13 @@ export async function startSocketIoServer(port?: number): Promise<SocketIoServer
         accepted: tally.accepted,
         received: () => received,
         cutClients: () => {
-            for (const socket of clients) {
-                tally.leave(socket);
-            }
-
             for (const line of lines) {
                 line.destroy();
+            }
+
+            for (const socket of clients) {
+                tally.leave(socket);
+                socket.conn.close(true);
             }
         },
         broadcast: (event, data) => {
