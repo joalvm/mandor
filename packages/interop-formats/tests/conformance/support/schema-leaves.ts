@@ -75,10 +75,10 @@ function matches(node: SchemaNode, value: unknown): boolean {
         return node.enum.includes(value);
     }
 
-    const test = TYPE_TESTS[typeOf(node) ?? ''] ?? (() => true);
+    const fitsType = TYPE_TESTS[typeOf(node) ?? ''] ?? (() => true);
 
     return (
-        test(value) &&
+        fitsType(value) &&
         discriminantsOf(node).every(([key, child]) => isRecord(value) && matches(child, value[key]))
     );
 }
