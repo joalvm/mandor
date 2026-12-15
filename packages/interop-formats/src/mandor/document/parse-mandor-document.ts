@@ -22,10 +22,10 @@ type Reading =
 
 /**
  * The refusal of a text that is no workspace: where it stops reading as YAML, when that is why,
- * or that it reads and is not one.
+ * or that it reads and is not one. A text that read as JSON read: YAML is not asked about it.
  */
-function notAWorkspace(text: string): MandorParseError {
-    const syntax = syntaxProblems(text);
+function notAWorkspace(text: string, root: Root | null): MandorParseError {
+    const syntax = root === null ? syntaxProblems(text) : [];
 
     return syntax.length > 0
         ? new MandorParseError(syntax.map(problemLine), syntax)
@@ -105,7 +105,7 @@ export function parseMandorDocument(text: string, app: WorkspaceKind): Workspace
     const root = documentRootOf(text);
 
     if (root?.['mandor'] !== 'workspace') {
-        throw notAWorkspace(text);
+        throw notAWorkspace(text, root);
     }
 
     const reading = readerFor(root['formatVersion'])(root);

@@ -70,14 +70,18 @@ describe('parseMandorDocument', () => {
         expect(problem?.message).toMatch(/^The file is not valid YAML: Flow sequence/u);
     });
 
-    it('keeps saying a file that reads, and is no workspace, is not one', () => {
-        const error = catchError(() => parseMandorDocument('openapi: 3.1.0\n', 'sync'));
+    /** JSON reads a key written twice where YAML stops: the file read, and it is no workspace. */
+    it.each(['openapi: 3.1.0\n', '{"a": 1, "a": 2}'])(
+        'keeps saying a file that reads, and is no workspace, is not one: %s',
+        (text) => {
+            const error = catchError(() => parseMandorDocument(text, 'sync'));
 
-        expect((error as MandorParseError).located).toEqual([]);
-        expect((error as MandorParseError).problems).toEqual([
-            'This is not a Mandor workspace file',
-        ]);
-    });
+            expect((error as MandorParseError).located).toEqual([]);
+            expect((error as MandorParseError).problems).toEqual([
+                'This is not a Mandor workspace file',
+            ]);
+        },
+    );
 
     it.each([3, 99])(
         'refuses the later format version %s as newer, instead of reading part of it',
