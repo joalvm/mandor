@@ -1,3 +1,4 @@
+import { success } from '@mandor/ipc';
 import { shellStore } from '@mandor/shell';
 import type { Connection } from '@mandor/schema';
 import { act, cleanup, renderHook } from '@testing-library/react';
@@ -7,6 +8,7 @@ import { asyncBridge } from '../../../../../src/renderer/app/async-bridge.js';
 import { connectionsStore } from '../../../../../src/renderer/features/connections/connections-store.js';
 import { useConnectionPushes } from '../../../../../src/renderer/features/connections/hooks/useConnectionPushes.js';
 import { useReviveOnReturn } from '../../../../../src/renderer/features/connections/hooks/useReviveOnReturn.js';
+import { releaseConnection } from '../../../../../src/renderer/features/connections/lib/release-connection.js';
 import { AppProviders } from '../../../support/app-providers.js';
 import { fakeConnection } from '../support/fake-connections.js';
 
@@ -173,13 +175,14 @@ describe('a connection that did not run out of tries', () => {
         expect(dialled()).toEqual(['beta']);
     }
 
-    it('stays closed when the person closed it', async () => {
+    /** Main let go of it when the tries ran out: closing its view tells main nothing new. */
+    it('stays closed when the person closed its view after it ran out', async () => {
         know(fakeConnection('alpha', 'alpha'), fakeConnection('beta', 'beta'));
+        vi.spyOn(asyncBridge.ws, 'close').mockResolvedValue(success({}));
         mount();
 
-        push({ connectionId: 'alpha', state: 'open' });
-        push({ connectionId: 'alpha', state: 'closing' });
-        push({ connectionId: 'alpha', state: 'closed' });
+        push({ ...RAN_OUT, connectionId: 'alpha' });
+        releaseConnection('alpha', 'mandor://demo/events/connection/alpha');
 
         await onlyBetaOpens();
     });
