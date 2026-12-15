@@ -37,13 +37,31 @@ function overlaps(range: TextRange, template: TextRange): boolean {
     return range.from < template.to && template.from < range.to;
 }
 
+/**
+ * Whether an issue judges the key and not its value. `unevaluatedProperties` also refuses a key
+ * a branch names (`$ref`, `allOf`) when its value fails that branch: then another issue speaks
+ * of the same place, and the refusal is about the value like that one.
+ */
+function judgesKey(issue: SchemaIssue, issues: readonly SchemaIssue[]): boolean {
+    if (issue.keyword !== 'unevaluatedProperties') {
+        return KEY_RULES.has(issue.keyword);
+    }
+
+    return !issues.some((other) => other !== issue && other.path === issue.path);
+}
+
 /** Whether an issue speaks of a value a template stands for, which only the send will know. */
-function aboutTemplate(root: Node, issue: SchemaIssue, templates: readonly TextRange[]): boolean {
+function aboutTemplate(
+    root: Node,
+    issue: SchemaIssue,
+    issues: readonly SchemaIssue[],
+    templates: readonly TextRange[],
+): boolean {
     const node = textNodeAt(root, issue.path);
     const range = closestRangeOf(root, issue.path);
 
     return (
-        !KEY_RULES.has(issue.keyword) &&
+        !judgesKey(issue, issues) &&
         !CONTAINERS.has(String(node?.type)) &&
         templates.some((template) => overlaps(range, template))
     );
@@ -77,9 +95,10 @@ export function validateTemplateText(schemaText: string, text: string): Template
     }
 
     const templates = templateRanges(text);
+    const issues = validateValue(compiled.schema, getNodeValue(root));
 
-    return validateValue(compiled.schema, getNodeValue(root)).flatMap((issue) => {
-        if (aboutTemplate(root, issue, templates)) {
+    return issues.flatMap((issue) => {
+        if (aboutTemplate(root, issue, issues, templates)) {
             return [];
         }
 
