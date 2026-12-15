@@ -1,10 +1,7 @@
-import { readFileSync } from 'node:fs';
-
 import { describe, expect, it } from 'vitest';
 
-import { WORKSPACE_CONTRACT_REVISION } from '../../../packages/schema/src/bundle/bundle-format.ts';
 import { changesOf } from '../../publish/release-changes.mjs';
-import { planOutputs, planRelease, revisionWrittenIn } from '../../publish/release-plan.mjs';
+import { planOutputs, planRelease } from '../../publish/release-plan.mjs';
 import { appNamed, parseReleaseTag } from '../../publish/release-tag.mjs';
 
 const app = appNamed('request');
@@ -226,18 +223,6 @@ describe('the contract of the workspace file', () => {
 
         expect(plan('stable', commits, '', opened).version).toBe('0.1.0');
         expect(() => plan('beta', commits, '', opened)).toThrow(/writes revision 2\.1\.0/u);
-    });
-
-    /** The plan reads the revision off the source of the commit it builds, as git shows it. */
-    it('reads the revision the source of this commit writes', () => {
-        const file = new URL(
-            '../../../packages/schema/src/bundle/bundle-format.ts',
-            import.meta.url,
-        );
-        const source = readFileSync(file, 'utf8');
-
-        expect(revisionWrittenIn(source)).toBe(WORKSPACE_CONTRACT_REVISION);
-        expect(revisionWrittenIn('export const BUNDLE_FORMAT = 1;')).toBeUndefined();
     });
 
     it('lets through a build from before the contract, which writes none', () => {

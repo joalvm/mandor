@@ -5,12 +5,9 @@ import { pathToFileURL } from 'node:url';
 import { PUBLISHED_CONTRACT_REVISIONS } from '../../packages/schema/src/bundle/bundle-format.ts';
 
 import { appPaths } from './app-paths.mjs';
+import { refuseUnpublishedContract, revisionWrittenAt } from './release-contract.mjs';
 import { bumpOf, changesOf, releaseNotes } from './release-changes.mjs';
 import { appNamed, compareVersions, previousTag, releaseOf } from './release-tag.mjs';
-
-/** Where a commit says which revision of the contract of the workspace file it writes. */
-const CONTRACT_SOURCE = 'packages/schema/src/bundle/bundle-format.ts';
-const WRITTEN_REVISION = /^export const WORKSPACE_CONTRACT_REVISION = '([^']+)';$/mu;
 
 /** A version a person forces on a beta: the three numbers, with no prerelease of its own. */
 const CORE = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/u;
@@ -146,19 +143,6 @@ function planStable({ app, releases, forced, head, changesBetween, workflowsBetw
 const PLANS = { beta: planBeta, stable: planStable };
 
 /**
- * A build writes one revision of the contract of the workspace file, and its schema calls itself
- * by the address that revision is published at. Until the revision is published that address
- * answers nothing, so no build that writes it goes out.
- */
-function refuseUnpublishedContract({ written, published }) {
-    if (written !== undefined && !published.includes(written)) {
-        throw new Error(
-            `The build writes revision ${written} of the contract of the workspace file, which is not published: the address of its schema answers nothing. Publish it before a release.`,
-        );
-    }
-}
-
-/**
  * What a release of an app on a channel will be: its tag, the commit it builds and the changes
  * its notes list. `releases` are the ones the app has, each with the commit of its tag;
  * `changesBetween(from, to)` lists the changes of the app in that range, from the start when
@@ -180,21 +164,6 @@ export function planRelease({ channel, contract, ...input }) {
     });
 
     return plan;
-}
-
-/** The revision of the contract the source of `bundle-format.ts` says it writes, if it says one. */
-export function revisionWrittenIn(source) {
-    return WRITTEN_REVISION.exec(source)?.[1];
-}
-
-/** The revision of the contract a commit writes, as its own source says; none before there was one. */
-function revisionWrittenAt(sha) {
-    const shown = spawnSync('git', ['show', `${sha}:${CONTRACT_SOURCE}`], {
-        encoding: 'utf8',
-        maxBuffer: 1024 * 1024,
-    });
-
-    return shown.status === 0 ? revisionWrittenIn(shown.stdout) : undefined;
 }
 
 function git(args) {
