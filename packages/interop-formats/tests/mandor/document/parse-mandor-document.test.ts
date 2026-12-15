@@ -23,6 +23,17 @@ function parseError(text: string): MandorParseError {
     throw new Error('the text was read');
 }
 
+/** What a call throws, so a test can look at all of it. */
+function catchError(call: () => unknown): unknown {
+    try {
+        call();
+    } catch (error) {
+        return error;
+    }
+
+    throw new Error('the call did not throw');
+}
+
 describe('parseMandorDocument', () => {
     it('reads a bundle whole, with what it left out filled in', () => {
         const bundle = parseMandorDocument(MINIMAL, 'sync');
@@ -43,6 +54,29 @@ describe('parseMandorDocument', () => {
     it('refuses a text that is not a workspace, whatever else it is', () => {
         expect(() => parseMandorDocument('openapi: 3.1.0\n', 'sync')).toThrow(MandorParseError);
         expect(() => parseMandorDocument('not yaml: [', 'sync')).toThrow(MandorParseError);
+    });
+
+    /** A person who wrote the file by hand needs the place the text stops reading, not line 1. */
+    it('says where a text that does not read as YAML stops reading, and why', () => {
+        const text = ['mandor: workspace', 'formatVersion: 2', 'app: sync', 'workspace: [a', ''];
+        const error = catchError(() => parseMandorDocument(text.join('\n'), 'sync'));
+
+        expect(error).toBeInstanceOf(MandorParseError);
+
+        const [problem, ...others] = (error as MandorParseError).located;
+
+        expect(others).toEqual([]);
+        expect(problem).toMatchObject({ path: '', line: 5, column: 1 });
+        expect(problem?.message).toMatch(/^The file is not valid YAML: Flow sequence/u);
+    });
+
+    it('keeps saying a file that reads, and is no workspace, is not one', () => {
+        const error = catchError(() => parseMandorDocument('openapi: 3.1.0\n', 'sync'));
+
+        expect((error as MandorParseError).located).toEqual([]);
+        expect((error as MandorParseError).problems).toEqual([
+            'This is not a Mandor workspace file',
+        ]);
     });
 
     it.each([3, 99])(

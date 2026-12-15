@@ -88,3 +88,28 @@ export function problemLine({ line, column, path, message }: MandorProblem): str
 
     return path === '' ? `${place}: ${message}` : `${place}: ${path}: ${message}`;
 }
+
+/** What a text that does not read as YAML is told, before the words of the parser. */
+const NOT_YAML = 'The file is not valid YAML';
+
+/**
+ * Where a text stops reading as YAML, when it does: the first mistake the parser finds, at the line
+ * and column it found it, in the parser's own words. None when the text reads. A file written by
+ * hand needs that place; the line of its first key would not help find it.
+ */
+export function syntaxProblems(text: string): MandorProblem[] {
+    const lines = new LineCounter();
+    const document = parseDocument(text.replace(LEADING_MARK, ''), {
+        lineCounter: lines,
+        prettyErrors: false,
+    });
+    const [first] = document.errors;
+
+    if (first === undefined) {
+        return [];
+    }
+
+    const { line, col } = lines.linePos(first.pos[0]);
+
+    return [{ path: '', message: `${NOT_YAML}: ${first.message}`, line, column: col }];
+}

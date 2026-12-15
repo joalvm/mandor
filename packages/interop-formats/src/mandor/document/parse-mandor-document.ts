@@ -10,7 +10,7 @@ import {
 import type { z } from 'zod';
 
 import { MandorParseError } from './mandor-parse-error.js';
-import { mandorProblems, problemLine } from './mandor-problems.js';
+import { mandorProblems, problemLine, syntaxProblems } from './mandor-problems.js';
 import { rootAsToday } from './root-as-today.js';
 
 const NOT_A_WORKSPACE = 'This is not a Mandor workspace file';
@@ -20,6 +20,18 @@ type Root = Record<string, unknown>;
 /** What reading a version of the file comes to: the bundle, or what the file got wrong. */
 type Reading =
     { ok: true; bundle: WorkspaceBundle } | { ok: false; issues: readonly z.core.$ZodIssue[] };
+
+/**
+ * The refusal of a text that is no workspace: where it stops reading as YAML, when that is why,
+ * or that it reads and is not one.
+ */
+function notAWorkspace(text: string): MandorParseError {
+    const syntax = syntaxProblems(text);
+
+    return syntax.length > 0
+        ? new MandorParseError(syntax.map(problemLine), syntax)
+        : new MandorParseError([NOT_A_WORKSPACE], []);
+}
 
 /** The first version is read as it always was: every kind of item, each body kept whole. */
 function readLoosely(root: Root): Reading {
@@ -94,7 +106,7 @@ export function parseMandorDocument(text: string, app: WorkspaceKind): Workspace
     const root = documentRootOf(text);
 
     if (root?.['mandor'] !== 'workspace') {
-        throw new MandorParseError([NOT_A_WORKSPACE], []);
+        throw notAWorkspace(text);
     }
 
     const reading = readerFor(root['formatVersion'])(root);

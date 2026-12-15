@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { mandorProblems, problemLine } from '../../../src/mandor/document/mandor-problems.js';
+import {
+    mandorProblems,
+    problemLine,
+    syntaxProblems,
+} from '../../../src/mandor/document/mandor-problems.js';
 
 /** A problem the validator found at the end of a path, as zod hands it over. */
 function at(...path: (number | string)[]): { path: (number | string)[]; message: string } {
@@ -196,5 +200,27 @@ describe('problemLine', () => {
         expect(problemLine({ path: '', message: 'bad', line: 1, column: 1 })).toBe(
             'line 1, column 1: bad',
         );
+    });
+});
+
+describe('syntaxProblems', () => {
+    it('finds nothing in a text that reads as YAML, a workspace or not', () => {
+        expect(syntaxProblems('openapi: 3.1.0\n')).toEqual([]);
+        expect(syntaxProblems('')).toEqual([]);
+    });
+
+    it('puts the first mistake at the line and column the parser found it, past the mark of an editor', () => {
+        expect(syntaxProblems('\uFEFF{"mandor": "workspace",,}')).toEqual([
+            {
+                path: '',
+                message: 'The file is not valid YAML: Unexpected , in flow map',
+                line: 1,
+                column: 24,
+            },
+        ]);
+    });
+
+    it('tells one mistake, the first, when the parser finds several', () => {
+        expect(syntaxProblems('a: b\n  c: d\n')).toHaveLength(1);
     });
 });

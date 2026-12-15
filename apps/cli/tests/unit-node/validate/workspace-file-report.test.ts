@@ -135,14 +135,27 @@ describe('workspaceFileReport', () => {
         expect(web.problems[0]).toMatchObject({ path: 'app', line: 3, column: 6 });
     });
 
-    it('puts a file that is no workspace, or no YAML at all, on its first line with no field', () => {
+    it('puts the place a file stops reading as YAML, with no field', () => {
+        const report = workspaceFileReport(
+            corpusText('invalid/yaml-unreadable.mandor.yaml'),
+            false,
+        );
+
+        expect(report).toMatchObject({ valid: false, formatVersion: null, app: null });
+        expect(report.problems).toHaveLength(1);
+        expect(report.problems[0]).toMatchObject({
+            severity: 'error',
+            path: '',
+            line: 5,
+            column: 1,
+        });
+        expect(report.problems[0]?.message).toMatch(/^The file is not valid YAML: /u);
+    });
+
+    it('puts a file that is no workspace on its first line with no field', () => {
         const none = { severity: 'error', path: '', line: 1, column: 1 };
 
-        for (const text of [
-            'hello: world\n',
-            '',
-            corpusText('invalid/yaml-unreadable.mandor.yaml'),
-        ]) {
+        for (const text of ['hello: world\n', '']) {
             const report = workspaceFileReport(text, false);
 
             expect(report).toMatchObject({ valid: false, formatVersion: null, app: null });
