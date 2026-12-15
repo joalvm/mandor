@@ -90,6 +90,13 @@ describe('workspaceJsonSchema', () => {
         expect(typeof schema['description']).toBe('string');
     });
 
+    it('names every rule about a value that it cannot say and the reader checks', () => {
+        expect(workspaceJsonSchema()['description']).toContain(
+            '(a secret only in an environment, the name of a doc, the url of a connection, a ' +
+                'path inside a body, the order of the waits of a retry)',
+        );
+    });
+
     /** A document that points at another file cannot be copied alone into an editor or a pipeline. */
     it('is one document: every reference stays inside it', () => {
         const references = referencesIn(workspaceJsonSchema());

@@ -75,13 +75,14 @@ collections: []</code></pre>
                 The schema is
                 <a href="{{site}}schemas/workspace/2.0.0/workspace.schema.json"
                     ><code>workspace.schema.json</code></a
-                >, a JSON Schema draft 7 with a branch for each app. The files the schema must
-                accept and the ones it must refuse sit next to it, in the
-                <code>conformance</code> folder, and
+                >, a JSON Schema draft 7 with a branch for each app. The files a reader must accept
+                and the ones it must refuse sit next to it, in the <code>conformance</code> folder,
+                and
                 <a href="{{site}}schemas/workspace/2.0.0/conformance/cases.json"
                     ><code>cases.json</code></a
                 >
-                says what each one is.
+                says what each one is; the few marked <code>schemaCannotSay</code> break a rule a
+                schema cannot say, so a JSON Schema validator lets them through and Mandor does not.
                 <a href="{{site}}schemas/index.json"><code>schemas/index.json</code></a> lists every
                 published revision and names the newest.
             </p>
@@ -107,8 +108,9 @@ collections: []</code></pre>
             <pre><code># yaml-language-server: $schema={{site}}schemas/workspace/2.0.0/workspace.schema.json</code></pre>
             <p>
                 A schema cannot say everything. That a secret variable lives only in an environment,
-                the name of a doc, the url of a connection and the path inside a body are checked by
-                <code>mandor validate</code> and by the apps, not by the editor.
+                the name of a doc, the url of a connection, the path inside a body and the order of
+                the waits of a retry are checked by <code>mandor validate</code> and by the apps,
+                not by the editor.
             </p>
         </section>
 

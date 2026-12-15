@@ -9,7 +9,8 @@ const DESCRIPTION =
     'A workspace of Mandor Request or Mandor Realtime in one file, as the apps export it and ' +
     'import it. A key this schema does not list is ignored by the apps, not refused. Rules about ' +
     'a value that a schema cannot say (a secret only in an environment, the name of a doc, the ' +
-    'url of a connection, a path inside a body) are checked by the apps and by "mandor validate".';
+    'url of a connection, a path inside a body, the order of the waits of a retry) are checked ' +
+    'by the apps and by "mandor validate".';
 
 /**
  * The contract of the workspace file as a JSON Schema of Draft 7, written from the schema the

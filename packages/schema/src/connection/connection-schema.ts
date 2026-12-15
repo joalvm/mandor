@@ -41,6 +41,10 @@ export const connectionFieldsSchema = z.object({
     scripts: connectionScriptsSchema.optional(),
 });
 
+const URL_OF_OTHER_TRANSPORT =
+    'The scheme of the url is not one its transport dials: websocket and graphql dial ws: or ' +
+    'wss:, socket.io dials http: or https:';
+
 /**
  * A connection as this version writes it, headers as lines. The pair of transport and url is the
  * rule the file is read by: a websocket dialls ws(s), socket.io dials http(s), and a GraphQL one
@@ -50,7 +54,7 @@ export const connectionFieldsSchema = z.object({
 export const connectionAsWrittenSchema = connectionFieldsSchema.superRefine(
     (connection, context) => {
         if (connection.url !== '' && !urlMatchesTransport(connection.transport, connection.url)) {
-            context.addIssue({ code: 'custom', message: 'url', path: ['url'] });
+            context.addIssue({ code: 'custom', message: URL_OF_OTHER_TRANSPORT, path: ['url'] });
         }
     },
 );

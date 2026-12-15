@@ -77,13 +77,15 @@ collections: []</code></pre>
                 El schema es
                 <a href="{{site}}schemas/workspace/2.0.0/workspace.schema.json"
                     ><code>workspace.schema.json</code></a
-                >, un JSON Schema draft 7 con una rama por app. Los archivos que el schema debe
+                >, un JSON Schema draft 7 con una rama por app. Los archivos que un lector debe
                 aceptar y los que debe rechazar están junto a él, en la carpeta
                 <code>conformance</code>, y
                 <a href="{{site}}schemas/workspace/2.0.0/conformance/cases.json"
                     ><code>cases.json</code></a
                 >
-                dice qué es cada uno.
+                dice qué es cada uno; los pocos marcados <code>schemaCannotSay</code> rompen una
+                regla que un schema no puede decir, así que un validador de JSON Schema los deja
+                pasar y Mandor no.
                 <a href="{{site}}schemas/index.json"><code>schemas/index.json</code></a> lista cada
                 revisión publicada y nombra la más nueva.
             </p>
@@ -111,8 +113,9 @@ collections: []</code></pre>
             <pre><code># yaml-language-server: $schema={{site}}schemas/workspace/2.0.0/workspace.schema.json</code></pre>
             <p>
                 Un schema no lo dice todo. Que una variable secreta viva solo en un entorno, el
-                nombre de un doc, la url de una conexión y la ruta dentro de un body las comprueban
-                <code>mandor validate</code> y las apps, no el editor.
+                nombre de un doc, la url de una conexión, la ruta dentro de un body y el orden de
+                las esperas de un reintento las comprueban <code>mandor validate</code> y las apps,
+                no el editor.
             </p>
         </section>
 

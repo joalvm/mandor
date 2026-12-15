@@ -203,8 +203,8 @@ Options:
   -h, --help    Show this help
 
 A schema says the shape of the file and no more: that a secret variable lives only in an
-environment, the name of a doc, the url of a connection and the path inside a body are checked by
-"mandor validate" and by the apps.
+environment, the name of a doc, the url of a connection, the path inside a body and the order of
+the waits of a retry are checked by "mandor validate" and by the apps.
 
 Examples:
   mandor schema --out workspace.schema.json

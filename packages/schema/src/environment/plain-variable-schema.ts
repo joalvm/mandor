@@ -8,7 +8,7 @@ import { variableSchema } from './variable-schema.js';
  * environment.
  */
 export const plainVariableSchema = variableSchema.refine((variable) => !variable.secret, {
-    error: 'A variable that goes to git cannot be secret',
+    error: 'A secret variable lives only in an environment, which keeps its value out of the file',
 });
 
 export type PlainVariable = z.infer<typeof plainVariableSchema>;

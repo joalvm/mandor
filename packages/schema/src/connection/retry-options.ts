@@ -36,7 +36,11 @@ export const retryOptionsSchema = z
             maximumWaitMs !== undefined &&
             maximumWaitMs < initialWaitMs
         ) {
-            context.addIssue({ code: 'custom', message: 'maximumWaitMs', path: ['maximumWaitMs'] });
+            context.addIssue({
+                code: 'custom',
+                message: 'maximumWaitMs is below initialWaitMs, so the wait could never grow',
+                path: ['maximumWaitMs'],
+            });
         }
     });
 

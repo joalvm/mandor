@@ -12,7 +12,12 @@ import { parseMandorDocument } from '../../../src/mandor/document/parse-mandor-d
 import { contractFile } from '../support/contract-file.js';
 
 const CasesFile = z.array(
-    z.object({ file: z.string(), valid: z.boolean(), problemAt: z.string().optional() }),
+    z.object({
+        file: z.string(),
+        valid: z.boolean(),
+        problemAt: z.string().optional(),
+        schemaCannotSay: z.literal(true).optional(),
+    }),
 );
 
 /**
@@ -80,6 +85,19 @@ describe('the cases of the corpus', () => {
         expect(CASES.map(({ file }) => file).toSorted()).toEqual(onDisk.toSorted());
     });
 
+    it('has a case for every rule a schema cannot say', () => {
+        const cannotSay = CASES.filter(({ schemaCannotSay }) => schemaCannotSay === true);
+
+        expect(cannotSay.map(({ file }) => file).toSorted()).toEqual([
+            'invalid/body-file-path-absolute.mandor.yaml',
+            'invalid/connection-url-of-other-transport.mandor.yaml',
+            'invalid/connection-url-unreadable.mandor.yaml',
+            'invalid/doc-name-not-a-file-name.mandor.yaml',
+            'invalid/retry-ceiling-below-first-wait.mandor.yaml',
+            'invalid/secret-outside-environment.mandor.yaml',
+        ]);
+    });
+
     it('keeps each case in the folder of its verdict, and says where each refusal starts', () => {
         for (const { file, valid, problemAt } of CASES) {
             expect(file.startsWith(valid ? 'valid/' : 'invalid/')).toBe(true);
@@ -111,11 +129,30 @@ describe.each(CASES)('$file', (given) => {
     });
 });
 
-describe.each(CASES.filter(({ file }) => !(file in NO_VALUE)))('$file', (given) => {
-    it('is judged the same by an independent validator over the published schema', () => {
-        expect(validates(yamlValueOf(given.file))).toBe(given.valid);
-    });
-});
+const JUDGED = CASES.filter(({ file }) => !(file in NO_VALUE));
+
+describe.each(JUDGED.filter(({ schemaCannotSay }) => schemaCannotSay !== true))(
+    '$file',
+    (given) => {
+        it('is judged the same by an independent validator over the published schema', () => {
+            expect(validates(yamlValueOf(given.file))).toBe(given.valid);
+        });
+    },
+);
+
+/**
+ * A rule about a value that a JSON Schema cannot say: the description of the schema names it,
+ * the reader checks it, and an independent validator lets the file through.
+ */
+describe.each(JUDGED.filter(({ schemaCannotSay }) => schemaCannotSay === true))(
+    '$file',
+    (given) => {
+        it('is refused by Mandor alone: the rule is one a schema cannot say', () => {
+            expect(given.valid).toBe(false);
+            expect(validates(yamlValueOf(given.file))).toBe(true);
+        });
+    },
+);
 
 describe('the files an independent validator is not given', () => {
     it.each(Object.entries(NO_VALUE))('leaves %s to Mandor alone, since %s', (file) => {

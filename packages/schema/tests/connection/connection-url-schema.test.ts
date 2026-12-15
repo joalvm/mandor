@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { connectionAsWrittenSchema } from '../../src/connection/connection-schema.js';
 import { connectionUrlSchema, URL_UNREADABLE, urlMatchesTransport } from '../../src/index.js';
 
 describe('connectionUrlSchema', () => {
@@ -65,5 +66,26 @@ describe('urlMatchesTransport', () => {
     it('refuses the scheme of the other family', () => {
         expect(urlMatchesTransport('websocket', 'http://localhost:3000')).toBe(false);
         expect(urlMatchesTransport('socketio', 'ws://localhost:8080')).toBe(false);
+    });
+});
+
+describe('the url of a connection against its transport (connectionAsWrittenSchema)', () => {
+    it('refuses a scheme its transport does not dial, and names the ones it does', () => {
+        const read = connectionAsWrittenSchema.safeParse({
+            id: 'chat',
+            name: 'Chat',
+            transport: 'websocket',
+            url: 'https://chat.test',
+            headers: [],
+            environmentId: null,
+        });
+
+        expect(read.error?.issues).toEqual([
+            expect.objectContaining({
+                path: ['url'],
+                message:
+                    'The scheme of the url is not one its transport dials: websocket and graphql dial ws: or wss:, socket.io dials http: or https:',
+            }),
+        ]);
     });
 });

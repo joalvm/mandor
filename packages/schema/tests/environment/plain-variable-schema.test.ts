@@ -10,6 +10,11 @@ describe('plainVariableSchema', () => {
     });
 
     it('rejects a secret one: the file goes to git and a secret needs an environment', () => {
-        expect(plainVariableSchema.safeParse({ ...variable, secret: true }).success).toBe(false);
+        expect(plainVariableSchema.safeParse({ ...variable, secret: true }).error?.issues).toEqual([
+            expect.objectContaining({
+                message:
+                    'A secret variable lives only in an environment, which keeps its value out of the file',
+            }),
+        ]);
     });
 });

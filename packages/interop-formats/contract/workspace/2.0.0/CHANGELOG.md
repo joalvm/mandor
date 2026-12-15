@@ -9,7 +9,9 @@ Mandor Request and Mandor Realtime, with `formatVersion: 2`.
   what `mandor schema` writes.
 - `examples/`: the complete file each app writes, ready to copy.
 - `conformance/`: files a reader must accept and files it must refuse, and `cases.json`, which says
-  of each one whether it is valid and where its first problem is.
+  of each one whether it is valid and where its first problem is. A refusal marked
+  `schemaCannotSay` breaks a rule about a value that a JSON Schema cannot say: a validator of the
+  schema accepts that file, and a reader of the format refuses it.
 - `SHA256SUMS`: the sum of every other file of the revision, as `sha256sum` writes it.
 - `LICENSE`: Apache-2.0, the license of everything in this folder.
 
