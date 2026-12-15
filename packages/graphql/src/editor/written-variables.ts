@@ -1,14 +1,7 @@
-import { parseTree, type Node } from 'jsonc-parser';
+import { visit } from 'jsonc-parser';
 
 /** A `{{name}}` template: a value the parser cannot read until it is resolved. */
 const TEMPLATE = /\{\{[^}]*\}\}/gu;
-
-/** The text the key of a member stands for, or nothing while the member has none yet. */
-function keyOf(member: Node): string[] {
-    const [key] = member.children ?? [];
-
-    return typeof key?.value === 'string' ? [key.value] : [];
-}
 
 /**
  * How many variables the text of an operation writes: the keys of its object, however deep their
@@ -18,11 +11,23 @@ function keyOf(member: Node): string[] {
  * Anything but an object writes none.
  */
 export function writtenVariables(text: string): number {
-    const root = parseTree(text.replace(TEMPLATE, '0'), [], { allowTrailingComma: true });
+    const names = new Set<string>();
 
-    if (root?.type !== 'object') {
-        return 0;
-    }
+    visit(
+        text.replace(TEMPLATE, '0'),
+        {
+            onObjectProperty: (name, ...place) => {
+                // The last thing the parser says of a key is where its object sits: a path with
+                // no steps is the object of the variables itself, not one inside a value.
+                const pathOfObject = place[4];
 
-    return new Set((root.children ?? []).flatMap(keyOf)).size;
+                if (pathOfObject().length === 0) {
+                    names.add(name);
+                }
+            },
+        },
+        { allowTrailingComma: true },
+    );
+
+    return names.size;
 }

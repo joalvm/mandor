@@ -24,6 +24,7 @@ describe('how many variables the text of an operation writes', () => {
         ['an empty text', ''],
         ['blanks', '  \n '],
         ['an array', '[1, 2]'],
+        ['an array of objects', '[{ "a": 1 }]'],
         ['a string', '"id"'],
         ['a number', '3'],
         ['text that is no JSON', 'hello'],
