@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
+import { WORKSPACE_CONTRACT_REVISION } from '../../../packages/schema/src/bundle/bundle-format.ts';
 import { changesOf } from '../../publish/release-changes.mjs';
-import { planOutputs, planRelease } from '../../publish/release-plan.mjs';
+import { planOutputs, planRelease, revisionWrittenIn } from '../../publish/release-plan.mjs';
 import { appNamed, parseReleaseTag } from '../../publish/release-tag.mjs';
 
 const app = appNamed('request');
@@ -33,8 +36,11 @@ function historyOf(commits) {
     };
 }
 
-/** The contract of the workspace file as a build that may be released has it: written and published. */
-const PUBLISHED = { written: '2.0.0', published: ['2.0.0'] };
+/**
+ * The contract of the workspace file as a build that may be released has it: the revision each
+ * commit writes, and the ones published.
+ */
+const PUBLISHED = { writtenAt: () => '2.0.0', published: ['2.0.0'] };
 
 function plan(channel, commits, forced = '', contract = PUBLISHED) {
     return planRelease({ channel, app, forced, contract, ...historyOf(commits) });
@@ -199,7 +205,7 @@ describe('the contract of the workspace file', () => {
     it.each(['beta', 'stable'])(
         'stops a %s while the revision the build writes is not published yet',
         (channel) => {
-            const open = { written: '2.1.0', published: ['2.0.0'] };
+            const open = { writtenAt: () => '2.1.0', published: ['2.0.0'] };
 
             expect(() => plan(channel, commits, '', open)).toThrow(
                 'The build writes revision 2.1.0 of the contract of the workspace file, which is not published: the address of its schema answers nothing. Publish it before a release.',
@@ -209,6 +215,35 @@ describe('the contract of the workspace file', () => {
 
     it('lets a release through once that revision is published', () => {
         expect(plan('beta', commits).version).toBe('0.1.0-beta.2');
+    });
+
+    /** A stable builds the commit of its beta: what main writes since is not what goes out. */
+    it('promotes a beta that writes a published revision though main opened the next', () => {
+        const opened = {
+            writtenAt: (sha) => (sha === 'a' ? '2.0.0' : '2.1.0'),
+            published: ['2.0.0'],
+        };
+
+        expect(plan('stable', commits, '', opened).version).toBe('0.1.0');
+        expect(() => plan('beta', commits, '', opened)).toThrow(/writes revision 2\.1\.0/u);
+    });
+
+    /** The plan reads the revision off the source of the commit it builds, as git shows it. */
+    it('reads the revision the source of this commit writes', () => {
+        const file = new URL(
+            '../../../packages/schema/src/bundle/bundle-format.ts',
+            import.meta.url,
+        );
+        const source = readFileSync(file, 'utf8');
+
+        expect(revisionWrittenIn(source)).toBe(WORKSPACE_CONTRACT_REVISION);
+        expect(revisionWrittenIn('export const BUNDLE_FORMAT = 1;')).toBeUndefined();
+    });
+
+    it('lets through a build from before the contract, which writes none', () => {
+        const before = { writtenAt: () => undefined, published: ['2.0.0'] };
+
+        expect(plan('stable', commits, '', before).version).toBe('0.1.0');
     });
 });
 

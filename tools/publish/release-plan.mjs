@@ -2,14 +2,15 @@ import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-import {
-    PUBLISHED_CONTRACT_REVISIONS,
-    WORKSPACE_CONTRACT_REVISION,
-} from '../../packages/schema/src/bundle/bundle-format.ts';
+import { PUBLISHED_CONTRACT_REVISIONS } from '../../packages/schema/src/bundle/bundle-format.ts';
 
 import { appPaths } from './app-paths.mjs';
 import { bumpOf, changesOf, releaseNotes } from './release-changes.mjs';
 import { appNamed, compareVersions, previousTag, releaseOf } from './release-tag.mjs';
+
+/** Where a commit says which revision of the contract of the workspace file it writes. */
+const CONTRACT_SOURCE = 'packages/schema/src/bundle/bundle-format.ts';
+const WRITTEN_REVISION = /^export const WORKSPACE_CONTRACT_REVISION = '([^']+)';$/mu;
 
 /** A version a person forces on a beta: the three numbers, with no prerelease of its own. */
 const CORE = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/u;
@@ -150,7 +151,7 @@ const PLANS = { beta: planBeta, stable: planStable };
  * answers nothing, so no build that writes it goes out.
  */
 function refuseUnpublishedContract({ written, published }) {
-    if (!published.includes(written)) {
+    if (written !== undefined && !published.includes(written)) {
         throw new Error(
             `The build writes revision ${written} of the contract of the workspace file, which is not published: the address of its schema answers nothing. Publish it before a release.`,
         );
@@ -162,16 +163,38 @@ function refuseUnpublishedContract({ written, published }) {
  * its notes list. `releases` are the ones the app has, each with the commit of its tag;
  * `changesBetween(from, to)` lists the changes of the app in that range, from the start when
  * `from` is none; `workflowsBetween(from, to)`, the workflow files that differ between the two;
- * `contract`, the revision of the contract the build writes and the ones that are published.
+ * `contract`, `writtenAt(sha)` the revision of the contract the build of a commit writes, none
+ * from before there was one, and the revisions that are published. The commit is the one the
+ * release builds: a stable builds its beta's, whatever `main` writes since.
  */
 export function planRelease({ channel, contract, ...input }) {
     if (!Object.hasOwn(PLANS, channel)) {
         throw new Error(`"${channel}" is no channel: it is beta or stable.`);
     }
 
-    refuseUnpublishedContract(contract);
+    const plan = PLANS[channel](input);
 
-    return PLANS[channel](input);
+    refuseUnpublishedContract({
+        written: contract.writtenAt(plan.sha),
+        published: contract.published,
+    });
+
+    return plan;
+}
+
+/** The revision of the contract the source of `bundle-format.ts` says it writes, if it says one. */
+export function revisionWrittenIn(source) {
+    return WRITTEN_REVISION.exec(source)?.[1];
+}
+
+/** The revision of the contract a commit writes, as its own source says; none before there was one. */
+function revisionWrittenAt(sha) {
+    const shown = spawnSync('git', ['show', `${sha}:${CONTRACT_SOURCE}`], {
+        encoding: 'utf8',
+        maxBuffer: 1024 * 1024,
+    });
+
+    return shown.status === 0 ? revisionWrittenIn(shown.stdout) : undefined;
 }
 
 function git(args) {
@@ -244,7 +267,7 @@ function main([name = '', channel = '', forced = '', notesFile = 'release-notes.
         head,
         changesBetween,
         workflowsBetween: gitWorkflowsBetween,
-        contract: { written: WORKSPACE_CONTRACT_REVISION, published: PUBLISHED_CONTRACT_REVISIONS },
+        contract: { writtenAt: revisionWrittenAt, published: PUBLISHED_CONTRACT_REVISIONS },
     });
     const repository = process.env['GITHUB_REPOSITORY'] ?? 'joalvm/mandor';
     const server = process.env['GITHUB_SERVER_URL'] ?? 'https://github.com';

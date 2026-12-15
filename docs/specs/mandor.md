@@ -449,8 +449,9 @@ Una release sale del botón del workflow `release` (o `gh workflow run release -
    notas desde la estable anterior. Si `main` cambió algún workflow desde esa beta, el plan la
    rechaza y pide otra beta: GitHub no deja al token de la corrida publicar sobre un commit cuyos
    workflows ninguna rama guarda tal cual. Ninguna release sale mientras la revisión del contrato
-   del archivo de workspace que el build escribe (`WORKSPACE_CONTRACT_REVISION`) no está en
-   `PUBLISHED_CONTRACT_REVISIONS`: su schema se llama por una dirección que aún no responde.
+   del archivo de workspace que escribe el commit que construye (`WORKSPACE_CONTRACT_REVISION`,
+   leída de ese commit: el de su beta, en una estable) no está en `PUBLISHED_CONTRACT_REVISIONS`
+   de `main`: su schema se llama por una dirección que aún no responde.
    Ningún commit sube la versión del manifiesto.
 2. **build**: los tres sistemas construyen ese commit. Windows, un instalador por arquitectura.
 3. **smoke**: Linux y Windows instalan su instalador, lo abren como esa versión y lo cierran, con
