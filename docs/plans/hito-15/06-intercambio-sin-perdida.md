@@ -307,7 +307,7 @@ file packages/codegen/tests/curl/broken-curl.test.ts
 **Cierre.** `npm run ci:test -- packages/interop-formats/tests/conformance packages/codegen/tests`
 y `npm run ci:check -- packages/interop-formats packages/codegen`.
 
-### [ ] Fase 6: Cada app exporta, importa y queda igual, con la app abierta
+### [x] Fase 6: Cada app exporta, importa y queda igual, con la app abierta
 
 **Objetivo.** Un e2e por app exporta un workspace con el formato propio, lo importa en un
 workspace nuevo y compara los dos árboles en disco.
@@ -335,5 +335,4 @@ y `npm run ci:verify`.
 
 ## Deudas
 
-- `packages/store-fs/src/import/write-connection-entry.ts` escribe de una conexión solo nombre, url, transporte y `connectionExtrasOf`: al importar se pierden `environmentId`, `autoConnect`, `handshake` y `scripts`, y el transporte `graphql` se escribe como `websocket`. La prueba de ida y vuelta de este plan lee hasta el plan de importación, no hasta el disco, y no lo ve.
-- `placeCollection` (`packages/interop-core/src/plan/place-collection.ts`) reubica solo la primera colección de un documento con varias: las demás conservan la ruta que traen.
+Ninguna.

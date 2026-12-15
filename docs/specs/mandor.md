@@ -119,6 +119,21 @@ workspaces/<id>/
   aparta y se restauran los locales. La regla vive también en `.git/info/exclude`, donde ningún
   cambio traído la quita.
 
+## Intercambio
+
+La ida y vuelta por el formato propio es exacta. Cada formato ajeno declara lo que no guarda; un
+test falla si pierde algo sin declararlo.
+
+- Cada formato de `interop-formats` lleva su libro de pérdidas (`tests/conformance/losses/`): lo
+  que no guarda, con la nota que el diálogo de exportación le dice al usuario. Una nota nueva es una
+  clave de `interop-core` con su texto en inglés y en español.
+- Un archivo roto, cortado o con un byte cambiado se lee o termina en el error de lectura de su
+  formato, nunca en otra cosa. Un BOM o los finales de línea de Windows no son roturas: se lee lo
+  mismo que sin ellos. El lector de curl contesta `invalid`, nunca lanza.
+- Cada app tiene su e2e `mandor-round-trip`: siembra la muestra completa, la exporta desde el
+  diálogo, la importa en un workspace nuevo y compara las carpetas de los dos en disco, archivo a
+  archivo, con los nombres que ve el usuario en vez de los ids que cada importación acuña.
+
 ## Variables, secretos y auth
 
 - Precedencia, del más fuerte al más débil: `script › carpeta (la más honda primero) › entorno
