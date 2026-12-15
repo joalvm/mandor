@@ -2,6 +2,11 @@ import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
+import {
+    PUBLISHED_CONTRACT_REVISIONS,
+    WORKSPACE_CONTRACT_REVISION,
+} from '../../packages/schema/src/bundle/bundle-format.ts';
+
 import { appPaths } from './app-paths.mjs';
 import { bumpOf, changesOf, releaseNotes } from './release-changes.mjs';
 import { appNamed, compareVersions, previousTag, releaseOf } from './release-tag.mjs';
@@ -140,15 +145,31 @@ function planStable({ app, releases, forced, head, changesBetween, workflowsBetw
 const PLANS = { beta: planBeta, stable: planStable };
 
 /**
+ * A build writes one revision of the contract of the workspace file, and its schema calls itself
+ * by the address that revision is published at. Until the revision is published that address
+ * answers nothing, so no build that writes it goes out.
+ */
+function refuseUnpublishedContract({ written, published }) {
+    if (!published.includes(written)) {
+        throw new Error(
+            `The build writes revision ${written} of the contract of the workspace file, which is not published: the address of its schema answers nothing. Publish it before a release.`,
+        );
+    }
+}
+
+/**
  * What a release of an app on a channel will be: its tag, the commit it builds and the changes
  * its notes list. `releases` are the ones the app has, each with the commit of its tag;
  * `changesBetween(from, to)` lists the changes of the app in that range, from the start when
- * `from` is none; `workflowsBetween(from, to)`, the workflow files that differ between the two.
+ * `from` is none; `workflowsBetween(from, to)`, the workflow files that differ between the two;
+ * `contract`, the revision of the contract the build writes and the ones that are published.
  */
-export function planRelease({ channel, ...input }) {
+export function planRelease({ channel, contract, ...input }) {
     if (!Object.hasOwn(PLANS, channel)) {
         throw new Error(`"${channel}" is no channel: it is beta or stable.`);
     }
+
+    refuseUnpublishedContract(contract);
 
     return PLANS[channel](input);
 }
@@ -223,6 +244,7 @@ function main([name = '', channel = '', forced = '', notesFile = 'release-notes.
         head,
         changesBetween,
         workflowsBetween: gitWorkflowsBetween,
+        contract: { written: WORKSPACE_CONTRACT_REVISION, published: PUBLISHED_CONTRACT_REVISIONS },
     });
     const repository = process.env['GITHUB_REPOSITORY'] ?? 'joalvm/mandor';
     const server = process.env['GITHUB_SERVER_URL'] ?? 'https://github.com';
