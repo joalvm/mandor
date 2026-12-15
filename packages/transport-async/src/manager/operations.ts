@@ -62,34 +62,38 @@ export function startOperation(
 
     const resume = request.resume ?? false;
 
+    // An operation is held only once its start left: one the socket refused was never started,
+    // and nothing is lost or asked again for it.
     if (request.silent !== true) {
         const operation = { payload, origin, answer: undefined, resume };
 
-        connection.operations.set(operationId, operation);
         writeStart(connection, operationId, operation);
+        connection.operations.set(operationId, operation);
 
         return Promise.resolve(undefined);
     }
 
     return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => {
-            endOperation(connection, operationId, 'timeout');
-        }, request.timeoutMs ?? SILENT_ANSWER_MS);
+        // The deadline starts once the start left: a start the socket refused waits for nothing.
+        const deadline: { timer?: ReturnType<typeof setTimeout> } = {};
         const answer = {
             resolve: (value: unknown) => {
-                clearTimeout(timer);
+                clearTimeout(deadline.timer);
                 resolve(value);
             },
             reject: (error: OperationError) => {
-                clearTimeout(timer);
+                clearTimeout(deadline.timer);
                 reject(error);
             },
             answered: false,
         };
         const operation = { payload, origin, answer, resume };
 
-        connection.operations.set(operationId, operation);
         writeStart(connection, operationId, operation);
+        connection.operations.set(operationId, operation);
+        deadline.timer = setTimeout(() => {
+            endOperation(connection, operationId, 'timeout');
+        }, request.timeoutMs ?? SILENT_ANSWER_MS);
     });
 }
 
