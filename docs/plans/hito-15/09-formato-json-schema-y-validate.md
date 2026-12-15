@@ -73,7 +73,7 @@ al paquete de la CLI.
 - Carpeta `contract/`: la piden dos consumidores, los tests de este plan y la publicación del
   plan 10.
 
-### [ ] Fase 1: El JSON Schema sale del esquema zod y queda versionado
+### [x] Fase 1: El JSON Schema sale del esquema zod y queda versionado
 
 **Objetivo.** Existe `workspace.schema.json`, generado, con `$id` y `$schema`, y un test falla
 si no coincide con lo que el código genera.
@@ -84,7 +84,7 @@ tested packages/schema/src/bundle/workspace-json-schema.ts
 exports @mandor/schema workspaceJsonSchema
 file packages/interop-formats/contract/workspace/2.0.0/workspace.schema.json
 file packages/interop-formats/tests/mandor/contract/written-contract.test.ts
-contains package.json "\"contract\""
+contains package.json ""contract""
 contains .prettierignore "packages/interop-formats/contract/"
 ```
 
@@ -110,7 +110,7 @@ contains .prettierignore "packages/interop-formats/contract/"
 - `packages/interop-formats/tests/mandor/contract/written-contract.test.ts` (nuevo):
   `await expect(workspaceJsonSchemaText()).toMatchFileSnapshot(<ruta del archivo versionado>)`.
 - `package.json` raíz: script `contract` =
-  `vitest run --project=node packages/interop-formats/tests/mandor/contract/written-contract.test.ts -u`.
+  `vitest run --project=node-core packages/interop-formats/tests/mandor/contract/written-contract.test.ts -u`.
   Corre en el host: escribe un archivo del repo, como `npm run i18n`. En verify no hace falta
   paso nuevo: el test compara dentro de la corrida de tests (vitest no escribe snapshots con
   `CI`).

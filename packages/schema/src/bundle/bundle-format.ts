@@ -5,3 +5,14 @@
  * a reader of 1 would drop what hangs below the first level without saying so.
  */
 export const BUNDLE_FORMAT = 2;
+
+/**
+ * The revision of the contract of the workspace file, as it is published: a semantic version of
+ * its own, apart from the format the file declares and from the version of each app. A patch
+ * changes descriptions and examples, a minor adds optional keys, and a major is a new
+ * `BUNDLE_FORMAT`: a reader of the one before can no longer read the file.
+ */
+export const WORKSPACE_CONTRACT_REVISION = '2.0.0';
+
+/** Where the schema of this revision is published, and what the schema calls itself. */
+export const WORKSPACE_SCHEMA_ID = `https://joalvm.github.io/mandor/schemas/workspace/${WORKSPACE_CONTRACT_REVISION}/workspace.schema.json`;

@@ -82,6 +82,7 @@ export {
     workspaceDocumentSchema,
     type WorkspaceDocumentInput,
 } from './bundle/workspace-document-schema.js';
+export { workspaceJsonSchema, workspaceJsonSchemaText } from './bundle/workspace-json-schema.js';
 
 export { createConnection, type CreateConnectionInput } from './connection/create-connection.js';
 export { connectionFieldsSchema, connectionSchema } from './connection/connection-schema.js';
@@ -143,7 +144,11 @@ export { slugSchema } from './fields/slug-schema.js';
 
 export { FormatError } from './format/format-error.js';
 export { FormatVersionError } from './format/format-version-error.js';
-export { BUNDLE_FORMAT } from './bundle/bundle-format.js';
+export {
+    BUNDLE_FORMAT,
+    WORKSPACE_CONTRACT_REVISION,
+    WORKSPACE_SCHEMA_ID,
+} from './bundle/bundle-format.js';
 export { type Globals, globalsSchema, parseGlobals } from './globals/globals-schema.js';
 export { REPO_FORMAT } from './repo/repo-format.js';
 

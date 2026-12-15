@@ -12,3 +12,6 @@ packages/interop-formats/tests/conformance/official/
 
 # Written by the writers of the app, as a repo of a person holds it: the smoke reads that.
 tools/cli/smoke-repo/
+
+# Written by the generator and published byte for byte: its hashes are public.
+packages/interop-formats/contract/
