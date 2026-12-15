@@ -1,15 +1,8 @@
-import type { DegradationCode, OutlineLoss } from '@mandor/interop-core';
-
-import { at, type LossRow } from '../support/loss-path.js';
-
-type Answer = { note: OutlineLoss } | { degradation: DegradationCode };
+import { cameWith, headerCame, wentWith } from '../support/change-tests.js';
+import { row, type LossRow } from '../support/loss-path.js';
 
 const REQUEST = 'collections[].…items[].body';
 const EXAMPLE = `${REQUEST}.examples[].request`;
-
-function row(template: string, answer: Answer): LossRow {
-    return { path: at(template), ...answer };
-}
 
 /** The rows a request or what an example changes of it keeps in tables: Bruno has no place for the type, the schema or the demand of one. */
 const TABLES = ['query', 'headers', 'pathParams', 'body.fields'] as const;
@@ -53,8 +46,16 @@ export const BRUNO_SYNC_LOSSES: readonly LossRow[] = [
     row(`${REQUEST}.bodySchema`, { note: 'schemasDropped' }),
     row(`${REQUEST}.examples[].schema`, { note: 'schemasDropped' }),
     // An answer that does not say its type, or a cookie, gets the header that says it.
-    row(`${REQUEST}.examples[].headers`, { note: 'exampleTypeAsHeader' }),
-    row(`${REQUEST}.examples[].headers[+]`, { note: 'exampleCookiesAsHeaders' }),
+    row(
+        `${REQUEST}.examples[].headers`,
+        { note: 'exampleTypeAsHeader' },
+        headerCame('content-type'),
+    ),
+    row(
+        `${REQUEST}.examples[].headers[+]`,
+        { note: 'exampleCookiesAsHeaders' },
+        headerCame('set-cookie'),
+    ),
     row(`${REQUEST}.schema`, { note: 'graphqlSchemaDropped' }),
     row(`${REQUEST}.graphql.operationName`, { note: 'operationNameDropped' }),
     row(`${REQUEST}.examples`, { note: 'examplesDropped' }),
@@ -93,8 +94,8 @@ export const BRUNO_ASYNC_LOSSES: readonly LossRow[] = [
         row(`connections[].${table}[].required`, { note: 'lineDetailsDropped' }),
         row(`connections[].${table}[].schema`, { note: 'schemasDropped' }),
     ]),
-    row('connections[]', { note: 'noSocketio' }),
-    row('connections[]', { note: 'noGraphqlSockets' }),
+    row('connections[]', { note: 'noSocketio' }, wentWith('transport', 'socketio')),
+    row('connections[]', { note: 'noGraphqlSockets' }, wentWith('transport', 'graphql')),
     row('connections[].auth', { note: 'authMovedDown' }),
     row('connections[].auth.in', { note: 'authDetailsDropped' }),
     row('connections[].auth.name', { note: 'authDetailsDropped' }),
@@ -113,8 +114,16 @@ export const BRUNO_ASYNC_LOSSES: readonly LossRow[] = [
     // A message lives inside a connection, called after it: it comes back in the first collection,
     // under another name, and the details beside its title and its payload do not travel.
     row('collections[].…items', { note: 'messagesInConnectionOfName' }),
-    row('collections[].…items[]', { note: 'messagesInConnectionOfName' }),
-    row('collections[].…items[+]', { note: 'messagesInConnectionOfName' }),
+    row(
+        'collections[].…items[]',
+        { note: 'messagesInConnectionOfName' },
+        wentWith('kind', 'message'),
+    ),
+    row(
+        'collections[].…items[+]',
+        { note: 'messagesInConnectionOfName' },
+        cameWith('kind', 'message'),
+    ),
     row('collections[].…sequence', { note: 'messagesInConnectionOfName' }),
     row('collections<order>', { note: 'collectionsByName' }),
     row('collections[].settings.scripts.onResponse', { note: 'disabledScriptsDropped' }),

@@ -1,14 +1,7 @@
-import type { DegradationCode, OutlineLoss } from '@mandor/interop-core';
-
-import { at, type LossRow } from '../support/loss-path.js';
-
-type Answer = { note: OutlineLoss } | { degradation: DegradationCode };
+import { wentWith } from '../support/change-tests.js';
+import { row, type LossRow } from '../support/loss-path.js';
 
 const REQUEST = 'collections[].…items[].body';
-
-function row(template: string, answer: Answer): LossRow {
-    return { path: at(template), ...answer };
-}
 
 /** The rows of a table of a request that Insomnia has no place for the type, the schema or the demand of. */
 const TABLES = ['query', 'headers', 'pathParams', 'body.fields'] as const;
@@ -58,10 +51,18 @@ export const INSOMNIA_SYNC_LOSSES: readonly LossRow[] = [
     row('collections[].…settings.headers[].schema', { note: 'schemasDropped' }),
     row('collections[].settings.scripts', { note: 'scriptsNotCarried' }),
     row('collections[].…settings.scripts', { note: 'disabledScriptsDropped' }),
-    row('collections[].…settings.variables[]', { note: 'disabledVariablesDropped' }),
+    row(
+        'collections[].…settings.variables[]',
+        { note: 'disabledVariablesDropped' },
+        wentWith('enabled', false),
+    ),
     row('collections[].settings.variables', { note: 'globalsMovedDown' }),
     row('collections[].settings.variables[+]', { note: 'globalsMovedDown' }),
-    row('environments[].variables[]', { note: 'disabledVariablesDropped' }),
+    row(
+        'environments[].variables[]',
+        { note: 'disabledVariablesDropped' },
+        wentWith('enabled', false),
+    ),
     row('environments[].variables[].secret', { note: 'secretMarkDropped' }),
     row('globals', { note: 'globalsMovedDown' }),
     row('auth', { note: 'authMovedDown' }),
@@ -83,8 +84,8 @@ export const INSOMNIA_ASYNC_LOSSES: readonly LossRow[] = [
         row(`connections[].${table}[].required`, { note: 'lineDetailsDropped' }),
         row(`connections[].${table}[].schema`, { note: 'schemasDropped' }),
     ]),
-    row('connections[]', { note: 'socketioOwnKind' }),
-    row('connections[]', { note: 'noGraphqlSockets' }),
+    row('connections[]', { note: 'socketioOwnKind' }, wentWith('transport', 'socketio')),
+    row('connections[]', { note: 'noGraphqlSockets' }, wentWith('transport', 'graphql')),
     row('connections[].auth', { note: 'authMovedDown' }),
     row('connections[].autoConnect', { note: 'connectionSettingsDropped' }),
     row('connections[].environmentId', { note: 'connectionSettingsDropped' }),
@@ -98,10 +99,18 @@ export const INSOMNIA_ASYNC_LOSSES: readonly LossRow[] = [
     row('collections[].…sequence', { note: 'noWebsocketMessages' }),
     row('collections[].settings.scripts', { note: 'scriptsNotCarried' }),
     row('collections[].…settings.scripts', { note: 'disabledScriptsDropped' }),
-    row('collections[].…settings.variables[]', { note: 'disabledVariablesDropped' }),
+    row(
+        'collections[].…settings.variables[]',
+        { note: 'disabledVariablesDropped' },
+        wentWith('enabled', false),
+    ),
     row('collections[].settings.variables', { note: 'globalsMovedDown' }),
     row('collections[].…settings.variables[+]', { note: 'globalsMovedDown' }),
-    row('environments[].variables[]', { note: 'disabledVariablesDropped' }),
+    row(
+        'environments[].variables[]',
+        { note: 'disabledVariablesDropped' },
+        wentWith('enabled', false),
+    ),
     row('environments[].variables[].secret', { note: 'secretMarkDropped' }),
     row('globals', { note: 'globalsMovedDown' }),
     row('auth', { note: 'authMovedDown' }),

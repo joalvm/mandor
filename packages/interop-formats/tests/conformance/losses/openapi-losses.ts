@@ -1,15 +1,8 @@
-import type { DegradationCode, OutlineLoss } from '@mandor/interop-core';
-
-import { at, type LossRow } from '../support/loss-path.js';
-
-type Answer = { note: OutlineLoss } | { degradation: DegradationCode };
+import { wentWith } from '../support/change-tests.js';
+import { row, type LossRow } from '../support/loss-path.js';
 
 /** The request the way a specification keeps it: by name, with the level that holds it. */
 const REQUEST = 'items[].body';
-
-function row(template: string, answer: Answer): LossRow {
-    return { path: at(template), ...answer };
-}
 
 /** The tables of rows an operation says as parameters: the switch of a row is the document's `required`. */
 const PARAMETERS = ['query', 'headers', 'pathParams'] as const;
@@ -42,7 +35,7 @@ const EXAMPLE_DETAILS = ['cookies', 'headers', 'request'] as const;
  * each operation or not at all.
  */
 export const OPENAPI_LOSSES: readonly LossRow[] = [
-    row('items[]', { note: 'routeNotWritten' }),
+    row('items[]', { note: 'routeNotWritten' }, wentWith('kind', 'request')),
     row('items[].at', { note: 'foldersFlattened' }),
     row('items[].at', { note: 'collectionNameAsFolder' }),
     row('items[].position', { note: 'foldersFlattened' }),

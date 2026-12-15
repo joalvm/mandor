@@ -26,7 +26,7 @@ export const LEDGER_CHECKS: readonly { asks: string; gap: keyof LedgerFindings }
         asks: 'has the format say every note, and the import every degradation, a row answers with',
         gap: 'unsaid',
     },
-    { asks: 'shows every note of a row on a node of the outline of the sample', gap: 'unshown' },
+    { asks: 'shows the note of each difference on the node it belongs to', gap: 'unshown' },
 ];
 
 /**

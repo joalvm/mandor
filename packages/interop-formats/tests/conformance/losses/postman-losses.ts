@@ -1,8 +1,5 @@
-import type { DegradationCode, OutlineLoss } from '@mandor/interop-core';
-
-import { at, type LossRow } from '../support/loss-path.js';
-
-type Answer = { note: OutlineLoss } | { degradation: DegradationCode };
+import { headerCame } from '../support/change-tests.js';
+import { at, row, type Answer, type LossRow } from '../support/loss-path.js';
 
 const REQUEST = 'collections[].…items[].body';
 
@@ -12,10 +9,6 @@ function ofRequest(suffix: string, answer: Answer): LossRow[] {
         { path: at(`${REQUEST}.${suffix}`), ...answer },
         { path: at(`${REQUEST}.examples[].request.${suffix}`), ...answer },
     ];
-}
-
-function row(template: string, answer: Answer): LossRow {
-    return { path: at(template), ...answer };
 }
 
 /** The rows of a table of a request that Postman has no place for the type, the schema or the demand of. */
@@ -40,7 +33,11 @@ export const POSTMAN_LOSSES: readonly LossRow[] = [
     row(`${REQUEST}.bodySchema`, { note: 'schemasDropped' }),
     row(`${REQUEST}.examples[].schema`, { note: 'schemasDropped' }),
     // An answer that does not say a type Postman has no preview for gets the header that says it.
-    row(`${REQUEST}.examples[].headers`, { note: 'exampleTypeAsHeader' }),
+    row(
+        `${REQUEST}.examples[].headers`,
+        { note: 'exampleTypeAsHeader' },
+        headerCame('content-type'),
+    ),
     row(`${REQUEST}.schema`, { note: 'graphqlSchemaDropped' }),
     row(`${REQUEST}.examples[].cookies[].sameSite`, { note: 'exampleDetailsDropped' }),
     row(`${REQUEST}.examples[].request.settings`, { note: 'exampleDetailsDropped' }),

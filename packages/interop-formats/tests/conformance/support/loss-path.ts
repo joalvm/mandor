@@ -1,11 +1,18 @@
 import type { DegradationCode, OutlineLoss } from '@mandor/interop-core';
 
+import type { Change } from './keyed-differences.js';
+
+/** What says a loss: the note the person reads before the document leaves, or the degradation the import answers with. */
+export type Answer = { note: OutlineLoss } | { degradation: DegradationCode };
+
+/** What a row asks of a difference besides its place: which entry went, or what came. */
+export type ChangeTest = (change: Change) => boolean;
+
 /**
- * One family of fields a format does not keep, and what says so: the note the person reads
- * before the document leaves, or the degradation the import answers with when it reads it back.
+ * One family of fields a format does not keep, and what says so. A row whose place holds more
+ * than one kind of thing, like a connection of any transport, names the one it is about in `when`.
  */
-export type LossRow =
-    { path: RegExp; note: OutlineLoss } | { path: RegExp; degradation: DegradationCode };
+export type LossRow = Answer & { path: RegExp; when?: ChangeTest };
 
 const ANY_ENTRY = String.raw`\[[^\]]*\]`;
 const ADDED_ENTRY = String.raw`\[\+[^\]]*\]`;
@@ -33,4 +40,14 @@ export function at(template: string): RegExp {
         .join('');
 
     return new RegExp(`^${source}$`, 'u');
+}
+
+/** A row of a ledger: the family of places, what says the loss there, and what it asks of the difference. */
+export function row(template: string, answer: Answer, when?: ChangeTest): LossRow {
+    return { path: at(template), ...answer, ...(when === undefined ? {} : { when }) };
+}
+
+/** Whether a row declares a difference: the place matches, and the difference is the one it is about. */
+export function declares(lossRow: LossRow, change: Change): boolean {
+    return lossRow.path.test(change.path) && (lossRow.when?.(change) ?? true);
 }

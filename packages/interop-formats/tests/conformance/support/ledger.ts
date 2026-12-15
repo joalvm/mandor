@@ -9,7 +9,8 @@ import {
 import type { WorkspaceKind } from '@mandor/schema';
 
 import { keyedChanges, type Change } from './keyed-differences.js';
-import type { LossRow } from './loss-path.js';
+import { declares, type LossRow } from './loss-path.js';
+import { chainTo, entityIdOf } from './outline-place.js';
 import { readBackWithLosses, scopeOf } from './read-back.js';
 import { withoutSecretValues } from './without-secrets.js';
 
@@ -21,7 +22,7 @@ export type LedgerFindings = {
     unneeded: string[];
     /** A row whose note the format does not declare, or whose degradation the import never said. */
     unsaid: string[];
-    /** A row whose note is declared but the outline of the sample does not show on any node. */
+    /** A difference only notes declare, and none of them shown where it belongs in the outline. */
     unshown: string[];
 };
 
@@ -77,20 +78,67 @@ function unsaidBy(
         .map((row) => String(row.path));
 }
 
+/** A difference, with the piece of the sample it was found in. */
+type Found = { change: Change; piece: WorkspaceData };
+
+/** What a node says of itself, not of what hangs from it. */
+function ownNotes(node: OutlineNode): string[] {
+    return [
+        ...(node.reason === undefined || node.reason === '' ? [] : [node.reason]),
+        ...(node.unkept ?? []),
+    ];
+}
+
+/**
+ * The notes the person reads where a difference belongs: on the node of the entity it is in and
+ * under it, and on what holds that node, since what a level holds moves down to what hangs from
+ * it, the settings of the workspace included. A difference above every entity, or in a layout
+ * with no tree, belongs to the whole piece.
+ */
+function notesAt(format: InteropFormat, { change, piece }: Found): Set<string> {
+    const nodes = workspaceOutline(piece, format.unwritten, format.unkept);
+    const id = entityIdOf(change.path, piece);
+    const chain = id === undefined ? [] : chainTo(nodes, id);
+    const target = chain.at(-1);
+
+    if (target === undefined) {
+        return new Set(nodes.flatMap(shownIn));
+    }
+
+    const above = [...chain.slice(0, -1), ...nodes.filter(({ kind }) => kind === 'settings')];
+
+    return new Set([...shownIn(target), ...above.flatMap(ownNotes)]);
+}
+
+type NoteRow = Extract<LossRow, { note: unknown }>;
+
+function isNoteRow(lossRow: LossRow): lossRow is NoteRow {
+    return 'note' in lossRow;
+}
+
+/**
+ * Each difference that only notes declare, none of them shown where it belongs. One that a
+ * degradation declares is said by the import when it reads the file back.
+ */
 function unshownBy(
     format: InteropFormat,
     rows: readonly LossRow[],
-    pieces: readonly WorkspaceData[],
+    found: readonly Found[],
 ): string[] {
-    const shown = new Set(
-        pieces.flatMap((data) =>
-            workspaceOutline(data, format.unwritten, format.unkept).flatMap(shownIn),
-        ),
-    );
+    return found.flatMap((each) => {
+        const declaring = rows.filter((lossRow) => declares(lossRow, each.change));
+        const noted = declaring.filter(isNoteRow);
 
-    return rows
-        .filter((row) => 'note' in row && !shown.has(row.note))
-        .map((row) => String(row.path));
+        if (noted.length === 0 || noted.length < declaring.length) {
+            return [];
+        }
+
+        const shown = notesAt(format, each);
+
+        return noted.some(({ note }) => shown.has(note))
+            ? []
+            : [`${noted.map(({ note }) => note).join(' | ')} at ${each.change.path}`];
+    });
 }
 
 /**
@@ -146,22 +194,24 @@ export async function ledgerOf(
             read: await readBackWithLosses(format, app, piece),
         })),
     );
-    const changes = reads.flatMap(({ piece, read }) =>
-        keyedChanges(view(withoutSecretValues(piece)), view(withoutSecretValues(read.data))),
+    const found: Found[] = reads.flatMap(({ piece, read }) =>
+        keyedChanges(view(withoutSecretValues(piece)), view(withoutSecretValues(read.data))).map(
+            (change) => ({ change, piece }),
+        ),
     );
 
     return {
-        undeclared: changes
-            .filter(({ path }) => !rows.some((row) => row.path.test(path)))
-            .map(toldAs),
+        undeclared: found
+            .filter(({ change }) => !rows.some((lossRow) => declares(lossRow, change)))
+            .map(({ change }) => toldAs(change)),
         unneeded: rows
-            .filter((row) => !changes.some(({ path }) => row.path.test(path)))
-            .map((row) => String(row.path)),
+            .filter((lossRow) => !found.some(({ change }) => declares(lossRow, change)))
+            .map((lossRow) => String(lossRow.path)),
         unsaid: unsaidBy(
             format,
             rows,
             reads.flatMap(({ read }) => read.degradations),
         ),
-        unshown: unshownBy(format, rows, pieces),
+        unshown: unshownBy(format, rows, found),
     };
 }

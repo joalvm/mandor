@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { at } from './support/loss-path.js';
+import { at, declares, row } from './support/loss-path.js';
 
 describe('at', () => {
     it('takes [] for any entry of a list, by index, by name or added', () => {
@@ -45,5 +45,26 @@ describe('at', () => {
 
     it('does not reach across a bracket: one [] is one entry', () => {
         expect(at('items[].tags').test('items[0].items[1].tags')).toBe(false);
+    });
+});
+
+describe('declares', () => {
+    const change = {
+        path: 'connections[2:Avisos]',
+        was: { transport: 'socketio' },
+        now: undefined,
+    };
+
+    it('takes a difference at the place of the row when the row asks nothing more', () => {
+        expect(declares(row('connections[]', { note: 'noSocketio' }), change)).toBe(true);
+        expect(declares(row('collections[]', { note: 'noSocketio' }), change)).toBe(false);
+    });
+
+    it('takes it only when the row is about that difference, when it says which', () => {
+        const isSocketio = row('connections[]', { note: 'noSocketio' }, () => true);
+        const isGraphql = row('connections[]', { note: 'noGraphqlSockets' }, () => false);
+
+        expect(declares(isSocketio, change)).toBe(true);
+        expect(declares(isGraphql, change)).toBe(false);
     });
 });

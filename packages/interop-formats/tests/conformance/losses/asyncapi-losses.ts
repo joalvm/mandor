@@ -1,12 +1,5 @@
-import type { DegradationCode, OutlineLoss } from '@mandor/interop-core';
-
-import { at, type LossRow } from '../support/loss-path.js';
-
-type Answer = { note: OutlineLoss } | { degradation: DegradationCode };
-
-function row(template: string, answer: Answer): LossRow {
-    return { path: at(template), ...answer };
-}
+import { cameWith, wentWith } from '../support/change-tests.js';
+import { row, type LossRow } from '../support/loss-path.js';
 
 /**
  * What AsyncAPI does not keep of the sample of Realtime, field family by field family: each is a
@@ -17,9 +10,9 @@ function row(template: string, answer: Answer): LossRow {
  * sample are not part of what it writes.
  */
 export const ASYNCAPI_LOSSES: readonly LossRow[] = [
-    row('items[]', { note: 'noGraphqlOperations' }),
-    row('items[]', { note: 'messageNamedByAddress' }),
-    row('items[+]', { note: 'messageNamedByAddress' }),
+    row('items[]', { note: 'noGraphqlOperations' }, wentWith('kind', 'operation')),
+    row('items[]', { note: 'messageNamedByAddress' }, wentWith('kind', 'message')),
+    row('items[+]', { note: 'messageNamedByAddress' }, cameWith('kind', 'message')),
     row('items[].at', { note: 'foldersFlattened' }),
     row('items[].at', { note: 'collectionNameAsFolder' }),
     row('items[].body.expectAck', { note: 'acknowledgementDropped' }),
