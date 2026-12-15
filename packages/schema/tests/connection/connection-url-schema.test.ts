@@ -43,12 +43,12 @@ describe('connectionUrlSchema', () => {
 
     /** The open tells a url that does not read apart from one whose scheme is missing. */
     it('says a url that does not read as one, and nothing else, does not read', () => {
-        const [unreadable] = connectionUrlSchema.safeParse('ws://').error?.issues ?? [];
-        const [schemeless] =
-            connectionUrlSchema.safeParse('example.com/socket').error?.issues ?? [];
+        const unreadable = connectionUrlSchema.safeParse('ws://').error?.issues ?? [];
+        const schemeless = connectionUrlSchema.safeParse('example.com/socket').error?.issues ?? [];
 
-        expect(unreadable?.message).toBe(URL_UNREADABLE);
-        expect(schemeless?.message).not.toBe(URL_UNREADABLE);
+        expect(unreadable.map(({ message }) => message)).toEqual([URL_UNREADABLE]);
+        expect(schemeless).toHaveLength(1);
+        expect(schemeless[0]?.message).not.toBe(URL_UNREADABLE);
     });
 });
 

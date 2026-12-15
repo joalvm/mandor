@@ -173,6 +173,17 @@ describe('opening a socket from the renderer', () => {
         expect(opened).toEqual([]);
     });
 
+    it('refuses an address that forgot its scheme as one of the wrong scheme, even when it does not read as a url', async () => {
+        await expect(
+            call({
+                ...openRequest(),
+                transport: 'websocket',
+                template: { url: 'example.com/socket' },
+            }),
+        ).resolves.toMatchObject({ ok: false, error: { code: 'ws-url-scheme' } });
+        expect(opened).toEqual([]);
+    });
+
     it('carries activity with the environment used to resolve it', async () => {
         await call(openRequest());
         events.onActivity({
