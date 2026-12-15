@@ -146,7 +146,8 @@ describe('the outline of a workspace', () => {
 
         expect(folder?.children[0]?.reason).toBe('messagesNotHttp');
         expect(collection?.children[1]?.reason).toBe('noWebsocketMessages');
-        expect(collection?.children[2]?.reason).toBeUndefined();
+        // A kind no app opens is barred by that, whatever the format writes.
+        expect(collection?.children[2]?.reason).toBe('itemUnreadable');
     });
 
     it('bars a folder and a collection when nothing under them can be written, without a reason of their own', () => {

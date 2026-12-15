@@ -53,6 +53,7 @@ export const OUTLINE_LOSSES = [
     'headersCopied',
     'headersInEachOperation',
     'headersMovedDown',
+    'itemUnreadable',
     'lineDetailsDropped',
     'messageDetailsDropped',
     'messageNamedByAddress',

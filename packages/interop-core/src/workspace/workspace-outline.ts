@@ -1,4 +1,9 @@
-import { collectionItemMark, type CollectionItem, effectiveItemKind } from '@mandor/schema';
+import {
+    collectionItemMark,
+    type CollectionItem,
+    effectiveItemKind,
+    itemBodyProblem,
+} from '@mandor/schema';
 import { z } from 'zod';
 
 import { childrenInOrder } from './children-in-order.js';
@@ -78,9 +83,18 @@ function itemNode(
         [],
         rules.unwritten,
     );
-    const left = rules.left.get(id);
+    const barred = unreadableReasonOf(item) ?? rules.left.get(id);
 
-    return node.reason === undefined && left !== undefined ? { ...node, reason: left } : node;
+    return node.reason === undefined && barred !== undefined ? { ...node, reason: barred } : node;
+}
+
+/**
+ * An item the app cannot open as it is saved, its body not one of its kind or its kind one no
+ * app opens, does not leave in any format: none could read it back, and Mandor would write a
+ * file it refuses.
+ */
+function unreadableReasonOf(item: CollectionItem): OutlineLoss | undefined {
+    return itemBodyProblem(item.kind, item.body) === undefined ? undefined : 'itemUnreadable';
 }
 
 function folderNode(

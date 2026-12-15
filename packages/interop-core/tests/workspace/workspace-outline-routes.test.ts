@@ -37,7 +37,7 @@ const DATA: WorkspaceData = {
                 {
                     name: 'Carpeta',
                     settings: NO_SETTINGS,
-                    items: [request('dentro', 'GET', '/x'), request('repite', 'get', '/x')],
+                    items: [request('dentro', 'GET', '/x'), request('repite', 'GET', '/x')],
                     folders: [],
                 },
             ],

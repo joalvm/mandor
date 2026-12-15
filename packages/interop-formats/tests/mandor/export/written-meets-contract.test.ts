@@ -1,8 +1,15 @@
-import { documentRootOf, type WorkspaceData } from '@mandor/interop-core';
+import {
+    documentRootOf,
+    selectWorkspaceData,
+    workspaceOutline,
+    type OutlineNode,
+    type WorkspaceData,
+} from '@mandor/interop-core';
 import { workspaceDocumentSchema, type WorkspaceKind } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
 import { mandorFormatFor } from '../../../src/index.js';
+import { parseMandorDocument } from '../../../src/mandor/document/parse-mandor-document.js';
 import { FULL_ASYNC_WORKSPACE } from '../../conformance/full-async-workspace.js';
 import { FULL_SYNC_WORKSPACE } from '../../conformance/full-sync-workspace.js';
 import { ASYNC_WORKSPACE, SYNC_WORKSPACE } from '../support/sample-workspace.js';
@@ -68,5 +75,45 @@ describe('the contract used as the proof', () => {
 
         expect(text).not.toBe(written);
         expect(problemsOf(text)).toEqual([expect.stringMatching(/^collections\.0\./u) as string]);
+    });
+});
+
+/** What a person can pick in the outline: every node no reason bars, as the window offers them. */
+function pickable(nodes: readonly OutlineNode[]): string[] {
+    return nodes.flatMap((node) =>
+        node.reason === undefined ? [node.id, ...pickable(node.children)] : [],
+    );
+}
+
+/** A workspace on disk with an item the app cannot open as saved, and one of the other app. */
+const WITH_UNREADABLE: WorkspaceData = {
+    ...EMPTY,
+    name: 'Con roto',
+    collections: [
+        {
+            name: 'Tienda',
+            settings: { variables: [], headers: [] },
+            folders: [],
+            items: [
+                { kind: 'request', name: 'roto', tags: [], body: { method: 7 } },
+                { kind: 'message', name: 'avisar', tags: [], body: {} },
+                { kind: 'request', name: 'listar', tags: [], body: { url: '/pedidos' } },
+            ],
+            sequence: ['item', 'item', 'item'],
+        },
+    ],
+};
+
+describe('a workspace with an item the app cannot open', () => {
+    it('leaves the item out of the outline and writes a file the app reads back, with the rest', async () => {
+        const format = mandorFormatFor('sync');
+        const nodes = workspaceOutline(WITH_UNREADABLE, format.unwritten, format.unkept);
+        const picked = selectWorkspaceData(WITH_UNREADABLE, new Set(pickable(nodes)), 'workspace');
+        const text = await textWritten('sync', picked);
+
+        expect(problemsOf(text)).toEqual([]);
+        expect(
+            parseMandorDocument(text, 'sync').collections[0]?.items.map(({ name }) => name),
+        ).toEqual(['listar']);
     });
 });
