@@ -1,4 +1,4 @@
-import { pathParamsOf, type Degradation } from '@mandor/interop-core';
+import { mediaTypeOf, pathParamsOf, type Degradation } from '@mandor/interop-core';
 import {
     exampleOverrides,
     type HttpSend,
@@ -26,9 +26,9 @@ function isContentType({ name }: BrunoRow): boolean {
     return name.toLowerCase() === 'content-type';
 }
 
-/** The headers it answers with besides the type, which has its own field. */
+/** The headers it answers with, as they came: the type and the cookies are read of them, not taken out. */
 function headersOf(rows: readonly BrunoRow[]): Pick<RequestExample, 'headers'> {
-    const named = rows.filter((row) => row.name.trim() !== '' && !isContentType(row));
+    const named = rows.filter((row) => row.name.trim() !== '');
 
     return named.length === 0
         ? {}
@@ -61,17 +61,23 @@ function requestOf(example: BrunoExample, parent: HttpSend): ExampleMapping {
     };
 }
 
+/** The media type the headers say, or the one the kind of the body says when they say none. */
+function typeOf(headers: readonly BrunoRow[], bodyType: string): string {
+    const said = mediaTypeOf(headers.find(isContentType)?.value ?? '');
+
+    return said === '' ? (TYPE_OF_BODY.get(bodyType) ?? '') : said;
+}
+
 /** The cookies an answer sets are the `Set-Cookie` headers, as OpenCollection keeps no cookies. */
 function answerOf({ name, status, headers, bodyType, body }: BrunoExample): RequestExample {
-    const { cookies, rest } = cookiesOfHeaders(headers);
-    const said = rest.find(isContentType)?.value;
+    const cookies = cookiesOfHeaders(headers);
 
     return {
         name: name === '' ? status : name,
         status: status === '' ? 'default' : status,
-        contentType: said ?? TYPE_OF_BODY.get(bodyType) ?? '',
+        contentType: typeOf(headers, bodyType),
         body,
-        ...headersOf(rest),
+        ...headersOf(headers),
         ...(cookies.length === 0 ? {} : { cookies }),
     };
 }

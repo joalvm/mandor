@@ -50,7 +50,7 @@ function attributeOf(cookie: ResponseCookie | undefined, part: string): Response
 
 /**
  * The cookie a `Set-Cookie` line sets: its name and value, then the attributes Mandor keeps. A
- * line that has an attribute Mandor has no field for, or no name, is not read: it stays a header.
+ * line that has an attribute Mandor has no field for, or no name, is not read as a cookie.
  */
 export function cookieOfSetCookie(line: string): ResponseCookie | undefined {
     const [pair = '', ...attributes] = line.split(';');
@@ -77,15 +77,19 @@ function cookieOfRow(row: BrunoRow): ResponseCookie | undefined {
     return row.name.toLowerCase() === SET_COOKIE ? cookieOfSetCookie(row.value) : undefined;
 }
 
-/** The headers of an answer split in the cookies they set, and the headers that set none. */
-export function cookiesOfHeaders(rows: readonly BrunoRow[]): {
-    cookies: ResponseCookie[];
-    rest: BrunoRow[];
-} {
-    const read = rows.map((row) => ({ row, cookie: cookieOfRow(row) }));
+/**
+ * The cookies the headers of an answer set, in their order. The headers stay as they came: they
+ * are what the server answered, and the cookies are what Mandor reads of them.
+ */
+export function cookiesOfHeaders(rows: readonly BrunoRow[]): ResponseCookie[] {
+    return rows.flatMap((row) => {
+        const cookie = cookieOfRow(row);
 
-    return {
-        cookies: read.flatMap(({ cookie }) => (cookie === undefined ? [] : [cookie])),
-        rest: read.filter(({ cookie }) => cookie === undefined).map(({ row }) => row),
-    };
+        return cookie === undefined ? [] : [cookie];
+    });
+}
+
+/** The name of the cookie a `Set-Cookie` line sets, whatever else it says; empty with none. */
+export function setCookieNameOf(line: string): string {
+    return (line.split(';')[0]?.split('=')[0] ?? '').trim();
 }

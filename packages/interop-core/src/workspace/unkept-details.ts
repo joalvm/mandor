@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { plainWordOf } from '../format/media-type-of.js';
 import type { OutlineLoss } from './outline-kind.js';
 
 /**
@@ -18,8 +19,10 @@ const REQUEST_DETAILS = [
     'bodyFile',
     'cookieSameSite',
     'exampleAuth',
+    'exampleCookiesUnsaid',
     'exampleExtras',
     'exampleSettings',
+    'exampleTypeUnsaid',
     'formFieldDetails',
     'graphqlSchema',
     'lineDescription',
@@ -79,20 +82,42 @@ const NO_PARTS: Parts = {
 /** A saved answer: its cookies and headers, and what it changes of the request it answers. */
 const exampleSchema = z
     .object({
+        contentType: text,
         cookies: z
-            .array(z.object({ sameSite: z.string().optional().catch(undefined) }))
+            .array(
+                z.object({
+                    name: text,
+                    sameSite: z.string().optional().catch(undefined),
+                }),
+            )
             .default([])
             .catch([]),
         headers: z.array(z.unknown()).default([]).catch([]),
         request: z.record(z.string(), z.unknown()).default({}).catch({}),
     })
-    .catch({ cookies: [], headers: [], request: {} })
-    .transform(({ cookies, headers, request }) => ({
+    .catch({ contentType: '', cookies: [], headers: [], request: {} })
+    .transform(({ contentType, cookies, headers, request }) => ({
+        contentType,
         cookies,
         headers,
+        said: saidOf(headers),
         overrides: request,
         request: partsSchema.catch(NO_PARTS).parse(request),
     }));
+
+/** A header of an answer as a name and a value; one that is no pair says nothing. */
+const pairSchema = z.tuple([z.string(), z.string()]).catch(['', '']);
+
+/** What the headers of an example say themselves: whether they name its type, and the cookies they set. */
+function saidOf(headers: readonly unknown[]): { type: boolean; cookies: string[] } {
+    const pairs = headers.map((header) => pairSchema.parse(header));
+    const named = (name: string) => pairs.filter(([key]) => key.toLowerCase() === name);
+
+    return {
+        type: named('content-type').length > 0,
+        cookies: named('set-cookie').map(([, line]) => (line.split('=')[0] ?? '').trim()),
+    };
+}
 
 const requestSchema = z
     .object({
@@ -144,6 +169,10 @@ const HOLDS: Readonly<Record<RequestDetail, (held: Held) => boolean>> = {
     cookieSameSite: (held) =>
         held.examples.some(({ cookies }) => cookies.some(({ sameSite }) => sameSite !== undefined)),
     exampleAuth: (held) => held.examples.some(({ request }) => request.auth.type !== ''),
+    exampleCookiesUnsaid: (held) =>
+        held.examples.some(({ cookies, said }) =>
+            cookies.some(({ name }) => !said.cookies.includes(name)),
+        ),
     exampleExtras: (held) =>
         held.examples.some(
             ({ cookies, headers, overrides }) =>
@@ -151,6 +180,11 @@ const HOLDS: Readonly<Record<RequestDetail, (held: Held) => boolean>> = {
         ),
     exampleSettings: (held) =>
         held.examples.some(({ request }) => Object.keys(request.settings).length > 0),
+    exampleTypeUnsaid: (held) =>
+        held.examples.some(
+            ({ contentType, said }) =>
+                contentType !== '' && !said.type && plainWordOf(contentType) === undefined,
+        ),
     formFieldDetails: (held) => held.body.fields.some(hasFieldDetails),
     graphqlSchema: (held) => held.schema !== '',
     lineDescription: (held) => someLine(held, ({ description }) => description !== ''),

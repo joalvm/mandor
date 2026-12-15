@@ -153,12 +153,13 @@ describe('collectionToInterop: the fixture', () => {
             'onBeforeRequest',
             'onResponse',
         ]);
-        expect(get.http?.responses).toEqual([
+        expect(get.http?.responses).toMatchObject([
             {
                 name: 'Found',
                 status: '200',
                 contentType: 'application/json',
                 body: '{"id":7}',
+                headers: [['Content-Type', 'application/json']],
                 sentWith: { parameters: [] },
             },
         ]);

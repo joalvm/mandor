@@ -77,11 +77,38 @@ const EXAMPLE_GRAPHQL = exampleFull({
     graphql: { query: '{ pedidos { id } }', variables: '{"a":1}', operationName: 'Pedidos' },
 });
 
+/** A type no kind of body says alone: a format with no field for it writes it as a header. */
 const EXAMPLE_ERROR = {
     name: 'Falta el cliente',
     status: '422',
-    contentType: 'text/plain',
-    body: 'cliente requerido',
+    contentType: 'application/problem+json',
+    body: jsonText({ title: 'cliente requerido' }),
+} as const;
+
+/**
+ * A response kept as the app keeps one: every header as the server sent it, and the type and the
+ * cookies read from them. A format that has the headers alone gives the same example back.
+ */
+const EXAMPLE_SAVED = {
+    name: '200 OK',
+    status: '200',
+    contentType: 'application/json',
+    body: jsonText({ id: 42 }),
+    headers: [
+        ['Content-Type', 'application/json; charset=utf-8'],
+        ['Set-Cookie', 'carrito=7; Domain=tienda.test; Path=/; HttpOnly'],
+        ['X-Request-Id', 'def'],
+    ],
+    cookies: [
+        {
+            name: 'carrito',
+            value: '7',
+            domain: 'tienda.test',
+            path: '/',
+            httpOnly: true,
+            secure: false,
+        },
+    ],
 } as const;
 
 /** The overrides of an example can change the body to any kind a request has. */
@@ -117,7 +144,7 @@ const FULL_REQUEST: CollectionItem = {
         pathParams: [line('id', '42', { description: 'El pedido' }), ...sampleLines('p')],
         body: { type: 'json', content: jsonText({ cliente: 'Ñandú', total: 12.5 }) },
         bodySchema: '{"type":"object","properties":{"cliente":{"type":"string"}}}',
-        examples: [EXAMPLE_HTTP, EXAMPLE_ERROR, ...EXAMPLES_BY_BODY],
+        examples: [EXAMPLE_HTTP, EXAMPLE_ERROR, EXAMPLE_SAVED, ...EXAMPLES_BY_BODY],
         settings: SETTINGS,
         description: 'Crea un pedido.\n\nSegundo párrafo con **markdown** y `código`.',
         auth: AUTHS.bearer,

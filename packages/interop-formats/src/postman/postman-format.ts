@@ -39,6 +39,7 @@ export const postmanFormat: InteropFormat = {
                 authPrefix: 'authDetailsDropped',
                 cookieSameSite: 'exampleDetailsDropped',
                 exampleSettings: 'exampleDetailsDropped',
+                exampleTypeUnsaid: 'exampleTypeAsHeader',
                 graphqlSchema: 'graphqlSchemaDropped',
                 lineMeta: 'lineDetailsDropped',
                 lineRequired: 'lineDetailsDropped',

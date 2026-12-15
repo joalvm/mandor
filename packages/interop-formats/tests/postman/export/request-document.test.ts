@@ -100,23 +100,36 @@ describe('request-document: a request as the item Postman lists', () => {
         expect(requestOfDocument(requestDocumentOf(inherit))).not.toHaveProperty('auth');
     });
 
-    it('writes the examples with their status and their content type', () => {
+    /** The preview language says a plain type: a header would read back as one the answer had. */
+    it('writes the examples with their status, a plain type as the language of the preview', () => {
         const item = requestOf('ejemplo', {
             examples: [
                 { name: 'ok', status: '200', contentType: 'application/json', body: '[]' },
                 { name: 'raro', status: 'teapot', contentType: '', body: '' },
+                {
+                    name: 'problema',
+                    status: '400',
+                    contentType: 'application/problem+json',
+                    body: '',
+                },
             ],
         });
+        const examples = requestDocumentOf(item)['response'];
 
-        expect(requestDocumentOf(item)['response']).toMatchObject([
-            {
-                name: 'ok',
-                code: 200,
-                header: [{ key: 'Content-Type', value: 'application/json' }],
-                body: '[]',
-            },
+        expect(examples).toMatchObject([
+            { name: 'ok', code: 200, header: [], _postman_previewlanguage: 'json', body: '[]' },
             { name: 'raro', header: [], body: '' },
+            {
+                name: 'problema',
+                header: [{ key: 'Content-Type', value: 'application/problem+json' }],
+            },
         ]);
+        expect((examples as Record<string, unknown>[])[1]).not.toHaveProperty(
+            '_postman_previewlanguage',
+        );
+        expect((examples as Record<string, unknown>[])[2]).not.toHaveProperty(
+            '_postman_previewlanguage',
+        );
     });
 
     it('writes the scripts of the request under the event Postman calls them by', () => {
@@ -167,10 +180,7 @@ describe('request-document: a request as the item Postman lists', () => {
 
         expect(requestDocumentOf(item)['response']).toMatchObject([
             {
-                header: [
-                    { key: 'Content-Type', value: 'text/plain' },
-                    { key: 'X-Id', value: '1' },
-                ],
+                header: [{ key: 'X-Id', value: '1' }],
                 cookie: [
                     { name: 'a', value: '1', domain: '', path: '', httpOnly: true, secure: false },
                 ],

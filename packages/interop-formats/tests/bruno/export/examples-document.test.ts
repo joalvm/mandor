@@ -41,14 +41,24 @@ describe('the examples of a request in OpenCollection', () => {
         expect(examplesDocumentOf(REQUEST)).toEqual({});
     });
 
-    it('writes the answer, its type among the headers and its body by kind', () => {
+    /** The kind of the body says a plain type: a header would read back as one the answer had. */
+    it('writes the answer and its body by kind, the kind saying a plain type alone', () => {
         expect(documentOf(EXAMPLE)).toEqual({
             name: 'Creado',
             response: {
                 status: 201,
-                headers: [{ name: 'Content-Type', value: 'application/json' }],
+                headers: [],
                 body: { type: 'json', data: '{}' },
             },
+        });
+    });
+
+    it('writes among the headers a type no kind of body says', () => {
+        expect(
+            documentOf({ ...EXAMPLE, contentType: 'application/problem+json' })['response'],
+        ).toMatchObject({
+            headers: [{ name: 'Content-Type', value: 'application/problem+json' }],
+            body: { type: 'json' },
         });
     });
 
@@ -97,12 +107,29 @@ describe('the examples of a request in OpenCollection', () => {
             response: { headers: { name: string; value: string }[] };
         };
 
-        expect(response.headers.slice(1)).toEqual([
+        expect(response.headers).toEqual([
             {
                 name: 'Set-Cookie',
                 value: 'sid=1; Domain=x; Path=/; Expires=mañana; HttpOnly; Secure; SameSite=lax',
             },
             { name: 'Set-Cookie', value: 'plain=2' },
+        ]);
+    });
+
+    /** A response kept as it came already sets its cookies in its headers: they are not set twice. */
+    it('does not write again a cookie a Set-Cookie header of the answer already sets', () => {
+        const cookies: ResponseCookie[] = [
+            { name: 'sid', value: '1', domain: 'x', httpOnly: true, secure: false },
+            { name: 'otra', value: '2', httpOnly: false, secure: false },
+        ];
+        const headers: [string, string][] = [['set-cookie', 'sid=1; Domain=x; HttpOnly']];
+        const { response } = documentOf({ ...EXAMPLE, headers, cookies }) as {
+            response: { headers: { name: string; value: string }[] };
+        };
+
+        expect(response.headers).toEqual([
+            { name: 'set-cookie', value: 'sid=1; Domain=x; HttpOnly' },
+            { name: 'Set-Cookie', value: 'otra=2' },
         ]);
     });
 

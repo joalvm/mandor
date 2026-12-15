@@ -64,6 +64,7 @@ export {
 } from './import/resource-parts.js';
 export { urlProtocolOf } from './ir/url-protocol.js';
 export { documentRootOf } from './format/document-root.js';
+export { mediaTypeOf, PLAIN_BODY_TYPES, plainWordOf } from './format/media-type-of.js';
 export { documentYamlOf } from './format/document-yaml.js';
 export { irDiff } from './ir/ir-diff.js';
 export { isRecord } from './ir/is-record.js';

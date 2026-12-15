@@ -52,6 +52,9 @@ export const BRUNO_SYNC_LOSSES: readonly LossRow[] = [
     row(`${REQUEST}.auth.value`, { note: 'authDetailsDropped' }),
     row(`${REQUEST}.bodySchema`, { note: 'schemasDropped' }),
     row(`${REQUEST}.examples[].schema`, { note: 'schemasDropped' }),
+    // An answer that does not say its type, or a cookie, gets the header that says it.
+    row(`${REQUEST}.examples[].headers`, { note: 'exampleTypeAsHeader' }),
+    row(`${REQUEST}.examples[].headers[+]`, { note: 'exampleCookiesAsHeaders' }),
     row(`${REQUEST}.schema`, { note: 'graphqlSchemaDropped' }),
     row(`${REQUEST}.graphql.operationName`, { note: 'operationNameDropped' }),
     row(`${REQUEST}.examples`, { note: 'examplesDropped' }),

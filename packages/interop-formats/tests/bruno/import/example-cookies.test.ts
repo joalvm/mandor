@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { cookieOfSetCookie, cookiesOfHeaders } from '../../../src/bruno/import/example-cookies.js';
+import {
+    cookieOfSetCookie,
+    cookiesOfHeaders,
+    setCookieNameOf,
+} from '../../../src/bruno/import/example-cookies.js';
 import { rowOf } from '../support/trees.js';
 
 describe('cookieOfSetCookie', () => {
@@ -51,7 +55,7 @@ describe('cookieOfSetCookie', () => {
 });
 
 describe('cookiesOfHeaders', () => {
-    it('splits the cookies an answer sets from the headers that set none, in order', () => {
+    it('reads the cookies an answer sets, in order, whatever the case of the header', () => {
         const rows = [
             rowOf('X-A', '1'),
             rowOf('Set-Cookie', 'a=1; Secure'),
@@ -59,22 +63,29 @@ describe('cookiesOfHeaders', () => {
             rowOf('X-B', '2'),
         ];
 
-        expect(cookiesOfHeaders(rows)).toEqual({
-            cookies: [
-                { name: 'a', value: '1', httpOnly: false, secure: true },
-                { name: 'b', value: '2', httpOnly: false, secure: false },
-            ],
-            rest: [rows[0], rows[3]],
-        });
+        expect(cookiesOfHeaders(rows)).toEqual([
+            { name: 'a', value: '1', httpOnly: false, secure: true },
+            { name: 'b', value: '2', httpOnly: false, secure: false },
+        ]);
     });
 
-    it('leaves a Set-Cookie it cannot read where it was, as a header', () => {
-        const rows = [rowOf('Set-Cookie', 'a=1; Max-Age=60')];
-
-        expect(cookiesOfHeaders(rows)).toEqual({ cookies: [], rest: rows });
+    it('reads no cookie of a Set-Cookie it cannot read', () => {
+        expect(cookiesOfHeaders([rowOf('Set-Cookie', 'a=1; Max-Age=60')])).toEqual([]);
     });
 
     it('has nothing for an answer with no headers', () => {
-        expect(cookiesOfHeaders([])).toEqual({ cookies: [], rest: [] });
+        expect(cookiesOfHeaders([])).toEqual([]);
+    });
+});
+
+describe('setCookieNameOf', () => {
+    it('names the cookie a line sets, whatever else the line says', () => {
+        expect(setCookieNameOf(' sid =abc; Max-Age=60')).toBe('sid');
+        expect(setCookieNameOf('a=1')).toBe('a');
+    });
+
+    it('names nothing for a line with no name', () => {
+        expect(setCookieNameOf('=x')).toBe('');
+        expect(setCookieNameOf('')).toBe('');
     });
 });

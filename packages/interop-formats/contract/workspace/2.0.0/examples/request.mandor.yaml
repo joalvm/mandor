@@ -1466,8 +1466,32 @@ collections:
                 }
             - name: Falta el cliente
               status: "422"
-              contentType: text/plain
-              body: cliente requerido
+              contentType: application/problem+json
+              body: |-
+                {
+                  "title": "cliente requerido"
+                }
+            - name: 200 OK
+              status: "200"
+              contentType: application/json
+              body: |-
+                {
+                  "id": 42
+                }
+              headers:
+                - - Content-Type
+                  - application/json; charset=utf-8
+                - - Set-Cookie
+                  - carrito=7; Domain=tienda.test; Path=/; HttpOnly
+                - - X-Request-Id
+                  - def
+              cookies:
+                - name: carrito
+                  value: "7"
+                  domain: tienda.test
+                  path: /
+                  httpOnly: true
+                  secure: false
             - name: Sin cuerpo
               status: "200"
               contentType: application/json
