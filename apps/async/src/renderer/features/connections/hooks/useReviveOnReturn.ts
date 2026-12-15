@@ -1,6 +1,7 @@
 import { fireAndForget } from '@mandor/shell';
 import { useEffect, useEffectEvent } from 'react';
 
+import { connectionDefaultsStore } from '../connection-defaults-store.js';
 import { connectionsStore } from '../connections-store.js';
 import { revivableConnections } from '../lib/revivable-connections.js';
 import { toggleConnection } from '../lib/toggle-connection.js';
@@ -23,7 +24,9 @@ export function useReviveOnReturn(): void {
 
         const store = connectionsStore.getState();
 
-        for (const connection of revivableConnections(store)) {
+        const { defaults } = connectionDefaultsStore.getState();
+
+        for (const connection of revivableConnections(store, defaults)) {
             store.setRevivable(connection.id, false);
             fireAndForget(toggleConnection(connection, false, scope));
         }
