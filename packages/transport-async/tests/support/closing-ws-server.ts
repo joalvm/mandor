@@ -6,23 +6,59 @@ import { acceptUpgrade } from './mute-ws-server.js';
 /** A closing frame, RFC 6455: final, opcode 8, two bytes of payload, the code 1012 (service restart). */
 const CLOSING_FRAME = Buffer.from([0x88, 0x02, 0x03, 0xf4]);
 
+/** A text frame of a short payload, RFC 6455: final, opcode 1, unmasked, under 126 bytes. */
+function textFrame(text: string): Buffer {
+    const payload = Buffer.from(text, 'utf8');
+
+    return Buffer.concat([Buffer.from([0x81, payload.length]), payload]);
+}
+
+/** What the server says before it tells the client to go. */
+export type ClosingWsScript = {
+    /** The subprotocol the server takes, for a client that offers it. */
+    protocol?: string | undefined;
+    /** What the server answers the first frame of the client with. */
+    greeting?: string | undefined;
+    /** How many frames of the client the server reads before it tells it to go; none by default. */
+    closeAfter?: number | undefined;
+};
+
 /**
- * A WebSocket server that opens the line and at once tells the client to go, with a closing frame,
- * and then holds the line open: the client answers the frame and waits for a hang up that does
- * not come. `answered` is true once the answer reached the server, which is when the socket of
- * the client has already moved on to closing.
+ * A WebSocket server that opens the line and tells the client to go, with a closing frame, and
+ * then holds the line open: the client answers the frame and waits for a hang up that does not
+ * come. Until then the socket of the client is closing underneath while the client still reads
+ * as open. `answered` is true once the answer reached the server, which is when the socket of
+ * the client has already moved on to closing. Closing the server hangs up for good.
  */
-export async function startClosingWsServer(): Promise<
-    Closable & { url: string; answered: () => boolean }
-> {
+export async function startClosingWsServer(
+    script: ClosingWsScript = {},
+): Promise<Closable & { url: string; answered: () => boolean }> {
     const server = createServer();
+    const closeAfter = script.closeAfter ?? 0;
     let answered = false;
 
     server.on('upgrade', (request, socket) => {
-        acceptUpgrade(request, socket);
-        socket.write(CLOSING_FRAME);
+        let heard = 0;
+        let told = closeAfter === 0;
+
+        acceptUpgrade(request, socket, script.protocol);
+
+        if (told) {
+            socket.write(CLOSING_FRAME);
+        }
+
         socket.on('data', () => {
-            answered = true;
+            heard += 1;
+            answered = told;
+
+            if (heard === 1 && script.greeting !== undefined) {
+                socket.write(textFrame(script.greeting));
+            }
+
+            if (!told && heard >= closeAfter) {
+                socket.write(CLOSING_FRAME);
+                told = true;
+            }
         });
     });
 

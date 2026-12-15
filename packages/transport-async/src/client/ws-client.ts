@@ -78,6 +78,14 @@ export class WsClient {
         });
     }
 
+    /**
+     * Whether a frame written now reaches the socket: open, and not already answering the closing
+     * frame of the server underneath, which moves the socket a turn before this client says so.
+     */
+    get writable(): boolean {
+        return this.current === 'open' && this.socket?.readyState === WebSocket.OPEN;
+    }
+
     send(data: string | Uint8Array): void {
         if (this.current !== 'open' || this.socket === undefined) {
             throw new WsClientError('send', this.current);

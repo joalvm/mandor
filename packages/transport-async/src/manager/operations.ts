@@ -117,7 +117,7 @@ function endOperation(
 
     const text = channelOf(connection).stop(operationId);
 
-    if (operation.answer === undefined) {
+    if (text !== undefined && operation.answer === undefined) {
         recordFrame(connection, text, { kind: 'stop', operationId }, operation.origin);
     }
 }

@@ -7,10 +7,14 @@ import { closer, listening, type Closable } from './network-servers.js';
 /** The suffix RFC 6455 hashes with the key of the client to accept its handshake. */
 const ACCEPT_SUFFIX = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 
-/** Answers the handshake of a client by hand, so what follows on the line is the test's to say. */
-export function acceptUpgrade(request: IncomingMessage, socket: Duplex): void {
+/**
+ * Answers the handshake of a client by hand, so what follows on the line is the test's to say,
+ * taking the subprotocol it is given for a client that offers one.
+ */
+export function acceptUpgrade(request: IncomingMessage, socket: Duplex, protocol?: string): void {
     const key = String(request.headers['sec-websocket-key']);
     const accept = createHash('sha1').update(`${key}${ACCEPT_SUFFIX}`).digest('base64');
+    const taken = protocol === undefined ? [] : [`Sec-WebSocket-Protocol: ${protocol}`];
 
     socket.write(
         [
@@ -18,6 +22,7 @@ export function acceptUpgrade(request: IncomingMessage, socket: Duplex): void {
             'Upgrade: websocket',
             'Connection: Upgrade',
             `Sec-WebSocket-Accept: ${accept}`,
+            ...taken,
             '',
             '',
         ].join('\r\n'),

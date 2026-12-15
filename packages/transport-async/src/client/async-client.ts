@@ -18,10 +18,15 @@ export type AsyncClient = {
     readonly operations?: OperationsChannel | undefined;
 };
 
-/** The operations of a GraphQL socket; each answers the frame it wrote, for the timeline. */
+/**
+ * The operations of a GraphQL socket; each answers the frame it wrote, for the timeline. A start
+ * the socket cannot take throws, for its caller to refuse; a stop it cannot take writes nothing
+ * and answers nothing: the operation ends all the same, and a socket hanging up has no server
+ * left to tell.
+ */
 export type OperationsChannel = {
     start(id: string, payload: GraphqlPayload): string;
-    stop(id: string): string;
+    stop(id: string): string | undefined;
 };
 
 /** What one emission carries besides the payload. The transports without names ignore it. */
