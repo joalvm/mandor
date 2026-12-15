@@ -89,12 +89,10 @@ describe('the cases of the corpus', () => {
         const cannotSay = CASES.filter(({ schemaCannotSay }) => schemaCannotSay === true);
 
         expect(cannotSay.map(({ file }) => file).toSorted()).toEqual([
-            'invalid/body-file-path-absolute.mandor.yaml',
             'invalid/connection-url-of-other-transport.mandor.yaml',
             'invalid/connection-url-unreadable.mandor.yaml',
             'invalid/doc-name-not-a-file-name.mandor.yaml',
             'invalid/retry-ceiling-below-first-wait.mandor.yaml',
-            'invalid/secret-outside-environment.mandor.yaml',
         ]);
     });
 

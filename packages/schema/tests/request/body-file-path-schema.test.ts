@@ -11,6 +11,10 @@ describe('bodyFilePathSchema', () => {
         ['C:/x', false],
         ['../x', false],
         ['a/../../x', false],
+        ['x/..', false],
+        ['..', false],
+        ['a..b/..c', true],
+        ['files\\a.png', false],
         ['', false],
     ])('keeps %j when %j', (path, kept) => {
         expect(bodyFilePathSchema.safeParse(path).success).toBe(kept);

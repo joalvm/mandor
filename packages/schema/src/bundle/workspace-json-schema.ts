@@ -8,9 +8,8 @@ const TITLE = 'Mandor workspace file';
 const DESCRIPTION =
     'A workspace of Mandor Request or Mandor Realtime in one file, as the apps export it and ' +
     'import it. A key this schema does not list is ignored by the apps, not refused. Rules about ' +
-    'a value that a schema cannot say (a secret only in an environment, the name of a doc, the ' +
-    'url of a connection, a path inside a body, the order of the waits of a retry) are checked ' +
-    'by the apps and by "mandor validate". Its patterns are regular expressions of ECMA-262 read ' +
+    'a value that a schema cannot say (the name of a doc, the url of a connection, the order of ' +
+    'the waits of a retry) are checked by the apps and by "mandor validate". Its patterns are regular expressions of ECMA-262 read ' +
     'with the u flag, as JSON Schema defines them: the id of an entity takes letters of any ' +
     'script by their Unicode class (\\p{Ll} and the like), which a validator of another dialect ' +
     'of regular expression has to translate.';

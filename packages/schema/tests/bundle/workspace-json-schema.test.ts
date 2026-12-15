@@ -118,8 +118,7 @@ describe('workspaceJsonSchema', () => {
 
     it('names every rule about a value that it cannot say and the reader checks', () => {
         expect(workspaceJsonSchema()['description']).toContain(
-            '(a secret only in an environment, the name of a doc, the url of a connection, a ' +
-                'path inside a body, the order of the waits of a retry)',
+            '(the name of a doc, the url of a connection, the order of the waits of a retry)',
         );
     });
 

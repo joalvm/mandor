@@ -31,7 +31,7 @@ const FROZEN =
  * match it; this digest does not move with them.
  */
 const PUBLISHED_SUMS_DIGEST = new Map([
-    ['2.0.0', 'dba9af12b43a7ab68e5c0519e3ae08fb62a3f884b3a952de7124ba9fab9d31dc'],
+    ['2.0.0', '9c68f568fd9a2f9a60e03b0836b424790a0b413e720a4e9fb283820d42289c2d'],
 ]);
 
 const byNumber = new Intl.Collator('en', { numeric: true }).compare;

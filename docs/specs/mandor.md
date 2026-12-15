@@ -318,9 +318,10 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
   una carpeta o el comando está mal escrito, 130 si lo cortan.
 - **`schema [--out <archivo>]`**: imprime el JSON Schema del archivo de workspace que esta CLI
   escribe, o lo guarda en `--out` (hace la carpeta). Es, byte a byte, el archivo versionado del
-  contrato. Un JSON Schema dice la forma y no lo que depende de dos campos a la vez (un secreto
-  solo en un entorno, el nombre de un doc, la url de una conexión según su transporte, la ruta
-  de un body): eso lo comprueba `mandor validate`, y el esquema lo avisa en su descripción.
+  contrato. Un JSON Schema dice la forma y lo que un patrón o un `const` pueden decir (un secreto
+  solo en un entorno, la ruta de un body), y no lo demás (el nombre de un doc, la url de una
+  conexión según su transporte, el orden de las esperas de un reintento): eso lo comprueba
+  `mandor validate`, y el esquema lo avisa en su descripción.
 - **Tres numeraciones**, que no se derivan una de otra: `formatVersion`, el entero que el archivo
   declara (esta versión lee 1 y 2, y escribe 2); la revisión del contrato, un semver (`2.0.0`)
   que nombra el schema y el corpus de ese formato y se mueve con él; y la versión de la app, la

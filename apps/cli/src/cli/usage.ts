@@ -203,9 +203,8 @@ Options:
   --out <file>  Write it to a file, in a folder that is made if it is not there
   -h, --help    Show this help
 
-A schema says the shape of the file and no more: that a secret variable lives only in an
-environment, the name of a doc, the url of a connection, the path inside a body and the order of
-the waits of a retry are checked by "mandor validate" and by the apps.
+A schema says the shape of the file and no more: the name of a doc, the url of a connection and
+the order of the waits of a retry are checked by "mandor validate" and by the apps.
 
 Examples:
   mandor schema --out workspace.schema.json
