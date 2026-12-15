@@ -1,4 +1,4 @@
-import { success } from '@mandor/ipc';
+import { failure, success } from '@mandor/ipc';
 import { shellStore } from '@mandor/shell';
 import type { Connection } from '@mandor/schema';
 import { act, cleanup, renderHook } from '@testing-library/react';
@@ -156,6 +156,41 @@ describe('a connection that ran out of tries', () => {
         await vi.waitFor(() => {
             expect(dialled()).toEqual(['alpha']);
         });
+    });
+});
+
+/** An `online` can come before the network carries anything: a dial that finds none waits again. */
+describe('a connection opened again before the network was back', () => {
+    it('is opened again at the next return when the dial found no network', async () => {
+        know(fakeConnection('alpha', 'alpha'));
+        open.mockResolvedValueOnce(failure('ws-open-unreachable', 'getaddrinfo ENOTFOUND'));
+        mount();
+
+        push({ ...RAN_OUT, connectionId: 'alpha' });
+        networkReturns();
+        await vi.waitFor(() => {
+            expect(connectionsStore.getState().revivable['alpha']).toBe(true);
+        });
+        networkReturns();
+
+        await vi.waitFor(() => {
+            expect(dialled()).toEqual(['alpha', 'alpha']);
+        });
+    });
+
+    it('stays closed when the server it reached refused it', async () => {
+        know(fakeConnection('alpha', 'alpha'));
+        open.mockResolvedValueOnce(failure('ws-open-rejected', 'Unexpected server response: 403'));
+        mount();
+
+        push({ ...RAN_OUT, connectionId: 'alpha' });
+        networkReturns();
+        await vi.waitFor(() => {
+            expect(connectionsStore.getState().faults['alpha']?.code).toBe('ws-open-rejected');
+        });
+        networkReturns();
+
+        expect(dialled()).toEqual(['alpha']);
     });
 });
 
