@@ -142,20 +142,6 @@ Object.assign(elementPrototype, {
     scrollIntoView: () => undefined,
 });
 
-// jsdom answers no media query. The editor and the theme it follows ask which scheme the system
-// prefers; a window with no system behind it prefers none, and never changes its mind. A test
-// that needs the system to prefer dark stubs its own.
-if (typeof window.matchMedia !== 'function') {
-    window.matchMedia = (query: string) =>
-        Object.assign(new EventTarget(), {
-            addListener: () => undefined,
-            matches: false,
-            media: query,
-            onchange: null,
-            removeListener: () => undefined,
-        });
-}
-
 // The renderer is Chromium. Left to its default, jsdom introduces itself as a WebKit that is not
 // Chrome, and the editor answers with the workarounds it keeps for Safari: one of them writes to a
 // clipboard jsdom does not have on every key and every click. The editor reads the name once, when
