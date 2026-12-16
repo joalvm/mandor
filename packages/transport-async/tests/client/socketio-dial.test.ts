@@ -55,6 +55,19 @@ describe('dialSocketIo against a v4 server', () => {
         expect(server.clientCount()).toBe(0);
     });
 
+    /** What the schema declares for a connection that names no transport has to be this. */
+    it('polls first and then upgrades when no engine transport is named', async () => {
+        const server = await started(startSocketIoServer());
+        const socket = dial(server.url, {});
+
+        socket.connect();
+
+        await vi.waitFor(() => {
+            expect(socket).toMatchObject({ io: { engine: { transport: { name: 'websocket' } } } });
+        });
+        expect(server.lastHandshake()?.query).toMatchObject({ transport: 'polling' });
+    });
+
     it('carries the auth in the handshake and hears every named event at one door', async () => {
         const server = await started(startSocketIoServer());
         const socket = dial(server.url, {
