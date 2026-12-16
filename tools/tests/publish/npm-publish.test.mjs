@@ -6,9 +6,11 @@ import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
+    distTagOf,
+    integrityIn,
     integrityOf,
     publishArgs,
-    publishedIntegrity,
+    publishedPackage,
     publishNeeded,
     tarballOf,
 } from '../../publish/npm-publish.mjs';
@@ -47,35 +49,60 @@ describe('the bytes of a tarball', () => {
     });
 });
 
-describe('what npm holds of a version', () => {
-    it('is the integrity of that version, read from the document of the package', async () => {
-        const { asked, answer } = registry({
-            document: { versions: { '0.1.0': { dist: { integrity: 'sha512-abc' } } } },
-        });
+describe('what npm holds of a package', () => {
+    it('is its document, read from the registry', async () => {
+        const held = { versions: { '0.1.0': { dist: { integrity: 'sha512-abc' } } } };
+        const { asked, answer } = registry({ document: held });
 
-        await expect(publishedIntegrity('@usemandor/cli', '0.1.0', answer)).resolves.toBe(
-            'sha512-abc',
-        );
+        await expect(publishedPackage('@usemandor/cli', answer)).resolves.toEqual(held);
         expect(asked).toEqual(['https://registry.npmjs.org/@usemandor%2fcli']);
     });
 
-    it('is nothing for a version npm does not have', async () => {
-        const { answer } = registry({ document: { versions: { '0.1.0': {} } } });
-
-        await expect(publishedIntegrity('@usemandor/cli', '0.2.0', answer)).resolves.toBe('');
-    });
-
     /** Before its first version, a package is a 404: that is no failure, only nothing yet. */
-    it('is nothing for a package npm does not have yet', async () => {
+    it('is no version for a package npm does not have yet', async () => {
         const { answer } = registry({ status: 404 });
 
-        await expect(publishedIntegrity('@usemandor/cli', '0.1.0', answer)).resolves.toBe('');
+        await expect(publishedPackage('@usemandor/cli', answer)).resolves.toEqual({ versions: {} });
     });
 
     it('fails when npm answers with anything else, rather than publishing blind', async () => {
         const { answer } = registry({ status: 503 });
 
-        await expect(publishedIntegrity('@usemandor/cli', '0.1.0', answer)).rejects.toThrow(/503/u);
+        await expect(publishedPackage('@usemandor/cli', answer)).rejects.toThrow(/503/u);
+    });
+
+    it('gives the integrity of a version it has, and nothing for one it has not', () => {
+        const held = { versions: { '0.1.0': { dist: { integrity: 'sha512-abc' } } } };
+
+        expect(integrityIn(held, '0.1.0')).toBe('sha512-abc');
+        expect(integrityIn(held, '0.2.0')).toBe('');
+    });
+});
+
+describe('the tag of npm a release goes to', () => {
+    const betas = { versions: { '0.0.0-stage': {}, '0.1.0-beta.1': {} } };
+    const stable = { versions: { '0.1.0-beta.1': {}, '0.1.0': {} } };
+
+    /**
+     * Every command we teach is `npx @usemandor/cli`, which takes `latest`. With only betas out, a
+     * beta sent to `next` would leave that command on the first one for good.
+     */
+    it('is latest for a beta while npm holds no stable: it is the newest there is', () => {
+        expect(distTagOf('true', betas)).toBe('latest');
+        expect(distTagOf('true', { versions: {} })).toBe('latest');
+    });
+
+    it('is next for a beta once there is a stable, which keeps latest', () => {
+        expect(distTagOf('true', stable)).toBe('next');
+    });
+
+    it('is latest for a stable, the first one included', () => {
+        expect(distTagOf('false', betas)).toBe('latest');
+        expect(distTagOf('false', stable)).toBe('latest');
+    });
+
+    it('refuses a channel it cannot read', () => {
+        expect(() => distTagOf('yes', betas)).toThrow(/true or false/u);
     });
 });
 
@@ -102,21 +129,16 @@ describe('whether a release publishes', () => {
 });
 
 describe('the publish', () => {
-    it('sends a beta to next and a stable to latest, public, running no script of the package', () => {
-        expect(publishArgs('pkg/usemandor-cli-0.1.0-beta.1.tgz', 'true')).toEqual([
+    it('sends the tarball under its tag, public, running no script of the package', () => {
+        expect(publishArgs('pkg/usemandor-cli-0.1.0-beta.1.tgz', 'latest')).toEqual([
             'publish',
             resolve('pkg/usemandor-cli-0.1.0-beta.1.tgz'),
             '--tag',
-            'next',
+            'latest',
             '--access',
             'public',
             '--ignore-scripts',
         ]);
-        expect(publishArgs('pkg/usemandor-cli-0.1.0.tgz', 'false')).toContain('latest');
-    });
-
-    it('refuses a channel it cannot read', () => {
-        expect(() => publishArgs('pkg/usemandor-cli-0.1.0.tgz', 'yes')).toThrow(/true or false/u);
     });
 });
 

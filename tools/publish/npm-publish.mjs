@@ -16,8 +16,14 @@ import { pathToFileURL } from 'node:url';
 
 const REGISTRY = 'https://registry.npmjs.org';
 
-/** Where each channel goes on npm: `npx @usemandor/cli` takes the stable, `@next` the beta. */
-const DIST_TAGS = { true: 'next', false: 'latest' };
+/** A version with no prerelease of its own: what npm holds of a stable. */
+const STABLE = /^\d+\.\d+\.\d+$/u;
+
+/** Where each channel goes on npm, by whether the package has a stable there. */
+const DIST_TAGS = {
+    true: (hasStable) => (hasStable ? 'next' : 'latest'),
+    false: () => 'latest',
+};
 
 /** The integrity npm records for a tarball: the sha512 of its bytes, in base64. */
 export function integrityOf(bytes) {
@@ -25,29 +31,46 @@ export function integrityOf(bytes) {
 }
 
 /**
- * The integrity npm holds for a version, or nothing for a version or a package it does not have.
- * Read without npm: the client would send the token the publish is about to ask for.
+ * What npm holds of a package, with no version for one it does not have. Read without npm: the
+ * client would send the token the publish is about to ask for.
  *
  * @param {string} name the package, scope included
- * @param {string} version
  * @param {typeof fetch} fetchOf how the registry is asked; the runtime's own in a release
  */
-export async function publishedIntegrity(name, version, fetchOf) {
+export async function publishedPackage(name, fetchOf) {
     const response = await fetchOf(`${REGISTRY}/${name.replace('/', '%2f')}`, {
         headers: { accept: 'application/json' },
     });
 
     if (response.status === 404) {
-        return '';
+        return { versions: {} };
     }
 
     if (!response.ok) {
         throw new Error(`npm answered ${String(response.status)} for ${name}: nothing published.`);
     }
 
-    const document = await response.json();
+    return response.json();
+}
 
-    return document.versions?.[version]?.dist?.integrity ?? '';
+/** The integrity npm holds for a version, or nothing for a version it does not have. */
+export function integrityIn(held, version) {
+    return held.versions?.[version]?.dist?.integrity ?? '';
+}
+
+/**
+ * The tag of npm a release goes to: a stable to `latest` and a beta to `next`. While npm holds no
+ * stable a beta goes to `latest` too: `npx @usemandor/cli` takes that one, and it would stay on
+ * the first beta for good.
+ */
+export function distTagOf(prerelease, held) {
+    const tagOf = DIST_TAGS[prerelease];
+
+    if (tagOf === undefined) {
+        throw new Error(`"${prerelease}" says no channel: a prerelease is true or false.`);
+    }
+
+    return tagOf(Object.keys(held.versions ?? {}).some((version) => STABLE.test(version)));
 }
 
 /** Whether the release publishes: a version npm holds must be these bytes, or it is refused. */
@@ -65,14 +88,8 @@ export function publishNeeded({ name, version, published, ours }) {
     return false;
 }
 
-/** The publish of a tarball as it is, under the tag of its channel, running none of its scripts. */
-export function publishArgs(tarball, prerelease) {
-    const tag = DIST_TAGS[prerelease];
-
-    if (tag === undefined) {
-        throw new Error(`"${prerelease}" says no channel: a prerelease is true or false.`);
-    }
-
+/** The publish of a tarball as it is, under a tag of npm, running none of its scripts. */
+export function publishArgs(tarball, tag) {
     return ['publish', resolve(tarball), '--tag', tag, '--access', 'public', '--ignore-scripts'];
 }
 
@@ -89,9 +106,10 @@ export function tarballOf(dir, name, version) {
 
 async function main([dir = '', name = '', version = '', prerelease = '']) {
     const tarball = tarballOf(dir, name, version);
-    const args = publishArgs(tarball, prerelease);
     const ours = integrityOf(readFileSync(tarball));
-    const published = await publishedIntegrity(name, version, fetch);
+    const held = await publishedPackage(name, fetch);
+    const args = publishArgs(tarball, distTagOf(prerelease, held));
+    const published = integrityIn(held, version);
 
     if (!publishNeeded({ name, version, published, ours })) {
         console.log(`${name}@${version} is on npm already, with these bytes: nothing to publish.`);

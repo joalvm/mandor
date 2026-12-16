@@ -480,7 +480,9 @@ empaqueta, y en vez de instaladores:
    última release del repo: ahí se bajan las apps.
 4. **publish package**: tras la aprobación, `tools/publish/npm-publish.mjs` manda a npm el
    tarball del borrador, por OIDC: npm confía en `release.yml` con el environment `release`, no
-   hay token guardado y la procedencia sale sola. Beta con dist-tag `next`, estable con `latest`.
+   hay token guardado y la procedencia sale sola. Estable con dist-tag `latest`; beta con `next`,
+   salvo que npm no tenga ninguna estable: entonces también `latest`, porque `npx @usemandor/cli`
+   toma ese y se quedaría en la primera beta.
    Una versión que npm ya tiene con los mismos bytes no se reenvía; con otros, falla. Luego
    publica el borrador, que crea el tag `cli-v<x.y.z>[-beta.<n>]`. Sin feed: npm actualiza.
 
