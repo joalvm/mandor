@@ -23,11 +23,8 @@ import { type SchemaTarget, uncoveredLeaves } from './support/schema-leaves.js';
 const EXEMPT_EVERYWHERE = [
     // The app a bundle names is the one it was made in: a sample is of one app.
     'bundle.app',
-    // What bundles written before environments and scripts joined the workspace left behind:
-    // read and moved, never written.
+    // The variables a workspace had of its own before environments: read and moved, never written.
     'bundle.workspace.variables',
-    'bundle.workspace.importedScripts',
-    'bundle.collections[].importedScripts',
     // The claim of the import that wrote an environment: not the user's, the file never carries it.
     'bundle.environments[].origin',
 ];

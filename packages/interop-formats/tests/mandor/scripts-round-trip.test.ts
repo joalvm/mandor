@@ -85,7 +85,7 @@ describe.each(APPS)('the own scripts in a bundle of Mandor of the app %s', (app)
         expect(text.includes('request()')).toBe(app === 'sync');
     });
 
-    it('come back to the same place as they were, never as an imported script', async () => {
+    it('come back to the same place as they were', async () => {
         const { resources } = await roundTrip(app);
         const collection = resources.find(({ place }) => place === 'collection');
         const folder = resources.find(({ place }) => place === 'folder');
@@ -94,7 +94,6 @@ describe.each(APPS)('the own scripts in a bundle of Mandor of the app %s', (app)
         expect(collection?.fields['scripts']).toEqual(script('collection'));
         expect(folder?.fields['scripts']).toEqual(script('folder'));
         expect(scripted?.fields['scripts']).toEqual(SCRIPTED[app].scripts);
-        expect(JSON.stringify(resources)).not.toContain('importedScripts');
     });
 
     it('are never said to be lost by Mandor, and are by a format with no script', () => {

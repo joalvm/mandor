@@ -241,9 +241,9 @@ shop.mandor.yaml has 1 error.</code></pre>
             </table>
             <p>
                 A file carries three numbers, and none is the version of the app. The
-                <code>formatVersion</code> it declares says how it is written: the apps read 1 and 2
-                and write 2, and <code>mandor</code> reads both and writes none. The revision of the
-                contract, such as <code>2.0.0</code>, names the schema that describes that format;
+                <code>formatVersion</code> it declares says how it is written: today it is 1, the
+                one the apps read and write and <code>mandor</code> reads. The revision of the
+                contract, such as <code>1.0.0</code>, names the schema that describes that format;
                 it moves with the format and never with an app release. A file of a newer format
                 than this build reads is refused, and the problem says which one it is.
             </p>

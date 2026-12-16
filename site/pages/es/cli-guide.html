@@ -245,11 +245,11 @@ shop.mandor.yaml has 1 error.</code></pre>
             </table>
             <p>
                 Un archivo lleva tres números, y ninguno es la versión de la app. El
-                <code>formatVersion</code> que declara dice cómo está escrito: las apps leen 1 y 2 y
-                escriben 2, y <code>mandor</code> lee los dos y no escribe ninguno. La revisión del
-                contrato, como <code>2.0.0</code>, nombra el schema que describe ese formato; se
-                mueve con el formato y nunca con una versión de la app. Un archivo de un formato más
-                nuevo que el que esta versión lee se rechaza, y el problema dice cuál es.
+                <code>formatVersion</code> que declara dice cómo está escrito: hoy es 1, el que las
+                apps leen y escriben y <code>mandor</code> lee. La revisión del contrato, como
+                <code>1.0.0</code>, nombra el schema que describe ese formato; se mueve con el
+                formato y nunca con una versión de la app. Un archivo de un formato más nuevo que el
+                que esta versión lee se rechaza, y el problema dice cuál es.
             </p>
             <p>
                 Para que tu editor revise el archivo mientras escribes, escribe el schema una vez:

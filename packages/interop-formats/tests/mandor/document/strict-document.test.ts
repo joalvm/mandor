@@ -18,18 +18,18 @@ const CONNECTION = {
     environmentId: null,
 };
 
-function textOf(app: string, rest: Record<string, unknown>, formatVersion = 2): string {
+function textOf(app: string, rest: Record<string, unknown>): string {
     return stringify({
         mandor: 'workspace',
-        formatVersion,
+        formatVersion: BUNDLE_FORMAT,
         app,
         workspace: { name: 'Tienda' },
         ...rest,
     });
 }
 
-function withItems(app: string, items: unknown[], formatVersion = 2): string {
-    return textOf(app, { collections: [{ name: 'Pets', items }] }, formatVersion);
+function withItems(app: string, items: unknown[]): string {
+    return textOf(app, { collections: [{ name: 'Pets', items }] });
 }
 
 /** The first thing the reader says is wrong with a file, by field; nothing when it reads. */
@@ -49,7 +49,18 @@ function firstProblem(text: string, app: 'async' | 'sync'): string | undefined {
     }
 }
 
-describe('the reader of a workspace file of the current version', () => {
+describe('the reader of a workspace file', () => {
+    it.each([
+        'sync-workspace.mandor.yaml',
+        'async-workspace.mandor.yaml',
+        'titled-doc.mandor.yaml',
+    ])('reads %s whole, as it is written', (name) => {
+        const text = fixtureText(name);
+        const app = text.includes('app: async') ? 'async' : 'sync';
+
+        expect(parseMandorDocument(text, app)).toEqual(workspaceBundleSchema.parse(parse(text)));
+    });
+
     it('reads a file of each app that meets its contract, with what it left out filled in', () => {
         const sync = parseMandorDocument(withItems('sync', [REQUEST]), 'sync');
         const async = parseMandorDocument(withItems('async', [MESSAGE]), 'async');
@@ -115,18 +126,18 @@ describe('the reader of a workspace file of the current version', () => {
         const text = withItems('sync', [REQUEST]);
 
         expect(() =>
-            parseMandorDocument(text.replace('formatVersion: 2', 'formatVersion: 3'), 'sync'),
+            parseMandorDocument(text.replace('formatVersion: 1', 'formatVersion: 2'), 'sync'),
         ).toThrow(FormatVersionError);
         expect(
-            firstProblem(text.replace('formatVersion: 2', 'formatVersion: 2.5'), 'sync'),
+            firstProblem(text.replace('formatVersion: 1', 'formatVersion: 1.5'), 'sync'),
         ).toMatch(/^formatVersion: /u);
     });
 
     it('says a file of a later version is a workspace file, not a repo', () => {
-        const text = withItems('sync', [REQUEST]).replace('formatVersion: 2', 'formatVersion: 3');
+        const text = withItems('sync', [REQUEST]).replace('formatVersion: 1', 'formatVersion: 2');
 
         expect(() => parseMandorDocument(text, 'sync')).toThrow(
-            `Workspace file format 3 is newer than this version reads (${String(BUNDLE_FORMAT)})`,
+            `Workspace file format 2 is newer than this version reads (${String(BUNDLE_FORMAT)})`,
         );
     });
 
@@ -134,9 +145,9 @@ describe('the reader of a workspace file of the current version', () => {
         const text = withItems('sync', [REQUEST]);
 
         expect(
-            firstProblem(text.replace('formatVersion: 2', 'formatVersion: "2"'), 'sync'),
+            firstProblem(text.replace('formatVersion: 1', 'formatVersion: "1"'), 'sync'),
         ).toMatch(/^formatVersion: /u);
-        expect(firstProblem(text.replace('formatVersion: 2\n', ''), 'sync')).toMatch(
+        expect(firstProblem(text.replace('formatVersion: 1\n', ''), 'sync')).toMatch(
             /^formatVersion: /u,
         );
     });
@@ -178,74 +189,9 @@ describe('the reader of a workspace file of the current version', () => {
         expect(read.collections[0]?.items[0]?.body).toEqual({ url: '{{baseUrl}}/pets' });
     });
 
-    it('reads the scripts an older bundle kept apart, which a file of this version may still carry', () => {
-        const old = [{ event: 'onResponse', dialect: 'postman', source: 'request();' }];
-        const text = withItems('sync', [
-            { ...REQUEST, body: { ...REQUEST.body, importedScripts: old } },
-        ]);
-
-        expect(parseMandorDocument(text, 'sync').collections[0]?.items[0]?.body).toMatchObject({
-            importedScripts: old,
-        });
-    });
-
     it('still says the file is of the other app once it meets its own contract', () => {
         expect(() => parseMandorDocument(withItems('sync', [REQUEST]), 'async')).toThrow(
             ImportOtherAppError,
         );
-    });
-});
-
-describe('the reader of a workspace file of the first version', () => {
-    it.each([
-        'sync-workspace.mandor.yaml',
-        'async-workspace.mandor.yaml',
-        'titled-doc.mandor.yaml',
-    ])('reads %s as the reader before it did', (name) => {
-        const text = fixtureText(name);
-        const app = text.includes('app: async') ? 'async' : 'sync';
-
-        expect(parseMandorDocument(text, app)).toEqual(workspaceBundleSchema.parse(parse(text)));
-    });
-
-    it('reads a kind of item no app opens, as it always did', () => {
-        const text = withItems('sync', [{ ...REQUEST, kind: 'note' }], 1);
-
-        expect(parseMandorDocument(text, 'sync').collections[0]?.items[0]?.kind).toBe('note');
-    });
-
-    it('reads the scripts an older bundle kept apart, at every level', () => {
-        const read = parseMandorDocument(fixtureText('sync-imported-scripts.mandor.yaml'), 'sync');
-        const [collection] = read.collections;
-        const source = (places: unknown) => JSON.stringify(places);
-
-        expect(source(read.workspace.importedScripts)).toContain('workspace();');
-        expect(source(collection?.importedScripts)).toContain('collection();');
-        expect(source(collection?.folders[0]?.importedScripts)).toContain('folder();');
-        expect(source(collection?.items[0]?.body['importedScripts'])).toContain('request();');
-    });
-});
-
-describe('the versions the reader knows', () => {
-    it.each(Array.from({ length: BUNDLE_FORMAT }, (_, index) => index + 1))(
-        'reads a file of version %s, one for each up to the one this build writes',
-        (version) => {
-            const text = textOf('sync', {}, version);
-
-            expect(parseMandorDocument(text, 'sync').workspace.name).toBe('Tienda');
-        },
-    );
-
-    it('reads a file of the current version the same as its twin of the first', () => {
-        const first = fixtureText('sync-workspace.mandor.yaml');
-        const current = first.replace(
-            'formatVersion: 1',
-            `formatVersion: ${String(BUNDLE_FORMAT)}`,
-        );
-
-        expect(parseMandorDocument(current, 'sync')).toEqual({
-            ...parseMandorDocument(first, 'sync'),
-            formatVersion: BUNDLE_FORMAT,
-        });
     });
 });

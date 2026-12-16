@@ -1,8 +1,0 @@
-mandor: workspace
-formatVersion: 2
-app: sync
-workspace:
-    name: A doc whose name climbs out of its folder
-docs:
-    - name: ../outside.md
-      text: '# Outside'

@@ -38,7 +38,7 @@ description: What a Mandor workspace file holds, its published JSON Schema, how 
         <section id="shape">
             <h2>What it looks like</h2>
             <pre><code>mandor: workspace
-formatVersion: 2
+formatVersion: 1
 app: sync
 workspace:
   name: Shop
@@ -61,24 +61,24 @@ collections: []</code></pre>
             </p>
             <ul>
                 <li>
-                    <a href="{{site}}schemas/workspace/2.0.0/examples/request.mandor.yaml"
+                    <a href="{{site}}schemas/workspace/1.0.0/examples/request.mandor.yaml"
                         >A Mandor Request workspace</a
                     >
                 </li>
                 <li>
-                    <a href="{{site}}schemas/workspace/2.0.0/examples/realtime.mandor.yaml"
+                    <a href="{{site}}schemas/workspace/1.0.0/examples/realtime.mandor.yaml"
                         >A Mandor Realtime workspace</a
                     >
                 </li>
             </ul>
             <p>
                 The schema is
-                <a href="{{site}}schemas/workspace/2.0.0/workspace.schema.json"
+                <a href="{{site}}schemas/workspace/1.0.0/workspace.schema.json"
                     ><code>workspace.schema.json</code></a
                 >, a JSON Schema draft 7 with a branch for each app. The files a reader must accept
                 and the ones it must refuse sit next to it, in the <code>conformance</code> folder,
                 and
-                <a href="{{site}}schemas/workspace/2.0.0/conformance/cases.json"
+                <a href="{{site}}schemas/workspace/1.0.0/conformance/cases.json"
                     ><code>cases.json</code></a
                 >
                 says what each one is; the few marked <code>schemaCannotSay</code> break a rule a
@@ -105,7 +105,7 @@ collections: []</code></pre>
                 To have an editor check the file as you type, point it at the published schema. With
                 the YAML extension of VS Code, a comment on the first line does it:
             </p>
-            <pre><code># yaml-language-server: $schema={{site}}schemas/workspace/2.0.0/workspace.schema.json</code></pre>
+            <pre><code># yaml-language-server: $schema={{site}}schemas/workspace/1.0.0/workspace.schema.json</code></pre>
             <p>
                 A schema cannot say everything. These rules are checked by
                 <code>mandor validate</code> and by the apps, not by an editor:
@@ -149,7 +149,7 @@ collections: []</code></pre>
                     <tr>
                         <th scope="row">Revision of the contract</th>
                         <td>
-                            The schema and the files that describe a format, as <code>2.0.0</code>.
+                            The schema and the files that describe a format, as <code>1.0.0</code>.
                             Its first number is the format it describes.
                         </td>
                         <td>
@@ -167,7 +167,7 @@ collections: []</code></pre>
             <p>
                 A revision that has been published is never edited: its files stay at their address
                 byte for byte, and a change is a new revision at a new address. Revision
-                <code>2.0.0</code> is the first, and so far the only one.
+                <code>1.0.0</code> is the first, and so far the only one.
             </p>
         </section>
 
@@ -183,27 +183,28 @@ collections: []</code></pre>
                 </thead>
                 <tbody>
                     <tr>
-                        <th scope="row">Mandor Request, 0.1.0 and later</th>
-                        <td>1 and 2</td>
-                        <td>2</td>
+                        <th scope="row">Mandor Request, after 0.1.0</th>
+                        <td>1</td>
+                        <td>1</td>
                     </tr>
                     <tr>
-                        <th scope="row">Mandor Realtime, 0.1.0 and later</th>
-                        <td>1 and 2</td>
-                        <td>2</td>
+                        <th scope="row">Mandor Realtime, after 0.1.0</th>
+                        <td>1</td>
+                        <td>1</td>
                     </tr>
                     <tr>
                         <th scope="row">
-                            <code>mandor</code>, in <code>import</code> and <code>validate</code>
+                            <code>mandor validate</code>
                         </th>
-                        <td>1 and 2</td>
+                        <td>1</td>
                         <td>None: the CLI writes no workspace file</td>
                     </tr>
                 </tbody>
             </table>
             <p>
-                Format 1 has flat folders, and a file of it is read as it is. The apps write format
-                2, which nests them.
+                Version 0.1.0 of both apps came out before the format was published and writes
+                <code>formatVersion: 2</code> in this same file. To import one of its files into a
+                later version, change that <code>2</code> to <code>1</code>.
             </p>
         </section>
 
@@ -216,8 +217,8 @@ collections: []</code></pre>
                 </li>
                 <li>
                     <strong>A value of another type</strong>, or a kind of item that does not exist,
-                    refuses the whole file of format 2 before anything is written, and says where,
-                    with the line and the column.
+                    refuses the whole file before anything is written, and says where, with the line
+                    and the column.
                 </li>
                 <li>
                     <strong>A file of a newer format</strong> than the app reads is refused, and the

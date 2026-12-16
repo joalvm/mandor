@@ -26,5 +26,5 @@ connections:
       name: Pedidos
       transport: websocket
       url: wss://api.test/ws
-      headers: {}
+      headers: []
       environmentId: dev

@@ -9,13 +9,13 @@ import {
 
 describe('BUNDLE_FORMAT', () => {
     it('is the version a bundle of this build writes', () => {
-        expect(BUNDLE_FORMAT).toBe(2);
+        expect(BUNDLE_FORMAT).toBe(1);
     });
 });
 
 describe('WORKSPACE_CONTRACT_REVISION', () => {
     it('is the revision of the published contract, a semantic version of its own', () => {
-        expect(WORKSPACE_CONTRACT_REVISION).toBe('2.0.0');
+        expect(WORKSPACE_CONTRACT_REVISION).toBe('1.0.0');
     });
 
     /** A reader of the format before it changed cannot read the file after: the major says so. */
@@ -25,8 +25,8 @@ describe('WORKSPACE_CONTRACT_REVISION', () => {
 });
 
 describe('PUBLISHED_CONTRACT_REVISIONS', () => {
-    it('starts with 2.0.0, the first revision of the format that was published', () => {
-        expect(PUBLISHED_CONTRACT_REVISIONS.at(0)).toBe('2.0.0');
+    it('starts with 1.0.0, the first revision of the format that was published', () => {
+        expect(PUBLISHED_CONTRACT_REVISIONS.at(0)).toBe('1.0.0');
     });
 
     it('writes each revision as MAJOR.MINOR.PATCH, oldest first and none twice', () => {
@@ -48,7 +48,7 @@ describe('PUBLISHED_CONTRACT_REVISIONS', () => {
 describe('WORKSPACE_SCHEMA_ID', () => {
     it('is the address of the schema of this revision on the site of Mandor', () => {
         expect(WORKSPACE_SCHEMA_ID).toBe(
-            'https://joalvm.github.io/mandor/schemas/workspace/2.0.0/workspace.schema.json',
+            'https://joalvm.github.io/mandor/schemas/workspace/1.0.0/workspace.schema.json',
         );
     });
 });

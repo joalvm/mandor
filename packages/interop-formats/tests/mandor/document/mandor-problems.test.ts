@@ -13,7 +13,7 @@ function at(...path: (number | string)[]): { path: (number | string)[]; message:
 
 describe('mandorProblems', () => {
     it('puts the problem of a wrong value on the value, from line 1 and column 1', () => {
-        const text = ['mandor: workspace', 'formatVersion: "2"', 'app: sync', ''].join('\n');
+        const text = ['mandor: workspace', 'formatVersion: "1"', 'app: sync', ''].join('\n');
 
         expect(mandorProblems(text, [at('formatVersion')])).toEqual([
             { path: 'formatVersion', message: 'wrong', line: 2, column: 16 },

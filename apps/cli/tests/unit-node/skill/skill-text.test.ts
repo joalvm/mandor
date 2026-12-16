@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { MAIN_USAGE, MCP_USAGE } from '../../../src/cli/usage.js';
+import { workspaceFileReport } from '../../../src/validate/workspace-file-report.js';
 import { startMcpSession } from '../support/mcp-session.js';
 
 /** The skill as `npx skills add joalvm/mandor` finds it, through `skills.sh.json`. */
@@ -21,6 +22,17 @@ async function skill(): Promise<{ name: string; description: string; text: strin
         description: front?.groups?.['description'] ?? '',
         text,
     };
+}
+
+async function reference(name: string): Promise<string> {
+    return readFile(join(SKILL_DIR, 'references', name), 'utf8');
+}
+
+/** The blocks of one language in a text of markdown, each without its fences. */
+function blocksOf(text: string, language: string): string[] {
+    return [...text.matchAll(/^```(?<language>\w+)\n(?<code>[\s\S]*?)^```$/gmu)]
+        .filter(({ groups }) => groups?.['language'] === language)
+        .map(({ groups }) => groups?.['code'] ?? '');
 }
 
 describe('the skill an agent learns mandor from', () => {
@@ -48,32 +60,56 @@ describe('the skill an agent learns mandor from', () => {
 
     it('teaches the commands of the CLI, and each flag of the server', async () => {
         const { text } = await skill();
-        const taught = [
-            ...['mandor ls', 'mandor run', 'mandor import', 'mandor validate'],
-            ...['mandor schema', '--allow-execute'],
-        ];
+        const file = await reference('workspace-file.md');
+        const taught = ['mandor ls', 'mandor run', 'mandor import', '--allow-execute'];
 
         expect(
             [...taught, '--allow-secrets-env', '--allow-scripts'].filter(
                 (each) => !text.includes(each),
             ),
         ).toEqual([]);
+        expect(['mandor validate', 'mandor schema'].filter((each) => !file.includes(each))).toEqual(
+            [],
+        );
     });
 
     /** A pass that nothing checked is not one an agent may report as checked: the skill says so. */
-    it('teaches what passing means, and what to ask when that is not enough', async () => {
+    it('teaches what a verdict means, and what to ask when that is not enough', async () => {
         const { text } = await skill();
 
         expect(
             [
-                'What passing means',
+                '### Verdict',
                 '--strict',
                 'strict: true',
                 'verified',
-                'unverified',
-                'reportVersion',
+                'totals.unverified',
+                'skippedScripts',
             ].filter((each) => !text.includes(each)),
         ).toEqual([]);
+    });
+
+    /** A reference no link reaches is never read, and a link to none leaves the agent guessing. */
+    it('sends to each reference it ships, and to no other', async () => {
+        const { text } = await skill();
+        const linked = [...text.matchAll(/\]\(references\/(?<name>[\w-]+\.md)\)/gu)].map(
+            ({ groups }) => groups?.['name'] ?? '',
+        );
+        const shipped = await readdir(join(SKILL_DIR, 'references'));
+
+        expect([...new Set(linked)].sort()).toEqual(shipped.sort());
+    });
+
+    /** An agent starts its file from these: one the apps refuse would teach it the mistake. */
+    it('shows a workspace file of each app that meets the format, with no key left out', async () => {
+        const reports = blocksOf(await reference('workspace-file.md'), 'yaml').map((text) =>
+            workspaceFileReport(text, true),
+        );
+
+        expect(reports.map(({ app, problems }) => ({ app, problems }))).toEqual([
+            { app: 'sync', problems: [] },
+            { app: 'async', problems: [] },
+        ]);
     });
 
     /** The CLI writes no skill anywhere: its help tells how a person installs it, if they want. */

@@ -1,0 +1,191 @@
+# Workspace file
+
+One whole workspace in one `.mandor.yaml`. The person imports it in its app, **Import a workspace**:
+makes a new workspace. No tool and no command imports it.
+
+Use it for a new project with its environments, docs or connections in one go. Items for a workspace
+that exists: MCP tools, or import the API document.
+
+## Steps
+
+1. Start from the file below of the right app.
+2. Unsure of a field: look it up, never guess. `mandor schema` prints the JSON Schema. A complete file
+   of each app, every kind and field:
+   [Request](https://joalvm.github.io/mandor/schemas/workspace/1.0.0/examples/request.mandor.yaml),
+   [Realtime](https://joalvm.github.io/mandor/schemas/workspace/1.0.0/examples/realtime.mandor.yaml).
+3. `mandor validate shop.mandor.yaml --strict --json`. Reads that one file; no network. Fix each
+   problem at its `line` and `column`. Run again.
+4. Done when exit is 0, `valid` is true and `problems` is empty. Only then hand it over.
+5. Tell the person: which app imports it, which secrets to type, which scripts to approve.
+
+Exit 1: the file has problems. Exit 2: wrong command, or the file cannot be read. Always `--strict`:
+without it a key the format does not list is only a warning, and the app drops that key.
+
+No shell: say the file was not validated.
+
+## Request: `app: sync`
+
+```yaml
+mandor: workspace
+formatVersion: 1
+app: sync
+workspace:
+    name: Shop
+environments:
+    - id: staging
+      name: Staging
+      variables:
+          - { name: baseUrl, value: 'https://api.shop.test', enabled: true, secret: false }
+          - { name: clientSecret, value: '', enabled: true, secret: true }
+globals:
+    - { name: pageSize, value: '10', enabled: true, secret: false }
+graphqlSchemas:
+    - id: shop
+      name: Shop
+      sdl: |
+          type Query { total(days: Int!): Int! }
+collections:
+    - name: Orders
+      auth: { type: bearer, token: '{{token}}' }
+      items:
+          - kind: request
+            name: Login
+            body:
+                method: POST
+                url: '{{baseUrl}}/login'
+                auth: { type: none }
+                body:
+                    type: urlencoded
+                    fields:
+                        - { key: client_id, value: shop }
+                        - { key: client_secret, value: '{{clientSecret}}' }
+                scripts:
+                    onResponse:
+                        source: mandor.variables.set('token', mandor.response.json().access_token);
+          - kind: request
+            name: Create order
+            tags: [smoke]
+            body:
+                method: POST
+                url: '{{baseUrl}}/shops/{shop}/orders'
+                pathParams:
+                    - { key: shop, value: lima }
+                query:
+                    - { key: debug, value: 'true', enabled: false, description: Traces the order }
+                body:
+                    type: json
+                    content: |-
+                        { "item": "book", "count": 1 }
+                scripts:
+                    onResponse:
+                        source: |-
+                            mandor.test('is 201', () => {
+                                mandor.expect(mandor.response.status).to.equal(201);
+                            });
+      folders:
+          - name: Reports
+            items:
+                - kind: graphql
+                  name: Order total
+                  body:
+                      url: '{{baseUrl}}/graphql'
+                      schema: shop
+                      graphql:
+                          query: 'query Total($days: Int!) { total(days: $days) }'
+                          variables: '{ "days": 7 }'
+                          operationName: Total
+      sequence: [item, folder, item]
+docs:
+    - name: readme.md
+      title: Shop
+      text: |
+          # Shop
+```
+
+## Realtime: `app: async`
+
+```yaml
+mandor: workspace
+formatVersion: 1
+app: async
+workspace:
+    name: Shop live
+environments:
+    - id: staging
+      name: Staging
+      variables:
+          - { name: token, value: '', enabled: true, secret: true }
+connections:
+    - id: orders
+      name: Orders
+      transport: websocket
+      url: wss://live.shop.test/orders
+      headers:
+          - { key: Authorization, value: 'Bearer {{token}}' }
+      environmentId: staging
+    - id: chat
+      name: Chat
+      transport: socketio
+      url: https://live.shop.test
+      headers: []
+      environmentId: null
+      socketio: { version: v4, namespace: /chat, auth: { token: '{{token}}' } }
+    - id: graph
+      name: Graph
+      transport: graphql
+      url: wss://live.shop.test/graphql
+      headers: []
+      environmentId: staging
+      graphql: { protocol: auto, connectionParams: '{ "token": "{{token}}" }' }
+collections:
+    - name: Orders
+      items:
+          - kind: message
+            name: Join
+            body:
+                channel: join
+                payload: '{ "room": "orders" }'
+                payloadType: json
+          - kind: operation
+            name: On order
+            body:
+                graphql:
+                    query: 'subscription OnOrder { orderCreated { id } }'
+                    variables: ''
+```
+
+## Rules of the format
+
+- `formatVersion: 1`, a number. Not the app version, not the contract revision `1.0.0`. App 0.1.0
+  exported this same format with a `2`: change it to `1`. Newer than 1 from any other app: do not
+  touch it, the CLI and the app need an update.
+- `app` decides the item kinds: `sync` takes `request` and `graphql`; `async` takes `message` and
+  `operation`. One kind of the other app: whole file refused. `connections` only in `async`.
+- Item: `kind`, `name`, `tags`, `body`. Every field an MCP tool takes goes inside `body`. So the HTTP
+  body of a request is `body.body`, with a `type`: `none`; `json`, `text`, `xml` with `content`;
+  `urlencoded`, `form` with `fields`; `binary` with `file`. A `form` field with `kind: file` names its
+  file in `value`.
+- Variable: all four keys, `name`, `value`, `enabled`, `secret`. `value` is text: quote numbers and
+  booleans.
+- Secret variable: only in `environments` and `globals`, always with `value: ''`. A secret anywhere
+  else is refused.
+- `headers`, `query`, `pathParams`, `fields` and, in a connection, `params` (its query): lists of
+  lines, never maps. Line: `key`,
+  `value`; optional `enabled`, `description`, `required`, `schema`, `meta`. Absent `enabled` is on.
+- `graphql.variables`, `connectionParams`, `payload`, `content`: text, not YAML objects.
+- `payloadType`: `json`, `text`, or `binary` with the payload in base64. `channel` is the event in
+  Socket.IO.
+- Ids of `environments`, `connections`, `graphqlSchemas`: lowercase letters, digits, `-`.
+- Connection needs `id`, `name`, `url`, `headers`, `environmentId` (an id of `environments`, or
+  `null`). `transport` absent is `websocket`. Its group (`websocket`, `socketio`, `graphql`) and each
+  key in it are optional. `websocket` and `graphql` dial `ws:` or `wss:`; `socketio` dials `http:` or
+  `https:`.
+- Also carried, all optional: `settings` and `examples` of a request; `retry`, `keepalive`,
+  `handshake` and `scripts` of a connection; `auth`, `headers`, `variables` and `scripts` of a
+  collection or folder; `auth` and `variables` of `workspace`. Keys: in the schema.
+- Order shown and run: every folder, then every item. To mix them: `sequence`, beside `items` and
+  `folders`, with one bare word, `item` or `folder`, per child. The first `item` is the first of
+  `items`, the first `folder` the first of `folders`, and so on.
+- Folders nest at any depth, under `folders`.
+- Doc `name`: a file name ending in `.md`.
+- File of a body: path from the folder that holds `mandor.yaml`, `/` between segments, no `..`, no drive.

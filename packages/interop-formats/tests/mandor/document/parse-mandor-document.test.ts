@@ -58,7 +58,7 @@ describe('parseMandorDocument', () => {
 
     /** A person who wrote the file by hand needs the place the text stops reading, not line 1. */
     it('says where a text that does not read as YAML stops reading, and why', () => {
-        const text = ['mandor: workspace', 'formatVersion: 2', 'app: sync', 'workspace: [a', ''];
+        const text = ['mandor: workspace', 'formatVersion: 1', 'app: sync', 'workspace: [a', ''];
         const error = catchError(() => parseMandorDocument(text.join('\n'), 'sync'));
 
         expect(error).toBeInstanceOf(MandorParseError);
@@ -83,7 +83,7 @@ describe('parseMandorDocument', () => {
         },
     );
 
-    it.each([3, 99])(
+    it.each([2, 99])(
         'refuses the later format version %s as newer, instead of reading part of it',
         (version) => {
             const text = MINIMAL.replace('formatVersion: 1', `formatVersion: ${String(version)}`);
@@ -124,7 +124,7 @@ describe('parseMandorDocument', () => {
     });
 
     it('asks for the version before it asks for the rest', () => {
-        const text = 'mandor: workspace\nformatVersion: 3\napp: nowhere\n';
+        const text = 'mandor: workspace\nformatVersion: 2\napp: nowhere\n';
 
         expect(() => parseMandorDocument(text, 'sync')).toThrow(FormatVersionError);
     });

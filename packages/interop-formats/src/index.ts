@@ -9,7 +9,6 @@ export { mandorFormatFor } from './mandor/mandor-format.js';
 export { MandorParseError } from './mandor/document/mandor-parse-error.js';
 export { mandorProblems, type MandorProblem } from './mandor/document/mandor-problems.js';
 export { parseMandorDocument } from './mandor/document/parse-mandor-document.js';
-export { bundleItemBody } from './mandor/import/bundle-item-body.js';
 export { asyncapiFormat } from './asyncapi/asyncapi-format.js';
 export { brunoFormat } from './bruno/bruno-format.js';
 export { harFormat } from './har/har-format.js';

@@ -18,7 +18,7 @@ const OLD_GRAPHQL = {
 function textWith(item: unknown): string {
     return stringify({
         mandor: 'workspace',
-        formatVersion: 2,
+        formatVersion: 1,
         app: 'sync',
         workspace: { name: 'Tienda' },
         collections: [{ name: 'Pets', items: [item] }],

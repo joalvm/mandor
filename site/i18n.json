@@ -25,6 +25,7 @@
             "licenses": "Licenses",
             "trademarks": "Trademarks",
             "security": "Security",
+            "format": "Workspace file format",
             "cta": "Download Mandor"
         },
         "downloads": {
@@ -92,6 +93,7 @@
             "licenses": "Licencias",
             "trademarks": "Marcas",
             "security": "Seguridad",
+            "format": "Formato del archivo de workspace",
             "cta": "Descarga Mandor"
         },
         "downloads": {

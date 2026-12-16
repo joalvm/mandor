@@ -27,7 +27,7 @@ describe('the barrel of interop-formats', () => {
     });
 
     it('states how a workspace file is read and where each problem of it is, for a tool that checks one', () => {
-        const text = 'mandor: workspace\nformatVersion: 2\napp: sync\nworkspace:\n    name: A\n';
+        const text = 'mandor: workspace\nformatVersion: 1\napp: sync\nworkspace:\n    name: A\n';
 
         expect(parseMandorDocument(text, 'sync').workspace.name).toBe('A');
         expect(() => parseMandorDocument('app: sync\n', 'sync')).toThrow(MandorParseError);
