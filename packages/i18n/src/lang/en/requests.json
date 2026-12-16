@@ -224,6 +224,8 @@
     "tlsOffHelp": "The send trusts any certificate the server shows.",
     "unitMs": "ms",
     "url": "URL",
+    "encodeUrl": "Encode the URL when sending",
+    "encodeUrlHelp": "Switched off, the query and the path params leave as typed: only what a request cannot hold is encoded.",
     "useCookieJar": "Use the cookie jar",
     "useCookieJarHelp": "The cookies of the jar for the address go out, and the ones the response sets are kept.",
     "validateTls": "Verify the TLS certificate",

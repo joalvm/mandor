@@ -37,9 +37,10 @@ export type ResolvedKeepalive = {
     pongTimeoutMs: number;
 };
 
-/** How long the opening handshake may wait for the server before it gives the dial up. */
+/** How the handshake goes out: how long it waits for the server, and how its url is written. */
 export type ResolvedHandshake = {
     timeoutMs: number;
+    encodeUrl: boolean;
 };
 
 export type ResolvedSocketio = {

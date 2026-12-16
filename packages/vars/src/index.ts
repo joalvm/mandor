@@ -39,7 +39,13 @@ export {
 
 export { mapPathPlaceholders, pathPlaceholdersOf } from './path/path-placeholders.js';
 
-export { encodeQueryPairTemplate, literalQueryText, readQueryText } from './query/query-text.js';
+export {
+    encodeQueryPairTemplate,
+    literalQueryText,
+    sentPairTemplateOf,
+    readQueryText,
+    typedUrlText,
+} from './query/query-text.js';
 export { urlWithQuery, type QueryPairs } from './query/url-with-query.js';
 
 export { globalsSecretKey, secretKey } from './secret/secret-key.js';

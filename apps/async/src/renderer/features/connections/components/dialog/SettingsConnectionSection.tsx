@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 
 import { useConnectionOverrides } from '../../hooks/useConnectionOverrides.js';
 import type { ConnectionWrite } from '../../lib/pending-connection-write.js';
+import { EncodeUrlRow } from './EncodeUrlRow.js';
 import { GraphqlSettingsRows } from './GraphqlSettingsRows.js';
 import { HandshakeTimeoutRow } from './HandshakeTimeoutRow.js';
 import { SocketIoSettingsRows } from './SocketIoSettingsRows.js';
@@ -30,8 +31,8 @@ const TRANSPORT_SETTINGS: Record<ConnectionTransport, ComponentType<TransportSet
 
 /**
  * What the connection dials with: the rows of the transport it speaks — the transport itself is
- * chosen in the bar, beside the url — and how long it waits for the handshake, over the default
- * of the app. Every change is written the moment it is a decision; nothing waits for a save.
+ * chosen in the bar, beside the url — and how its handshake goes out, over the defaults of the
+ * app. Every change is written the moment it is a decision; nothing waits for a save.
  */
 export function SettingsConnectionSection({
     connection,
@@ -53,6 +54,7 @@ export function SettingsConnectionSection({
                 onVariablesChange={onVariablesChange}
             />
             <HandshakeTimeoutRow editing={handshake} />
+            <EncodeUrlRow editing={handshake} />
         </div>
     );
 }

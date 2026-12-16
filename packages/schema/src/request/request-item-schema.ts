@@ -58,6 +58,7 @@ export const requestSettingsFieldsSchema = z.object({
     followRedirects: z.boolean().optional(),
     maxRedirects: maxRedirectsSchema.optional(),
     keepMethodOnRedirect: z.boolean().optional(),
+    encodeUrl: z.boolean().optional(),
     validateTls: z.boolean().optional(),
     httpVersion: httpVersionSchema.optional(),
     useCookieJar: z.boolean().optional(),

@@ -52,6 +52,17 @@ export function encodeQueryValue(text: string): string {
     return sentText(text, PLAIN_IN_VALUE);
 }
 
+/** What the URL parser drops, trims or reads as the fragment: controls, the space and `#`. */
+const LOST_BY_THE_PARSER = /[\p{Cc} #]/gu;
+
+/**
+ * A text of a url sent as typed, encoding off: whatever a request can hold stays, and what the
+ * URL parser would not keep is encoded before it reads the text.
+ */
+export function typedUrlText(text: string): string {
+    return text.replace(LOST_BY_THE_PARSER, (lost) => encodeURIComponent(lost));
+}
+
 /** A literal value, spelled so that the query row that holds it sends it unchanged. */
 export function literalQueryText(value: string): string {
     return value.replace(/%(?=[\da-f]{2})/giu, '%25').replaceAll('+', '%2B');
@@ -87,4 +98,14 @@ function sentTemplate(text: string, encode: (literal: string) => string): string
 /** A query row written into a url kept in a file: as it is sent, its placeholders left in. */
 export function encodeQueryPairTemplate(name: string, value: string): string {
     return `${sentTemplate(name, encodeQueryName)}=${sentTemplate(value, encodeQueryValue)}`;
+}
+
+/** A query row written into a url kept in a file with encoding off: as typed, placeholders left in. */
+function typedQueryPairTemplate(name: string, value: string): string {
+    return `${sentTemplate(name, typedUrlText)}=${sentTemplate(value, typedUrlText)}`;
+}
+
+/** How a row of the url kept in a file is written, so the file says what is sent. */
+export function sentPairTemplateOf(encodeUrl: boolean | undefined) {
+    return encodeUrl === false ? typedQueryPairTemplate : encodeQueryPairTemplate;
 }

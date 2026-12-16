@@ -96,8 +96,6 @@
         "settingNoEquivalent": "el ajuste \"{{key}}\" no tiene equivalente en Mandor",
         "templateUnsupported": "la plantilla \"{{template}}\" de Insomnia no tiene soporte; queda como texto",
         "urlFragmentNotKept": "el fragmento de URL \"#{{fragment}}\" no se conserva",
-        "urlNotEncodedBruno": "Bruno no codifica la URL; Mandor siempre la codifica",
-        "urlNotEncodedInsomnia": "Insomnia no codifica la URL; Mandor siempre la codifica",
         "urlNotWebsocket": "la URL \"{{url}}\" no es una dirección WebSocket",
         "variableIsObject": "la variable \"{{name}}\" guarda un objeto o una lista y queda fuera",
         "variableNameUnusable": "la variable \"{{name}}\" tiene un nombre que Mandor no puede usar y queda fuera"

@@ -111,6 +111,7 @@ export const SETTINGS: RequestSettingsOverrides = {
     tlsMinVersion: 'TLSv1.2',
     tlsMaxVersion: 'TLSv1.3',
     tlsCiphers: 'ECDHE-RSA-AES128-GCM-SHA256',
+    encodeUrl: false,
 };
 
 /** The other values of the enums a request setting holds: the older HTTP and TLS, and the automatic ones. */

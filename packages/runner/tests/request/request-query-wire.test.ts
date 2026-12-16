@@ -52,3 +52,41 @@ describe('the query a server receives', () => {
         expect(target()).toBe('/x?q=a+b&key=k%2B%2520+1');
     });
 });
+
+describe('the query a server receives with encoding off', () => {
+    const settings = { encodeUrl: false };
+
+    it.each([
+        ['an escape, a lone percent and a separator', 'a%20b%;[1]', 'a%20b%;[1]'],
+        ['what splits a query', 'x&y=z', 'x&y=z'],
+        ['what a request cannot hold', 'a b"<é>#', 'a%20b%22%3C%C3%A9%3E%23'],
+    ])('sends %s as typed', async (_case, written, sent) => {
+        await fixture.send({
+            url: '{{baseUrl}}/x',
+            query: [{ key: 'q', value: written, enabled: true }],
+            settings,
+        });
+
+        expect(target()).toBe(`/x?q=${sent}`);
+    });
+
+    it('still sends an api key of the query literally', async () => {
+        await fixture.send({
+            url: '{{baseUrl}}/x',
+            auth: { type: 'apikey', name: 'key', value: 'k;&1', in: 'query' },
+            settings,
+        });
+
+        expect(target()).toBe('/x?key=k%3B%261');
+    });
+
+    it('sends a path param as typed, its `#` aside', async () => {
+        await fixture.send({
+            url: '{{baseUrl}}/users/{id}/x',
+            pathParams: [{ key: 'id', value: 'a;b[1]%2F#c', enabled: true }],
+            settings,
+        });
+
+        expect(target()).toBe('/users/a;b[1]%2F%23c/x');
+    });
+});

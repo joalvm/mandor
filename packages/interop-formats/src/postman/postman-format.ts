@@ -51,6 +51,7 @@ export const postmanFormat: InteropFormat = {
                 'validateTls',
                 'keepMethodOnRedirect',
                 'useCookieJar',
+                'encodeUrl',
                 'httpVersion',
                 'followAuthorizationOnRedirect',
                 'tlsCiphers',

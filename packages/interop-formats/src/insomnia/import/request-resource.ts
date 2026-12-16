@@ -9,6 +9,7 @@ import {
 import { requestItemBody, type HttpSend, type RequestLine } from '@mandor/schema';
 
 import type { InsomniaRequest, InsomniaRow } from '../document/insomnia-tree.js';
+import { outsideCode } from '../outside-code.js';
 import { spellPlus } from '../spell-plus.js';
 import { authOf } from './auth-of.js';
 import { requestBodyOf } from './body-of.js';
@@ -36,6 +37,35 @@ export function queryLinesOf(rows: readonly InsomniaRow[]): RequestLine[] {
     }));
 }
 
+/** A `%` that starts no escape, and the mark that would end a pair when sent raw. */
+const READ_APART = /%(?![\da-f]{2})|&/giu;
+
+/** In a name, the `=` that would end it as well. */
+const READ_APART_IN_NAME = /%(?![\da-f]{2})|[&=]/giu;
+
+function escaped(text: string, marks: RegExp): string {
+    return outsideCode(text, (literal) => literal.replace(marks, encodeURIComponent));
+}
+
+/**
+ * The rows of a request as Mandor has to hold them. Insomnia encodes its rows with encoding off
+ * too, and Mandor then sends them as typed: what would be read as something else is written
+ * encoded.
+ */
+function queryOf({ parameters, settings }: InsomniaRequest): RequestLine[] {
+    const lines = queryLinesOf(parameters);
+
+    if (settings.encodeUrl) {
+        return lines;
+    }
+
+    return lines.map((line) => ({
+        ...line,
+        key: escaped(line.key, READ_APART_IN_NAME),
+        value: escaped(line.value, READ_APART),
+    }));
+}
+
 /**
  * One request of the collection as a request of the workspace: the url as the document wrote
  * it with its path parameters in braces, the query and the headers in their rows, the body, and
@@ -56,7 +86,7 @@ export function requestResourceOf(
         name: request.name,
         method: request.method.toUpperCase(),
         url: path.url,
-        query: queryLinesOf(request.parameters),
+        query: queryOf(request),
         headers: linesOf(request.headers),
         pathParams: path.lines,
         body: body.body,

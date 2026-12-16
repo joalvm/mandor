@@ -97,3 +97,16 @@ describe('spelling a list of secrets once for many texts', () => {
         expect(redactSpellings('b tok_abcdefgh', spellings)).toBe(`b ${REDACTED}`);
     });
 });
+
+describe('redacting a secret sent as typed', () => {
+    const secret = 'a b;c[1]{d}';
+
+    /** With encoding off a value leaves as the URL serializer writes it, and nothing else. */
+    it('hides it as a query and as a path write it', () => {
+        const query = new URL(`http://h.test/x?q=${secret}`).toString();
+        const path = new URL(`http://h.test/${secret}`).toString();
+
+        expect(redact(query, [secret])).toBe(`http://h.test/x?q=${REDACTED}`);
+        expect(redact(path, [secret])).toBe(`http://h.test/${REDACTED}`);
+    });
+});

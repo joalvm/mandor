@@ -26,6 +26,13 @@ describe('requestSettingsOf', () => {
         });
     });
 
+    it('takes encoding the url off', () => {
+        expect(requestSettingsOf({ ...DEFAULTS, encodeUrl: false })).toEqual({
+            settings: { encodeUrl: false },
+            degradations: [],
+        });
+    });
+
     it('takes a request with no cookies at all as one that leaves the jar out', () => {
         const none = { ...DEFAULTS, sendCookies: false, storeCookies: false };
 
@@ -46,7 +53,6 @@ describe('requestSettingsOf', () => {
     });
 
     it.each([
-        ['encodeUrl', degradation('urlNotEncodedInsomnia')],
         ['rebuildPath', degradation('pathNotNormalized')],
         ['renderRequestBody', degradation('bodyNotRendered')],
     ])('says what has no setting when %s is off', (part, note) => {

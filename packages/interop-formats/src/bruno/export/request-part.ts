@@ -19,7 +19,11 @@ function paramsOf(request: HttpSend): FormatDocument[] {
 export function requestPartOf(request: HttpSend): FormatDocument {
     return {
         method: request.method,
-        url: urlWithQuery(colonPathOf(request.url), request.query),
+        url: urlWithQuery({
+            url: colonPathOf(request.url),
+            query: request.query,
+            encodeUrl: request.settings.encodeUrl,
+        }),
         ...listedRows('headers', describedRowsOf(request.headers)),
         ...listedRows('params', paramsOf(request)),
     };

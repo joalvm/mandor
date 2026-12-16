@@ -58,6 +58,10 @@ const SETTINGS = new Map<string, (value: unknown) => Partial<RequestSettings> | 
         'disableCookies',
         (value) => (typeof value === 'boolean' ? { useCookieJar: !value } : undefined),
     ],
+    [
+        'disableUrlEncoding',
+        (value) => (typeof value === 'boolean' ? { encodeUrl: !value } : undefined),
+    ],
     ['protocolVersion', (value) => (isHttpVersion(value) ? { httpVersion: value } : undefined)],
     [
         'followAuthorizationHeader',

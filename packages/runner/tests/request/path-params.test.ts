@@ -48,4 +48,10 @@ describe('filling the path parameters of a url', () => {
             ]),
         ).toEqual({ ok: true, url: '/pets/1' });
     });
+
+    it('writes the value as typed with encoding off, save what would end the path', () => {
+        expect(
+            fillPathParams('http://api.test/a/{id}', [['id', 'x;y=1 %41#z']], { encode: false }),
+        ).toEqual({ ok: true, url: 'http://api.test/a/x;y=1%20%41%23z' });
+    });
 });

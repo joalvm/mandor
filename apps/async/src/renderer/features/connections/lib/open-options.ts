@@ -13,6 +13,7 @@ import {
 /** What opening a connection tells the socket besides the url and the headers it resolved. */
 export type OpenSocketOptions = {
     handshakeTimeoutMs?: number;
+    encodeUrl?: boolean;
     subprotocols?: string[];
     maximumMessageSizeBytes?: number;
     verifyCertificate?: boolean;
@@ -53,10 +54,12 @@ export function openOptionsOf(
 ): OpenSocketOptions {
     const retry = resolvedRetry(connection, defaults);
     const keepalive = resolvedKeepalive(connection, defaults);
+    const { timeoutMs, encodeUrl } = resolvedHandshake(connection, defaults);
 
     return {
         ...TRANSPORT_OPTIONS[connection.transport](connection, defaults),
-        handshakeTimeoutMs: resolvedHandshake(connection, defaults).timeoutMs,
+        handshakeTimeoutMs: timeoutMs,
+        encodeUrl,
         reconnect: retry.enabled
             ? {
                   baseMs: retry.initialWaitMs,

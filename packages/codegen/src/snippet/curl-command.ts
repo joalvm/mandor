@@ -80,6 +80,13 @@ function methodLines({ body, method }: SnippetRequest, quote: Quote): string[] {
     return method.toUpperCase() === IMPLIED_METHOD[body.type] ? [] : [`-X ${quote(method)}`];
 }
 
+/** Brackets or braces after the host: curl would expand them as ranges, instead of sending them. */
+const GLOBBED = /^[^:/?#]+:\/\/[^/?#]*[/?#].*[[\]{}]/;
+
+function globLines({ url }: SnippetRequest): string[] {
+    return GLOBBED.test(url) ? ['--globoff'] : [];
+}
+
 /** Curl stops at the first redirect, and turns a POST into a GET on a 301 or a 302, unless told. */
 function redirectLines({ keepMethodOnRedirect, maxRedirects }: SnippetSettings): string[] {
     return [
@@ -116,6 +123,7 @@ export function curlCommandOf(
     const headers = headersOf(request.body.type, request.body, request.headers);
     const lines = [
         `curl --url ${quote(request.url)}`,
+        ...globLines(request),
         ...methodLines(request, quote),
         ...headers.map((header) => headerLine(header, quote)),
         ...bodyLinesOf(request.body.type, request.body, quote),

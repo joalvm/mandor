@@ -10,7 +10,6 @@ const FOLLOW = new Map([
 
 /** The switches off that change what is sent and that Mandor has no setting for. */
 const NO_PLACE = [
-    ['encodeUrl', degradation('urlNotEncodedInsomnia')],
     ['rebuildPath', degradation('pathNotNormalized')],
     ['renderRequestBody', degradation('bodyNotRendered')],
 ] as const;
@@ -26,12 +25,13 @@ export function requestSettingsOf(settings: InsomniaRequestSettings): {
     degradations: Degradation[];
 } {
     const follow = FOLLOW.get(settings.followRedirects);
-    const { sendCookies, storeCookies } = settings;
+    const { encodeUrl, sendCookies, storeCookies } = settings;
 
     return {
         settings: {
             ...(follow === undefined ? {} : { followRedirects: follow }),
             ...(sendCookies || storeCookies ? {} : { useCookieJar: false }),
+            ...(encodeUrl ? {} : { encodeUrl: false }),
         },
         degradations: [
             ...NO_PLACE.filter(([part]) => !settings[part]).map(([, note]) => note),

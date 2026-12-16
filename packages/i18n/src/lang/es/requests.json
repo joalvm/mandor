@@ -224,6 +224,8 @@
     "tlsOffHelp": "El envío confía en cualquier certificado que el servidor muestre.",
     "unitMs": "ms",
     "url": "URL",
+    "encodeUrl": "Codificar la URL al enviar",
+    "encodeUrlHelp": "Apagado, la query y los params de path salen como están escritos: solo se codifica lo que no cabe en una request.",
     "useCookieJar": "Usar el cookie jar",
     "useCookieJarHelp": "Salen las cookies del cookie jar para la URL, y se guardan las que fija la response.",
     "validateTls": "Verificar el certificado TLS",

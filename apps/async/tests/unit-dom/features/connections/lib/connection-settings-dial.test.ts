@@ -58,15 +58,21 @@ describe('resolvedSocketio', () => {
 
 describe('resolvedHandshake', () => {
     it('waits twenty seconds for the server when the file saved nothing', () => {
-        expect(resolvedHandshake(connectionOf({}))).toEqual({ timeoutMs: 20_000 });
+        expect(resolvedHandshake(connectionOf({}))).toEqual({ timeoutMs: 20_000, encodeUrl: true });
     });
 
     it('waits what the file saved over the default of the app', () => {
-        const defaults = { ...FACTORY_CONNECTION_DEFAULTS, handshake: { timeoutMs: 9_000 } };
+        const defaults = {
+            ...FACTORY_CONNECTION_DEFAULTS,
+            handshake: { timeoutMs: 9_000, encodeUrl: true },
+        };
 
-        expect(resolvedHandshake(connectionOf({}), defaults)).toEqual({ timeoutMs: 9_000 });
+        expect(resolvedHandshake(connectionOf({}), defaults)).toEqual({
+            timeoutMs: 9_000,
+            encodeUrl: true,
+        });
         expect(
             resolvedHandshake(connectionOf({ handshake: { timeoutMs: 1_500 } }), defaults),
-        ).toEqual({ timeoutMs: 1_500 });
+        ).toEqual({ timeoutMs: 1_500, encodeUrl: true });
     });
 });

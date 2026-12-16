@@ -36,6 +36,7 @@ describe('openOptionsOf', () => {
             maximumMessageSizeBytes: 1_024,
             reconnect: { baseMs: 500, ceilingMs: 8_000, maxAttempts: 9, spread: 0.2 },
             verifyCertificate: true,
+            encodeUrl: true,
         });
     });
 
@@ -46,11 +47,25 @@ describe('openOptionsOf', () => {
             reconnect: { baseMs: 500, ceilingMs: 8_000, maxAttempts: 5, spread: 0.2 },
             keepalive: { intervalMs: 30_000, pongTimeoutMs: 10_000 },
             verifyCertificate: true,
+            encodeUrl: true,
         });
     });
 
+    it('writes the url as the connection saved, or the app says', () => {
+        const handshake = { timeoutMs: 3_000, encodeUrl: false };
+        const defaults = { ...FACTORY_CONNECTION_DEFAULTS, handshake };
+
+        expect(openOptionsOf(connectionOf({}), defaults).encodeUrl).toBe(false);
+        expect(
+            openOptionsOf(connectionOf({ handshake: { encodeUrl: true } }), defaults).encodeUrl,
+        ).toBe(true);
+    });
+
     it('waits for the handshake as long as the connection saved, or the app says', () => {
-        const defaults = { ...FACTORY_CONNECTION_DEFAULTS, handshake: { timeoutMs: 3_000 } };
+        const defaults = {
+            ...FACTORY_CONNECTION_DEFAULTS,
+            handshake: { timeoutMs: 3_000, encodeUrl: true },
+        };
 
         expect(openOptionsOf(connectionOf({}), defaults).handshakeTimeoutMs).toBe(3_000);
         expect(

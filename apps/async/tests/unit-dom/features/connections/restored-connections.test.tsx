@@ -83,6 +83,7 @@ describe('the connections a restored window comes back with', () => {
                 reconnect: { baseMs: 500, ceilingMs: 8_000, maxAttempts: 5, spread: 0.2 },
                 keepalive: { intervalMs: 30_000, pongTimeoutMs: 10_000 },
                 verifyCertificate: true,
+                encodeUrl: true,
                 template: { headers: {}, url: 'wss://example.test/alpha' },
                 workspaceId: WORKSPACE_ID,
             });
@@ -122,6 +123,7 @@ describe('the connections a restored window comes back with', () => {
                 reconnect: { baseMs: 500, ceilingMs: 8_000, maxAttempts: 5, spread: 0.2 },
                 keepalive: { intervalMs: 30_000, pongTimeoutMs: 10_000 },
                 verifyCertificate: true,
+                encodeUrl: true,
                 template: { headers: {}, url: 'wss://example.test/alpha' },
                 workspaceId: WORKSPACE_ID,
             });

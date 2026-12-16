@@ -1,14 +1,16 @@
 import { failure, success, type Result } from '@mandor/ipc';
-import { itemParentOf, type HttpSend, type RequestLine } from '@mandor/schema';
+import {
+    effectiveRequestSettings,
+    itemParentOf,
+    type HttpSend,
+    type RequestLine,
+} from '@mandor/schema';
 import {
     assertSafeAuthority,
     resolveTemplates,
     trimHeaderValue,
-    urlWithQuery,
-    withDefaultScheme,
     type AuthParts,
     type AuthSigning,
-    type QueryPairs,
     type VariableScope,
 } from '@mandor/vars';
 
@@ -31,7 +33,6 @@ import {
     type GuardedTemplates,
     type SendGuard,
 } from './guarded-resolution.js';
-import { fillPathParams } from './path-params.js';
 import {
     requestTemplates,
     resolvedBody,
@@ -41,6 +42,7 @@ import {
 } from './request-templates.js';
 import { sentHeaders } from './request-photo.js';
 import type { ResolvedRequest } from './resolved-request.js';
+import { sentUrlOf } from './sent-url.js';
 import { wireSettingsOf, type WireSettings } from './wire-settings.js';
 
 /** A request with nothing left to resolve but the files its body names, and how to send it. */
@@ -52,15 +54,6 @@ export type WireRequest = WireSettings & {
     signing?: AuthSigning | undefined;
     guarded?: GuardedRequest | undefined;
 };
-
-/** The url as it is sent, or null when it is not an absolute one. */
-function sentUrl(url: string, query: QueryPairs): string | null {
-    try {
-        return urlWithQuery(url, query);
-    } catch {
-        return null;
-    }
-}
 
 /**
  * The headers of the request with the ones the auth produces beside them. The header written
@@ -203,30 +196,26 @@ export async function resolvedRequestOf(
     }
 
     const { values, headers, guarded } = resolution;
-    const filled = fillPathParams(
-        resolvedText(values, 'url'),
-        resolvedPairs('path', request.pathParams, values),
-    );
-
-    if (!filled.ok) {
-        return failure('bad-request', `the path parameter "${filled.name}" has no value`);
-    }
-
-    // A url typed without its scheme goes over http, as a browser bar takes it.
-    const url = sentUrl(withDefaultScheme(filled.url, 'http'), {
-        written: resolvedPairs('query', request.query, values),
-        literal: parts.query,
+    const { encodeUrl } = effectiveRequestSettings(request.settings);
+    const url = sentUrlOf({
+        url: resolvedText(values, 'url'),
+        path: resolvedPairs('path', request.pathParams, values),
+        query: {
+            written: resolvedPairs('query', request.query, values),
+            literal: parts.query,
+            encode: encodeUrl,
+        },
     });
 
-    if (url === null) {
-        return failure('bad-request', 'the url is not an absolute url');
+    if (!url.ok) {
+        return url;
     }
 
     const authHeaders = carriesSecret ? parts.headers.map(([name]) => name) : [];
 
     return success({
         method: request.method.toUpperCase(),
-        url,
+        url: url.value,
         headers: headersWithAuth(
             resolvedPairs('header', headers, values).map(([name, value]) => [
                 name,

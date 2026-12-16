@@ -15,7 +15,7 @@ import {
     type HttpSend,
     type ResponseCookie,
 } from '@mandor/schema';
-import { encodeQueryPairTemplate } from '@mandor/vars';
+import { sentPairTemplateOf } from '@mandor/vars';
 
 import { authDocumentOf } from './auth-document.js';
 import { bodyDocumentOf, rowMarksOf, rowsOf } from './body-document.js';
@@ -25,9 +25,10 @@ import { scriptEventsOf } from './script-events.js';
 function urlDocumentOf(request: HttpSend): FormatDocument {
     const path = colonPathOf(request.url);
     const query = rowsOf(request.query);
+    const pair = sentPairTemplateOf(request.settings.encodeUrl);
     const sent = request.query
         .filter((line) => line.key !== '' && line.enabled)
-        .map((line) => encodeQueryPairTemplate(line.key, line.value));
+        .map((line) => pair(line.key, line.value));
     const variable = request.pathParams
         .filter((line) => line.key !== '')
         .map((line) => ({ key: line.key, value: line.value, ...rowMarksOf(line) }));

@@ -126,7 +126,15 @@ describe('the section of the defaults in the settings of the app', () => {
         field.textContent = '4000';
         fireEvent.input(field);
 
-        expect(readConnectionDefaults().handshake).toEqual({ timeoutMs: 4_000 });
+        expect(readConnectionDefaults().handshake).toEqual({ timeoutMs: 4_000, encodeUrl: true });
+    });
+
+    it('writes whether every connection that says nothing of its own encodes its url', () => {
+        draw(<ConnectionDefaultsSection />);
+
+        fireEvent.click(screen.getByRole('switch', { name: 'Encode the URL when sending' }));
+
+        expect(readConnectionDefaults().handshake.encodeUrl).toBe(false);
     });
 
     it('is reached from the line under a row of a connection that follows it', () => {

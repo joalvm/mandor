@@ -53,3 +53,24 @@ describe('a url with its query appended', () => {
         );
     });
 });
+
+describe('a url with its query appended as typed', () => {
+    it('writes the rows as they are, and encodes only what a request cannot hold', () => {
+        const url = urlWithQuery('http://h.test/x', {
+            written: [['?q;[1]', 'a%zz&b=c 100% "<#>é\t\n ']],
+            encode: false,
+        });
+
+        expect(url).toBe('http://h.test/x??q;[1]=a%zz&b=c%20100%%20%22%3C%23%3E%C3%A9%09%0A%20');
+    });
+
+    it('still encodes a literal pair: a credential arrives as it is', () => {
+        const url = urlWithQuery('http://h.test/x', {
+            written: [['a', 'x;y']],
+            literal: [['key', 'a;b&c']],
+            encode: false,
+        });
+
+        expect(url).toBe('http://h.test/x?a=x;y&key=a%3Bb%26c');
+    });
+});

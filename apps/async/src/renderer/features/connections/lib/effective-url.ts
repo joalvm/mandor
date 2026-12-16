@@ -1,5 +1,17 @@
 import type { Connection, Environment } from '@mandor/schema';
-import { composeScope, computeDynamicValues, resolveTemplates, urlWithQuery } from '@mandor/vars';
+import {
+    composeScope,
+    computeDynamicValues,
+    resolveTemplates,
+    urlWithQuery,
+    type QueryPairs,
+} from '@mandor/vars';
+
+import {
+    FACTORY_CONNECTION_DEFAULTS,
+    resolvedHandshake,
+    type ConnectionDefaults,
+} from './connection-settings.js';
 
 /**
  * The url this connection dials, said in full: the template of the url with the enabled
@@ -10,6 +22,7 @@ import { composeScope, computeDynamicValues, resolveTemplates, urlWithQuery } fr
 export function effectiveUrlOf(
     connection: Connection,
     environment: Environment | undefined,
+    defaults: ConnectionDefaults = FACTORY_CONNECTION_DEFAULTS,
 ): string {
     const templates: Record<string, string> = { url: connection.url };
 
@@ -25,7 +38,10 @@ export function effectiveUrlOf(
         composeScope({ dynamic: computeDynamicValues(), environment: varsOf(environment) }),
     );
 
-    return withParams(resolved.values['url'] ?? '', queryOf(connection, resolved.values));
+    return withParams(resolved.values['url'] ?? '', {
+        written: queryOf(connection, resolved.values),
+        encode: resolvedHandshake(connection, defaults).encodeUrl,
+    });
 }
 
 /** The pairs the table says, resolved: on lines only, and only the ones with a name. */
@@ -58,13 +74,13 @@ function varsOf(environment: Environment | undefined): Record<string, string> {
 }
 
 /** The query rides the way main appends it, so the bar never promises a different url. */
-function withParams(base: string, query: readonly [string, string][]): string {
-    if (query.length === 0) {
+function withParams(base: string, query: QueryPairs): string {
+    if (query.written.length === 0) {
         return base;
     }
 
     try {
-        return urlWithQuery(base, { written: query });
+        return urlWithQuery(base, query);
     } catch {
         return base;
     }

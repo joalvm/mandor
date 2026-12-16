@@ -1,5 +1,5 @@
 import type { WsOpenRequest } from '@mandor/ipc';
-import { trimHeaderValue, urlWithQuery, type AuthParts } from '@mandor/vars';
+import { trimHeaderValue, urlWithQuery, type AuthParts, type QueryPairs } from '@mandor/vars';
 
 import type { ConnectionTemplate } from './connection-effects.js';
 import type { SocketOpenRequest } from './socket-manager.js';
@@ -89,16 +89,14 @@ export function handshakeParams(
 // jscpd:ignore-end
 
 /** The params of the handshake and the query of the auth, on the resolved url. */
-export function urlWithAuthQuery(
-    base: string,
-    params: readonly [string, string][],
-    auth: readonly [string, string][],
-): string {
-    if (params.length === 0 && auth.length === 0) {
+export function urlWithAuthQuery(base: string, query: QueryPairs): string {
+    const { written, literal = [] } = query;
+
+    if (written.length === 0 && literal.length === 0) {
         return base;
     }
 
-    return urlWithQuery(base, { written: params, literal: auth });
+    return urlWithQuery(base, query);
 }
 
 /** Every template of the handshake by key: `url`, `header:<name>`, `param:<i>:key|value`. */

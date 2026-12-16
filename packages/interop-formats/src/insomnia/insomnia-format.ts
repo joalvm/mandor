@@ -43,7 +43,7 @@ export const insomniaFormat: InteropFormat = {
             tags: 'tagsDropped',
             examples: 'examplesDropped',
             schemas: 'schemasDropped',
-            settingsKept: ['followRedirects', 'useCookieJar'],
+            settingsKept: ['followRedirects', 'useCookieJar', 'encodeUrl'],
             lost: {
                 authPlace: 'authDetailsDropped',
                 graphqlSchema: 'graphqlSchemaDropped',

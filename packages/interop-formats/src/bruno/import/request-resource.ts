@@ -42,7 +42,7 @@ export function requestResourceOf(
         pathParams: path.lines,
         body: body.body,
         examples: [],
-        settings: settings.settings,
+        settings,
         description: request.description === '' ? undefined : request.description,
         auth: auth.auth,
         scripts: request.scripts,
@@ -66,7 +66,6 @@ export function requestResourceOf(
         degradations: distinct([
             ...auth.degradations,
             ...body.degradations,
-            ...settings.degradations,
             ...examples.degradations,
             ...leftOutText('request', request.leftOut),
         ]),

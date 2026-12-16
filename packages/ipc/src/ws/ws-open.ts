@@ -43,6 +43,7 @@ export const wsOpenRequestSchema = z
         subprotocols: z.array(z.string().min(1)).max(8).optional(),
         maximumMessageSizeBytes: z.number().int().positive().max(268_435_456).optional(),
         verifyCertificate: z.boolean().optional(),
+        encodeUrl: z.boolean().optional(),
         handshakeTimeoutMs: z.number().int().min(1).max(600_000).optional(),
         reconnect: z
             .object({

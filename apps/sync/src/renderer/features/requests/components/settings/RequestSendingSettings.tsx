@@ -14,8 +14,8 @@ type RequestSendingSettingsProps = {
 };
 
 /**
- * How long a send waits, how much it downloads, which HTTP it speaks and whether the jar of the
- * environment rides.
+ * How long a send waits, how much it downloads, which HTTP it speaks, how its url is written and
+ * whether the jar of the environment rides.
  */
 export function RequestSendingSettings({ editing }: RequestSendingSettingsProps) {
     const labels = useMessages('requests');
@@ -68,6 +68,19 @@ export function RequestSendingSettings({ editing }: RequestSendingSettingsProps)
                         value: version,
                     }))}
                     value={values.httpVersion}
+                />
+            </SettingRow>
+            <SettingRow
+                help={labels('encodeUrlHelp')}
+                inherits={inheritanceOf('encodeUrl')}
+                label={labels('encodeUrl')}
+            >
+                <Switch
+                    checked={values.encodeUrl}
+                    label={labels('encodeUrl')}
+                    onCheckedChange={(encodeUrl) => {
+                        change({ encodeUrl });
+                    }}
                 />
             </SettingRow>
             <SettingRow

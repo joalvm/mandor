@@ -1,6 +1,7 @@
 import { parseConnection, type Connection, type Environment } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
+import { FACTORY_CONNECTION_DEFAULTS } from '../../../../../src/renderer/features/connections/lib/connection-settings.js';
 import { effectiveUrlOf } from '../../../../../src/renderer/features/connections/lib/effective-url.js';
 
 function connectionOf(changes: Record<string, unknown>): Connection {
@@ -41,6 +42,21 @@ describe('effectiveUrlOf', () => {
         );
 
         expect(url).toBe('wss://gateway.example/socket?q=a%20b+c%20d');
+    });
+
+    it('shows a param as typed with encoding off, on the connection or on the app', () => {
+        const params = [{ key: 'q', value: 'x;y[1]&z=2', enabled: true }];
+        const typed = 'wss://gateway.example/socket?q=x;y[1]&z=2';
+        const handshake = { ...FACTORY_CONNECTION_DEFAULTS.handshake, encodeUrl: false };
+        const off = { ...FACTORY_CONNECTION_DEFAULTS, handshake };
+
+        expect(
+            effectiveUrlOf(
+                connectionOf({ handshake: { encodeUrl: false }, params }),
+                NO_ENVIRONMENT,
+            ),
+        ).toBe(typed);
+        expect(effectiveUrlOf(connectionOf({ params }), NO_ENVIRONMENT, off)).toBe(typed);
     });
 
     it('resolves the variables against the environment the connection owns', () => {

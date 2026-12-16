@@ -54,6 +54,19 @@ describe('a request copied as curl for bash', () => {
         expect(code).not.toContain('application/json');
     });
 
+    /** curl reads `[…]` and `{…}` of a url as ranges to expand unless told not to. */
+    it('turns curl globbing off for a url with brackets or braces after its host', () => {
+        const get = { ...postJson, method: 'GET', body: { type: 'none' } } as const;
+
+        for (const url of ['https://api.test/x?a[1]=2', 'https://api.test/{x}']) {
+            expect(curlCommandOf({ ...get, url }, 'bash', PLAIN)).toContain('--globoff');
+        }
+
+        const ipv6 = curlCommandOf({ ...get, url: 'http://[::1]:80/x?a=1' }, 'bash', PLAIN);
+
+        expect(ipv6).not.toContain('--globoff');
+    });
+
     it('says the method only when curl would not take it on its own', () => {
         const get = { ...postJson, method: 'GET', body: { type: 'none' } } as const;
 

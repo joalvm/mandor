@@ -40,6 +40,18 @@ describe('the settings of a request as Postman says them', () => {
         });
     });
 
+    it.each([true, false])('says encoding the url %s the other way round', (encodeUrl) => {
+        const written = profileDocumentOf({ encodeUrl });
+
+        expect(written).toEqual({
+            protocolProfileBehavior: { disableUrlEncoding: !encodeUrl },
+        });
+        expect(extrasDegradations(written, 'request')).toEqual({
+            settings: { encodeUrl },
+            degradations: [],
+        });
+    });
+
     it.each<[RequestSettingsOverrides, string[]]>([
         [{ tlsMinVersion: 'TLSv1.2' }, ['TLSv1', 'TLSv1_1']],
         [{ tlsMaxVersion: 'TLSv1.2' }, ['TLSv1_3']],

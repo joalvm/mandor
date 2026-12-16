@@ -3,8 +3,9 @@ import type { RequestSettingsOverrides, TlsVersion } from '@mandor/schema';
 
 import { POSTMAN_TLS } from '../document/postman-tls.js';
 
-function disableCookiesOf(useCookieJar: boolean | undefined): boolean | undefined {
-    return useCookieJar === undefined ? undefined : !useCookieJar;
+/** Postman says some switches the other way round: what it disables, not what is on. */
+function negated(value: boolean | undefined): boolean | undefined {
+    return value === undefined ? undefined : !value;
 }
 
 function ciphersOf(ciphers: string | undefined): string[] | undefined {
@@ -35,7 +36,8 @@ export function profileDocumentOf(settings: RequestSettingsOverrides): FormatDoc
         maxRedirects: settings.maxRedirects,
         strictSSL: settings.validateTls,
         followOriginalHttpMethod: settings.keepMethodOnRedirect,
-        disableCookies: disableCookiesOf(settings.useCookieJar),
+        disableCookies: negated(settings.useCookieJar),
+        disableUrlEncoding: negated(settings.encodeUrl),
         protocolVersion: settings.httpVersion,
         followAuthorizationHeader: settings.followAuthorizationOnRedirect,
         tlsCipherSelection: ciphersOf(settings.tlsCiphers),
