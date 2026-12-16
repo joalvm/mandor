@@ -34,6 +34,8 @@ const LONGER_CEILINGS = {
     'e2e async (windows-latest)': 20,
     'e2e sync (windows-latest)': 20,
     'e2e (macos-latest)': 2,
+    'e2e async (macos-latest)': 20,
+    'e2e sync (macos-latest)': 20,
 };
 
 function job(name) {
@@ -74,9 +76,10 @@ describe('the workflow that gates a pull request (ci.yml)', () => {
     });
 
     /**
-     * A hung job bills until the runner gives up, six hours later, at its multiple. The full verify
-     * on Linux, the one job that builds and checks everything, and the e2e of both apps on Windows,
-     * the slowest runner, get more; macOS, billed at ten, keeps the common ceiling.
+     * A hung job holds its runner until it gives up, six hours later. The full verify on Linux, the
+     * one job that builds and checks everything, and the e2e of each app on Windows and macOS get
+     * more than the rest: the slowest test fails near the end, and its retry has to fit, because
+     * what it says of the failure is said when it ends.
      */
     it('puts a ceiling on every job', () => {
         for (const each of jobs) {
