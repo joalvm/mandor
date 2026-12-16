@@ -232,13 +232,15 @@ jobs:
 
     # Only where the app meets the system, or with the label `e2e:macos`, and not again once an
     # earlier commit proved it: the rule is in `tools/ci/changed-scope.mjs`. Each app on its own
-    # runner: both in a row outlast the common ceiling on a hosted Mac.
+    # runner: both in a row outlast any ceiling worth having on a hosted Mac. One Mac takes twice
+    # as long as the next, so the ceiling leaves room to retry the longest test on a slow one: a
+    # retry cut short takes with it the reason the first try failed.
     e2e-macos-async:
         name: e2e async (macos-latest)
         needs: verify-linux
         if: needs.verify-linux.outputs.e2e-macos-async == 'true'
         runs-on: macos-latest
-        timeout-minutes: 15
+        timeout-minutes: 20
         steps:
             - uses: actions/checkout@v7
             - uses: ./.github/actions/e2e
@@ -250,7 +252,7 @@ jobs:
         needs: verify-linux
         if: needs.verify-linux.outputs.e2e-macos-sync == 'true'
         runs-on: macos-latest
-        timeout-minutes: 15
+        timeout-minutes: 20
         steps:
             - uses: actions/checkout@v7
             - uses: ./.github/actions/e2e
