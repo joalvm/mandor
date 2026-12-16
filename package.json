@@ -52,7 +52,7 @@
     },
     "devDependencies": {
         "@eslint/js": "10.0.1",
-        "@playwright/test": "1.65.2",
+        "@playwright/test": "1.66.0",
         "@stylistic/eslint-plugin": "6.1.0",
         "@tailwindcss/vite": "4.3.5",
         "@testing-library/jest-dom": "8.0.0",
@@ -60,13 +60,13 @@
         "@typescript-eslint/parser": "8.75.0",
         "@vitest/coverage-v8": "5.1.2",
         "dependency-cruiser": "18.9.1",
-        "eslint": "10.16.0",
+        "eslint": "10.17.0",
         "eslint-config-prettier": "10.2.0",
         "eslint-plugin-react-hooks": "7.1.1",
         "globals": "17.15.0",
         "graphql": "17.1.0",
         "jscpd": "5.4.3",
-        "jsdom": "31.0.1",
+        "jsdom": "31.2.0",
         "jsonc-parser": "3.3.1",
         "knip": "6.55.0",
         "npm-check-updates": "23.1.1",
@@ -92,12 +92,13 @@
         "js-beautify": {
             "glob": "15.0.3"
         },
-        "minimatch@^9.0.3": "11.0.12",
-        "minimatch@^10": "11.0.12",
+        "minimatch@^9.0.3": "11.0.13",
+        "minimatch@^10": "11.0.13",
         "parseuri": "file:packages/transport-async/vendor/parseuri",
-        "tar": "8.1.7",
+        "semver@~7.7.3": "7.8.6",
+        "tar": "8.1.8",
         "temp": {
-            "rimraf": "6.1.4"
+            "rimraf": "6.1.5"
         }
     },
     "allowScripts": {
