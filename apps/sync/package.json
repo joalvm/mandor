@@ -22,7 +22,7 @@
         "electron-updater": "6.8.11",
         "graphql": "17.1.0",
         "jsonc-parser": "3.3.1",
-        "tough-cookie": "6.1.0",
+        "tough-cookie": "6.1.1",
         "undici": "8.14.1"
     },
     "devDependencies": {
@@ -50,9 +50,9 @@
         "@mandor/validate": "0.0.0",
         "@mandor/vars": "0.0.0",
         "@mandor/workspace": "0.0.0",
-        "@playwright/test": "1.65.2",
+        "@playwright/test": "1.66.0",
         "@testing-library/react": "16.3.3",
-        "@types/node": "26.6.11",
+        "@types/node": "26.6.12",
         "@types/react": "19.3.3",
         "@types/react-dom": "19.3.0",
         "electron": "45.7.0",

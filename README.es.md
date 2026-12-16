@@ -174,6 +174,9 @@ de la versión nueva y abre la página para descargarla.
 
 ## Instalar
 
+Mandor está en beta, y cada release hasta hoy lo es. Una app instalada como 0.1.0 sigue el canal
+estable: elige **Beta** en **Ajustes → Actualizaciones** para recibir las próximas.
+
 Cada app tiene sus propios releases: la [web](https://joalvm.github.io/mandor/es/#download) ofrece
 el último de **Mandor Request** y de **Mandor Realtime**, y
 [Releases](https://github.com/joalvm/mandor/releases) los lista todos. Mientras las apps no lleven
