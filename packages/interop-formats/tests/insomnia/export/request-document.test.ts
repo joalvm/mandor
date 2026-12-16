@@ -161,4 +161,14 @@ describe('requestDocumentOf: what a row says of itself', () => {
             { name: 'X-Off', value: '2', disabled: true },
         ]);
     });
+
+    it('writes the `+` of a query row as the space it means, which Insomnia cannot send', () => {
+        const document = requestDocumentOf(
+            requestOf('buscar', { query: [{ key: 'a+b', value: 'c+{{d}}%2B', enabled: true }] }),
+            ['Tienda'],
+            undefined,
+        );
+
+        expect(document['parameters']).toEqual([{ name: 'a%20b', value: 'c%20{{ _.d }}%2B' }]);
+    });
 });

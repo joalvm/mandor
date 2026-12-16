@@ -95,4 +95,27 @@ describe('requestResourceOf', () => {
         expect(resourceOf({ tags: ['smoke', ' '] }).fields).toMatchObject({ tags: ['smoke'] });
         expect(resourceOf().fields).not.toHaveProperty('tags');
     });
+
+    it.each(['a%20b', 'a b'])('lists once a param the url writes as %j says', (listed) => {
+        const resource = resourceOf({
+            url: 'https://api.test/x?q=a%20b',
+            params: [rowOf('q', listed)],
+        });
+
+        expect(resource.fields['query']).toMatchObject([{ key: 'q', value: listed }]);
+    });
+
+    it.each([
+        ['a request Bruno encodes', { encodeUrl: true }, 'a%2Bb%20c'],
+        ['a request Bruno sends as written', { encodeUrl: false }, 'a+b%20c'],
+        ['a request that does not say', {}, 'a+b%20c'],
+    ])('keeps what %s does with a `+`', (_said, settings, value) => {
+        const resource = resourceOf({
+            url: 'https://api.test/x?q=a+b%20c',
+            params: [rowOf('q', 'a+b%20c')],
+            settings,
+        });
+
+        expect(resource.fields['query']).toMatchObject([{ key: 'q', value }]);
+    });
 });

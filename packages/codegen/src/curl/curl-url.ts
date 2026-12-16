@@ -1,4 +1,5 @@
 import type { RequestLine } from '@mandor/schema';
+import { literalQueryText } from '@mandor/vars';
 
 import type { CurlArg } from './curl-args.js';
 
@@ -56,6 +57,18 @@ export function isAddress(word: string): boolean {
     return HAS_SCHEME.test(plainAddress(word)) || word.startsWith('{{');
 }
 
+/** The rows of a query string, each name and value as written: what is sent is what was pasted. */
+export function writtenRows(query: string): RequestLine[] {
+    return query
+        .split('&')
+        .filter((pair) => pair !== '')
+        .map((pair) => {
+            const [name = '', ...value] = pair.split('=');
+
+            return row(name, value.join('='));
+        });
+}
+
 /**
  * The URL curl was given, clean, with the query moved to rows and the user apart. A host with no
  * scheme gets `http://`, curl's default, unless it starts with a placeholder that may bring its
@@ -71,17 +84,21 @@ export function curlUrl(raw: string): { url: string; query: RequestLine[]; user?
 
     return {
         url: complete ? address : `http://${address}`,
-        query: [...new URLSearchParams(params)].map(([key, value]) => row(key, value)),
+        query: writtenRows(params),
         ...(user ? { user } : {}),
     };
 }
 
-/** A `--url-query`: `name=value` as it reads, the `+` that asks curl not to encode it, or a name. */
-function urlQueryRow(value: string): RequestLine {
-    const text = value.replace(/^\+/, '');
-    const equals = text.indexOf('=');
+/**
+ * A `--url-query`: `name=value` or a name. curl encodes the value, so it is written to arrive as
+ * it reads; a leading `+` asks curl to send it as written.
+ */
+function urlQueryRow(option: string): RequestLine {
+    const asWritten = option.startsWith('+');
+    const [name = '', ...rest] = option.slice(asWritten ? 1 : 0).split('=');
+    const value = rest.join('=');
 
-    return equals < 0 ? row(text, '') : row(text.slice(0, equals), text.slice(equals + 1));
+    return row(name, asWritten ? value : literalQueryText(value));
 }
 
 /** The params the command adds to its URL one by one with `--url-query`. */

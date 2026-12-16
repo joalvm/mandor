@@ -9,6 +9,7 @@ import {
 import { requestItemBody, type HttpSend, type RequestLine } from '@mandor/schema';
 
 import type { InsomniaRequest, InsomniaRow } from '../document/insomnia-tree.js';
+import { spellPlus } from '../spell-plus.js';
 import { authOf } from './auth-of.js';
 import { requestBodyOf } from './body-of.js';
 import { originOf } from './origin-of.js';
@@ -23,6 +24,15 @@ export function linesOf(rows: readonly InsomniaRow[]): RequestLine[] {
         value: row.value,
         enabled: !row.disabled,
         ...optionalField('description', row.description),
+    }));
+}
+
+/** The query rows, their `+` written as Insomnia sends it. */
+export function queryLinesOf(rows: readonly InsomniaRow[]): RequestLine[] {
+    return linesOf(rows).map((line) => ({
+        ...line,
+        key: spellPlus(line.key, '%2B'),
+        value: spellPlus(line.value, '%2B'),
     }));
 }
 
@@ -46,7 +56,7 @@ export function requestResourceOf(
         name: request.name,
         method: request.method.toUpperCase(),
         url: path.url,
-        query: linesOf(request.parameters),
+        query: queryLinesOf(request.parameters),
         headers: linesOf(request.headers),
         pathParams: path.lines,
         body: body.body,

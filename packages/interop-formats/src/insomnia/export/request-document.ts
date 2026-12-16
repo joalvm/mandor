@@ -17,6 +17,7 @@ import {
 import { authDocumentOf } from './auth-document.js';
 import { bodyDocumentOf } from './body-document.js';
 import { insomniaIdOf } from './insomnia-id.js';
+import { queryRowsOf } from './query-rows.js';
 import { withReferences } from './reference-of.js';
 import { requestSettingsDocumentOf } from './request-settings-document.js';
 import { scriptsDocumentOf } from './scripts-document.js';
@@ -52,7 +53,7 @@ export function requestDocumentOf(
         },
         method: request.method,
         ...(body === undefined ? {} : { body }),
-        ...listedRows('parameters', describedRowsOf(request.query)),
+        ...listedRows('parameters', queryRowsOf(request.query)),
         ...listedRows('headers', describedRowsOf(inheritedHeaders(above, request.headers).sent)),
         ...listedRows('pathParameters', pathParametersOf(request)),
         ...(auth === undefined ? {} : { authentication: authDocumentOf(auth) }),

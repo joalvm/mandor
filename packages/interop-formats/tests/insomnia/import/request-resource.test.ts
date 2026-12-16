@@ -142,4 +142,15 @@ describe('requestResourceOf: what a row says of itself', () => {
             { key: 'X', value: 'b', enabled: true },
         ]);
     });
+
+    it('writes the `+` of a param as the `%2B` Insomnia sends, outside its tags', () => {
+        const resource = resourceOf({
+            parameters: [rowOf('a+b', 'c+d%20e'), rowOf('t', "{% base64 'x+y' %}+{{ _.z }}")],
+        });
+
+        expect(resource.fields['query']).toMatchObject([
+            { key: 'a%2Bb', value: 'c%2Bd%20e' },
+            { key: 't', value: "{% base64 'x+y' %}%2B{{z}}" },
+        ]);
+    });
 });

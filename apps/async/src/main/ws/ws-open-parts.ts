@@ -1,5 +1,5 @@
 import type { WsOpenRequest } from '@mandor/ipc';
-import { trimHeaderValue, type AuthParts } from '@mandor/vars';
+import { trimHeaderValue, urlWithQuery, type AuthParts } from '@mandor/vars';
 
 import type { ConnectionTemplate } from './connection-effects.js';
 import type { SocketOpenRequest } from './socket-manager.js';
@@ -88,19 +88,17 @@ export function handshakeParams(
 }
 // jscpd:ignore-end
 
-/** The query the auth produces rides on the resolved url, the way a browser appends it. */
-export function urlWithAuthQuery(base: string, query: readonly [string, string][]): string {
-    if (query.length === 0) {
+/** The params of the handshake and the query of the auth, on the resolved url. */
+export function urlWithAuthQuery(
+    base: string,
+    params: readonly [string, string][],
+    auth: readonly [string, string][],
+): string {
+    if (params.length === 0 && auth.length === 0) {
         return base;
     }
 
-    const parsed = new URL(base);
-
-    for (const [name, value] of query) {
-        parsed.searchParams.append(name, value);
-    }
-
-    return parsed.toString();
+    return urlWithQuery(base, { written: params, literal: auth });
 }
 
 /** Every template of the handshake by key: `url`, `header:<name>`, `param:<i>:key|value`. */

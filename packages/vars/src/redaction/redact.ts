@@ -1,3 +1,4 @@
+import { encodeQueryName, encodeQueryValue } from '../query/query-text.js';
 import { tooShortToHide } from './too-short-to-hide.js';
 
 /** What stands where a secret was. One fixed marker, so a reader knows what happened. */
@@ -5,16 +6,18 @@ export const REDACTED = '[redacted]';
 
 /**
  * The spellings a secret takes inside a URL, longest first: the value as the keychain keeps it,
- * as a path segment (`encodeURIComponent`) and as a query value (`URLSearchParams`, where a
- * space is `+`). A shorter spelling can be a piece of a longer one, so the longest goes first
- * and the shorter finds nothing left of it to eat.
+ * as a path segment (`encodeURIComponent`), as a literal query value (`URLSearchParams`, where
+ * a space is `+`) and as the name or the value of a query row writes it. A shorter spelling can be a
+ * piece of a longer one, so the longest goes first and the shorter finds nothing left of it to
+ * eat.
  */
 export function spellingsOf(secret: string): string[] {
     const asQuery = new URLSearchParams([['', secret]]).toString().slice(1);
+    const asName = encodeQueryName(secret);
+    const asValue = encodeQueryValue(secret);
+    const spellings = new Set([secret, encodeURIComponent(secret), asQuery, asName, asValue]);
 
-    return [...new Set([secret, encodeURIComponent(secret), asQuery])].sort(
-        (first, second) => second.length - first.length,
-    );
+    return [...spellings].sort((first, second) => second.length - first.length);
 }
 
 /**
@@ -44,7 +47,7 @@ export function redactSpellings(text: string, spellings: readonly string[]): str
     return redacted;
 }
 
-/** Replaces every secret value in the text with the marker, in the three spellings of a URL. */
+/** Replaces every secret value in the text with the marker, in the spellings of a URL. */
 export function redact(text: string, secrets: readonly string[]): string {
     return redactSpellings(text, spellingsToHide(secrets));
 }

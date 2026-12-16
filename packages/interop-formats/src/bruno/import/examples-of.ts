@@ -6,7 +6,7 @@ import {
     type SendableBody,
 } from '@mandor/schema';
 
-import type { BrunoExample, BrunoRow } from '../document/bruno-tree.js';
+import type { BrunoExample, BrunoRow, BrunoSettings } from '../document/bruno-tree.js';
 import { requestBodyOf } from './body-of.js';
 import { cookiesOfHeaders } from './example-cookies.js';
 import { queryOfUrl } from './query-of-url.js';
@@ -36,7 +36,11 @@ function headersOf(rows: readonly BrunoRow[]): Pick<RequestExample, 'headers'> {
 }
 
 /** Of the request it answered, Mandor keeps what it changes of `parent`. */
-function requestOf(example: BrunoExample, parent: HttpSend): ExampleMapping {
+function requestOf(
+    example: BrunoExample,
+    parent: HttpSend,
+    settings: BrunoSettings | undefined,
+): ExampleMapping {
     const answer = answerOf(example);
 
     if (example.request === undefined) {
@@ -45,7 +49,7 @@ function requestOf(example: BrunoExample, parent: HttpSend): ExampleMapping {
 
     const { url, headers, params, pathParams } = example.request;
     const body = requestBodyOf(example.request.body);
-    const query = queryOfUrl(url, params);
+    const query = queryOfUrl(url, params, settings);
     const request = exampleOverrides(parent, {
         ...parent,
         query: linesOf(query.rows),
@@ -86,8 +90,9 @@ function answerOf({ name, status, headers, bodyType, body }: BrunoExample): Requ
 export function examplesOf(
     examples: readonly BrunoExample[],
     parent: HttpSend,
+    settings?: BrunoSettings,
 ): { examples: RequestExample<SendableBody>[]; degradations: Degradation[] } {
-    const mapped = examples.map((example) => requestOf(example, parent));
+    const mapped = examples.map((example) => requestOf(example, parent, settings));
 
     return {
         examples: mapped.map(({ example }) => example),

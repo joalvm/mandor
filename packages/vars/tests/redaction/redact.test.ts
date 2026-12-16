@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { REDACTED, redact, redactSpellings, spellingsToHide } from '../../src/index.js';
+import { encodeQueryName, encodeQueryValue } from '../../src/query/query-text.js';
 
 describe('redacting a text', () => {
     /**
@@ -43,6 +44,16 @@ describe('redacting a text', () => {
      * `encodeURIComponent` into `%20`. Neither matches the literal, and the URL travels to the
      * response, the history and the snippets.
      */
+    /** A query row sends its own `+` as written: a spelling none of the others is. */
+    it.each(['ab+cd/e f==', 'a b%20c-token', 'to=ken;(x),y'])(
+        'hides %j as the name or the value of a query row writes it',
+        (secret) => {
+            const sent = `GET /?${encodeQueryName(secret)}=1&key=${encodeQueryValue(secret)}`;
+
+            expect(redact(sent, [secret])).toBe(`GET /?${REDACTED}=1&key=${REDACTED}`);
+        },
+    );
+
     it('hides a secret in the three spellings a URL gives it', () => {
         const secret = 'tok en/42?';
         const asQuery = new URLSearchParams([['key', secret]]).toString();
@@ -74,6 +85,7 @@ describe('spelling a list of secrets once for many texts', () => {
         expect(spellingsToHide(['123', 'tok en/42'])).toEqual([
             'tok%20en%2F42',
             'tok+en%2F42',
+            'tok%20en/42',
             'tok en/42',
         ]);
     });

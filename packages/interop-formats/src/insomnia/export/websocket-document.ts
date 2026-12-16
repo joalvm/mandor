@@ -9,6 +9,7 @@ import type { ConcreteAuth, Connection } from '@mandor/schema';
 
 import { authDocumentOf } from './auth-document.js';
 import { insomniaIdOf } from './insomnia-id.js';
+import { queryRowsOf } from './query-rows.js';
 import { withReferences } from './reference-of.js';
 
 /**
@@ -31,7 +32,7 @@ export function websocketDocumentOf(
                 ? {}
                 : { description: connection.description }),
         },
-        ...listedRows('parameters', describedRowsOf(connection.params ?? [])),
+        ...listedRows('parameters', queryRowsOf(connection.params ?? [])),
         ...listedRows('headers', websocketHeaderRows(connection, describedRowsOf)),
         ...(auth === undefined ? {} : { authentication: authDocumentOf(auth) }),
     };

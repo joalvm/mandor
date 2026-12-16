@@ -28,6 +28,8 @@ La autenticación se resuelve con el resto de la petición. `effectiveAuth` reco
 
 `assertSafeAuthority` rechaza una plantilla de URL cuyo host contiene una variable con `/`, `@`, `?` o `#`: después de resolver, `a@evil.test` ya no se distingue de un host escrito a mano. Es la única clase del paquete, `UnsafeAuthorityError`. `pathPlaceholdersOf` y `mapPathPlaceholders` leen y sustituyen los `{nombre}` del path de una URL sin tocar host, query ni fragmento.
 
+`urlWithQuery` agrega a una URL las filas de la query y los valores literales (una credencial) sin reescribir la que ya traía. En una fila, `%XX` válido, `+` y `! $ ( ) * , : @ / ?` salen tal cual (y `=` en un valor), el espacio sale `%20` y el resto se codifica, incluidos `;`, `[ ] { } | \ ^` y `'`, que algunos servidores leen mal o rechazan; `literalQueryText` escribe un valor para que una fila lo envíe sin cambios y `readQueryText` dice lo que un servidor lee de ella. `encodeQueryPairTemplate` escribe una fila como sale, con sus `{{nombre}}` intactos, para las URL que guardan otros formatos.
+
 Las funciones de presentación no resuelven valores: `templateStretches` clasifica fragmentos con su `TemplateTone` y `openVariable` detecta el nombre incompleto junto al cursor. Revisa [`src/resolution/`](src/resolution/) para el motor, [`src/auth/`](src/auth/) para la autenticación y [`src/redaction/`](src/redaction/) para el ocultamiento. Pruebas: `npm run ci:test -- packages/vars`.
 
 ## Uso y cambios

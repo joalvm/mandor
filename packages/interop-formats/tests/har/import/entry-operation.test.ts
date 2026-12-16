@@ -45,6 +45,23 @@ describe('operationOf', () => {
         });
     });
 
+    it('keeps the query of the url as it was written', () => {
+        const url = new URL('https://api.example.test/s?q=a%20b+c%2B&flag&&q=2=3');
+
+        const { http } = operationOf({
+            entries: [entryOf('GET', url.href, { response: OK })],
+            url,
+            method: 'GET',
+            summary: 'GET /s',
+        });
+
+        expect(http?.parameters.map((row) => [row.name, row.value])).toEqual([
+            ['q', 'a%20b+c%2B'],
+            ['flag', ''],
+            ['q', '2=3'],
+        ]);
+    });
+
     it('turns the query into rows that are on, before the headers', () => {
         const result = operation([
             entryOf('GET', URL_OF.href, {

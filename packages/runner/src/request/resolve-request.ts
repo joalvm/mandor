@@ -4,9 +4,11 @@ import {
     assertSafeAuthority,
     resolveTemplates,
     trimHeaderValue,
+    urlWithQuery,
     withDefaultScheme,
     type AuthParts,
     type AuthSigning,
+    type QueryPairs,
     type VariableScope,
 } from '@mandor/vars';
 
@@ -51,16 +53,10 @@ export type WireRequest = WireSettings & {
     guarded?: GuardedRequest | undefined;
 };
 
-/** The url with the query rows appended after whatever query the user wrote in it. */
-function urlWithQuery(url: string, query: [string, string][]): string | null {
+/** The url as it is sent, or null when it is not an absolute one. */
+function sentUrl(url: string, query: QueryPairs): string | null {
     try {
-        const parsed = new URL(url);
-
-        for (const [key, value] of query) {
-            parsed.searchParams.append(key, value);
-        }
-
-        return parsed.toString();
+        return urlWithQuery(url, query);
     } catch {
         return null;
     }
@@ -217,10 +213,10 @@ export async function resolvedRequestOf(
     }
 
     // A url typed without its scheme goes over http, as a browser bar takes it.
-    const url = urlWithQuery(withDefaultScheme(filled.url, 'http'), [
-        ...resolvedPairs('query', request.query, values),
-        ...parts.query,
-    ]);
+    const url = sentUrl(withDefaultScheme(filled.url, 'http'), {
+        written: resolvedPairs('query', request.query, values),
+        literal: parts.query,
+    });
 
     if (url === null) {
         return failure('bad-request', 'the url is not an absolute url');

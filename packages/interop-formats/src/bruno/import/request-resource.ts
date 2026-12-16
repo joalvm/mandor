@@ -30,7 +30,7 @@ export function requestResourceOf(
 ): ImportResource {
     const body = requestBodyOf(request.body);
     const auth = authOf(request.auth, 'request');
-    const query = queryOfUrl(request.url, request.params);
+    const query = queryOfUrl(request.url, request.params, request.settings);
     const path = pathParamsOf(query.url, request.pathParams);
     const settings = requestSettingsOf(request.settings);
     const parent: HttpSend = {
@@ -47,7 +47,7 @@ export function requestResourceOf(
         auth: auth.auth,
         scripts: request.scripts,
     };
-    const examples = examplesOf(request.examples, parent);
+    const examples = examplesOf(request.examples, parent, request.settings);
     const item: HttpSend = { ...parent, examples: examples.examples };
     const tags = request.tags.filter((tag) => tag.trim() !== '');
     const fields = definedOnly({

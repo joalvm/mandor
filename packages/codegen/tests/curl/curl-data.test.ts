@@ -35,15 +35,16 @@ describe('a piece of the body a curl names', () => {
     });
 
     it.each([
-        ['content', 'a b {{x}}', 'a%20b%20{{x}}'],
-        ['=content', '=a&b', 'a%26b'],
-        ['name=content', 'q=a b {{x}}', 'q=a%20b%20{{x}}'],
-        ['name=content with an @', 'q=a@b', 'q=a%40b'],
-    ])('encodes the content of a urlencode part: %s', (_shape, value, expected) => {
+        ['content', 'a b {{x}}', 'a%20b%20{{x}}', 'a b {{x}}'],
+        ['=content', '=a&b=c', 'a%26b%3Dc', 'a%26b%3Dc'],
+        ['name=content', 'q=a b {{x}}&=', 'q=a%20b%20{{x}}%26%3D', 'q=a b {{x}}%26='],
+        ['name=content with an @', 'q=a@b', 'q=a%40b', 'q=a@b'],
+    ])('encodes the content of a urlencode part: %s', (_shape, value, text, query) => {
         expect(dataPieceOf(part('urlencode', value))).toEqual({
             kind: 'text',
-            text: expected,
+            text,
             json: false,
+            query,
         });
     });
 

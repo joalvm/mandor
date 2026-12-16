@@ -1,5 +1,5 @@
 import type { Connection, Environment } from '@mandor/schema';
-import { composeScope, computeDynamicValues, resolveTemplates } from '@mandor/vars';
+import { composeScope, computeDynamicValues, resolveTemplates, urlWithQuery } from '@mandor/vars';
 
 /**
  * The url this connection dials, said in full: the template of the url with the enabled
@@ -25,7 +25,7 @@ export function effectiveUrlOf(
         composeScope({ dynamic: computeDynamicValues(), environment: varsOf(environment) }),
     );
 
-    return urlWithQuery(resolved.values['url'] ?? '', queryOf(connection, resolved.values));
+    return withParams(resolved.values['url'] ?? '', queryOf(connection, resolved.values));
 }
 
 /** The pairs the table says, resolved: on lines only, and only the ones with a name. */
@@ -58,19 +58,13 @@ function varsOf(environment: Environment | undefined): Record<string, string> {
 }
 
 /** The query rides the way main appends it, so the bar never promises a different url. */
-function urlWithQuery(base: string, query: readonly [string, string][]): string {
+function withParams(base: string, query: readonly [string, string][]): string {
     if (query.length === 0) {
         return base;
     }
 
     try {
-        const parsed = new URL(base);
-
-        for (const [name, value] of query) {
-            parsed.searchParams.append(name, value);
-        }
-
-        return parsed.toString();
+        return urlWithQuery(base, { written: query });
     } catch {
         return base;
     }

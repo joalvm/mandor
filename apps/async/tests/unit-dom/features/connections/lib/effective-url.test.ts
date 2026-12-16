@@ -34,6 +34,15 @@ describe('effectiveUrlOf', () => {
         expect(url).toBe('wss://gateway.example/socket?live=1&room=1&team=a');
     });
 
+    it('shows a param as it leaves: the escape and the plus as written', () => {
+        const url = effectiveUrlOf(
+            connectionOf({ params: [{ key: 'q', value: 'a%20b+c d', enabled: true }] }),
+            NO_ENVIRONMENT,
+        );
+
+        expect(url).toBe('wss://gateway.example/socket?q=a%20b+c%20d');
+    });
+
     it('resolves the variables against the environment the connection owns', () => {
         const environment: Environment = {
             id: 'local',

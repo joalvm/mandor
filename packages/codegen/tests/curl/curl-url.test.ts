@@ -23,9 +23,9 @@ describe('the URL of a curl command', () => {
         });
     });
 
-    it('decodes the query and keeps the placeholders and repeated keys', () => {
-        expect(curlUrl('{{baseUrl}}/a?q=a%20b&t={{x}}&t=2').query).toEqual([
-            { key: 'q', value: 'a b', enabled: true },
+    it('keeps the query as written, with its placeholders and repeated keys', () => {
+        expect(curlUrl('{{baseUrl}}/a?q=a%20b+c%2B&t={{x}}&t=2').query).toEqual([
+            { key: 'q', value: 'a%20b+c%2B', enabled: true },
             { key: 't', value: '{{x}}', enabled: true },
             { key: 't', value: '2', enabled: true },
         ]);
@@ -116,6 +116,14 @@ describe('the params of --url-query', () => {
             { key: 'a', value: 'b c', enabled: true },
             { key: 'd', value: '', enabled: true },
             { key: 'e', value: 'f=g', enabled: true },
+        ]);
+    });
+
+    /** curl encodes the content: what a row would let through has to be written escaped. */
+    it('writes the content curl would encode so that it leaves as curl sends it', () => {
+        expect(urlQueryRows([arg('q=a%20b+c'), arg('+r=a%20b+c')])).toEqual([
+            { key: 'q', value: 'a%2520b%2Bc', enabled: true },
+            { key: 'r', value: 'a%20b+c', enabled: true },
         ]);
     });
 

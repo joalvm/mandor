@@ -68,14 +68,23 @@ export function operationOf(input: {
     };
 }
 
+/** The query of the url, each name and value as written: `searchParams` would decode them. */
 function queryOf(url: URL): InteropParameter[] {
-    return [...url.searchParams].map(([name, value]) => ({
-        name,
-        in: 'query',
-        required: false,
-        value,
-        enabled: true,
-    }));
+    return url.search
+        .slice(1)
+        .split('&')
+        .filter((pair) => pair !== '')
+        .map((pair) => {
+            const [name = '', ...value] = pair.split('=');
+
+            return {
+                name,
+                in: 'query',
+                required: false,
+                value: value.join('='),
+                enabled: true,
+            };
+        });
 }
 
 function headersOf(entry: HarEntry): InteropParameter[] {

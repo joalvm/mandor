@@ -163,4 +163,14 @@ describe('websocketResourceOf: what a row says of itself', () => {
             params: [{ key: 'room', value: '1', enabled: true, description: 'Cuál' }],
         });
     });
+
+    it('writes the `+` of a param as the `%2B` Insomnia sends', () => {
+        const resource = websocketResourceOf(
+            websocketNode({ parameters: [rowOf('room', 'a+b')] }),
+            'workspace:wrk_1',
+            'chat',
+        );
+
+        expect(resource.fields['params']).toMatchObject([{ key: 'room', value: 'a%2Bb' }]);
+    });
 });

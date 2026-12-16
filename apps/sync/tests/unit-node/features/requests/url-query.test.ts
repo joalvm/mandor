@@ -33,4 +33,12 @@ describe('the url a person reads and the query the request carries', () => {
         });
         expect(splitUrlOf('{{base}}/a')).toEqual({ query: [], url: '{{base}}/a' });
     });
+
+    /** What is typed in the bar stays in sight: no escape is read or written on the way. */
+    it('reads back the line it splits, escapes and pluses included', () => {
+        const typed = '{{base}}/a?q=a%20b+c&r=100%&s=%ZZ';
+        const { query, url } = splitUrlOf(typed);
+
+        expect(composeUrlOf(url, query)).toBe(typed);
+    });
 });

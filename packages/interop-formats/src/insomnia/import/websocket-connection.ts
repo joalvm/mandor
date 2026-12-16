@@ -7,7 +7,7 @@ import {
 
 import type { InsomniaWebSocket } from '../document/insomnia-tree.js';
 import { authOf } from './auth-of.js';
-import { linesOf } from './request-resource.js';
+import { linesOf, queryLinesOf } from './request-resource.js';
 import { withTemplates } from './template-of.js';
 
 /**
@@ -38,7 +38,7 @@ export function websocketResourceOf(
     const mapped = withTemplates({
         url: dialedUrlOf(socket),
         headers: linesOf(socket.headers),
-        query: linesOf(socket.parameters),
+        query: queryLinesOf(socket.parameters),
         description: socket.description,
         auth: auth.auth,
     });

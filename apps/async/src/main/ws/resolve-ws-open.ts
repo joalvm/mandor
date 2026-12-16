@@ -205,10 +205,7 @@ export async function resolveWsOpen(
         request: {
             connectionId: input.connectionId,
             transport: input.transport,
-            url: urlWithAuthQuery(url, [
-                ...handshakeParams(handshake.values, template),
-                ...parts.query,
-            ]),
+            url: urlWithAuthQuery(url, handshakeParams(handshake.values, template), parts.query),
             headers: headersWithAuth(handshakeHeaders(handshake.values), parts.headers),
             ...socketioFieldsOf(input.socketio),
             ...graphqlFieldsOf(input, handshake.composed, handshake.secretsOff !== null),
