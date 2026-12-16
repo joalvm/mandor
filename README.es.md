@@ -9,7 +9,7 @@
 Sin cuenta. Sin nube nuestra. Sin telemetría.<br />
 Tus requests, sockets y secretos se quedan en tu máquina, en archivos que puedes leer.
 
-[English](README.md) · **Español** · [Sitio web](https://joalvm.github.io/mandor/es/)
+[English](README.md) · **Español** · [Sitio web](https://joalvm.github.io/mandor/es/) · [Patrocina](#patrocina-mandor)
 
 </div>
 
@@ -197,6 +197,21 @@ salió del workflow de release de este repositorio, en ese tag. Con la
 ```sh
 gh attestation verify <archivo> --repo joalvm/mandor
 ```
+
+## Patrocina Mandor
+
+Mandor es gratis y lo seguirá siendo. Lo construye y mantiene una sola persona en su tiempo libre.
+Si te ahorra tiempo a ti o a tu equipo,
+[patrocinarlo en GitHub](https://github.com/sponsors/joalvm) lo mantiene en marcha. El patrocinio
+paga:
+
+- **Instaladores firmados.** Una cuenta de desarrollador de Apple y un certificado de firma de
+  código para Windows, para que el sistema deje de advertirte antes del primer arranque.
+- **Tiempo para mantener dos apps y una línea de comandos** en Windows, macOS y Linux.
+
+Un patrocinio único ayuda tanto como uno mensual, y una empresa puede patrocinar desde su
+organización de GitHub, con su logo en este README. ¿No puedes patrocinar? Una estrella, un
+reporte de error o recomendarlo a un colega también ayuda.
 
 ## Contribuir
 

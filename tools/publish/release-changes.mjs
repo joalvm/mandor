@@ -18,6 +18,11 @@ const SECTIONS = [
 
 const KIND_OF_TYPE = { feat: 'feat', fix: 'fix' };
 
+const SPONSOR = [
+    'Mandor es gratis y se mantiene en tiempo libre. Si te ahorra tiempo,',
+    '[patrocínalo en GitHub](https://github.com/sponsors/joalvm).',
+].join(' ');
+
 function kindOf(type, scope) {
     if (type === 'build' && scope?.startsWith('deps') === true) {
         return 'deps';
@@ -64,7 +69,8 @@ function sectionOf(section, changes) {
 
 /**
  * The notes of a release: what changed for the person who installs it, how to check where the
- * files came from, since nothing is signed by a certificate, and the full comparison.
+ * files came from, since nothing is signed by a certificate, where to sponsor the project, and the
+ * full comparison.
  */
 export function releaseNotes({ changes, repository, compare }) {
     const body = SECTIONS.flatMap((section) => sectionOf(section, changes));
@@ -74,5 +80,5 @@ export function releaseNotes({ changes, repository, compare }) {
     ].join(' ');
     const tail = compare === undefined ? [] : ['', `**Cambios:** ${compare}`];
 
-    return [...body, check, ...tail, ''].join('\n');
+    return [...body, check, '', SPONSOR, ...tail, ''].join('\n');
 }

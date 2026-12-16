@@ -9,7 +9,7 @@
 No account. No cloud of ours. No telemetry.<br />
 Your requests, sockets and secrets stay on your machine, in files you can read.
 
-**English** · [Español](README.es.md) · [Website](https://joalvm.github.io/mandor/)
+**English** · [Español](README.es.md) · [Website](https://joalvm.github.io/mandor/) · [Sponsor](#sponsor-mandor)
 
 </div>
 
@@ -191,6 +191,20 @@ out of this repository's release workflow, at that tag. With the
 ```sh
 gh attestation verify <file> --repo joalvm/mandor
 ```
+
+## Sponsor Mandor
+
+Mandor is free and stays free. One developer builds and maintains it in their spare time. If it
+saves you or your team time, [sponsoring it on GitHub](https://github.com/sponsors/joalvm) keeps
+it moving. Sponsorship pays for:
+
+- **Signed installers.** An Apple Developer account and a code-signing certificate for Windows, so
+  the system stops warning you before the first launch.
+- **Time to maintain two apps and a command line** on Windows, macOS and Linux.
+
+A one-time sponsorship helps as much as a monthly one, and a company can sponsor from its GitHub
+organization, with its logo in this README. Can't sponsor? A star, a bug report or a word to a
+colleague helps too.
 
 ## Contributing
 
