@@ -88,6 +88,12 @@ describe('the notes of a release', () => {
         expect(notes).not.toContain('##');
     });
 
+    it('says where the project can be sponsored', () => {
+        const notes = releaseNotes({ changes, repository: 'joalvm/mandor', compare: undefined });
+
+        expect(notes).toContain('[patrocínalo en GitHub](https://github.com/sponsors/joalvm)');
+    });
+
     it('ends on the full comparison with the release before', () => {
         const compare = 'https://github.com/joalvm/mandor/compare/request-v0.1.0...request-v0.2.0';
         const notes = releaseNotes({ changes, repository: 'joalvm/mandor', compare });
