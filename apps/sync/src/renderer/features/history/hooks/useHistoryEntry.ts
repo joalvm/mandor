@@ -47,5 +47,5 @@ export function useHistoryEntry(workspaceId: string, id: string | null): EntrySt
         };
     }, [workspaceId, id]);
 
-    return read !== null && read.id === id ? read.result : LOADING;
+    return read?.id === id ? read.result : LOADING;
 }
