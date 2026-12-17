@@ -1,5 +1,4 @@
-import type { RequestLine } from '@mandor/schema';
-import { sentPairTemplateOf } from '@mandor/vars';
+import { type RequestLine, sentPairTemplateOf } from '@mandor/schema';
 
 type Address = {
     url: string;

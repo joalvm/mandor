@@ -1,4 +1,4 @@
-import { encodeQueryPairTemplate, readQueryText } from '@mandor/vars';
+import { encodeQueryPairTemplate, readQueryText } from '@mandor/schema';
 
 import type { BrunoRow, BrunoSettings } from '../document/bruno-tree.js';
 

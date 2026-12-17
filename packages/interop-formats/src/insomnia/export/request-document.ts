@@ -7,13 +7,13 @@ import {
     type WorkspaceFolderNode,
 } from '@mandor/interop-core';
 import {
-    inheritedHeaders,
-    parseHttpSend,
     type CollectionItem,
     type ConcreteAuth,
+    decodedEscapes,
     type HttpSend,
+    inheritedHeaders,
+    parseHttpSend,
 } from '@mandor/schema';
-import { decodedEscapes } from '@mandor/vars';
 
 import { outsideCode } from '../outside-code.js';
 import { authDocumentOf } from './auth-document.js';

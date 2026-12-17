@@ -6,8 +6,7 @@ import {
     pathParamsOf,
     type ImportResource,
 } from '@mandor/interop-core';
-import { requestItemBody, type HttpSend, type RequestLine } from '@mandor/schema';
-import { literalEscapes } from '@mandor/vars';
+import { type HttpSend, literalEscapes, requestItemBody, type RequestLine } from '@mandor/schema';
 
 import type { InsomniaRequest, InsomniaRow } from '../document/insomnia-tree.js';
 import { outsideCode } from '../outside-code.js';

@@ -5,7 +5,12 @@ import {
     encodeQueryPairTemplate,
     encodeQueryValue,
 } from '../../src/query/query-text.js';
-import { literalQueryText, readQueryText } from '../../src/index.js';
+import {
+    literalQueryText,
+    readQueryText,
+    sentPairTemplateOf,
+    typedUrlText,
+} from '../../src/index.js';
 
 describe('the text of a query row on its way out', () => {
     it.each([
@@ -84,5 +89,21 @@ describe('a query row written into the url of a file', () => {
         expect(encodeQueryPairTemplate('a={{k}}', 'a&{{last}} b#%20+=/')).toBe(
             'a%3D{{k}}=a%26{{last}}%20b%23%20+=/',
         );
+    });
+});
+
+describe('a text of a url sent as typed', () => {
+    it('encodes only what the URL parser would drop or read as a fragment', () => {
+        expect(typedUrlText('a b#c\td;[é]%20+')).toBe('a%20b%23c%09d;[é]%20+');
+    });
+});
+
+describe('a row of the url kept in a file, by the setting', () => {
+    it.each([
+        ['unset', undefined, 'a%3B=x%20y{{z}}'],
+        ['on', true, 'a%3B=x%20y{{z}}'],
+        ['off', false, 'a;=x%20y{{z}}'],
+    ])('is written as it is sent with encoding %s', (_case, encodeUrl, written) => {
+        expect(sentPairTemplateOf(encodeUrl)('a;', 'x y{{z}}')).toBe(written);
     });
 });

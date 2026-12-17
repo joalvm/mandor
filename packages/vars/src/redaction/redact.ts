@@ -1,5 +1,6 @@
+import { encodeQueryName, encodeQueryValue, typedUrlText } from '@mandor/schema';
+
 import { encodePathValue } from '../path/path-value-text.js';
-import { encodeQueryName, encodeQueryValue, typedUrlText } from '../query/query-text.js';
 import { tooShortToHide } from './too-short-to-hide.js';
 
 /** What stands where a secret was. One fixed marker, so a reader knows what happened. */

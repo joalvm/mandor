@@ -1,3 +1,5 @@
+import { scanTemplate, type TemplateSegment } from '@mandor/schema';
+
 import {
     gatherMissing,
     gatherUsed,
@@ -7,7 +9,6 @@ import {
     type ResolveTextResult,
     withheldOf,
 } from './resolve-text-result.js';
-import { scanTemplate, type TemplateSegment } from './scan-template.js';
 import type { ScopeLevelName, VariableScope } from './variable-scope.js';
 import { lookupVariable } from './lookup-variable.js';
 

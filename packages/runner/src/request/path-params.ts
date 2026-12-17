@@ -1,4 +1,5 @@
-import { encodePathValue, mapPathPlaceholders, typedUrlText } from '@mandor/vars';
+import { typedUrlText } from '@mandor/schema';
+import { encodePathValue, mapPathPlaceholders } from '@mandor/vars';
 
 export type FilledPath = { ok: true; url: string } | { ok: false; name: string };
 

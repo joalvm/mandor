@@ -1,4 +1,4 @@
-import { encodeQueryName, encodeQueryValue, typedUrlText } from './query-text.js';
+import { encodeQueryName, encodeQueryValue, typedUrlText } from '@mandor/schema';
 
 type Pair = readonly [string, string];
 

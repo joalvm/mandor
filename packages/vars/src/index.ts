@@ -19,7 +19,6 @@ export {
     type ResolveOptions,
 } from './resolution/resolve-text.js';
 export { resolveTemplates } from './resolution/resolve-templates.js';
-export { scanTemplate, type TemplateSegment } from './resolution/scan-template.js';
 export { assertSafeAuthority } from './resolution/assert-safe-authority.js';
 export { sameDestination } from './resolution/same-destination.js';
 export { trimHeaderValue } from './resolution/trim-header-value.js';
@@ -37,18 +36,9 @@ export {
     type VariableTrace,
 } from './resolution/trace-variable.js';
 
-export { decodedEscapes, literalEscapes } from './escape/percent-escapes.js';
-
 export { mapPathPlaceholders, pathPlaceholdersOf } from './path/path-placeholders.js';
 export { encodePathValue } from './path/path-value-text.js';
 
-export {
-    encodeQueryPairTemplate,
-    literalQueryText,
-    sentPairTemplateOf,
-    readQueryText,
-    typedUrlText,
-} from './query/query-text.js';
 export { urlWithQuery, type QueryPairs } from './query/url-with-query.js';
 
 export { globalsSecretKey, secretKey } from './secret/secret-key.js';

@@ -1,5 +1,4 @@
-import type { RequestLine } from '@mandor/schema';
-import { literalQueryText } from '@mandor/vars';
+import { literalQueryText, type RequestLine } from '@mandor/schema';
 
 import type { CurlArg } from './curl-args.js';
 

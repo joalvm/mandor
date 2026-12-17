@@ -6,7 +6,7 @@ import type {
     InteropParameterPlace,
     InteropRequestBody,
 } from '@mandor/interop-core';
-import { decodedEscapes, readQueryText } from '@mandor/vars';
+import { decodedEscapes, readQueryText } from '@mandor/schema';
 
 import { HTTP_METHODS } from '../http-methods.js';
 import { responsesOf } from './document-responses.js';

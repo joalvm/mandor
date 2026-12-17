@@ -1,4 +1,4 @@
-import { literalQueryText, scanTemplate, type TemplateSegment } from '@mandor/vars';
+import { literalQueryText, scanTemplate, type TemplateSegment } from '@mandor/schema';
 
 import type { DataPart } from './curl-body-part.js';
 

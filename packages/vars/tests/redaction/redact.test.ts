@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { encodeQueryName, encodeQueryValue } from '@mandor/schema';
+
 import { REDACTED, redact, redactSpellings, spellingsToHide } from '../../src/index.js';
-import { encodeQueryName, encodeQueryValue } from '../../src/query/query-text.js';
 
 describe('redacting a text', () => {
     /**

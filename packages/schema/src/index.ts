@@ -385,3 +385,17 @@ export { byName } from './fields/by-name.js';
 export { effectiveEnvironment } from './workspace/effective-environment.js';
 export type { Workspace } from './workspace/workspace.js';
 export type { WorkspaceKind } from './workspace/workspace-kinds.js';
+
+export { decodedEscapes, literalEscapes } from './escape/percent-escapes.js';
+
+export {
+    encodeQueryName,
+    encodeQueryPairTemplate,
+    encodeQueryValue,
+    literalQueryText,
+    readQueryText,
+    sentPairTemplateOf,
+    typedUrlText,
+} from './query/query-text.js';
+
+export { scanTemplate, type TemplateSegment } from './resolution/scan-template.js';

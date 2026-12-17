@@ -6,16 +6,16 @@ import {
     type WorkspaceFolderNode,
 } from '@mandor/interop-core';
 import {
+    type CollectionItem,
     exampleRequest,
+    type HttpSend,
     inheritedHeaders,
     parseHttpSend,
-    type CollectionItem,
     type RequestExample,
-    type SendableBody,
-    type HttpSend,
     type ResponseCookie,
+    type SendableBody,
+    sentPairTemplateOf,
 } from '@mandor/schema';
-import { sentPairTemplateOf } from '@mandor/vars';
 
 import { authDocumentOf } from './auth-document.js';
 import { bodyDocumentOf, rowMarksOf, rowsOf } from './body-document.js';

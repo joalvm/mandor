@@ -3,7 +3,7 @@ import {
     type InteropParameter,
     type InteropParameterPlace,
 } from '@mandor/interop-core';
-import { literalEscapes, literalQueryText } from '@mandor/vars';
+import { literalEscapes, literalQueryText } from '@mandor/schema';
 
 import { asRecord, listAt, recordAt, textAt } from '../document/node-access.js';
 import { exampleText } from './example-text.js';
