@@ -27,6 +27,7 @@ const REQUIRED = [
 
 /** The jobs whose ceiling is above the common one, measured on the hosted runners. */
 const LONGER_CEILINGS = {
+    gate: 2,
     'verify (ubuntu-latest)': 2,
     'tests and build (ubuntu-latest)': 20,
     'e2e (ubuntu-latest)': 20,
@@ -58,10 +59,12 @@ function commands(steps) {
 }
 
 describe('the workflow that gates a pull request (ci.yml)', () => {
-    it('runs on a pull request to main and on nothing else', () => {
-        expect(Object.keys(workflow.on)).toEqual(['pull_request']);
+    /** The queue runs this workflow on the tree it built, once; nothing else runs it. */
+    it('runs on a pull request to main and on a merge queue entry, and on nothing else', () => {
+        expect(Object.keys(workflow.on)).toEqual(['pull_request', 'merge_group']);
         expect(workflow.on.pull_request.branches).toEqual(['main']);
         expect(workflow.on.pull_request).not.toHaveProperty('types');
+        expect(workflow.on.merge_group).toEqual({ types: ['checks_requested'] });
     });
 
     /**
@@ -205,9 +208,28 @@ describe('the workflow that gates a pull request (ci.yml)', () => {
 
         expect(scope.env).toMatchObject({
             HEAD_REF: '${{ github.head_ref }}',
-            HEAD_SHA: '${{ github.event.pull_request.head.sha }}',
             RUN_ID: '${{ github.run_id }}',
         });
+    });
+
+    /**
+     * A queue entry has no pull request: its range is the one the queue built, the labels are not
+     * asked for, and the script is told which event it is reading.
+     */
+    it('reads the range the queue built when a queue entry runs', () => {
+        const scope = job('tests and build (ubuntu-latest)').steps.find(
+            (step) => step.id === 'scope',
+        );
+
+        expect(scope.env.CI_EVENT).toBe('${{ github.event_name }}');
+        expect(scope.env.HEAD_SHA).toBe(
+            '${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}',
+        );
+        expect(scope.env.QA_BASE).toBe(
+            "${{ github.event.merge_group.base_sha || format('origin/{0}', github.base_ref) }}",
+        );
+        expect(scope.env).not.toHaveProperty('QA_LABELS');
+        expect(scope.run).toMatch(/if \[ "\$CI_EVENT" != merge_group \]; then[\s\S]*gh pr view/u);
     });
 
     it('reads the labels live and not from the event that started the run', () => {

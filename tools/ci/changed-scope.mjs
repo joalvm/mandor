@@ -11,8 +11,13 @@
  * node it accepts when the change reaches what it ships.
  *
  * Usage, in a workflow: `node tools/ci/changed-scope.mjs` with `QA_BASE` (the base to diff
- * against), `QA_LABELS` (the labels of the pull request, as JSON), `HEAD_REF`, `HEAD_SHA` and
- * `RUN_ID` in the environment. It writes one `name=true|false` per check to `GITHUB_OUTPUT`.
+ * against), `QA_LABELS` (the labels of the pull request, as JSON), `HEAD_REF`, `HEAD_SHA`,
+ * `RUN_ID` and `CI_EVENT` (the name of the event) in the environment. It writes one
+ * `name=true|false` per check to `GITHUB_OUTPUT`.
+ *
+ * A merge queue entry (`CI_EVENT=merge_group`) has no pull request: `QA_BASE` and `HEAD_SHA` are the
+ * base and the head the queue built, labels count for nothing, and no earlier run is read, because
+ * the queue tests a tree no earlier run saw.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -126,16 +131,45 @@ export function cliScope(files, paths) {
     );
 }
 
-function changedFiles(base) {
-    return execFileSync('git', ['diff', '--name-only', `${base}...HEAD`], { encoding: 'utf8' })
+/**
+ * The range a run reads and the labels it counts. A pull request is read as checked out, against
+ * its base branch; a queue entry, between the base and the head the queue built.
+ *
+ * @param {Readonly<Record<string, string | undefined>>} env
+ * @returns {{ base: string; head: string; labels: string[] }}
+ */
+export function runRange(env) {
+    if (env['CI_EVENT'] !== 'merge_group') {
+        return {
+            base: env['QA_BASE'] ?? 'origin/main',
+            head: 'HEAD',
+            labels: JSON.parse(env['QA_LABELS'] ?? '[]'),
+        };
+    }
+
+    const { QA_BASE: base, HEAD_SHA: head } = env;
+
+    if (base === undefined || head === undefined) {
+        throw new Error(
+            'A merge queue entry needs QA_BASE and HEAD_SHA: the range the queue built.',
+        );
+    }
+
+    return { base, head, labels: [] };
+}
+
+function changedFiles(base, head) {
+    return execFileSync('git', ['diff', '--name-only', `${base}...${head}`], {
+        encoding: 'utf8',
+    })
         .split('\n')
         .map((line) => line.trim())
         .filter((line) => line.length > 0);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-    const labels = JSON.parse(process.env['QA_LABELS'] ?? '[]');
-    const files = changedFiles(process.env['QA_BASE'] ?? 'origin/main');
+    const { base, head, labels } = runRange(process.env);
+    const files = changedFiles(base, head);
     const checks = {
         ...checksToRun(
             scopeOf(files, labels),
@@ -143,6 +177,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
                 branch: process.env['HEAD_REF'] ?? '',
                 head: process.env['HEAD_SHA'] ?? 'HEAD',
                 runId: process.env['RUN_ID'] ?? '',
+                event: process.env['CI_EVENT'] ?? '',
             }),
             labels,
         ),

@@ -27,13 +27,32 @@ function stepsOf(document) {
 }
 
 describe('workflows', () => {
-    it('reserves the checks for pull requests targeting main', async () => {
+    it('reserves the checks for pull requests targeting main and for the merge queue', async () => {
         for (const name of ['ci', 'qa', 'installers']) {
             const source = await readFile(`.github/workflows/${name}.yml`, 'utf8');
             const workflow = parse(source);
 
             expect(workflow.on.pull_request.branches).toEqual(['main']);
             expect(workflow.on).not.toHaveProperty('push');
+        }
+    });
+
+    /** The queue runs the two checks `main` requires; the rest start from a pull request alone. */
+    it('runs the merge queue through the gate and the contribution rules and nothing else', async () => {
+        const names = await readdir('.github/workflows');
+        const sources = await Promise.all(
+            names.map((name) => readFile(`.github/workflows/${name}`, 'utf8')),
+        );
+        const onQueue = names.filter((_, index) =>
+            Object.hasOwn(parse(sources[index]).on, 'merge_group'),
+        );
+
+        expect(onQueue.sort()).toEqual(['ci.yml', 'qa.yml']);
+
+        for (const name of onQueue) {
+            const workflow = parse(sources[names.indexOf(name)]);
+
+            expect(workflow.on.merge_group).toEqual({ types: ['checks_requested'] });
         }
     });
 
