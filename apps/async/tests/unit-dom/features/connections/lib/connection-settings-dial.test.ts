@@ -30,7 +30,7 @@ describe('resolvedSocketio', () => {
             ackTimeoutMs: 10_000,
             maximumMessageSizeKiB: 102_400,
             enginePath: '/socket.io',
-            engineTransport: 'websocket-only',
+            engineTransport: 'polling-then-upgrade',
             namespace: '/',
             version: 'v4',
         });

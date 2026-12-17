@@ -8,13 +8,13 @@ import {
 import { DEFAULT_WEBSOCKET_OPTIONS } from '../../src/connection/websocket-options.js';
 
 describe('DEFAULT_SOCKETIO_OPTIONS', () => {
-    it('joins the root namespace over websocket only and waits ten seconds for an ack', () => {
+    it('joins the root namespace by polling then upgrade and waits ten seconds for an ack', () => {
         expect(DEFAULT_SOCKETIO_OPTIONS).toEqual({
             ackTimeoutMs: 10_000,
             auth: {},
             disabledAuth: {},
             enginePath: '/socket.io',
-            engineTransport: 'websocket-only',
+            engineTransport: 'polling-then-upgrade',
             maximumMessageSizeKiB: 102_400,
             namespace: '/',
             version: 'v4',
