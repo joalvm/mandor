@@ -561,6 +561,15 @@ cambia.
   (`BUNDLE_FORMAT`, un entero); la revisión del contrato, un semver propio (patch corrige
   descripciones y ejemplos, minor añade claves opcionales, major es un `BUNDLE_FORMAT` nuevo y su
   primer número es el formato que describe); y la versión de cada app.
+- **Un id no se repite.** Desde la revisión `1.1.1` (un parche: cambia la descripción y entran
+  casos inválidos, la forma del schema no), en las listas de `environments`, `connections` y
+  `graphqlSchemas` el `id` es único, y en `docs` el `name`, sin distinguir mayúsculas: cada uno es
+  el nombre de un archivo, y en Windows y macOS `Staging` y `staging` son el mismo. Un archivo que
+  repite uno se rechaza entero al leer (`refuseRepeatedIds`, en `schema`), nombrando el valor y la
+  línea de la segunda aparición: aceptarlo escribiría la segunda entrada sobre el archivo de la
+  primera. Un JSON Schema no puede decir «único por campo», así que sus casos van marcados
+  `schemaCannotSay`. La carpeta `1.1.1` está completa y sin publicar: entra en
+  `PUBLISHED_CONTRACT_REVISIONS` cuando salga una versión que la lleve.
 - **Congelado.** Una revisión que está en `PUBLISHED_CONTRACT_REVISIONS` no se edita. Su
   `SHA256SUMS` lo escribe `npm run contract` mientras la revisión no está en la lista, y
   `frozen-revision.test.ts` compara cada archivo con él: un byte cambiado, un archivo de más o de

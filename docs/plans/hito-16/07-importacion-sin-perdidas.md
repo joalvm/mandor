@@ -93,7 +93,7 @@ OpenAPI es de Request: fila de formatos de la tabla de apps de
 Un archivo nuevo en `schema` (`unique-ids.ts`), consumido por los dos esquemas de documento.
 Ningún paquete ni dependencia nueva.
 
-### [ ] Fase 1: Un archivo con ids repetidos no entra
+### [x] Fase 1: Un archivo con ids repetidos no entra
 
 **Objetivo.** Importar o validar un archivo de workspace con dos entradas del mismo id falla y
 nombra el id, en las apps, en `mandor validate` y en `mandor import`.

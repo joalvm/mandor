@@ -94,6 +94,21 @@ describe('mandor validate', () => {
         expect(err.text()).toBe('');
     });
 
+    it('names the id two entries share, and the line of the second, and exits 1', async () => {
+        const path = await written(
+            'docs.mandor.yaml',
+            corpusText('invalid/doc-name-repeated.mandor.yaml'),
+        );
+        const { code, out } = await run('validate', path);
+        const [problem, summary] = out.text().split('\n');
+
+        expect(code).toBe(EXIT_CODE.failed);
+        expect(problem).toContain(
+            `${path}:9:13  error  docs.1.name  "notes.md" is used by two docs`,
+        );
+        expect(summary).toBe(`${path} has 1 error.`);
+    });
+
     it('lets an unknown key through with a warning, and refuses it under --strict', async () => {
         const path = await written(
             'keys.mandor.yaml',
