@@ -37,6 +37,11 @@ export type ImportPlanEntry = {
      * all the same, and says so.
      */
     leftOut?: Degradation | undefined;
+    /**
+     * Set on a removal: whether a person changed the item after the import wrote it, the same
+     * reading that starts an update of it out of the import. An edited item is not pruned.
+     */
+    edited?: boolean | undefined;
 };
 
 /**
@@ -114,6 +119,7 @@ function removalsOf(
             name: current.name,
             resource: null,
             selected: false,
+            edited: drifted(current),
         }));
 }
 

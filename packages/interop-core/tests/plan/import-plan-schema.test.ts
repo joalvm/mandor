@@ -45,6 +45,34 @@ describe('parsing a plan of an import', () => {
         ).toBe(false);
     });
 
+    it('reads whether a removal was edited, so the flag crosses with the plan', () => {
+        const plan = importPlan(
+            [resource],
+            [
+                {
+                    place: 'item',
+                    route: 'pedidos/viejo',
+                    name: 'viejo',
+                    origin,
+                    fingerprint: 'what-the-item-reads-now',
+                },
+            ],
+            () => 'minted',
+        );
+        const removal = plan.entries.find(({ class: each }) => each === 'removal');
+
+        expect(removal).toMatchObject({ edited: false });
+        expect(importPlanSchema.parse(plan)).toEqual(plan);
+        expect(
+            importPlanSchema.parse({ ...plan, entries: [{ ...removal, edited: true }] }).entries[0]
+                ?.edited,
+        ).toBe(true);
+        expect(
+            importPlanSchema.safeParse({ ...plan, entries: [{ ...removal, edited: 'yes' }] })
+                .success,
+        ).toBe(false);
+    });
+
     it('reads a plan that names nobody', () => {
         const plan = importPlan([], [], () => 'minted');
 

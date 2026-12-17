@@ -312,7 +312,8 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
   app, qué formatos valen. Un formato que solo crea workspaces sale 2 con la app que lo importa.
   Entran las altas y las actualizaciones; lo editado a mano desde el último import, lo que choca
   con algo ajeno y lo que el documento ya no trae quedan fuera, y el reporte dice por qué.
-  `--prune` quita lo último; `--dry-run` cuenta sin escribir; `--json`, un documento. Un
+  `--prune` quita lo último, salvo lo que una persona editó desde que se importó: eso nunca se
+  poda y el reporte lo dice como `edited`; `--dry-run` cuenta sin escribir; `--json`, un documento. Un
   secreto importado queda con nombre y sin valor. Sale 1 si una entrada no se escribió.
 - **`validate <archivo>`**: dice si un archivo de workspace (`.mandor.yaml`) cumple el formato,
   leído como lo leen las apps (`parseMandorDocument`): lo que pasa aquí se importa. Lee ese

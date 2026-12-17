@@ -174,7 +174,7 @@ sería cambiar el texto que la persona guardó.
 
 **Cierre.** `npm run ci:test -- packages/interop-formats/tests/mandor packages/store-fs/tests/import`.
 
-### [ ] Fase 3: `--prune` no borra lo que una persona editó
+### [x] Fase 3: `--prune` no borra lo que una persona editó
 
 **Objetivo.** `mandor import --prune` deja en su sitio un item importado que alguien editó
 después, y lo dice.

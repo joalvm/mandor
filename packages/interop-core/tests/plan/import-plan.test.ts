@@ -100,6 +100,7 @@ describe('planning an import', () => {
             name: 'pedido borrado',
             resource: null,
             selected: false,
+            edited: false,
         });
     });
 

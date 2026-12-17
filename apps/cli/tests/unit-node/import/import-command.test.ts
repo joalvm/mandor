@@ -1,14 +1,15 @@
 import { execFileSync } from 'node:child_process';
-import { writeFile } from 'node:fs/promises';
+import { readdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import { initRepo } from '@mandor/git';
+import { collectionDir, readItem, writeItem } from '@mandor/store-fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { EXIT_CODE } from '../../../src/cli/exit-code.js';
 import { runMandor } from '../../../src/cli/run-mandor.js';
 import { IMPORT_USAGE } from '../../../src/cli/usage.js';
-import { type CliFixture, startCliFixture } from '../support/cli-fixture.js';
+import { type CliFixture, startCliFixture, WORKSPACE } from '../support/cli-fixture.js';
 import { SHOP_OPENAPI, SHOP_OPENAPI_NEXT } from '../support/shop-openapi.js';
 import { type TestIo, testIo } from '../support/test-io.js';
 
@@ -90,6 +91,44 @@ describe('mandor import', () => {
 
         expect(pruned.code).toBe(0);
         expect(await listed()).not.toContain('List orders');
+    });
+
+    /** The route of the item a document wrote, found as the disk holds it. */
+    async function routeOf(name: string): Promise<string> {
+        const files = await readdir(collectionDir(fixture.root, WORKSPACE), { recursive: true });
+
+        for (const file of files.filter((each) => each.endsWith('.yaml'))) {
+            const route = file.replaceAll('\\', '/').replace(/\.yaml$/u, '');
+            const item = await readItem(fixture.root, WORKSPACE, route).catch(() => null);
+
+            if (item?.name === name) {
+                return route;
+            }
+        }
+
+        throw new Error(`no item named ${name}`);
+    }
+
+    /** --prune is a person's word for "what the document dropped", not for what they changed. */
+    it('never prunes what a person edited since, even with --prune', async () => {
+        await run('import', spec, '--workspace', 'Payments');
+
+        const route = await routeOf('List orders');
+        const written = await readItem(fixture.root, WORKSPACE, route);
+
+        await writeItem(fixture.root, WORKSPACE, route, {
+            ...written,
+            body: { ...written.body, method: 'HEAD' },
+        });
+        await writeFile(spec, SHOP_OPENAPI_NEXT);
+
+        const kept = await run('import', spec, '--workspace', 'Payments', '--prune');
+
+        expect(kept.out.text()).toContain('edited since it was last imported');
+        expect(await readItem(fixture.root, WORKSPACE, route)).toMatchObject({
+            body: { method: 'HEAD' },
+        });
+        expect(await listed()).toMatch(/POST +Create order/);
     });
 
     it('tells what it would do with --dry-run, and writes nothing', async () => {
