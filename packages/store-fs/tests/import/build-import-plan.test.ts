@@ -132,6 +132,49 @@ describe('buildImportPlan', () => {
         });
     });
 
+    it('names a doc as the app will: by its front matter title, else by its file name', async () => {
+        function doc(route: string, text: string, name: string): ImportResource {
+            return { ...resource('doc', { text }), route, name };
+        }
+
+        const built = await buildImportPlan(
+            root,
+            readOf(
+                doc('guia.md', '---\ntitle: Guía de uso\n---\n# Hola', 'Name of the document'),
+                doc('notas.md', '# Sin front matter', 'Name of the document'),
+                doc('vacia.md', '---\ntitle: 7\n---\nx', 'Name of the document'),
+            ),
+            { ...KEEPS, scope: 'workspace', held: new Map() },
+        );
+
+        expect(built.plan.entries.map(({ name }) => name)).toEqual([
+            'Guía de uso',
+            'notas',
+            'vacia',
+        ]);
+        expect(built.plan.entries.map(({ resource }) => resource?.name)).toEqual([
+            'Guía de uso',
+            'notas',
+            'vacia',
+        ]);
+    });
+
+    it('does not use the title a document gives its doc: the text is what the app reads', async () => {
+        const named: ImportResource = {
+            ...resource('doc', { text: '---\ntitle: Del texto\n---\n' }),
+            route: 'a.md',
+            name: 'Del archivo',
+        };
+        const built = await buildImportPlan(root, readOf(named), {
+            ...KEEPS,
+            scope: 'workspace',
+            held: new Map(),
+        });
+
+        expect(built.plan.entries[0]?.name).toBe('Del texto');
+        expect(built.plan.entries[0]?.resource?.fields).toEqual(named.fields);
+    });
+
     it('tells of a global the origin already has with another value', async () => {
         await writeGlobals(root, {
             variables: [{ name: 'host', value: 'mine', enabled: true, secret: false }],

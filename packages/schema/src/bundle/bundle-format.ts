@@ -10,7 +10,7 @@ export const BUNDLE_FORMAT = 1;
  * changes descriptions and examples, a minor adds optional keys, and a major is a new
  * `BUNDLE_FORMAT`: a reader of the one before can no longer read the file.
  */
-export const WORKSPACE_CONTRACT_REVISION = '1.1.0';
+export const WORKSPACE_CONTRACT_REVISION = '1.1.1';
 
 /**
  * The revisions of the contract that are published, oldest first. Its files sit at the address of

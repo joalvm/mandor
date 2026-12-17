@@ -76,6 +76,20 @@ function keyOf({ place, route }: { place: ResourcePlace; route: string }): strin
     return `${place}:${route}`;
 }
 
+/**
+ * Why an entry stayed out: the reason of the app, else a removal of what a person edited since,
+ * which says so as an update does, else what its class makes of it.
+ */
+function keptOutOf(entry: ImportPlanEntry): KeptOut {
+    if (entry.leftOut !== undefined) {
+        return entry.leftOut.code;
+    }
+
+    return entry.class === 'removal' && entry.edited === true
+        ? 'edited'
+        : KEPT_OUT_OF_CLASS[entry.class];
+}
+
 function outcomeOf(
     entry: ImportPlanEntry,
     applied: ReadonlyMap<string, AppliedResource> | null,
@@ -83,10 +97,7 @@ function outcomeOf(
     const written = applied?.get(keyOf(entry));
 
     if (!entry.selected) {
-        return {
-            outcome: 'kept-out',
-            keptOut: entry.leftOut?.code ?? KEPT_OUT_OF_CLASS[entry.class],
-        };
+        return { outcome: 'kept-out', keptOut: keptOutOf(entry) };
     }
 
     if (applied === null) {

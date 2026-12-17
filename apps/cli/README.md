@@ -30,8 +30,8 @@ work syncs to with `--repo <dir>`.
 - `mandor import <file> --workspace <name>` brings an OpenAPI, Postman, Insomnia, Bruno, HAR or
   AsyncAPI document into a workspace, as the app does. Run it again and it updates what it
   wrote; what you edited since, and what the document no longer has, stay as they are.
-  `--prune` removes what the document dropped, `--dry-run` tells what it would do, `--json`
-  prints it for a program.
+  `--prune` removes what the document dropped, unless you edited it since: what a person edited is
+  never pruned. `--dry-run` tells what it would do, `--json` prints it for a program.
 - `mandor validate <file>` tells whether a workspace file (`.mandor.yaml`) meets the format, as the
   apps read it, with the line and the column of each problem. It reads that one file and nothing
   else. A key the format does not list is a warning, and an error with `--strict`; `--json` prints
