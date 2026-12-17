@@ -25,8 +25,13 @@ import {
 
 export const WORKSPACE = 'payments';
 
-/** What the local server took: the url and the headers of each request, in order. */
-type Received = { url: string; headers: IncomingMessage['headers'] };
+/** What the local server took: the method, url, headers and body of each request, in order. */
+type Received = {
+    body: string;
+    headers: IncomingMessage['headers'];
+    method: string;
+    url: string;
+};
 
 /**
  * A machine as the CLI finds it: the folder of the data of both apps, each remembering its
@@ -99,13 +104,23 @@ async function serve(
     dropped: string[],
 ): Promise<{ server: Server; origin: string }> {
     const server = createServer((request, response) => {
-        received.push({ url: request.url ?? '', headers: request.headers });
+        const taken: Received = {
+            body: '',
+            headers: request.headers,
+            method: request.method ?? '',
+            url: request.url ?? '',
+        };
+
+        received.push(taken);
+        request.setEncoding('utf8');
+        request.on('data', (chunk: string) => {
+            taken.body += chunk;
+        });
         response.on('close', () => {
             if (!response.writableEnded) {
                 dropped.push(request.url ?? '');
             }
         });
-        request.resume();
         request.on('end', () => {
             answer(request, response);
         });

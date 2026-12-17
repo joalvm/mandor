@@ -36,4 +36,9 @@ describe('the method of a curl command', () => {
             notices: [{ code: 'unsupportedOption', subject: '--request' }],
         });
     });
+
+    it('is the QUERY -X names, with a body, and not the POST a body implies', () => {
+        expect(methodOf([arg('request', 'QUERY')], true).method).toBe('QUERY');
+        expect(methodOf([arg('request', 'query')], true)).toEqual({ method: 'QUERY', notices: [] });
+    });
 });

@@ -185,7 +185,7 @@ contains apps/sync/README.md "3.2"
 
 **Cierre.** `npm run ci:check -- packages/interop-formats`. Es paquete puro: cobertura al 100 %.
 
-### [ ] Fase 4: El recorrido completo, de curl a la CLI, queda probado
+### [x] Fase 4: El recorrido completo, de curl a la CLI, queda probado
 
 **Objetivo.** QUERY sobrevive a todo lo que un request recorre, y hay una prueba que lo dice en cada
 paso.
