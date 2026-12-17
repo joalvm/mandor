@@ -73,7 +73,7 @@ export function useBodyWindow(body: ResponseBody | null): BodyReading {
     const settled = useRef<Read>(NOTHING_READ);
     /** Identity distinguishes successive reads, including a reference left and opened again. */
     const reading = useRef<{ ref: string } | null>(null);
-    const own = stored !== null && read.ref === stored.ref ? read : NOTHING_READ;
+    const own = read.ref === stored?.ref ? read : NOTHING_READ;
 
     const loadMore = useCallback(() => {
         if (stored === null || reading.current?.ref === stored.ref) {

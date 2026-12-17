@@ -81,8 +81,7 @@ export function ConnectionStrip({
     /** What the field of the composer says; null keeps the name of the collection on screen. */
     const [draft, setDraft] = useState<{ resource: string; value: string } | null>(null);
     const eventResource = event?.eventResource ?? '';
-    const shownEventName =
-        draft !== null && draft.resource === eventResource ? draft.value : eventName;
+    const shownEventName = draft?.resource === eventResource ? draft.value : eventName;
     // A window that last saw this resource on a section the strip no longer carries answers
     // with the one it is for.
     const open =

@@ -48,7 +48,7 @@ export function EnvironmentsDialog({
             ? globalsRow
             : (environments.find((environment) => environment.id === chosenId) ?? environments[0]);
     const selectedId = stored?.id ?? null;
-    const shown = draft !== null && draft.id === selectedId ? draft : stored;
+    const shown = draft?.id === selectedId ? draft : stored;
 
     const change = (next: Environment): void => {
         setDraft(next);
