@@ -17,7 +17,7 @@ import type {
 import {
     buildLiveConnection,
     openLiveConnection,
-    rewireClient,
+    redial,
     type LiveConnection,
     type LiveConnectionHandlers,
     type LiveConnectionSizing,
@@ -36,6 +36,9 @@ import {
     retryStatePush,
     scheduleRetry,
 } from './reconnect-policy.js';
+
+/** The reasons Mandor itself cuts a live socket for: a drop that names one says so. */
+const LOCAL_CAUSES: ReadonlySet<string> = new Set(['keepalive', 'too-large']);
 
 export type ConnectionManagerOptions = {
     /** Hard ceiling of buffered records per connection. The oldest are dropped past it. */
@@ -242,7 +245,12 @@ export class ConnectionManager {
         const push = retryStatePush(connection.request.connectionId, connection, outcome);
 
         if (push !== undefined) {
-            this.events.onState({ ...push, closure, ...(dropped ? {} : { reason }), ...gaveUp });
+            this.events.onState({
+                ...push,
+                closure,
+                ...(dropped && !LOCAL_CAUSES.has(reason) ? {} : { reason }),
+                ...gaveUp,
+            });
         }
 
         if (outcome !== 'scheduled') {
@@ -270,9 +278,6 @@ export class ConnectionManager {
     }
 
     private retry(connection: LiveConnection): void {
-        connection.client.dispose();
-        connection.lastError = undefined;
-        connection.client = rewireClient(connection, this.handlers);
-        connection.client.open();
+        redial(connection, this.handlers);
     }
 }

@@ -4,6 +4,7 @@ import { DEFAULT_HANDSHAKE_TIMEOUT_MS } from './client-network.js';
 import { dialOptionsOf, type WsClientOptions } from './dial-options-of.js';
 import { startKeepalive, type KeepaliveSettings } from './keepalive-watchdog.js';
 import { assertSocketUrl } from '../url/assert-socket-url.js';
+import { KeepaliveExpiredError } from './keepalive-expired-error.js';
 import { WsClientError } from './ws-client-error.js';
 import type { AsyncClientEvents } from './async-client.js';
 import type { WsClientState } from './ws-client-state.js';
@@ -230,6 +231,8 @@ export class WsClient {
     private watch(socket: WebSocket, settings: KeepaliveSettings): void {
         // A pong that overstayed its timeout is a dead line.
         this.stopKeepalive = startKeepalive(socket, settings, () => {
+            // The cause first: the close that follows is ours, and the manager reads it from here.
+            this.events.onError(new KeepaliveExpiredError());
             this.drop();
         });
     }

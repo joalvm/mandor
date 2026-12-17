@@ -171,7 +171,7 @@ la publica decide.
 
 **Cierre.** `npm run ci:test -- packages/transport-async/tests/manager`.
 
-### [ ] Fase 3: Una caída por latido o por tamaño dice su causa
+### [x] Fase 3: Una caída por latido o por tamaño dice su causa
 
 **Objetivo.** Cuando Mandor corta un socket abierto porque no llegó el pong o porque llegó un
 mensaje mayor que el límite, la actividad lo dice.
