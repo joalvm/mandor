@@ -3,6 +3,7 @@ import { inTurn } from '@mandor/store-fs';
 
 import { trackWrite } from '../runtime/write-drain.js';
 import { scheduleCommit } from './commit-scheduler.js';
+import { commitOwed } from './leftovers.js';
 
 /**
  * Where an edit landed and how its commit will read. `path` is relative to the repo root. The
@@ -30,7 +31,14 @@ export async function writeInRepo<T>(
 ): Promise<T> {
     // The turn of the repo is also what keeps two git writes apart: git takes `.git/index.lock`
     // for every commit, restore or merge and refuses a second writer.
-    const result = await trackWrite(inTurn(request.root, work));
+    const result = await trackWrite(
+        inTurn(request.root, async () => {
+            // What the tree already held at the path lands first, under its own message.
+            await commitOwed(request.root, [request.path]);
+
+            return work();
+        }),
+    );
 
     scheduleCommit({
         root: request.root,

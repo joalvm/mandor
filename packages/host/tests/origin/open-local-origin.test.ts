@@ -9,7 +9,11 @@ import { listOrigins } from '@mandor/store-fs';
 import type { Logger } from '../../src/log/create-logger.js';
 import { activeOrigin, setActiveOrigin } from '../../src/origin/active-origin.js';
 import { openLocalOrigin } from '../../src/origin/open-local-origin.js';
-import { closeOriginRuntime, openingSettled } from '../../src/origin/origin-runtime.js';
+import {
+    closeOriginRuntime,
+    openingSettled,
+    openSyncState,
+} from '../../src/origin/origin-runtime.js';
 
 vi.mock('electron', async () => ({
     app: { getPath: () => '' },
@@ -60,6 +64,8 @@ describe('opening the local origin at the start of the app', () => {
         expect(activeOrigin()).toMatchObject({ id: 'local', name: 'Local', kind: 'local' });
         expect(activeOrigin()?.root).toBe(join(base, 'container', 'request', 'local'));
         expect(stored.map((each) => each.id)).toContain('local');
+        // The window keeps this origin as it is, so it is followed in full from the start.
+        expect(openSyncState()).toEqual({ state: 'local-only', busy: false });
         expect(logged).toEqual([]);
     });
 

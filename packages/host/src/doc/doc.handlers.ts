@@ -32,6 +32,7 @@ import { rootedHandler } from '../ipc/rooted-handler.js';
 import { cancelCommit } from '../repo/commit-scheduler.js';
 import { guardedWrite } from '../repo/guarded-write.js';
 import { rememberText } from '../repo/known-texts.js';
+import { commitOwed } from '../repo/leftovers.js';
 import { nameOnDisk } from '../repo/name-on-disk.js';
 import { reshapeRepo } from '../repo/reshape-repo.js';
 import { trackWrite } from '../runtime/write-drain.js';
@@ -69,6 +70,9 @@ function revertDoc(root: string, request: { name: string; workspaceId: string })
 
     return trackWrite(
         inTurn(root, async () => {
+            // What the tree held before this session is not what the user undoes: it is committed
+            // first, or the revert would throw it away too.
+            await commitOwed(root, [path]);
             // What waits for the calm is the edit the user is undoing: committing it first would
             // make the revert measure against the very text it throws away.
             cancelCommit(root, path);

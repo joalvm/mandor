@@ -1,10 +1,8 @@
-import { status } from '@mandor/git';
 import type { ChangedEntity } from '@mandor/schema';
-import { type DiskChange, inTurn, isWriteTemporary, readTextOrNull } from '@mandor/store-fs';
-import { rm } from 'node:fs/promises';
+import { type DiskChange, inTurn, readTextOrNull } from '@mandor/store-fs';
 import { join } from 'node:path';
 
-import { flushCommits, hasPendingCommit, scheduleCommit } from './commit-scheduler.js';
+import { type CommitRequest, hasPendingCommit, scheduleCommit } from './commit-scheduler.js';
 import { entitiesOfPaths } from './entities-of-paths.js';
 import { knownText } from './known-texts.js';
 import { type SecretsHome, takeOutSecretValues } from './outside-secrets.js';
@@ -47,12 +45,12 @@ async function keepForHistory(root: string, path: string, home: SecretsHome): Pr
         return;
     }
 
-    scheduleCommit({
-        root,
-        key: `outside:${path}`,
-        paths: [path],
-        change: { kind: 'outside-edit', path },
-    });
+    scheduleCommit(outsideCommit(root, path));
+}
+
+/** The commit of a path somebody else wrote: a key of its own, apart from the edits of the app. */
+export function outsideCommit(root: string, path: string): CommitRequest {
+    return { root, key: `outside:${path}`, paths: [path], change: { kind: 'outside-edit', path } };
 }
 
 /**
@@ -84,30 +82,4 @@ export function followOutsideChanges(
             push(entities);
         }
     });
-}
-
-/**
- * Commits what the tree holds and no commit does: an edit whose commit a crash or a closed app
- * cut short, a file changed while the app was not watching. Each path gets the commit a watched
- * edit gets. The temporary of a write that never landed is removed: it was never anyone's file.
- * Left there, any of them would keep the tree dirty for good, and a dirty tree takes nothing from
- * the remote and sends no edit it holds.
- */
-export async function commitLeftovers(root: string, home: SecretsHome): Promise<void> {
-    await inTurn(root, async () => {
-        const pending = await status(root);
-
-        for (const path of new Set([
-            ...pending.staged,
-            ...pending.unstaged,
-            ...pending.untracked,
-        ])) {
-            if (isWriteTemporary(path)) {
-                await rm(join(root, path), { force: true });
-            } else {
-                await keepForHistory(root, path, home);
-            }
-        }
-    });
-    await flushCommits(root);
 }

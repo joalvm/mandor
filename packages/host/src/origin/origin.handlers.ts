@@ -9,14 +9,28 @@ import {
     type OpenedOrigin,
     type Result,
 } from '@mandor/ipc';
-import { OriginUrlError, splitOriginUrl, type Origin, type OriginSyncState } from '@mandor/schema';
-import { emptyRepo, listOrigins, loadRepo, rememberOrigin, toOrigin } from '@mandor/store-fs';
+import {
+    OriginUrlError,
+    splitOriginUrl,
+    type Origin,
+    type OriginSyncState,
+    type Workspace,
+} from '@mandor/schema';
+import {
+    emptyRepo,
+    inTurn,
+    listOrigins,
+    loadRepo,
+    rememberOrigin,
+    type StoredOrigin,
+    toOrigin,
+} from '@mandor/store-fs';
 
 import { failureOf } from '../ipc/failure-of.js';
 import type { HandlerIpc } from '../ipc/handler-ipc.js';
 import { reshapeRepo } from '../repo/reshape-repo.js';
 import { setActiveOrigin } from './active-origin.js';
-import { openOriginRuntime, openSyncState } from './origin-runtime.js';
+import { isFollowing, openOriginRuntime, openSyncState, originReady } from './origin-runtime.js';
 import { migrateOrigin } from '../repo/migrate-origin.js';
 import { addOrigin } from './add-origin.js';
 import { ensureOriginCopy } from './ensure-origin-copy.js';
@@ -144,15 +158,15 @@ async function switchTo(deps: OriginHandlerDeps, raw: unknown): Promise<Result<O
         const origin = found.value;
 
         await ensureOriginCopy(deps.userDataDir, origin);
-        await leaveActiveOrigin();
-        setActiveOrigin(origin);
-        openOriginRuntime({ ...origin, userDataDir: deps.userDataDir }, deps.logger, {
-            name: origin.name,
-            kind: origin.kind,
-            access: () => originAccess(deps.userDataDir, origin),
-        });
-        await rememberOrigin(deps.userDataDir, origin);
 
+        // The one main already follows stays as it is: closing it starts its work over.
+        if (!isFollowing(origin.root)) {
+            await follow(deps, origin);
+        }
+
+        await rememberOrigin(deps.userDataDir, origin);
+        // What a crash left half done is put right before the repo is read.
+        await originReady();
         // An origin an older build saved is brought to the current format before it is read.
         await migrateOrigin(origin.root);
 
@@ -161,15 +175,36 @@ async function switchTo(deps: OriginHandlerDeps, raw: unknown): Promise<Result<O
         forgetUnreadable(deps.notices);
         reportUnreadable(deps.notices, deps.logger, opened.warnings);
 
-        const workspaces = await Promise.all(
-            opened.workspaces.map(async (workspace) => ({
-                ...workspace,
-                modifiedAt: await lastChange(origin.root, `workspaces/${workspace.id}`),
-            })),
-        );
+        const workspaces = await dated(origin.root, opened.workspaces);
 
         return success({ repo: opened.repo, workspaces });
     } catch (error) {
         return failureOf(error);
     }
+}
+
+/** Leaves the origin the window worked in and follows this one instead. */
+async function follow(deps: OriginHandlerDeps, origin: StoredOrigin): Promise<void> {
+    await leaveActiveOrigin();
+    setActiveOrigin(origin);
+    openOriginRuntime({ ...origin, userDataDir: deps.userDataDir }, deps.logger, {
+        name: origin.name,
+        kind: origin.kind,
+        access: () => originAccess(deps.userDataDir, origin),
+    });
+}
+
+/**
+ * Each workspace with the date of its last commit, read in the turn of the repo: what the tree
+ * owes may still be being committed there.
+ */
+function dated(root: string, workspaces: Workspace[]): Promise<OpenedOrigin['workspaces']> {
+    return inTurn(root, () =>
+        Promise.all(
+            workspaces.map(async (workspace) => ({
+                ...workspace,
+                modifiedAt: await lastChange(root, `workspaces/${workspace.id}`),
+            })),
+        ),
+    );
 }

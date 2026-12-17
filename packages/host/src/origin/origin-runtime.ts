@@ -7,8 +7,9 @@ import { pushToWindow, type PushTarget } from '../ipc/push-to-window.js';
 import type { Logger } from '../log/create-logger.js';
 import { onConflictRecorded, onConflictsChanged } from '../repo/conflict-events.js';
 import { forgetTexts } from '../repo/known-texts.js';
+import { commitLeftovers, sweepLeftovers } from '../repo/leftovers.js';
 import { nameOnDisk } from '../repo/name-on-disk.js';
-import { commitLeftovers, followOutsideChanges } from '../repo/outside-changes.js';
+import { followOutsideChanges } from '../repo/outside-changes.js';
 import { recoverOrigin } from '../repo/recover-origin.js';
 import type { SecretsHome } from '../repo/outside-secrets.js';
 import { stepDepsOf } from '../sync/step-deps.js';
@@ -20,6 +21,8 @@ type Running = {
     root: string;
     watcher: RepoWatcher;
     loop: SyncLoop | null;
+    /** Once the repo can be read: put right, and no value typed into a secret left in a file. */
+    ready: Promise<void>;
 };
 
 /**
@@ -37,7 +40,7 @@ export type OriginSync = {
 
 let running: Running | null = null;
 
-/** What the last origin opened asked of its repo, settled: it never rejects, and outlives a close. */
+/** What every origin opened asked of its repo, settled: it never rejects, and outlives a close. */
 let opening: Promise<void> = Promise.resolve();
 let window: PushTarget | null = null;
 
@@ -108,11 +111,12 @@ export function openOriginRuntime(origin: RuntimeOrigin, logger: Logger, sync?: 
     const { root } = origin;
     const home: SecretsHome = { userDataDir: origin.userDataDir, repo: origin.id };
 
-    // Taken first, so its turn comes before any other.
-    opening = settleOpening(root, home, logger);
+    // Taken first, so its turns come before any other.
+    const ready = readyRepo(root, home, logger);
 
     const opened: Running = {
         root,
+        ready,
         watcher: watchRepo(root, (changes) => {
             // A batch that could not be followed leaves the window on what it had: worth a line
             // in the log, not a fault of the process.
@@ -128,41 +132,69 @@ export function openOriginRuntime(origin: RuntimeOrigin, logger: Logger, sync?: 
 
     running = opened;
 
-    // After `running` is set: the loop says its first state at once, and the window hears it.
-    opened.loop =
-        sync === undefined ? null : loopOf({ root, kind: sync.kind, name: sync.name }, sync);
-}
-
-/**
- * What opening asks of the repo before anything else: a crash can leave it half merged or locked,
- * a pulled change can take the private directory out of its ignore rule, and what a crash or a
- * closed app left out of every commit would keep the tree dirty for good. A failure is a line in
- * the log, never a fault of the origin.
- */
-function settleOpening(root: string, home: SecretsHome, logger: Logger): Promise<void> {
-    const recovered = recoverOrigin(root).catch((error: unknown) => {
-        logger.log('warn', `the repo could not be put right at opening: ${String(error)}`);
-    });
-
-    return recovered
-        .then(() => commitLeftovers(root, home))
+    // Behind everyone's back: what the tree owes the history is committed while the window works.
+    const history = ready
+        .then(() => commitLeftovers(root, () => running !== opened))
         .catch((error: unknown) => {
             logger.log('warn', `what the tree held at opening was not committed: ${String(error)}`);
         });
+
+    opening = Promise.all([opening, history]).then(() => undefined);
+
+    const follows = history.then(() => running === opened);
+
+    // After `running` is set: the loop says its first state at once, and the window hears it.
+    opened.loop =
+        sync === undefined
+            ? null
+            : loopOf({ root, kind: sync.kind, name: sync.name }, sync, follows);
 }
 
 /**
- * Once what the last origin started as it opened is done, closed or not. Whoever takes its
- * directory away waits for it first: git may still be running there.
+ * What opening asks of the repo before anyone reads it: a crash can leave it half merged or
+ * locked, a pulled change can take the private directory out of its ignore rule, and a value
+ * typed into a secret by hand has to leave its file before anything commits it. Both ask for
+ * their turn at once, so whatever writes next finds the tree already looked at. A failure is a
+ * line in the log, never a fault of the origin.
+ */
+function readyRepo(root: string, home: SecretsHome, logger: Logger): Promise<void> {
+    const recovered = recoverOrigin(root).catch((error: unknown) => {
+        logger.log('warn', `the repo could not be put right at opening: ${String(error)}`);
+    });
+    const swept = sweepLeftovers(root, home).catch((error: unknown) => {
+        logger.log('warn', `what the tree held at opening was not looked at: ${String(error)}`);
+    });
+
+    return Promise.all([recovered, swept]).then(() => undefined);
+}
+
+/**
+ * Once what every origin started as it opened is done, closed or not. Whoever takes a directory
+ * away waits for it first: git may still be running there.
  */
 export function openingSettled(): Promise<void> {
     return opening;
 }
 
-function loopOf(origin: Pick<StoredOrigin, 'root' | 'kind' | 'name'>, sync: OriginSync): SyncLoop {
+/** Once the open origin can be read, long before what it owes its history is committed. */
+export function originReady(): Promise<void> {
+    return running?.ready ?? Promise.resolve();
+}
+
+/** Whether the repo at `root` is the one already followed. */
+export function isFollowing(root: string): boolean {
+    return running?.root === root;
+}
+
+function loopOf(
+    origin: Pick<StoredOrigin, 'root' | 'kind' | 'name'>,
+    sync: OriginSync,
+    follows: Promise<boolean>,
+): SyncLoop {
     const deps = stepDepsOf(origin, sync.access, pushChanges);
 
-    return startSyncLoop(origin, () => syncStep(origin, deps));
+    // Nothing is brought over, or sent from, a tree whose history is half written.
+    return startSyncLoop(origin, async () => ((await follows) ? syncStep(origin, deps) : 'clean'));
 }
 
 /** Asks the loop of the open origin for a step: the window took the focus, or a clash was answered. */

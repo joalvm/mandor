@@ -1,9 +1,10 @@
 import { commitMessage, commitPaths, type RepoChange } from '@mandor/git';
-import { inTurn } from '@mandor/store-fs';
+import { globalsFile, inTurn, repoFile, repoRelative } from '@mandor/store-fs';
 
 import { trackWrite } from '../runtime/write-drain.js';
 import { announceCommitted } from './commit-events.js';
 import { flushCommits } from './commit-scheduler.js';
+import { commitOwed } from './leftovers.js';
 import { rememberDisk } from './remember-disk.js';
 
 /**
@@ -16,6 +17,11 @@ export type ReshapeRepoRequest<T = unknown> = {
     paths: string[] | ((result: T) => string[]);
     change: RepoChange;
 };
+
+/** The documents of the repo itself: any change of structure may rewrite them, named or not. */
+function repoDocuments(root: string): string[] {
+    return [repoRelative(root, repoFile(root)), repoRelative(root, globalsFile(root))];
+}
 
 /**
  * The door for a change of structure — create, rename, move, delete, import, empty: the work
@@ -35,9 +41,14 @@ async function reshape<T>(request: ReshapeRepoRequest<T>, work: () => Promise<T>
     await flushCommits(root);
 
     return inTurn(root, async () => {
+        // What the tree already held at a place is committed before the work changes it.
+        await commitOwed(root, typeof paths === 'function' ? repoDocuments(root) : paths);
+
         const result = await work();
         const touched = typeof paths === 'function' ? paths(result) : paths;
 
+        // Places only the work can name: what it left alone there keeps a commit of its own.
+        await commitOwed(root, touched);
         await rememberDisk(root, touched);
 
         if (await commitPaths(root, touched, commitMessage(change))) {

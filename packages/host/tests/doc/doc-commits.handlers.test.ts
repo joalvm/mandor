@@ -1,4 +1,5 @@
-import { rm } from 'node:fs/promises';
+import { rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 
 import { initRepo } from '@mandor/git';
 import { CHANNELS, type Channel, type Result } from '@mandor/ipc';
@@ -8,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { registerDocHandlers } from '../../src/doc/doc.handlers.js';
 import { setActiveOrigin } from '../../src/origin/active-origin.js';
 import { flushAllCommits } from '../../src/repo/commit-scheduler.js';
+import { sweepLeftovers } from '../../src/repo/leftovers.js';
 import { spyIpc, type IpcSpy } from '../../src/testing/handler-harness.js';
 import { commitCount, dirtyFiles, lastFiles, lastSubject } from '../support/repo-history.js';
 import { copiedRepo } from '../support/copied-repo.js';
@@ -117,5 +119,19 @@ describe('what the docs leave in the history', () => {
         expect(await readDoc(root, WORKSPACE.workspaceId, name)).toBe('---\ntitle: Notas\n---\n');
         await expect(commitCount(root)).resolves.toBe(before);
         await expect(dirtyFiles(root)).resolves.toEqual([]);
+    });
+
+    /** Undoing this session never reaches what the tree held before it and no commit did yet. */
+    it('keeps what the tree held at opening when the doc is reverted before its commit', async () => {
+        const name = await created('Notas');
+        const left = '---\ntitle: Notas\n---\nde ayer\n';
+
+        await writeFile(join(root, DOCS, name), left, 'utf8');
+        await sweepLeftovers(root, { userDataDir: join(root, 'user-data'), repo: 'local' });
+
+        await call(CHANNELS.docRevert, { ...WORKSPACE, name });
+
+        expect(await readDoc(root, WORKSPACE.workspaceId, name)).toBe(left);
+        await expect(lastSubject(root)).resolves.toBe(`update ${DOCS}/${name}`);
     });
 });

@@ -19,9 +19,12 @@ export async function lastFiles(root: string): Promise<string[]> {
     return (await git(root, ['show', '--no-renames', '--name-only', '--pretty=format:'])).sort();
 }
 
-/** Paths git still sees as changed or new: empty when every write of the app is committed. */
+/**
+ * Paths git still sees as changed or new: empty when every write of the app is committed. It takes
+ * no lock: a commit the app has on its way must not be refused because a test was looking.
+ */
 export function dirtyFiles(root: string): Promise<string[]> {
-    return git(root, ['status', '--porcelain']);
+    return git(root, ['--no-optional-locks', 'status', '--porcelain']);
 }
 
 /** Every subject of the history, newest first: the order the user acted in. */

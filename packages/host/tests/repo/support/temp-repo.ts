@@ -69,7 +69,8 @@ export function tempRepo(): TempRepo {
         root: () => root,
         write: (path, text) => writeFile(join(root, path), text, 'utf8'),
         subjects: () => git(['log', '--pretty=%s']),
-        dirty: async () => (await git(['status', '--porcelain'])).join('\n'),
+        // Without a lock: a commit on its way must not be refused because a test was looking.
+        dirty: async () => (await git(['--no-optional-locks', 'status', '--porcelain'])).join('\n'),
         lastFiles: () => git(['show', '--name-only', '--pretty=format:']),
     };
 }
