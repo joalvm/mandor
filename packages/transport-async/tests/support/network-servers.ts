@@ -16,6 +16,23 @@ export const TLS = {
 
 export type Closable = { close: () => Promise<void> };
 
+/**
+ * The address of every request a server gets, upgrades included, as it arrived: nothing decoded
+ * and nothing reordered. It listens ahead of the others, since the Socket.IO engine takes the
+ * requests of its path away from whoever came before it.
+ */
+export function requestsOf(server: net.Server): string[] {
+    const requests: string[] = [];
+    const note = (request: IncomingMessage): void => {
+        requests.push(request.url ?? '');
+    };
+
+    server.prependListener('request', note);
+    server.prependListener('upgrade', note);
+
+    return requests;
+}
+
 /** Tracks the sockets of a server so closing it never waits on one a test left open. */
 export function closer(server: net.Server): () => Promise<void> {
     const open = new Set<net.Socket>();
