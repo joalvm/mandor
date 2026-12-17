@@ -17,7 +17,7 @@ citadas son del corte en que se escribió.
 | [04](04-conexion-de-realtime.md)     | La conexión de Realtime dice la verdad: cerrar gana, nada revive solo y la barra nombra el destino | ninguno       | pendiente |
 | [05](05-socketio-fiel.md)            | Socket.IO sale y llega como es: JSON como objeto, eventos completos, ACK cierto                    | 04            | pendiente |
 | [06](06-veredicto-graphql.md)        | Una respuesta GraphQL da el mismo veredicto pese lo que pese                                       | ninguno       | pendiente |
-| [07](07-importacion-sin-perdidas.md) | Importar no pierde nada: ids repetidos se rechazan, lo editado no se poda y un rename no duplica   | ninguno       | en curso  |
+| [07](07-importacion-sin-perdidas.md) | Importar no pierde nada: ids repetidos se rechazan, lo editado no se poda y un rename no duplica   | ninguno       | hecho     |
 | [08](08-export-en-cli.md)            | `mandor export` saca del workspace el contrato o la colección que un pipeline necesita, a medida   | ninguno       | pendiente |
 | [09](09-cola-de-fusion.md)           | Main recibe solo lo que la cola de GitHub ya probó, y ningún workflow confía en un tag             | ninguno       | pendiente |
 | [10](10-pruebas-rapidas.md)          | El PR responde en menos de diez minutos sin quitar ni un caso de prueba                            | 09 (fase 2)   | pendiente |

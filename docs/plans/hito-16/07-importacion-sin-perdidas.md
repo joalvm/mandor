@@ -211,7 +211,7 @@ cambiar qué empieza marcado en la ventana.
 
 **Cierre.** `npm run ci:test -- packages/interop-core/tests/plan apps/cli/tests/unit-node/import`.
 
-### [ ] Fase 4: Renombrar una operación no la duplica
+### [x] Fase 4: Renombrar una operación no la duplica
 
 **Objetivo.** Reimportar un OpenAPI después de cambiar el `summary` de una operación, o de
 renombrar o mover su item en Mandor, actualiza ese item y no crea otro.

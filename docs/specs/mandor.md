@@ -149,6 +149,14 @@ test falla si pierde algo sin declararlo.
 - Cada formato de `interop-formats` lleva su libro de pérdidas (`tests/conformance/losses/`): lo
   que no guarda, con la nota que el diálogo de exportación le dice al usuario. Una nota nueva es una
   clave de `interop-core` con su texto en inglés y en español.
+- Reimportar un OpenAPI encuentra cada item por la clave que el documento le dio: su
+  `operationId` si lo trae, si no `MÉTODO /ruta`. La clave viaja en el origen del item
+  (`origin.key`); no entra a la huella, y un cambio de `summary`, o un item que una persona
+  renombró o movió, sigue siendo ese item: se actualiza donde está, sin alta ni baja. Una clave
+  solo coincide con la de su mismo documento (`sourceId`); un item sin clave, importado antes, se
+  encuentra por ruta como siempre y gana la clave al reimportarse. Si dos items comparten clave
+  (una copia hecha en la app) gana el de la ruta que el documento traía, si no el primero por
+  ruta, y cada item responde a un solo recurso. Carpetas, entornos y conexiones no llevan clave.
 - Un archivo roto, cortado o con un byte cambiado se lee o termina en el error de lectura de su
   formato, nunca en otra cosa. Un BOM o los finales de línea de Windows no son roturas: se lee lo
   mismo que sin ellos. El lector de curl contesta `invalid`, nunca lanza.
