@@ -11,10 +11,10 @@ updates:
           time: '06:00'
           timezone: America/Lima
       open-pull-requests-limit: 5
-      # A release younger than three days is not proposed: the worst supply-chain cases are
+      # A release younger than seven days is not proposed: the worst supply-chain cases are
       # found and pulled in that window. Security updates ignore the delay.
       cooldown:
-          default-days: 3
+          default-days: 7
       # The titles follow the repository's own rule: type(scope): description.
       commit-message:
           prefix: 'build(deps)'
@@ -42,7 +42,7 @@ updates:
           timezone: America/Lima
       open-pull-requests-limit: 3
       cooldown:
-          default-days: 3
+          default-days: 7
       commit-message:
           prefix: 'build(actions)'
       groups:

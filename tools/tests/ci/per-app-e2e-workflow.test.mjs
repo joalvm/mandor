@@ -39,7 +39,7 @@ describe.each(SYSTEMS)('$system apps on independent e2e runners', ({ system, sco
                     uses: expect.stringMatching(/^actions\/checkout@[0-9a-f]{40}$/u),
                     with: { 'persist-credentials': false },
                 },
-                { uses: './.github/actions/e2e', with: { app } },
+                { uses: '$/.github/actions/e2e', with: { app } },
             ]);
         }
     });

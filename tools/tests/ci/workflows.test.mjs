@@ -104,7 +104,11 @@ describe('what the workflows trust', () => {
 
                     const uses = String(pair.value?.value);
 
-                    if (uses.startsWith('./')) {
+                    // `./` loads whatever sits in the workspace at that moment, and an earlier step
+                    // could have put something else there; `$/` is the commit the run started from.
+                    expect(uses, path).not.toMatch(/^\.\//u);
+
+                    if (uses.startsWith('$/')) {
                         return;
                     }
 

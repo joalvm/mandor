@@ -80,10 +80,10 @@ describe('the flakes workflow', () => {
         expect(shared).toHaveLength(2);
 
         expect(used(gate.jobs['verify-windows'].steps)).toEqual(
-            expect.arrayContaining([...shared, './.github/actions/unscanned-workspace']),
+            expect.arrayContaining([...shared, '$/.github/actions/unscanned-workspace']),
         );
         expect(used(job.steps)).toEqual(
-            expect.arrayContaining([...shared, './.github/actions/unscanned-workspace']),
+            expect.arrayContaining([...shared, '$/.github/actions/unscanned-workspace']),
         );
     });
 });

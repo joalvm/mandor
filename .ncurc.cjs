@@ -1,9 +1,9 @@
 /**
- * What `npm run deps:upgrade` may move to: the latest stable release that has been out for three
+ * What `npm run deps:upgrade` may move to: the latest stable release that has been out for seven
  * days, the same wait Dependabot keeps. The rest is held on purpose.
  */
 module.exports = {
-    cooldown: 3,
+    cooldown: 7,
     deep: false,
     peer: true,
     // The old protocol is why the v2 client exists: it reaches v2 servers. npm comes with Node and

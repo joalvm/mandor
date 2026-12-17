@@ -184,7 +184,7 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   persist-credentials: false
-            - uses: ./.github/actions/unscanned-workspace
+            - uses: $/.github/actions/unscanned-workspace
             - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version: 26
@@ -203,7 +203,7 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   persist-credentials: false
-            - uses: ./.github/actions/e2e
+            - uses: $/.github/actions/e2e
 
     # Separate machines give both apps their own focus, clipboard and Electron processes.
     e2e-windows-async:
@@ -216,7 +216,7 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   persist-credentials: false
-            - uses: ./.github/actions/e2e
+            - uses: $/.github/actions/e2e
               with:
                   app: async
 
@@ -230,7 +230,7 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   persist-credentials: false
-            - uses: ./.github/actions/e2e
+            - uses: $/.github/actions/e2e
               with:
                   app: sync
 
@@ -270,7 +270,7 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   persist-credentials: false
-            - uses: ./.github/actions/e2e
+            - uses: $/.github/actions/e2e
               with:
                   app: async
 
@@ -284,7 +284,7 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   persist-credentials: false
-            - uses: ./.github/actions/e2e
+            - uses: $/.github/actions/e2e
               with:
                   app: sync
 

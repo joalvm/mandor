@@ -59,7 +59,7 @@ jobs:
                   INPUT_REPEAT: ${{ inputs.repeat }}
                   INPUT_SPEC: ${{ inputs.spec }}
               run: node tools/ci/flakes-target.mjs
-            - uses: ./.github/actions/unscanned-workspace
+            - uses: $/.github/actions/unscanned-workspace
             - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version: 26

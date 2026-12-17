@@ -322,7 +322,7 @@ describe('the workflow that gates a pull request (ci.yml)', () => {
         const linux = job('e2e (ubuntu-latest)');
 
         expect(linux['runs-on']).toBe('ubuntu-latest');
-        expect(linux.steps.map(stepName)).toEqual(['actions/checkout', './.github/actions/e2e']);
+        expect(linux.steps.map(stepName)).toEqual(['actions/checkout', '$/.github/actions/e2e']);
         expect(linux.steps.at(-1)).not.toHaveProperty('with');
     });
 });
