@@ -17,6 +17,7 @@ import { requestBodySchema, requestLineSchema } from '../request/request-item-sc
 import { savedGraphqlSchemaSchema } from '../saved-graphql-schema/saved-graphql-schema.js';
 import { requestScriptsSchema } from '../script/own-scripts-schema.js';
 import { BUNDLE_FORMAT } from './bundle-format.js';
+import { refuseRepeatedIds } from './unique-ids.js';
 
 /** An item of one kind: the envelope of the collection, and the body that kind keeps in a file. */
 function itemOf<Kind extends string, Body extends z.ZodType>(kind: Kind, body: Body) {
@@ -113,23 +114,29 @@ const sharedFields = {
     graphqlSchemas: z.array(savedGraphqlSchemaSchema).default([]),
 };
 
-const syncDocumentSchema = z.object({
-    ...sharedFields,
-    app: z.literal('sync'),
-    collections: z.array(folderSchemaOf(syncItemSchema)).default([]),
-});
+const syncDocumentSchema = z
+    .object({
+        ...sharedFields,
+        app: z.literal('sync'),
+        collections: z.array(folderSchemaOf(syncItemSchema)).default([]),
+    })
+    .superRefine(refuseRepeatedIds);
 
-const asyncDocumentSchema = z.object({
-    ...sharedFields,
-    app: z.literal('async'),
-    collections: z.array(folderSchemaOf(asyncItemSchema)).default([]),
-    connections: z.array(connectionAsWrittenSchema).default([]),
-});
+const asyncDocumentSchema = z
+    .object({
+        ...sharedFields,
+        app: z.literal('async'),
+        collections: z.array(folderSchemaOf(asyncItemSchema)).default([]),
+        connections: z.array(connectionAsWrittenSchema).default([]),
+    })
+    .superRefine(refuseRepeatedIds);
 
 /**
  * The workspace file of the current format, as someone who writes one has to meet it. Each app has
  * its own: the kinds of item it opens, the body of each as the disk reads it (a request may still
- * hold the GraphQL body of an older release), and, only in Realtime, its connections. A key it
+ * hold the GraphQL body of an older release), and, only in Realtime, its connections. The id of
+ * an environment, a connection or a GraphQL schema and the name of a doc are each one file on
+ * disk, so two of one list may not share it, upper and lower case taken for the same. A key it
  * does not know is ignored, so a file of a later release of the same format still reads; a value
  * of another type, or an item of a kind the app does not open, is an error. It checks the shape
  * and changes none of it, and what a key may leave out keeps its default.

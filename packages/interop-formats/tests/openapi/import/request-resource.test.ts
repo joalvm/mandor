@@ -140,4 +140,32 @@ describe('one OpenAPI operation as a request of the collection', () => {
         });
         expect(requestResourceOf(operation(), http(), CONTEXT).fields).not.toHaveProperty('tags');
     });
+
+    it.each([
+        ['its operationId', { operationId: 'getPet' }, 'getPet'],
+        ['its operationId without the blanks around it', { operationId: '  getPet ' }, 'getPet'],
+        ['its method and path, with no operationId', {}, 'GET /pets/{petId}'],
+        [
+            'its method and path, with a blank operationId',
+            { operationId: '  ' },
+            'GET /pets/{petId}',
+        ],
+        [
+            'its method and path, with an operationId that is no text',
+            { operationId: 7 },
+            'GET /pets/{petId}',
+        ],
+    ])('keys an operation by %s', (_case, extras, key) => {
+        expect(requestResourceOf(operation(extras), http(), CONTEXT).origin.key).toBe(key);
+    });
+
+    it('leaves the key out of what it hashes and out of what the item says', () => {
+        const resource = requestResourceOf(operation({ operationId: 'getPet' }), http(), CONTEXT);
+
+        expect(resource.origin.key).toBe('getPet');
+        expect(resource.origin.fingerprint).toBe(
+            fingerprintOf({ name: 'Get a pet', ...resource.fields }),
+        );
+        expect(resource.fields).not.toHaveProperty('key');
+    });
 });

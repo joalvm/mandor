@@ -75,9 +75,21 @@ export function requestResourceOf(
             kind: 'openapi',
             sourceId: context.sourceId,
             fingerprint: fingerprintOf({ name: operation.name, ...fields }),
+            key: operationKey(operation, http),
         },
         degradations: [...degradations, ...security.degradations],
     };
+}
+
+/**
+ * What the document calls the operation, which holds when its summary changes: its `operationId`
+ * when it carries one that says something, else its method and its path as the document writes
+ * them. Hashing leaves it out: a key says which operation this is, not what it says.
+ */
+function operationKey(operation: InteropOperation, http: InteropHttpOperation): string {
+    const id = operation.extras['operationId'];
+
+    return typeof id === 'string' && id.trim() !== '' ? id.trim() : `${http.method} ${http.path}`;
 }
 
 function tagsAfterFolder(tags: readonly string[]): string[] | undefined {

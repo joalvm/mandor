@@ -24,7 +24,8 @@ import { importWorkspace } from './import-workspace.js';
 
 /**
  * The plan as the window starts it: what a person edited since stays out, and so does every
- * removal. `--prune` ticks the removals: what the document wrote before and carries no longer.
+ * removal. `--prune` ticks the removals: what the document wrote before and carries no longer,
+ * except what a person edited since, which a removal protects as an update does.
  */
 function chosen(plan: ImportPlan, prune: boolean): ImportPlan {
     if (!prune) {
@@ -35,7 +36,7 @@ function chosen(plan: ImportPlan, prune: boolean): ImportPlan {
         ...plan,
         entries: plan.entries.map((entry) => ({
             ...entry,
-            selected: entry.selected || entry.class === 'removal',
+            selected: entry.selected || (entry.class === 'removal' && entry.edited !== true),
         })),
     };
 }

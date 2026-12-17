@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { itemOriginSchema } from '../../src/collection/item-origin-schema.js';
+import { itemOriginSchema, unkeyedOriginSchema } from '../../src/collection/item-origin-schema.js';
 
 describe('itemOriginSchema', () => {
     it('names the importer and the document the item came from', () => {
@@ -31,5 +31,19 @@ describe('itemOriginSchema', () => {
     it('refuses a kind of importer that does not exist, `manual` included', () => {
         expect(itemOriginSchema.safeParse({ kind: 'manual', sourceId: 'x' }).success).toBe(false);
         expect(itemOriginSchema.safeParse({ kind: 'swagger', sourceId: 'x' }).success).toBe(false);
+    });
+
+    it('carries the key the source gave the item, and refuses one that is blank', () => {
+        const origin = { kind: 'openapi', sourceId: 'shop', key: 'GET /orders/{id}' };
+
+        expect(itemOriginSchema.parse(origin)).toEqual(origin);
+        expect(itemOriginSchema.safeParse({ ...origin, key: ' ' }).success).toBe(false);
+    });
+
+    it('keeps no key on what is not an item: the file format of a workspace says none', () => {
+        const origin = { kind: 'mandor', sourceId: 'shop', fingerprint: 'abc' };
+
+        expect(unkeyedOriginSchema.parse(origin)).toEqual(origin);
+        expect(unkeyedOriginSchema.parse({ ...origin, key: 'k' })).toEqual(origin);
     });
 });
