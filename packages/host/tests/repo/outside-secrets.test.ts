@@ -7,7 +7,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { readSecret } from '../../src/origin/secret-store.js';
 import { flushCommits } from '../../src/repo/commit-scheduler.js';
-import { commitLeftovers, followOutsideChanges } from '../../src/repo/outside-changes.js';
+import { commitLeftovers, sweepLeftovers } from '../../src/repo/leftovers.js';
+import { followOutsideChanges } from '../../src/repo/outside-changes.js';
 import { tempRepo } from './support/temp-repo.js';
 
 vi.mock('electron', async () => ({
@@ -88,14 +89,34 @@ describe('a value of a secret written into a file outside the app', () => {
     });
 
     /** A crash or a closed app can leave the edit in no commit: the opening commits it, clean. */
-    it('is taken out of what the tree held when the origin opened', async () => {
+    it('is taken out of what the tree held when the origin opened, before any commit', async () => {
         await mkdir(userData(), { recursive: true });
         await handEdit(ENVIRONMENT, `id: prod\nname: Prod\n${VARIABLES}`);
 
-        await commitLeftovers(repo.root(), home());
+        await sweepLeftovers(repo.root(), home());
+
+        await expect(onDisk(ENVIRONMENT)).resolves.not.toContain('tok_1');
+        expect(await repo.subjects()).toEqual(['init repo']);
+
+        await commitLeftovers(repo.root(), () => false);
+
+        expect(await repo.dirty()).toBe('');
+    });
+
+    /** The commits are made a while after the tree was looked at: it may have changed since. */
+    it('is taken out when it was typed in after the opening and before its commit', async () => {
+        await mkdir(userData(), { recursive: true });
+        await handEdit(ENVIRONMENT, 'id: prod\nname: Prod\nvariables: []\n');
+        await sweepLeftovers(repo.root(), home());
+        await handEdit(ENVIRONMENT, `id: prod\nname: Prod\n${VARIABLES}`);
+
+        await commitLeftovers(repo.root(), () => false);
 
         await expect(onDisk(ENVIRONMENT)).resolves.not.toContain('tok_1');
         expect(await repo.dirty()).toBe('');
+        await expect(readSecret(userData(), environmentSecretKey(PLACE, 'TOKEN'))).resolves.toBe(
+            'tok_1',
+        );
     });
 
     it('leaves a file whose secrets hold no value as it was written', async () => {

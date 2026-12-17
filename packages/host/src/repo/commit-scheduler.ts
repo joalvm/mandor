@@ -63,6 +63,14 @@ export function scheduleCommit(request: CommitRequest, quietMs = COMMIT_QUIET_MS
     });
 }
 
+/**
+ * Commits now, in a turn of the repo the caller holds. What git refuses waits under its key and
+ * is tried again, like any other commit.
+ */
+export function commitHeld({ root, key, paths, change }: CommitRequest): Promise<void> {
+    return land(root, key, { change, paths: new Set(paths), timer: null, tries: 0 });
+}
+
 /** Whether `key` is waiting for its calm: an edit of the app that has not landed yet. */
 export function hasPendingCommit(root: string, key: string): boolean {
     return waiting.get(root)?.has(key) === true;
@@ -124,13 +132,14 @@ function commitKey(root: string, key: string): Promise<void> {
     return track(root, commit(root, key, entry));
 }
 
-async function commit(root: string, key: string, entry: Pending): Promise<void> {
-    try {
-        const made = await inTurn(root, () =>
-            commitPaths(root, [...entry.paths], commitMessage(entry.change)),
-        );
+function commit(root: string, key: string, entry: Pending): Promise<void> {
+    return inTurn(root, () => land(root, key, entry));
+}
 
-        if (made) {
+/** Makes the commit of one entry, in the turn of the repo. */
+async function land(root: string, key: string, entry: Pending): Promise<void> {
+    try {
+        if (await commitPaths(root, [...entry.paths], commitMessage(entry.change))) {
             announceCommitted(root);
         }
     } catch (error) {

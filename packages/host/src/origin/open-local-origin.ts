@@ -6,6 +6,7 @@ import type { Logger } from '../log/create-logger.js';
 import { defaultRepoRoot } from '../repo/default-repo-root.js';
 import { ensureLocalRepo } from '../repo/ensure-local-repo.js';
 import { setActiveOrigin } from './active-origin.js';
+import { originAccess } from './origin-access.js';
 import { openOriginRuntime } from './origin-runtime.js';
 
 /**
@@ -48,7 +49,12 @@ export async function openLocalOrigin(
 
         await rememberOrigin(userDataDir, local);
         setActiveOrigin(local);
-        openOriginRuntime({ ...local, userDataDir }, logger);
+        // Followed as a switch would: the window keeps it open instead of starting it over.
+        openOriginRuntime({ ...local, userDataDir }, logger, {
+            name: local.name,
+            kind: local.kind,
+            access: () => originAccess(userDataDir, local),
+        });
     } catch (error) {
         // Starting with no origin still leaves an app the user can work in once one is added.
         // Refusing to start leaves them nothing at all.
