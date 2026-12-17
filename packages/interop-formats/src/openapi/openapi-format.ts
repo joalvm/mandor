@@ -43,8 +43,8 @@ const REQUEST: NonNullable<InteropFormat['unkept']['request']> = {
 /**
  * OpenAPI as the app lists it, Swagger 2.0 and OpenAPI 3.x alike. The parser weighs megabytes of
  * dependency tree: the codec loads when an import or an export asks for it, never at startup,
- * and never inside the renderer. Exporting writes OpenAPI 3.1 in YAML, the one version the
- * workspace speaks whole.
+ * and never inside the renderer. Exporting writes OpenAPI 3.1 in YAML, or 3.2 when a request
+ * is a QUERY: the one version the workspace speaks whole, and the one that can say it.
  */
 export const openapiFormat: InteropFormat = {
     id: 'openapi',

@@ -154,7 +154,7 @@ respuesta: el 405 ya se lee solo.
 **Cierre.** `npm run ci:test -- apps/sync/tests/unit-dom/features/requests/request-method.test.tsx` y
 `npm run ci:check -- apps/sync packages/i18n`.
 
-### [ ] Fase 3: Un documento OpenAPI con QUERY entra y sale entero
+### [x] Fase 3: Un documento OpenAPI con QUERY entra y sale entero
 
 **Objetivo.** Importar un OpenAPI 3.2 con operaciones `query` crea requests QUERY con su body, y
 exportar una colección que los tiene escribe un documento 3.2.0 válido.

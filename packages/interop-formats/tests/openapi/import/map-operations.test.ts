@@ -50,6 +50,31 @@ describe('the operations of an OpenAPI document', () => {
         expect(remove?.http?.security).toEqual(['key']);
     });
 
+    it('reads the `query` operation of a 3.2 document as a QUERY, with its body', () => {
+        const [search] = operationsOf({
+            paths: {
+                '/search': {
+                    query: {
+                        summary: 'Search',
+                        requestBody: {
+                            content: { 'application/json': { example: { text: 'cats' } } },
+                        },
+                    },
+                },
+            },
+        });
+
+        expect(search?.name).toBe('Search');
+        expect(search?.http).toMatchObject({
+            method: 'QUERY',
+            path: '/search',
+            requestBody: {
+                contentType: 'application/json',
+                value: JSON.stringify({ text: 'cats' }, null, 2),
+            },
+        });
+    });
+
     it('keeps what the mapping has no place for, and leaves the message to the other formats', () => {
         const [list] = operationsOf({ paths: PATHS });
 

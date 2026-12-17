@@ -19,7 +19,7 @@ import { parsedSchema } from './parsed-schema.js';
  * the document cannot name — a method it does not list, a pair already taken — does not come
  * out: the outline of the export says so, by the same two tests.
  */
-export function pathsOfDocument(ir: InteropDocument): Record<string, unknown> {
+export function pathsOfDocument(ir: InteropDocument): Record<string, Record<string, unknown>> {
     const paths: Record<string, Record<string, unknown>> = {};
     const taken = new Map<string, Set<string>>();
 
