@@ -121,4 +121,4 @@ export {
     type CollectionRunDeps,
     type CollectionRunInput,
 } from './collection/run-collection.js';
-export type { TagFilter } from './collection/run-targets.js';
+export { keptBy, underTarget, type TagFilter } from './collection/run-targets.js';

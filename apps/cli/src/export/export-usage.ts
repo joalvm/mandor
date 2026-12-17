@@ -1,0 +1,46 @@
+/** What `mandor export --help` prints. */
+export const EXPORT_USAGE = `Usage: mandor export <address> --format <format> [options]
+       mandor export --id <id> --format <format> [options]
+
+Writes what the app exports, taken out of a workspace of Mandor Request or Mandor Realtime on
+this machine: the document of a format, as the window writes it. An address that names a
+workspace exports all of it, with its connections and environments; one that names a collection,
+a folder or a request exports that. The document goes to stdout and what is told goes to stderr,
+so it can be piped; --out writes it to a file instead.
+
+The address names things as in "mandor run": by the names the app shows, joined with "/", as in
+"Payments/Orders". "mandor ls" prints every name and id.
+
+What to export:
+  --format <format>        The format to write (required). Request writes openapi, postman,
+                           insomnia, bruno and mandor; Realtime writes asyncapi, insomnia,
+                           bruno and mandor
+  --id <id>                Name the place by its id instead, as "mandor ls" prints it
+  --tags <list>            Export only the items with one of these tags
+  --exclude-tags <list>    Leave out the items with one of these tags
+
+Where it goes:
+  --out <path>             Write to this file; or into this folder, when it is one that is there
+                           or the format writes several files (bruno does). "-" is stdout
+
+Where the workspaces are (default: the origins Mandor shows on this machine):
+  --origin <name>          Read only the origin with this name
+  --repo <dir>             Read the repo in this folder instead, as on a machine without
+                           Mandor, like a CI job; repeatable
+
+  -h, --help               Show this help
+
+--repo repeats; --tags and --exclude-tags also take several names with commas. The value of a
+secret is never in the document.
+
+Examples:
+  mandor export "Payments/Orders" --format openapi --out openapi.yaml
+  mandor export Payments --format mandor --out payments.mandor.yaml
+  mandor export Payments --tags partner --format postman > payments.postman.json
+
+Exit codes:
+  0    the document was written
+  2    the command is written wrong, or the address matches nothing, more than one thing, or
+       nothing the format writes, or the place to write cannot take the file
+  130  Ctrl+C, a SIGTERM or a closed terminal cut it before it wrote anything
+`;

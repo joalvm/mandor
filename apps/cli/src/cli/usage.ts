@@ -13,6 +13,7 @@ Commands:
   run <address>   Run a collection, a folder or a request of Mandor Request
   ls [address]    List the workspaces of this machine, with what each one holds
   import <path>   Import an OpenAPI, Postman, Insomnia, Bruno, HAR or AsyncAPI document
+  export <address> Write a workspace, collection or folder as OpenAPI, AsyncAPI, Postman...
   validate <file> Check a workspace file of Mandor against the format
   schema [--out]  Print the JSON Schema of the workspace file, for an editor
   mcp             Serve the workspaces of this machine to an agent, over MCP

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { EXIT_CODE } from '../../../src/cli/exit-code.js';
 import { runMandor } from '../../../src/cli/run-mandor.js';
+import { EXPORT_USAGE } from '../../../src/export/export-usage.js';
 import { MAIN_USAGE } from '../../../src/cli/usage.js';
 import { testIo } from '../support/test-io.js';
 
@@ -45,6 +46,17 @@ describe('the commands of mandor', () => {
         await expect(runMandor(io)).resolves.toBe(EXIT_CODE.usage);
         expect(err.text()).toContain("Unknown option '--colour'");
         expect(err.text()).toContain('Run "mandor run --help" for its options.\n');
+    });
+
+    it('runs export, and points an export written wrong at its own help', async () => {
+        const help = testIo(['export', '--help']);
+        const wrong = testIo(['export', 'Payments']);
+
+        await expect(runMandor(help.io)).resolves.toBe(EXIT_CODE.passed);
+        expect(help.out.text()).toBe(EXPORT_USAGE);
+        await expect(runMandor(wrong.io)).resolves.toBe(EXIT_CODE.usage);
+        expect(wrong.err.text()).toContain('Run "mandor export --help" for its options.\n');
+        expect(MAIN_USAGE).toContain('export <address>');
     });
 
     it('hides a secret the run learned from the message it fails with', async () => {

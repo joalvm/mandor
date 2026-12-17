@@ -44,3 +44,22 @@ export const APP_IMPORTS: Record<AppName, AppImport> = {
         folderSettings: ['description', 'variables'],
     },
 };
+
+/** The formats of a list that have a file to put a document in. */
+function writing(formats: readonly InteropFormat[]): InteropFormat[] {
+    return formats.filter(({ writes }) => writes.length > 0);
+}
+
+/** The formats an app writes: the ones of its list that have a file, in the order it asks them. */
+export function writtenFormats(app: AppName): InteropFormat[] {
+    return writing(APP_IMPORTS[app].formats);
+}
+
+/** The id of every format some app writes, each once, in the order the apps list them. */
+export function writtenFormatIds(): string[] {
+    const ids = Object.values(APP_IMPORTS).flatMap(({ formats }) =>
+        writing(formats).map(({ id }) => id),
+    );
+
+    return [...new Set(ids)];
+}
