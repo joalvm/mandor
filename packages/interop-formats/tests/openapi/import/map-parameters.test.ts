@@ -76,9 +76,9 @@ describe('the parameters of an operation', () => {
         expect(one({ name: 'a', in: 'query' })?.description).toBeUndefined();
     });
 
-    it('spells a query value so it arrives as the document says it', () => {
+    it('spells a value of the url so it arrives as the document says it', () => {
         expect(one({ name: 'q', in: 'query', example: 'a%20b+c d' })?.value).toBe('a%2520b%2Bc d');
         expect(one({ name: 'h', in: 'header', example: 'a%20b+c' })?.value).toBe('a%20b+c');
-        expect(one({ name: 'p', in: 'path', example: 'a%20b+c' })?.value).toBe('a%20b+c');
+        expect(one({ name: 'p', in: 'path', example: 'a%20b+c' })?.value).toBe('a%2520b+c');
     });
 });

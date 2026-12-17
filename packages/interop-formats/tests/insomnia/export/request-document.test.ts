@@ -71,6 +71,22 @@ describe('requestDocumentOf', () => {
         ]);
     });
 
+    /** Insomnia encodes a path value whole: the escapes Mandor keeps are read for it. */
+    it('writes a path value decoded', () => {
+        const document = requestDocumentOf(
+            requestOf('uno', {
+                url: '{{baseUrl}}/pets/{id}',
+                pathParams: [{ key: 'id', value: 'grupo%2Fapi %ZZ {{x}}', enabled: true }],
+            }),
+            ['Tienda'],
+            undefined,
+        );
+
+        expect(document['pathParameters']).toEqual([
+            { name: 'id', value: 'grupo/api %ZZ {{ _.x }}' },
+        ]);
+    });
+
     it('writes its own auth, and the one it is given when it has none of its own', () => {
         const own = requestDocumentOf(
             requestOf('uno', { auth: { type: 'bearer', token: '{{t}}' } }),

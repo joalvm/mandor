@@ -6,7 +6,7 @@ import type {
     InteropParameterPlace,
     InteropRequestBody,
 } from '@mandor/interop-core';
-import { readQueryText } from '@mandor/vars';
+import { decodedEscapes, readQueryText } from '@mandor/vars';
 
 import { HTTP_METHODS } from '../http-methods.js';
 import { responsesOf } from './document-responses.js';
@@ -76,9 +76,10 @@ function operationOf(
     };
 }
 
-/** A query row is written as it is sent; the document says the value the server reads. */
+/** A row of the url is written as it is sent; the document says the value the server reads. */
 const DOCUMENT_TEXT: Readonly<Partial<Record<InteropParameterPlace, (text: string) => string>>> = {
     query: readQueryText,
+    path: decodedEscapes,
 };
 
 /** The parameter as the document writes it: required when it says so, the example when the read would not find it again. */

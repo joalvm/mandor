@@ -7,6 +7,7 @@ import {
     type ImportResource,
 } from '@mandor/interop-core';
 import { requestItemBody, type HttpSend, type RequestLine } from '@mandor/schema';
+import { literalEscapes } from '@mandor/vars';
 
 import type { InsomniaRequest, InsomniaRow } from '../document/insomnia-tree.js';
 import { outsideCode } from '../outside-code.js';
@@ -43,8 +44,23 @@ const READ_APART = /%(?![\da-f]{2})|&/giu;
 /** In a name, the `=` that would end it as well. */
 const READ_APART_IN_NAME = /%(?![\da-f]{2})|[&=]/giu;
 
+/** In a path value, what would end the segment or the path. */
+const READ_APART_IN_PATH = /%(?![\da-f]{2})|[/?]/giu;
+
 function escaped(text: string, marks: RegExp): string {
     return outsideCode(text, (literal) => literal.replace(marks, encodeURIComponent));
+}
+
+/**
+ * The path rows as Mandor has to hold them. Insomnia encodes a path value whole, an escape
+ * written in it too, with encoding off as well.
+ */
+function pathLinesOf(lines: readonly RequestLine[], encodeUrl: boolean): RequestLine[] {
+    return lines.map((line) => {
+        const value = outsideCode(line.value, literalEscapes);
+
+        return { ...line, value: encodeUrl ? value : escaped(value, READ_APART_IN_PATH) };
+    });
 }
 
 /**
@@ -88,7 +104,7 @@ export function requestResourceOf(
         url: path.url,
         query: queryOf(request),
         headers: linesOf(request.headers),
-        pathParams: path.lines,
+        pathParams: pathLinesOf(path.lines, request.settings.encodeUrl),
         body: body.body,
         examples: [],
         settings: switches.settings,

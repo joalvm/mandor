@@ -1,4 +1,4 @@
-import { mapPathPlaceholders, typedUrlText } from '@mandor/vars';
+import { encodePathValue, mapPathPlaceholders, typedUrlText } from '@mandor/vars';
 
 export type FilledPath = { ok: true; url: string } | { ok: false; name: string };
 
@@ -12,7 +12,7 @@ export function fillPathParams(
     rows: readonly [string, string][],
     { encode = true }: { encode?: boolean | undefined } = {},
 ): FilledPath {
-    const write = encode ? encodeURIComponent : typedUrlText;
+    const write = encode ? encodePathValue : typedUrlText;
     const missing: string[] = [];
 
     const filled = mapPathPlaceholders(url, (name, placeholder) => {

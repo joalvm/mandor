@@ -37,7 +37,10 @@ export {
     type VariableTrace,
 } from './resolution/trace-variable.js';
 
+export { decodedEscapes, literalEscapes } from './escape/percent-escapes.js';
+
 export { mapPathPlaceholders, pathPlaceholdersOf } from './path/path-placeholders.js';
+export { encodePathValue } from './path/path-value-text.js';
 
 export {
     encodeQueryPairTemplate,

@@ -1,3 +1,4 @@
+import { encodePathValue } from '../path/path-value-text.js';
 import { encodeQueryName, encodeQueryValue, typedUrlText } from '../query/query-text.js';
 import { tooShortToHide } from './too-short-to-hide.js';
 
@@ -21,10 +22,10 @@ function parsedSpellingsOf(secret: string): string[] {
 
 /**
  * The spellings a secret takes inside a URL, longest first: the value as the keychain keeps it,
- * as a path segment (`encodeURIComponent`), as a literal query value (`URLSearchParams`, where
- * a space is `+`), as the name or the value of a query row writes it and as it leaves typed. A
- * shorter spelling can be a piece of a longer one, so the longest goes first and the shorter finds nothing left of it to
- * eat.
+ * whole as `encodeURIComponent` writes it, as a literal query value (`URLSearchParams`, where a
+ * space is `+`), as the name or the value of a query row writes it, as a path parameter does and
+ * as it leaves typed. A shorter spelling can be a piece of a longer one, so the longest goes
+ * first and the shorter finds nothing left of it to eat.
  */
 export function spellingsOf(secret: string): string[] {
     const asQuery = new URLSearchParams([['', secret]]).toString().slice(1);
@@ -36,6 +37,7 @@ export function spellingsOf(secret: string): string[] {
         asQuery,
         asName,
         asValue,
+        encodePathValue(secret),
         ...parsedSpellingsOf(secret),
     ]);
 

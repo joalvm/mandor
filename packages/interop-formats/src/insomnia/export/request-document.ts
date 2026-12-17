@@ -13,7 +13,9 @@ import {
     type ConcreteAuth,
     type HttpSend,
 } from '@mandor/schema';
+import { decodedEscapes } from '@mandor/vars';
 
+import { outsideCode } from '../outside-code.js';
 import { authDocumentOf } from './auth-document.js';
 import { bodyDocumentOf } from './body-document.js';
 import { insomniaIdOf } from './insomnia-id.js';
@@ -22,10 +24,11 @@ import { withReferences } from './reference-of.js';
 import { requestSettingsDocumentOf } from './request-settings-document.js';
 import { scriptsDocumentOf } from './scripts-document.js';
 
+/** Insomnia encodes a path value whole, so it takes the text the escapes of Mandor stand for. */
 function pathParametersOf(request: HttpSend): FormatDocument[] {
     return request.pathParams
         .filter((line) => line.key !== '')
-        .map((line) => ({ name: line.key, value: line.value }));
+        .map((line) => ({ name: line.key, value: outsideCode(line.value, decodedEscapes) }));
 }
 
 /**

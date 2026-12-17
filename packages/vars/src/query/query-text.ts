@@ -1,10 +1,8 @@
+import { decodedEscapes, literalEscapes } from '../escape/percent-escapes.js';
 import { scanTemplate, type TemplateSegment } from '../resolution/scan-template.js';
 
 /** What a query row already says in the spelling of a url: an escape of a byte, or a `+`. */
 const WRITTEN = /(%[\da-f]{2}|\+)/iu;
-
-/** Escapes are read a run at a time: one character can take several bytes. */
-const ESCAPES = /(?:%[\da-f]{2})+/giu;
 
 /**
  * The escapes undone after encoding: a query holds `! $ ( ) * , : @ / ?` and `~` as they are,
@@ -65,20 +63,12 @@ export function typedUrlText(text: string): string {
 
 /** A literal value, spelled so that the query row that holds it sends it unchanged. */
 export function literalQueryText(value: string): string {
-    return value.replace(/%(?=[\da-f]{2})/giu, '%25').replaceAll('+', '%2B');
-}
-
-function unescaped(run: string): string {
-    try {
-        return decodeURIComponent(run);
-    } catch {
-        return run;
-    }
+    return literalEscapes(value).replaceAll('+', '%2B');
 }
 
 /** What a server reads in a query row: a `+` as a space and the escapes decoded. */
 export function readQueryText(text: string): string {
-    return text.replaceAll('+', ' ').replace(ESCAPES, unescaped);
+    return decodedEscapes(text.replaceAll('+', ' '));
 }
 
 function sentSegment(segment: TemplateSegment, encode: (literal: string) => string): string {

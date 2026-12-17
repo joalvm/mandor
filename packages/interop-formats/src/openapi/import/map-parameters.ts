@@ -3,7 +3,7 @@ import {
     type InteropParameter,
     type InteropParameterPlace,
 } from '@mandor/interop-core';
-import { literalQueryText } from '@mandor/vars';
+import { literalEscapes, literalQueryText } from '@mandor/vars';
 
 import { asRecord, listAt, recordAt, textAt } from '../document/node-access.js';
 import { exampleText } from './example-text.js';
@@ -30,9 +30,10 @@ export function parametersOf(
     return [...merged.values()];
 }
 
-/** A query value of the document is literal; its row is written as it is sent. */
+/** A value of the url is literal in the document; its row is written so that it is sent so. */
 const ROW_TEXT: Readonly<Partial<Record<InteropParameterPlace, (text: string) => string>>> = {
     query: literalQueryText,
+    path: literalEscapes,
 };
 
 function parameterOf(node: Record<string, unknown>): InteropParameter | undefined {

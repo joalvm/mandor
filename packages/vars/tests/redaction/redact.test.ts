@@ -110,3 +110,12 @@ describe('redacting a secret sent as typed', () => {
         expect(redact(path, [secret])).toBe(`http://h.test/${REDACTED}`);
     });
 });
+
+describe('redacting a secret sent in a path parameter', () => {
+    /** The escape the value carries stays, and what is around it is encoded. */
+    it('hides it with its escapes kept', () => {
+        expect(redact('http://h.test/x/a%20b%2Fc%3Fd', ['a%20b/c?d'])).toBe(
+            `http://h.test/x/${REDACTED}`,
+        );
+    });
+});
