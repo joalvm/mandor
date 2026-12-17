@@ -18,6 +18,9 @@ const CUTS = 50;
 /** Longer than any socket needs to stay open for its drop to count as new trouble. */
 const LONG_OPEN_MS = 60 * 60 * 1_000;
 
+/** How long the clocks of a closed socket may take to go on a loaded machine. */
+const SETTLE_MS = 10_000;
+
 let peer: ChaosPeer | undefined;
 let watched: ManagerWatch | undefined;
 
@@ -32,6 +35,24 @@ afterEach(async () => {
 /** The clocks of the process that are still ticking: a connection that was closed leaves none. */
 function activeTimers(): number {
     return process.getActiveResourcesInfo().filter((resource) => resource === 'Timeout').length;
+}
+
+/**
+ * The clocks still ticking once the sockets that closed have been heard closing. A socket
+ * keeps a clock until its end is read (the close handshake of `ws`, the ping of the engine),
+ * and a loaded machine reads it late. It waits by turns of the loop, which set no clock: a
+ * clock nobody clears is still there when `SETTLE_MS` runs out.
+ */
+async function settledTimers(most: number): Promise<number> {
+    const until = performance.now() + SETTLE_MS;
+
+    while (activeTimers() > most && performance.now() < until) {
+        await new Promise<void>((resolve) => {
+            setImmediate(resolve);
+        });
+    }
+
+    return activeTimers();
 }
 
 function reconnections(watch: ManagerWatch): number {
@@ -131,11 +152,12 @@ describe('a connection cut fifty times with messages in between', () => {
             });
 
             // The server goes first, and with it every clock it kept for a client: what is left
-            // ticking was set by the connection. Counted outside a wait, which holds two clocks.
+            // ticking was set by the connection. Counted by turns of the loop, since a wait holds
+            // two clocks.
             peer = undefined;
             await server.close();
 
-            expect(activeTimers()).toBeLessThanOrEqual(timers);
+            expect(await settledTimers(timers)).toBeLessThanOrEqual(timers);
         },
     );
 });
