@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import type { Socket as Line } from 'node:net';
 import { Server, type Socket } from 'socket.io';
 
+import { requestsOf } from './network-servers.js';
 import { socketTally } from './socket-tally.js';
 
 export type SocketIoServer = {
@@ -13,6 +14,8 @@ export type SocketIoServer = {
     live(): number;
     peakLive(): number;
     accepted(): number;
+    /** The address of every request, as it arrived: nothing decoded and nothing reordered. */
+    requests(): string[];
     /** The text each emission carried, in the order the server received it, whatever its event. */
     received(): string[];
     /**
@@ -28,7 +31,7 @@ export type SocketIoServer = {
     ignore(event: string): void;
     /** Names one event the server receives and acks with no payload, the way a laconic peer does. */
     ackEmpty(event: string): void;
-    /** What the last client sent with its handshake: headers, query and auth. */
+    /** What the last client sent with its handshake: headers, query, auth and namespace. */
     lastHandshake(): Handshake | undefined;
     /** Disconnects every client and stops listening; the port is free once this resolves. */
     close(): Promise<void>;
@@ -38,6 +41,7 @@ type Handshake = {
     headers: Record<string, string | string[] | undefined>;
     query: Record<string, unknown>;
     auth: Record<string, unknown>;
+    namespace: string;
 };
 
 /**
@@ -55,6 +59,7 @@ export async function startSocketIoServer(port?: number): Promise<SocketIoServer
     const lines = new Set<Line>();
     const tally = socketTally();
     const received: string[] = [];
+    const requests = requestsOf(http);
     const ignored = new Set<string>();
     const emptyAcked = new Set<string>();
     let closed = false;
@@ -69,6 +74,7 @@ export async function startSocketIoServer(port?: number): Promise<SocketIoServer
             headers: socket.handshake.headers,
             query: socket.handshake.query,
             auth: socket.handshake.auth,
+            namespace: socket.nsp.name,
         };
 
         socket.onAny((event: string, ...raw: unknown[]) => {
@@ -128,6 +134,7 @@ export async function startSocketIoServer(port?: number): Promise<SocketIoServer
         live: tally.live,
         peakLive: tally.peakLive,
         accepted: tally.accepted,
+        requests: () => requests,
         received: () => received,
         cutClients: () => {
             for (const line of lines) {

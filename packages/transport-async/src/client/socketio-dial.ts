@@ -15,7 +15,9 @@ import {
 } from './client-network.js';
 import { credentialsAsHeader } from '../url/url-credentials.js';
 import { pollingAgentOf } from './polling-agent-of.js';
+import { baseAgentOf } from './prepared-agent-of.js';
 import { proxyAgentOf } from './proxy-agent-of.js';
+import { queryAgentOf, withoutQuery } from './query-agent-of.js';
 import { dropStalledUpgrade, type EngineHolder } from './stalled-upgrade.js';
 
 /** How the bytes travel underneath the Socket.IO protocol. */
@@ -77,6 +79,9 @@ const ENGINE_TRANSPORTS: Record<EngineTransport, string[]> = {
     'websocket-only': ['websocket'],
 };
 
+/** The schemes dialled over TLS: the websocket names of the two the app takes count too. */
+const SECURE_SCHEMES: ReadonlySet<string> = new Set(['https:', 'wss:']);
+
 type Dial = (uri: string, options: SocketIoDialOptions) => DialedSocket;
 
 /** The dial each protocol version answers by, keyed by the version the server speaks. */
@@ -84,7 +89,7 @@ const DIALS: Record<SocketIoVersion, Dial> = {
     v2: dialV2,
     v4: (uri, options) => {
         const dialing = dialingOf(uri, options);
-        const socket = io(uri, {
+        const socket = io(dialing.uri, {
             ...dialing.options,
             ...(options.auth === undefined ? {} : { auth: options.auth }),
         });
@@ -106,28 +111,36 @@ export function dialSocketIo(uri: string, options: SocketIoDialOptions): DialedS
     return DIALS[options.version ?? 'v4'](dialed.uri, { ...options, headers: dialed.headers });
 }
 
-/** What both versions dial with, and how an attempt that has not opened is torn down. */
-type Dialing = { abort: () => void; options: Record<string, unknown> };
+/** Where and with what both versions dial, and how an attempt that has not opened is torn down. */
+type Dialing = { abort: () => void; options: Record<string, unknown>; uri: string };
+
+/** The agent each transport of the engine goes out by. */
+type TransportAgents = { polling: HttpAgent; websocket: HttpAgent };
 
 function dialingOf(uri: string, options: SocketIoDialOptions): Dialing {
     const attempt = new AbortController();
-    const agent = proxyAgentOf(options.proxy, attempt.signal);
-    const secure = new URL(uri).protocol === 'https:';
-    const polling = pollingAgentOf(secure, agent);
+    const proxy = proxyAgentOf(options.proxy, attempt.signal);
+    const { protocol, search } = new URL(uri);
+    const secure = SECURE_SCHEMES.has(protocol);
+    const agents: TransportAgents = {
+        polling: queryAgentOf(search, pollingAgentOf(secure, proxy)),
+        websocket: queryAgentOf(search, baseAgentOf(secure, proxy)),
+    };
 
     return {
         abort: () => {
             attempt.abort();
-            polling.destroy();
+            agents.polling.destroy();
+            agents.websocket.destroy();
         },
-        options: sharedOptionsOf(options, agent, polling),
+        options: sharedOptionsOf(options, agents),
+        uri: withoutQuery(uri),
     };
 }
 
 function sharedOptionsOf(
     options: SocketIoDialOptions,
-    agent: HttpAgent | undefined,
-    polling: HttpAgent,
+    agents: TransportAgents,
 ): Record<string, unknown> {
     return {
         autoConnect: false,
@@ -138,8 +151,10 @@ function sharedOptionsOf(
         reconnection: false,
         timeout: options.handshakeTimeoutMs ?? DEFAULT_HANDSHAKE_TIMEOUT_MS,
         ...tlsOptionsOf(options.tls),
-        ...(agent === undefined ? {} : { agent }),
-        transportOptions: { polling: { agent: polling } },
+        transportOptions: {
+            polling: { agent: agents.polling },
+            websocket: { agent: agents.websocket },
+        },
         ...(options.headers === undefined ? {} : { extraHeaders: options.headers }),
         ...(options.enginePath === undefined ? {} : { path: options.enginePath }),
         ...(options.engineTransport === undefined
@@ -169,8 +184,11 @@ type V2Socket = Omit<DialedSocket, 'abort' | 'onAny'> & {
  */
 function dialV2(uri: string, options: SocketIoDialOptions): DialedSocket {
     const dialing = dialingOf(uri, options);
-    const socket = ioV2(uri, {
+    const socket = ioV2(dialing.uri, {
         ...dialing.options,
+        // Without it the client takes the `WebSocket` of the process, which knows no agent, no
+        // headers and no trust of its own.
+        forceNode: true,
         ...(options.auth === undefined ? {} : { query: options.auth }),
     }) as V2Socket;
     const anyListeners: AnyListener[] = [];

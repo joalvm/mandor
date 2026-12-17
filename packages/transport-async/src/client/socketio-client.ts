@@ -1,3 +1,4 @@
+import { namespacedUrl } from '../url/namespaced-url.js';
 import { DEFAULT_HANDSHAKE_TIMEOUT_MS } from './client-network.js';
 import { SocketIoSendError } from './socketio-send-error.js';
 import type { AsyncClientEvents, AsyncClientSend } from './async-client.js';
@@ -48,7 +49,7 @@ export class SocketIoClient {
         this.setState('connecting');
 
         const { namespace, ...dial } = this.options;
-        const socket = dialSocketIo(uriWithNamespace(this.url, namespace), dial);
+        const socket = dialSocketIo(namespacedUrl(this.url, namespace), dial);
 
         this.socket = socket;
         this.armDeadline(socket);
@@ -211,18 +212,6 @@ export class SocketIoClient {
         this.setState('closed');
         this.events.onClose(HANGUP_CLOSE_CODE, '');
     }
-}
-
-/**
- * The namespace rides the url: `https://host/chat` joins `/chat`, and a namespace that says
- * nothing means the root one. The engine path is not the namespace — it travels apart.
- */
-function uriWithNamespace(url: string, namespace: string | undefined): string {
-    if (namespace === undefined || namespace === '/' || url.endsWith(namespace)) {
-        return url;
-    }
-
-    return `${url.replace(/\/+$/u, '')}${namespace}`;
 }
 
 /**
