@@ -24,6 +24,12 @@ const repo = tempRepo();
 
 const FILE = 'workspaces/pagos/workspace.yaml';
 
+/** What the watcher of the disk hears: a loaded Windows runner takes over a second. */
+const HEARD = { interval: 20, timeout: 5000 };
+
+/** What opening asks of git, which starts a process for every command. */
+const GIT_DONE = { timeout: 10_000 };
+
 const { logger } = silentReporting();
 
 type Sent = { channel: string; message: unknown };
@@ -50,7 +56,7 @@ describe('the runtime of the open origin', () => {
             expect(await readFile(join(repo.root(), '.git', 'info', 'exclude'), 'utf8')).toContain(
                 '.mandor/',
             );
-        });
+        }, GIT_DONE);
     });
 
     /** The app closed before the calm of a commit ran out: the edit is on disk and nowhere else. */
@@ -62,7 +68,7 @@ describe('the runtime of the open origin', () => {
 
         await vi.waitFor(async () => {
             expect(await repo.subjects()).toContain(`update ${FILE}`);
-        });
+        }, GIT_DONE);
         expect(await repo.dirty()).toBe('');
     });
 
@@ -79,7 +85,7 @@ describe('the runtime of the open origin', () => {
                 channel: CHANNELS.repoChanged,
                 message: { changes: [{ area: 'workspace', workspaceId: 'pagos' }] },
             });
-        });
+        }, HEARD);
         await flushCommits(repo.root());
         unbind();
 
@@ -107,7 +113,7 @@ describe('the runtime of the open origin', () => {
 
         await vi.waitFor(() => {
             expect(lines.join('\n')).toContain('Render frame was disposed');
-        });
+        }, HEARD);
         unbind();
     });
 
@@ -119,7 +125,7 @@ describe('the runtime of the open origin', () => {
         // the wait, where a slow commit cannot use up its time.
         await vi.waitFor(() => {
             expect(hasPendingCommit(repo.root(), 'outside:notes.txt')).toBe(true);
-        });
+        }, HEARD);
         await flushCommits(repo.root());
 
         expect(await repo.subjects()).toContain('update notes.txt');
