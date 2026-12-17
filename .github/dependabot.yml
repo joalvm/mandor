@@ -29,8 +29,12 @@ updates:
           - dependency-name: typescript
             versions: ['>=7']
 
+    # Every action is pinned to a commit with its version in a comment, and Dependabot raises both
+    # together. `/` reads the workflows; the local composite actions live one folder deeper.
     - package-ecosystem: github-actions
-      directory: /
+      directories:
+          - /
+          - /.github/actions/*
       schedule:
           interval: weekly
           day: monday

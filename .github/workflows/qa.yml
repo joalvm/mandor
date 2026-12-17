@@ -21,12 +21,19 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 5
         steps:
-            - uses: actions/checkout@v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
+                  persist-credentials: false
                   # The checks read the range against the base branch, so the history has to be
                   # here. A shallow checkout has no base to compare against.
                   fetch-depth: 0
-            - uses: actions/setup-node@v7
+            # What the workflows trust: tags that move, tokens left on disk, permissions wider than
+            # the job needs, and text a stranger wrote read as a script. A finding fails this check
+            # and does not go to Code Scanning; `.github/zizmor.yml` holds the policy.
+            - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+              with:
+                  advanced-security: false
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version: 26
             # Title and branch reach the script through the environment and never through the

@@ -36,7 +36,7 @@ describe('the flakes workflow', () => {
     it('hands what it was asked to the script through the environment, and checks it first', () => {
         const [checkout, target] = job.steps;
 
-        expect(checkout.uses).toBe('actions/checkout@v7');
+        expect(checkout.uses).toMatch(/^actions\/checkout@[0-9a-f]{40}$/u);
         expect(target.run).toBe('node tools/ci/flakes-target.mjs');
         expect(Object.keys(target.env).sort()).toEqual([
             'COMMIT_MESSAGE',
@@ -73,7 +73,11 @@ describe('the flakes workflow', () => {
     it('installs with the actions, at the versions, of the Windows job of the gate', async () => {
         const gate = parse(await readFile(join(ROOT, '.github/workflows/ci.yml'), 'utf8'));
         const used = (steps) => steps.map((step) => step.uses).filter(Boolean);
-        const shared = ['actions/checkout@v7', 'actions/setup-node@v7'];
+        const shared = used(gate.jobs['verify-windows'].steps).filter((uses) =>
+            /^actions\/(?:checkout|setup-node)@/u.test(uses),
+        );
+
+        expect(shared).toHaveLength(2);
 
         expect(used(gate.jobs['verify-windows'].steps)).toEqual(
             expect.arrayContaining([...shared, './.github/actions/unscanned-workspace']),

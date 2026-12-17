@@ -48,6 +48,11 @@ function job(name) {
     return found;
 }
 
+/** What a step runs, or the action it uses without the commit that pins it. */
+function stepName(step) {
+    return step.uses?.replace(/@[0-9a-f]{40}$/u, '') ?? step.run;
+}
+
 function commands(steps) {
     return steps.filter((step) => step.run !== undefined).map((step) => step.run);
 }
@@ -282,9 +287,9 @@ describe('the workflow that gates a pull request (ci.yml)', () => {
         expect(cli.needs).toBe('tests-linux');
         expect(cli.if).toBe("needs.tests-linux.outputs.cli == 'true'");
         expect(nodes).toEqual(['26', floor]);
-        expect(cli.steps.map((step) => step.uses ?? step.run).slice(3)).toEqual([
+        expect(cli.steps.map(stepName).slice(3)).toEqual([
             'npm run build -w apps/cli',
-            'actions/setup-node@v7',
+            'actions/setup-node',
             "npx vitest run '--project=node*' apps/cli packages/runner",
             'node tools/cli/smoke-cli.mjs apps/cli/dist/mandor.mjs',
         ]);
@@ -295,10 +300,7 @@ describe('the workflow that gates a pull request (ci.yml)', () => {
         const linux = job('e2e (ubuntu-latest)');
 
         expect(linux['runs-on']).toBe('ubuntu-latest');
-        expect(linux.steps.map((step) => step.uses ?? step.run)).toEqual([
-            'actions/checkout@v7',
-            './.github/actions/e2e',
-        ]);
+        expect(linux.steps.map(stepName)).toEqual(['actions/checkout', './.github/actions/e2e']);
         expect(linux.steps.at(-1)).not.toHaveProperty('with');
     });
 });

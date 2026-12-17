@@ -119,7 +119,7 @@ El resto es infraestructura del repo y no toca código de las apps.
 
 No nace ningún paquete.
 
-### [ ] Fase 1: Las actions van por SHA, ningún checkout guarda el token y zizmor lo vigila
+### [x] Fase 1: Las actions van por SHA, ningún checkout guarda el token y zizmor lo vigila
 
 **Objetivo.** Ni un tag movido ni un token olvidado en disco llegan a un job, y el PR que vuelva a
 meter uno falla en `contribution rules`.
