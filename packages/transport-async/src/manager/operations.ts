@@ -4,7 +4,7 @@ import { WsClientError } from '../client/ws-client-error.js';
 import type { GraphqlEvent } from '../graphql/graphql-protocol.js';
 import type { StartOperationRequest, StopOperationRequest } from './connection-requests.js';
 import type { LiveConnection } from './live-connection.js';
-import type { Answer, LiveOperation } from './operation-book.js';
+import { leaveBook, type Answer, type LiveOperation } from './operation-book.js';
 import { OperationError } from './operation-error.js';
 
 /**
@@ -74,24 +74,23 @@ export function startOperation(
     }
 
     return new Promise((resolve, reject) => {
-        // The deadline starts once the start left: a start the socket refused waits for nothing.
-        const deadline: { timer?: ReturnType<typeof setTimeout> } = {};
         const answer = {
             resolve: (value: unknown) => {
-                clearTimeout(deadline.timer);
                 resolve(value);
             },
             reject: (error: OperationError) => {
-                clearTimeout(deadline.timer);
                 reject(error);
             },
             answered: false,
         };
-        const operation = { payload, origin, answer, resume };
+        const operation: LiveOperation = { payload, origin, answer, resume };
 
         writeStart(connection, operationId, operation);
         connection.operations.set(operationId, operation);
-        deadline.timer = setTimeout(() => {
+        // The deadline starts once the start left: a start the socket refused waits for nothing.
+        // It is the last word on the operation, answered or not: an answer that no `complete`
+        // follows leaves the book here, with a stop to the server.
+        operation.timer = setTimeout(() => {
             endOperation(connection, operationId, 'timeout');
         }, request.timeoutMs ?? SILENT_ANSWER_MS);
     });
@@ -106,13 +105,12 @@ function endOperation(
     operationId: string,
     reason: 'stopped' | 'timeout',
 ): void {
-    const operation = connection.operations.get(operationId);
+    const operation = leaveBook(connection.operations, operationId);
 
     if (operation === undefined) {
         return;
     }
 
-    connection.operations.delete(operationId);
     operation.answer?.reject(new OperationError(reason));
 
     if (connection.client.state !== 'open') {
@@ -160,8 +158,10 @@ export function answerOperation(connection: LiveConnection, event: GraphqlEvent)
         return false;
     }
 
+    operation.heard = operation.heard === true || event.kind === 'next';
+
     if (event.kind === 'complete' || event.kind === 'error') {
-        connection.operations.delete(id);
+        leaveBook(connection.operations, id);
     }
 
     if (operation.answer === undefined) {
@@ -176,14 +176,20 @@ export function answerOperation(connection: LiveConnection, event: GraphqlEvent)
 /**
  * What a socket that dropped leaves behind: the operations that do not resume are given up, each
  * with a local frame on the timeline. Nobody knows if the server ran them, and asking again would
- * run them twice, so the window is told the result is unknown instead. The silent ones are not
- * here: their caller already heard the loss.
+ * run them twice, so the window is told so: `lost` when the server had said nothing yet, and
+ * `interrupted` when it had answered and the end never came. The silent ones are not here: their
+ * caller already heard the loss.
  */
 export function loseOperations(connection: LiveConnection): void {
     for (const [id, operation] of connection.operations) {
         if (operation.answer === undefined && !operation.resume) {
-            connection.operations.delete(id);
-            recordFrame(connection, '', { kind: 'lost', operationId: id }, operation.origin);
+            leaveBook(connection.operations, id);
+            recordFrame(
+                connection,
+                '',
+                { kind: operation.heard === true ? 'interrupted' : 'lost', operationId: id },
+                operation.origin,
+            );
         }
     }
 }

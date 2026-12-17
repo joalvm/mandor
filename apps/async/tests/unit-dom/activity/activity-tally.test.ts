@@ -31,20 +31,29 @@ describe('the foot of a timeline', () => {
         expect(tally.outbound).toEqual({ bytes: 0, count: 0 });
     });
 
-    it('leaves out the lines the app writes itself: a lost operation, a wait that ran out', () => {
+    it('leaves out the lines the app writes itself: a lost or interrupted operation, a wait that ran out', () => {
         const lost = messageEntryOf(
             { data: '', direction: 'out', graphql: { message: 'lost', operationId: 'op-1' } },
             'lost',
+        );
+        const interrupted = messageEntryOf(
+            {
+                data: '',
+                direction: 'out',
+                graphql: { message: 'interrupted', operationId: 'op-2' },
+            },
+            'interrupted',
         );
         const ranOut = messageEntryOf(
             { data: '', direction: 'in', replyTo: 'ack-1', timedOut: true },
             'ran-out',
         );
-        const tally = tallyOf([frame('a', 'out', 4), lost, ranOut]);
+        const tally = tallyOf([frame('a', 'out', 4), lost, interrupted, ranOut]);
 
         expect(tally.outbound).toEqual({ bytes: 4, count: 1 });
         expect(tally.inbound).toEqual({ bytes: 0, count: 0 });
         expect(directionOf(lost)).toBeUndefined();
+        expect(directionOf(interrupted)).toBeUndefined();
         expect(directionOf(ranOut)).toBeUndefined();
     });
 });

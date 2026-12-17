@@ -1,4 +1,4 @@
-import type { ActivityRecord } from '@mandor/ipc';
+import { localEndOf, type ActivityRecord } from '@mandor/ipc';
 
 import { pickByKind, type ActivityEntry, type ByEntryKind } from './activity-entry.js';
 
@@ -16,11 +16,11 @@ export type ActivityTally = {
 
 /**
  * Whether a message entry is a frame that crossed the socket. The app also writes lines of its
- * own between the frames — an operation the dropped socket left without an answer, a wait for an
+ * own between the frames — an operation the dropped socket left without an end, a wait for an
  * acknowledgement that ran out — and those carry a direction only to sit in the timeline.
  */
 function crossedTheWire(record: ActivityRecord): boolean {
-    return record.graphql?.message !== 'lost' && record.timedOut !== true;
+    return localEndOf(record) === undefined && record.timedOut !== true;
 }
 
 const DIRECTION_OF_KIND: ByEntryKind<'in' | 'out' | undefined> = {

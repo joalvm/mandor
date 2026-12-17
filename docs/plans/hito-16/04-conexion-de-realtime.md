@@ -215,7 +215,7 @@ inventar. No cambiar el código de cierre remoto, que ya viaja en `closure`.
 `npm run dev:async`, una conexión WebSocket con límite de 1 KiB contra un eco que devuelve 2 KiB:
 la actividad nombra el límite.
 
-### [ ] Fase 4: Una operación GraphQL contestada termina, y un corte tras la respuesta no es «desconocido»
+### [x] Fase 4: Una operación GraphQL contestada termina, y un corte tras la respuesta no es «desconocido»
 
 **Objetivo.** La introspección deja de acumular operaciones contestadas, y una mutación que
 recibió su dato antes de caer el socket lo dice así.
