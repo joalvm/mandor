@@ -78,7 +78,7 @@ Realtime queda fuera por la fila «Item de colección» de la tabla de diferenci
 
 Ningún paquete, capa ni dependencia nueva.
 
-### [ ] Fase 1: QUERY se elige de la lista, tiene su color y cuenta como lectura
+### [x] Fase 1: QUERY se elige de la lista, tiene su color y cuenta como lectura
 
 **Objetivo.** Elegir QUERY es un clic, se reconoce en el árbol, la pestaña y la barra, y un envío
 cortado no dice que pudo cambiar algo.

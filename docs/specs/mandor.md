@@ -109,7 +109,7 @@ columna de un error de sintaxis) viaja como mensaje. Un GraphQL que no sale dice
 variables, por la sintaxis o por una suscripción por HTTP. Una dirección que el tipo de conexión
 no admite dice qué esquemas valen, y una que no se lee como URL pide arreglarla. Un envío que
 escribió y se cortó (cierre o timeout total) dice que el servidor pudo aplicar el cambio solo si
-pudo: un método fuera de GET, HEAD y OPTIONS, o una mutación GraphQL; uno que no llegó a salir no
+pudo: un método fuera de GET, HEAD, OPTIONS y QUERY, o una mutación GraphQL; uno que no llegó a salir no
 lo dice. Nada se bloquea: el error aparece al intentar.
 
 ## Disco

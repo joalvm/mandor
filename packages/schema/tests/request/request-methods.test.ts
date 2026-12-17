@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { METHOD_PATTERN, STANDARD_METHODS } from '../../src/request/request-methods.js';
 
 describe('the methods of a request', () => {
-    it('offers the standard seven, in the order a picker shows them', () => {
+    it('offers the standard eight, in the order a picker shows them', () => {
         expect(STANDARD_METHODS).toEqual([
             'GET',
             'POST',
@@ -12,6 +12,7 @@ describe('the methods of a request', () => {
             'DELETE',
             'HEAD',
             'OPTIONS',
+            'QUERY',
         ]);
     });
 

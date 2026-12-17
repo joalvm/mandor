@@ -7,6 +7,7 @@ export const STANDARD_METHODS = [
     'DELETE',
     'HEAD',
     'OPTIONS',
+    'QUERY',
 ] as const;
 
 /** What a method may look like: an upper-case word, digits and dashes allowed, nothing else. */

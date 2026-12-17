@@ -1,6 +1,16 @@
 import { MethodMark } from '@mandor/ui';
 
-const VERBOS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'PURGE'] as const;
+const VERBOS = [
+    'GET',
+    'POST',
+    'PUT',
+    'PATCH',
+    'DELETE',
+    'HEAD',
+    'OPTIONS',
+    'QUERY',
+    'PURGE',
+] as const;
 
 /** Cada verbo con su tono; el que la lista no conoce se lee como texto normal. */
 export function TonosDemo() {

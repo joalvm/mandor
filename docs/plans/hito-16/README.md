@@ -12,7 +12,7 @@ citadas son del corte en que se escribió.
 | Plan                                 | Entrega                                                                                            | Prerequisitos | Estado    |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------- | ------------- | --------- |
 | [01](01-barra-del-editor.md)         | Los controles de cada editor, en una barra de botones a su lado, igual en las dos apps             | ninguno       | pendiente |
-| [02](02-metodo-query.md)             | QUERY es un método más de Request, con aviso de que es nuevo, y OpenAPI 3.2 lo lleva               | ninguno       | pendiente |
+| [02](02-metodo-query.md)             | QUERY es un método más de Request, con aviso de que es nuevo, y OpenAPI 3.2 lo lleva               | ninguno       | en curso  |
 | [03](03-params-como-json.md)         | Los params se editan también como JSON, sin perder nada al ir y volver, en las dos apps            | 01            | pendiente |
 | [04](04-conexion-de-realtime.md)     | La conexión de Realtime dice la verdad: cerrar gana, nada revive solo y la barra nombra el destino | ninguno       | pendiente |
 | [05](05-socketio-fiel.md)            | Socket.IO sale y llega como es: JSON como objeto, eventos completos, ACK cierto                    | 04            | pendiente |
