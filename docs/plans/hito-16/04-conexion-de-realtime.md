@@ -93,7 +93,7 @@ Solo Realtime. Request no tiene conexión persistida: fila «Pestaña» de la ta
 Ningún paquete, capa ni dependencia nueva. Los dos archivos que nacen (`dialed-target.ts`,
 `reconnect-connection.ts`) viven en la feature de conexiones de Realtime, su único consumidor.
 
-### [ ] Fase 1: Cerrar y la última apertura siempre ganan
+### [x] Fase 1: Cerrar y la última apertura siempre ganan
 
 **Objetivo.** Un Cerrar o una apertura nueva cancelan la apertura en curso en cualquier punto, no
 solo mientras corre su script.
@@ -363,4 +363,7 @@ la barra a 900 px de ancho: una sola línea, claro y oscuro, foco de teclado en 
 
 ## Deudas
 
-Ninguna todavía.
+- Un Cerrar y, después, una apertura nueva mientras el script de la vieja aún corre: la vieja,
+  al soltarse, empuja `closed` sobre el estado de la nueva, porque `run.replaced` solo cubre el
+  reemplazo y no un cierre previo (`open-socket.ts`, final de `openSocket`). Ya ocurría antes;
+  arreglarlo pide un test con el motor de scripts real.

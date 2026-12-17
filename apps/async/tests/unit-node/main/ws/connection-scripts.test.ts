@@ -12,7 +12,7 @@ import {
     type EventRun,
     type IncomingFrame,
 } from '../../../../src/main/ws/connection-scripts.js';
-import type { OpenedSocket } from '../../../../src/main/ws/open-socket.js';
+import type { OpenedSocket } from '../../../../src/main/ws/port-socket.js';
 import type { SocketSendRequest } from '../../../../src/main/ws/socket-manager.js';
 
 import { approvedScripts } from './support/approved-scripts.js';
