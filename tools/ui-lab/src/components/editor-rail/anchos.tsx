@@ -3,6 +3,7 @@ import {
     EditorRailButton,
     EditorRailFrame,
     EditorRailPalette,
+    EditorRailProvider,
     EditorRailRule,
     EditorRailSend,
     Textarea,
@@ -62,12 +63,12 @@ function Texto({ ancho }: { ancho: number }) {
 type BarraProps = { ancho: number; side: RailSide };
 
 /** La barra completa: enviar, una paleta, una acción, un interruptor y la regla entre los grupos. */
-function Barra({ ancho, side }: BarraProps) {
+function Barra({ ancho }: { ancho: number }) {
     const [tipo, setTipo] = useState<TipoDeCuerpo>('json');
     const [ajuste, setAjuste] = useState(false);
 
     return (
-        <EditorRail label={`Acciones del editor de ${String(ancho)} px`} side={side}>
+        <EditorRail label={`Acciones del editor de ${String(ancho)} px`}>
             <EditorRailSend label="Enviar" onClick={() => undefined} shortcut="Ctrl+Enter" />
             <EditorRailPalette
                 detail={tipo}
@@ -107,10 +108,21 @@ function Panel({ ancho, side }: BarraProps) {
                 className="h-56 overflow-hidden rounded-card border border-border-subtle bg-surface-card"
                 style={{ width: ancho }}
             >
-                <EditorRailFrame>
-                    <Texto ancho={ancho} />
-                    <Barra ancho={ancho} side={side} />
-                </EditorRailFrame>
+                <EditorRailProvider
+                    labels={{
+                        moveLeft: 'Mover a la izquierda',
+                        moveRight: 'Mover a la derecha',
+                        settings: 'Ajustes del editor…',
+                    }}
+                    onMove={() => undefined}
+                    onSettings={() => undefined}
+                    side={side}
+                >
+                    <EditorRailFrame>
+                        <Texto ancho={ancho} />
+                        <Barra ancho={ancho} />
+                    </EditorRailFrame>
+                </EditorRailProvider>
             </div>
         </div>
     );

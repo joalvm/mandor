@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { EditorRailFace } from './EditorRailFace.js';
 import { EditorRailTip } from './EditorRailTip.js';
-import { useRailSide } from './rail-side.js';
+import { useEditorRailSide } from './rail-context.js';
 
 type PaletteOption = { icon: IconName; label: string; value: string };
 
@@ -67,7 +67,7 @@ export function EditorRailPalette({
     onValueChange,
     value,
 }: EditorRailPaletteProps) {
-    const { towardEditor } = useRailSide();
+    const { towardEditor } = useEditorRailSide();
     // Tells the tooltip to stand down; the menu keeps its own open state otherwise.
     const [open, setOpen] = useState(false);
 

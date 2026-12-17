@@ -1,7 +1,8 @@
 import { Toolbar, Tooltip } from 'radix-ui';
 import { useEffect, useRef, type PropsWithChildren } from 'react';
 
-import { RailSideContext, type RailSide } from './rail-side.js';
+import { EditorRailMenu } from './EditorRailMenu.js';
+import { useEditorRailSide } from './rail-context.js';
 import { useRailFocusHandoff } from './useRailFocusHandoff.js';
 import { useRailVeil } from './useRailVeil.js';
 
@@ -11,8 +12,6 @@ const TIP_DELAY_MS = 420;
 type EditorRailProps = PropsWithChildren<{
     /** How a reader names the bar: the actions of this editor. */
     label: string;
-    /** The physical edge of the editor the rail stands on. */
-    side?: RailSide | undefined;
 }>;
 
 /**
@@ -24,7 +23,8 @@ type EditorRailProps = PropsWithChildren<{
  *
  * It enters from the editor's edge when the side it stands on changes, never when it first mounts.
  */
-export function EditorRail({ children, label, side = 'right' }: EditorRailProps) {
+export function EditorRail({ children, label }: EditorRailProps) {
+    const { side } = useEditorRailSide();
     const root = useRef<HTMLDivElement>(null);
     const veil = useRef<HTMLSpanElement>(null);
     const { onPointerLeave, onPointerOver } = useRailVeil(veil);
@@ -39,8 +39,8 @@ export function EditorRail({ children, label, side = 'right' }: EditorRailProps)
     }, [side]);
 
     return (
-        <RailSideContext.Provider value={side}>
-            <Tooltip.Provider delayDuration={TIP_DELAY_MS}>
+        <Tooltip.Provider delayDuration={TIP_DELAY_MS}>
+            <EditorRailMenu>
                 <Toolbar.Root
                     aria-label={label}
                     data-part="editor-rail"
@@ -53,7 +53,7 @@ export function EditorRail({ children, label, side = 'right' }: EditorRailProps)
                     <span aria-hidden="true" data-part="editor-rail-veil" ref={veil} />
                     {children}
                 </Toolbar.Root>
-            </Tooltip.Provider>
-        </RailSideContext.Provider>
+            </EditorRailMenu>
+        </Tooltip.Provider>
     );
 }

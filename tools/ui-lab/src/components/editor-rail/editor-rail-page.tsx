@@ -9,13 +9,26 @@ import bajoCode from './bajo.tsx?raw';
 
 const RAIL_API = [
     { name: 'label', type: 'string', note: 'El nombre de la barra para el lector.' },
+    { name: 'children', type: 'ReactNode', note: 'Los botones, la regla y el botón de enviar.' },
+] as const;
+
+const PROVIDER_API = [
     {
         name: 'side',
         type: "'left' | 'right'",
         def: "'right'",
-        note: 'El borde físico del editor donde está la barra; nunca sigue el sentido de la escritura.',
+        note: 'El borde físico del editor donde van todas las barras de debajo; nunca sigue el sentido de la escritura.',
     },
-    { name: 'children', type: 'ReactNode', note: 'Los botones, la regla y el botón de enviar.' },
+    {
+        name: 'labels',
+        type: '{ moveLeft, moveRight, settings }',
+        note: 'Las palabras del menú de clic derecho.',
+    },
+    {
+        name: 'onMove / onSettings',
+        type: '(side) => void / () => void',
+        note: 'Lo que hace cada línea del menú. Sin proveedor la barra va a la derecha y no tiene menú.',
+    },
 ] as const;
 
 const BUTTON_API = [
@@ -68,6 +81,7 @@ export function EditorRailPage() {
             </Demo>
             <DocSection heading="API" intent="Un solo conjunto de piezas para las dos apps.">
                 <ApiTable caption="Props de EditorRail" rows={RAIL_API} />
+                <ApiTable caption="Props de EditorRailProvider" rows={PROVIDER_API} />
                 <ApiTable caption="Props de EditorRailButton" rows={BUTTON_API} />
                 <ApiTable caption="Props de EditorRailPalette" rows={PALETTE_API} />
             </DocSection>

@@ -109,10 +109,16 @@ export { ToastProvider } from './components/toast/Toast.js';
 export { EditorRail } from './components/rail/EditorRail.js';
 export { EditorRailButton } from './components/rail/EditorRailButton.js';
 export { EditorRailFrame } from './components/rail/EditorRailFrame.js';
+export { EditorRailMenu } from './components/rail/EditorRailMenu.js';
 export { EditorRailPalette } from './components/rail/EditorRailPalette.js';
+export { EditorRailProvider } from './components/rail/EditorRailProvider.js';
 export { EditorRailRule } from './components/rail/EditorRailRule.js';
 export { EditorRailSend } from './components/rail/EditorRailSend.js';
-export type { RailSide } from './components/rail/rail-side.js';
+export {
+    useEditorRailSide,
+    type EditorRailLabels,
+    type RailSide,
+} from './components/rail/rail-context.js';
 export { Tooltip } from './components/tooltip/Tooltip.js';
 export { TooltipProvider } from './components/tooltip/TooltipProvider.js';
 export { Tree } from './components/tree/Tree.js';

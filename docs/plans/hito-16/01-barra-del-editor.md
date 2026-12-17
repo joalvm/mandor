@@ -224,7 +224,7 @@ defecto y la fase 2 lo conecta.
 mismo hueco entre todos los botones y con la línea; el velo viaja sin saltos; paleta y tooltip salen
 hacia el editor; con movimiento reducido, solo fundidos.
 
-### [ ] Fase 2: La persona elige el lado, en Ajustes o con clic derecho
+### [x] Fase 2: La persona elige el lado, en Ajustes o con clic derecho
 
 **Objetivo.** «Barra de botones: derecha o izquierda» existe en las dos apps y todas las barras la
 siguen.

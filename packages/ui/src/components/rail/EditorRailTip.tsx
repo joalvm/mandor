@@ -1,7 +1,7 @@
 import { Tooltip } from 'radix-ui';
 import { useState, type ReactElement } from 'react';
 
-import { useRailSide } from './rail-side.js';
+import { useEditorRailSide } from './rail-context.js';
 
 type EditorRailTipProps = {
     /** The one control the tooltip is for. */
@@ -49,7 +49,7 @@ export function EditorRailTip({
     shortcut,
     suppressed = false,
 }: EditorRailTipProps) {
-    const { towardEditor } = useRailSide();
+    const { towardEditor } = useEditorRailSide();
     // Always controlled: switching between the library's two modes is a warning of its own.
     const [open, setOpen] = useState(false);
 

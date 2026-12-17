@@ -2,6 +2,7 @@ import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { EditorRail, EditorRailButton, EditorRailFrame } from '../../../src/index.js';
+import { OnSide } from './on-side.js';
 import { byPart } from '../../../src/testing/by-part.js';
 
 describe('the frame of an editor and its rail', () => {
@@ -9,9 +10,11 @@ describe('the frame of an editor and its rail', () => {
         const { rerender } = render(
             <EditorRailFrame>
                 <textarea aria-label="Body" />
-                <EditorRail label="Actions" side="right">
-                    <EditorRailButton icon="format" label="Format" />
-                </EditorRail>
+                <OnSide side="right">
+                    <EditorRail label="Actions">
+                        <EditorRailButton icon="format" label="Format" />
+                    </EditorRail>
+                </OnSide>
             </EditorRailFrame>,
         );
         const frame = byPart('editor-rail-frame');
@@ -22,9 +25,11 @@ describe('the frame of an editor and its rail', () => {
         rerender(
             <EditorRailFrame>
                 <textarea aria-label="Body" />
-                <EditorRail label="Actions" side="left">
-                    <EditorRailButton icon="format" label="Format" />
-                </EditorRail>
+                <OnSide side="left">
+                    <EditorRail label="Actions">
+                        <EditorRailButton icon="format" label="Format" />
+                    </EditorRail>
+                </OnSide>
             </EditorRailFrame>,
         );
 
@@ -36,9 +41,11 @@ describe('the frame of an editor and its rail', () => {
         const { rerender } = render(
             <EditorRailFrame>
                 <textarea aria-label="Body" />
-                <EditorRail label="Actions" side="right">
-                    <EditorRailButton icon="format" label="Format" />
-                </EditorRail>
+                <OnSide side="right">
+                    <EditorRail label="Actions">
+                        <EditorRailButton icon="format" label="Format" />
+                    </EditorRail>
+                </OnSide>
             </EditorRailFrame>,
         );
         const before = byPart('editor-rail-frame').firstElementChild;
@@ -46,9 +53,11 @@ describe('the frame of an editor and its rail', () => {
         rerender(
             <EditorRailFrame>
                 <textarea aria-label="Body" />
-                <EditorRail label="Actions" side="left">
-                    <EditorRailButton icon="format" label="Format" />
-                </EditorRail>
+                <OnSide side="left">
+                    <EditorRail label="Actions">
+                        <EditorRailButton icon="format" label="Format" />
+                    </EditorRail>
+                </OnSide>
             </EditorRailFrame>,
         );
 

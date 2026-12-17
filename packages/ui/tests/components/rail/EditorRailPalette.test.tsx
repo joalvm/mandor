@@ -7,6 +7,7 @@ import {
     EditorRailPalette,
     type RailSide,
 } from '../../../src/index.js';
+import { OnSide } from './on-side.js';
 import { byPart } from '../../../src/testing/by-part.js';
 
 const GROUPS = [
@@ -22,17 +23,19 @@ const GROUPS = [
 
 function drawRail(onValueChange = vi.fn(), side: RailSide = 'right') {
     return (
-        <EditorRail label="Actions" side={side}>
-            <EditorRailPalette
-                detail="JSON"
-                groups={GROUPS}
-                icon="json"
-                label="Type"
-                onValueChange={onValueChange}
-                value="json"
-            />
-            <EditorRailButton icon="format" label="Format" />
-        </EditorRail>
+        <OnSide side={side}>
+            <EditorRail label="Actions">
+                <EditorRailPalette
+                    detail="JSON"
+                    groups={GROUPS}
+                    icon="json"
+                    label="Type"
+                    onValueChange={onValueChange}
+                    value="json"
+                />
+                <EditorRailButton icon="format" label="Format" />
+            </EditorRail>
+        </OnSide>
     );
 }
 

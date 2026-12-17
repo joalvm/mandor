@@ -647,6 +647,12 @@ design` comprueba marcado y tokens. Estándar de interfaz e iconos: skills `ui-d
 - Marco y tarjetas: la ventana es `surface-frame` y cada zona una `Card` (`surface-card`) con hueco
   de 8 y radio de 10. Request y Realtime parten su item en tres tarjetas con nombre (destino,
   request o mensaje, respuesta o actividad); lo que se parte dentro de una tarjeta sigue pegado.
+- Barra de botones del editor: una columna de botones a un lado del editor, vertical y de un solo
+  `Toolbar` (las flechas la recorren, Tab la cruza de una vez). Va a la derecha o a la izquierda
+  según el ajuste `editor.railSide`, el mismo en las dos apps y en todos los editores; sin
+  proveedor va a la derecha y sin menú. Mide por su propio ancho, por contenedor: 28, 32 o 36 px
+  de botón, con hueco y radio que salen de él. Tooltips y paletas se abren hacia el editor, nunca
+  sobre la barra. Se mueve de lado desde Ajustes o con clic derecho sobre ella.
 - Pestañas de la rejilla: inactiva sin relleno, activa con `surface-tab-active`, nunca acento.
 - Foco sin anillo exterior: `data-focus-frame` recolorea un borde propio de 1 px. Un control se
   rellena (`surface-control`) con borde transparente que el foco recolorea y el error pinta.
@@ -657,7 +663,7 @@ design` comprueba marcado y tokens. Estándar de interfaz e iconos: skills `ui-d
   avisos como tarjetas de 380 px apiladas de a tres. Ajustes es una lista, sin cajas.
 - Ajustes iguales en las dos apps: General (interfaz: preguntar antes de cerrar sin guardar,
   abrir siempre en pestaña nueva, pestañas cerradas que se recuerdan; editor: fuente, tamaño,
-  sangría, cierre de llaves y ajuste de línea), Temas, lo propio de cada app (defaults y
+  sangría, cierre de llaves, ajuste de línea y lado de la barra de botones), Temas, lo propio de cada app (defaults y
   retención), Scripts, Proxy, Certificados, Actualizaciones, Atajos y Acerca de. Acerca de no
   lleva título: la marca y el nombre de la app lo encabezan, debajo versión, runtimes, sistema y
   arquitectura, copiar informe, copiar diagnóstico, reportar un problema, sitio y licencias.

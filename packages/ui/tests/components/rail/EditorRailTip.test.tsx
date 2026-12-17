@@ -3,13 +3,16 @@ import { describe, expect, it } from 'vitest';
 
 import { EditorRail, EditorRailButton } from '../../../src/index.js';
 import { allByPart, byPart } from '../../../src/testing/by-part.js';
+import { OnSide } from './on-side.js';
 
 describe('the tooltip of a rail button', () => {
     it('opens toward the editor: to the left of a rail on the right', async () => {
         render(
-            <EditorRail label="Actions" side="right">
-                <EditorRailButton icon="format" label="Format" />
-            </EditorRail>,
+            <OnSide side="right">
+                <EditorRail label="Actions">
+                    <EditorRailButton icon="format" label="Format" />
+                </EditorRail>
+            </OnSide>,
         );
 
         fireEvent.focus(screen.getByRole('button', { name: 'Format' }));
@@ -20,9 +23,11 @@ describe('the tooltip of a rail button', () => {
 
     it('opens to the right of a rail on the left', async () => {
         render(
-            <EditorRail label="Actions" side="left">
-                <EditorRailButton icon="format" label="Format" />
-            </EditorRail>,
+            <OnSide side="left">
+                <EditorRail label="Actions">
+                    <EditorRailButton icon="format" label="Format" />
+                </EditorRail>
+            </OnSide>,
         );
 
         fireEvent.focus(screen.getByRole('button', { name: 'Format' }));

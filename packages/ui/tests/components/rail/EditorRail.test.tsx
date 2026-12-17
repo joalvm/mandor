@@ -2,16 +2,19 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest';
 
 import { EditorRail, EditorRailButton, EditorRailRule } from '../../../src/index.js';
+import { OnSide } from './on-side.js';
 import { byPart } from '../../../src/testing/by-part.js';
 
-function drawRail(side?: 'left' | 'right') {
+function drawRail(side: 'left' | 'right' = 'right') {
     return (
-        <EditorRail label="Editor actions" side={side}>
-            <EditorRailButton icon="format" label="Format" />
-            <EditorRailRule />
-            <EditorRailButton icon="generate" label="Generate" />
-            <EditorRailButton icon="sliders" label="Options" />
-        </EditorRail>
+        <OnSide side={side}>
+            <EditorRail label="Editor actions">
+                <EditorRailButton icon="format" label="Format" />
+                <EditorRailRule />
+                <EditorRailButton icon="generate" label="Generate" />
+                <EditorRailButton icon="sliders" label="Options" />
+            </EditorRail>
+        </OnSide>
     );
 }
 
