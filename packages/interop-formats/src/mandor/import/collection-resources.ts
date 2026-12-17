@@ -17,8 +17,18 @@ type BundleFolder = BundleCollection['folders'][number];
 /** Where a group of items files: the route they hang from and the names its directory has taken. */
 type Directory = { route: string; taken: Set<string> };
 
+/**
+ * The body of an item without a `tags` key. The labels of an item are the `tags` of its envelope
+ * and nothing else: a key of that name inside the body belongs to nobody, whether the item has
+ * labels or not, and would otherwise be read as them.
+ */
+function bodyWithoutTags(body: BundleItem['body']): BundleItem['body'] {
+    return Object.fromEntries(Object.entries(body).filter(([key]) => key !== 'tags'));
+}
+
 function itemOf(item: BundleItem, route: string, sourceId: string): ImportResource {
-    const fields = item.tags.length === 0 ? item.body : { ...item.body, tags: item.tags };
+    const body = bodyWithoutTags(item.body);
+    const fields = item.tags.length === 0 ? body : { ...body, tags: item.tags };
 
     return {
         place: 'item',

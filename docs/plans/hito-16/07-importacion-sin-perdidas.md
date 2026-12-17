@@ -137,7 +137,7 @@ colección, carpeta o item: ahí la importación ya resuelve el choque con otro 
 
 **Cierre.** `npm run ci:test -- packages/schema/tests/bundle packages/interop-formats/tests/mandor/contract apps/cli/tests/unit-node/validate`.
 
-### [ ] Fase 2: El archivo de workspace hace lo que dice
+### [x] Fase 2: El archivo de workspace hace lo que dice
 
 **Objetivo.** Las etiquetas de un item salen de un solo campo, la vista previa nombra un doc como
 quedará, y la documentación describe el formato que existe.

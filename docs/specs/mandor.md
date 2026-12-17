@@ -152,10 +152,13 @@ test falla si pierde algo sin declararlo.
 - Un archivo roto, cortado o con un byte cambiado se lee o termina en el error de lectura de su
   formato, nunca en otra cosa. Un BOM o los finales de línea de Windows no son roturas: se lee lo
   mismo que sin ellos. El lector de curl contesta `invalid`, nunca lanza.
-- El archivo de workspace (`.mandor.yaml`) versión 2 se lee con `workspaceDocumentSchema`: los
+- El archivo de workspace (`.mandor.yaml`), formato 1, se lee con `workspaceDocumentSchema`: los
   tipos de item de cada app y el cuerpo de cada tipo. Las claves desconocidas se ignoran; un valor
   de otro tipo o un tipo de item desconocido rechaza el archivo entero, antes de escribir nada, y
-  cada problema trae su ruta, su línea y su columna.
+  cada problema trae su ruta, su línea y su columna. Lo que el archivo dice, la importación lo
+  hace: las etiquetas de un item son las de su `tags` y una clave `tags` dentro del `body` no
+  entra; un doc se nombra como lo enseñará la app, por el `title` del front matter de su texto o
+  por el nombre de su archivo, y el `title` del archivo se acepta y no se usa.
   Una petición GraphQL que un build anterior guardó como petición HTTP (body `graphql`, en la
   petición o en un ejemplo) es parte del contrato como forma vieja: se comprueba tal como está
   escrita, con su clave desconocida avisada como cualquier otra, y la importación la convierte como
