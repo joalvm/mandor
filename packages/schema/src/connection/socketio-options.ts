@@ -68,7 +68,9 @@ export const socketIoOptionsSchema = z.object({
 export const DEFAULT_SOCKETIO_OPTIONS = {
     namespace: '/',
     enginePath: '/socket.io',
-    engineTransport: 'websocket-only',
+    // Nothing sends it: a connection that names no transport dials with the default of the
+    // client, so this has to say what the client does.
+    engineTransport: 'polling-then-upgrade',
     auth: {},
     disabledAuth: {},
     ackTimeoutMs: 10_000,

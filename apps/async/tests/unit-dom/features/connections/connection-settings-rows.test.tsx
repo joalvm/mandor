@@ -44,6 +44,14 @@ describe('the rows each transport dials with', () => {
         expect(screen.getByText('Tiempo de ack')).toBeVisible();
     });
 
+    it('shows the transport a connection that saved none dials with', () => {
+        draw(<SocketIoSettingsRows connection={connectionOf({})} onConnectionChange={vi.fn()} />);
+
+        expect(screen.getByRole('combobox', { name: 'Transporte del engine' })).toHaveTextContent(
+            'Polling, luego upgrade',
+        );
+    });
+
     it('the websocket rows name its subprotocols, frame ceiling and certificate', () => {
         draw(<WebsocketSettingsRows connection={connectionOf({})} onConnectionChange={vi.fn()} />);
 
