@@ -144,7 +144,7 @@ el código de `ws-open-cancelled`: la ventana ya lo trata como decisión de la p
 **Cierre.** `npm run ci:test -- apps/async/tests/unit-node/main/ws` y
 `npm run ci:check -- apps/async/src/main/ws apps/async/tests/unit-node/main/ws`.
 
-### [ ] Fase 2: Una conexión sin reintentos no se reabre sola
+### [x] Fase 2: Una conexión sin reintentos no se reabre sola
 
 **Objetivo.** Tras un script previo, o con los reintentos apagados, una caída deja la conexión
 cerrada aunque vuelva la red.

@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { openClosureOf } from '../../src/manager/open-closure.js';
+import { openClosureOf, settlePendingOpen } from '../../src/manager/open-closure.js';
 import { SocketOpenError } from '../../src/manager/socket-open-error.js';
 import { endGraphqlSessions, GRAPHQL } from '../support/graphql-manager.js';
 import { startGraphqlServer } from '../support/graphql-server.js';
@@ -36,5 +36,18 @@ describe('the close that ended a socket before it opened', () => {
             watch.manager.disposeAll();
             await server.close();
         }
+    });
+});
+
+describe('the open that waits for its socket', () => {
+    it('is answered once when the socket opens, and forgotten', () => {
+        const resolve = vi.fn();
+        const connection = { pendingOpen: { resolve, reject: vi.fn() } };
+
+        settlePendingOpen(connection);
+        settlePendingOpen(connection);
+
+        expect(resolve).toHaveBeenCalledTimes(1);
+        expect(connection.pendingOpen).toBeUndefined();
     });
 });

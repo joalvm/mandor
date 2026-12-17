@@ -5,7 +5,7 @@ import { socketFailureReasonOf } from '../client/socket-failure-reason.js';
 import { ConnectionManagerError } from './connection-manager-error.js';
 import type { ConnectionManagerEvents, SocketClosure } from './connection-manager-events.js';
 import { isFatalClosure } from './fatal-closure.js';
-import { refusePendingOpen } from './open-closure.js';
+import { refusePendingOpen, settlePendingOpen } from './open-closure.js';
 import type {
     CloseConnectionRequest,
     OpenConnectionRequest,
@@ -27,6 +27,7 @@ import { rejectAnswers } from './operation-book.js';
 import { loseOperations, resendOperations, startOperation, stopOperation } from './operations.js';
 import { retireConnection, silenceConnection, takeOverId } from './retire-connection.js';
 import {
+    beginOpen,
     DEFAULT_RECONNECT_POLICY,
     endOpen,
     NO_RETRIES,
@@ -191,15 +192,9 @@ export class ConnectionManager {
         this.events.onState({ connectionId: connection.request.connectionId, state });
 
         if (state === 'open') {
-            const reopened = connection.openedOnce;
+            const reopened = beginOpen(connection, Date.now());
 
-            connection.openedOnce = true;
-            connection.openedAt = Date.now();
-
-            if (connection.pendingOpen !== undefined) {
-                connection.pendingOpen.resolve();
-                connection.pendingOpen = undefined;
-            }
+            settlePendingOpen(connection);
 
             if (reopened) {
                 resendOperations(connection);
@@ -238,8 +233,12 @@ export class ConnectionManager {
         const outcome = scheduleRetry(connection, fatal ? NO_RETRIES : connection.policy, () => {
             this.retry(connection);
         });
-        // A fatal close also ends the tries, but the window must not open it again by itself.
-        const gaveUp = outcome === 'exhausted' && !fatal ? { exhausted: true } : {};
+        // A fatal close also ends the tries, but the window must not open it again by itself. With
+        // no tries of its own (a script ran first, or retries are off) nothing was exhausted.
+        const gaveUp =
+            outcome === 'exhausted' && !fatal && connection.policy.maxAttempts > 0
+                ? { exhausted: true }
+                : {};
         const push = retryStatePush(connection.request.connectionId, connection, outcome);
 
         if (push !== undefined) {
