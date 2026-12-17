@@ -308,9 +308,10 @@
         "format": {
             "state": "approved",
             "source": {
-                "origin": "codicons",
-                "id": "wand",
-                "sha256": "4cad93ae56271a23f7631d86618ab7a46b3b6ca393ce1e36648e17f33cb017fe",
+                "origin": "derived",
+                "file": "authoring/format.svg",
+                "base": "codicons:wand",
+                "sha256": "37ca1f892e7b88c3b106e56619c66e19e6fdc3b47d8a153b92686e4ec82fe3e1",
                 "license": "CC-BY-4.0"
             }
         },
@@ -848,6 +849,97 @@
                 "id": "pulse",
                 "sha256": "4dbbed03afb37f2db4f08928a7cef2ff2fac8015d91092a19035cbdd262c6d9d",
                 "license": "CC-BY-4.0"
+            }
+        },
+        "json": {
+            "state": "approved",
+            "source": {
+                "origin": "codicons",
+                "id": "json",
+                "sha256": "599119a929d894146c16ad07bda6ed053b53deef86825b368ba6f863ceee2f92",
+                "license": "CC-BY-4.0"
+            }
+        },
+        "binary": {
+            "state": "approved",
+            "source": {
+                "origin": "codicons",
+                "id": "file-binary",
+                "sha256": "048c380184d3ea1aec2c71efb8ff8d7654ab5b848226bbd20d3a7f319db4615c",
+                "license": "CC-BY-4.0"
+            }
+        },
+        "none": {
+            "state": "approved",
+            "source": {
+                "origin": "codicons",
+                "id": "circle-slash",
+                "sha256": "d1caa0e0ea6834b579e49e2894dc28b95a08059e9b55ca43892d677d3b32d9cb",
+                "license": "CC-BY-4.0"
+            }
+        },
+        "check-all": {
+            "state": "approved",
+            "source": {
+                "origin": "codicons",
+                "id": "check-all",
+                "sha256": "1473d566bbce0ab7209ec92a7eef4d6f9d5149b8f0151628091f5efae74e0e13",
+                "license": "CC-BY-4.0"
+            }
+        },
+        "docs": {
+            "state": "approved",
+            "source": {
+                "origin": "own",
+                "file": "authoring/docs.svg",
+                "sha256": "a22d774a0b129f48c1b241207b2ef2baa5b703486b238580ad04815128a0876d",
+                "license": "Mandor (MIT)"
+            }
+        },
+        "text": {
+            "state": "approved",
+            "source": {
+                "origin": "own",
+                "file": "authoring/text.svg",
+                "sha256": "9a8036334cbfc13a9ad271ed10588ecdb2ec1f413d4facdb7b2c68ff08ce0400",
+                "license": "Mandor (MIT)"
+            }
+        },
+        "form": {
+            "state": "approved",
+            "source": {
+                "origin": "own",
+                "file": "authoring/form.svg",
+                "sha256": "829279b7b761438f38e102fbb073048cd04519d17e539ef914ccb1cc93a5440a",
+                "license": "Mandor (MIT)"
+            }
+        },
+        "urlencoded": {
+            "state": "approved",
+            "source": {
+                "origin": "own",
+                "file": "authoring/urlencoded.svg",
+                "sha256": "782cdb43747f93fd1c92eeb184e082b2dafe8dab6f37c8ffb57f3fa15ef8a0ae",
+                "license": "Mandor (MIT)"
+            }
+        },
+        "generate": {
+            "state": "approved",
+            "source": {
+                "origin": "own",
+                "file": "authoring/generate.svg",
+                "sha256": "dd7cb6f5bd998bd0d8fa5a9d39a1b5cf22ae8d07df0369b839e349b97318b748",
+                "license": "Mandor (MIT)"
+            }
+        },
+        "send-filled": {
+            "state": "approved",
+            "mirrored": true,
+            "source": {
+                "origin": "own",
+                "file": "authoring/send-filled.svg",
+                "sha256": "2c61fd44379cac6781c7131c22809fb8251e8a8a810c0e31d49c9bdae9738582",
+                "license": "Mandor (MIT)"
             }
         }
     }

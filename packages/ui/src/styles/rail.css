@@ -1,0 +1,416 @@
+/*
+ * The rail: a column of icon buttons beside an editor. Its measures follow the width of the panel
+ * it stands in, never its height, so a narrow panel never carries oversized buttons. Every measure
+ * is a variable of `editor-rail`, read from the width of `editor-rail-frame`.
+ *
+ * Asking for less motion zeroes `--rail-motion`, and every travel and scale below is a multiple of
+ * it: the buttons, the veil, the glyphs and the palette keep their fades and lose their movement.
+ */
+
+:root {
+    --rail-motion: 1;
+}
+
+:root[data-motion='reduced'] {
+    --rail-motion: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion='full']) {
+        --rail-motion: 0;
+    }
+}
+
+/* The frame measures the panel. The editor is its first child and takes what the rail leaves. */
+[data-part='editor-rail-frame'] {
+    container-type: inline-size;
+    display: flex;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    width: 100%;
+}
+
+[data-part='editor-rail-frame'] > :first-child {
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+}
+
+[data-part='editor-rail'] {
+    --rail-button: round(clamp(28px, 14px + 5cqi, 36px), 4px);
+    --rail-icon: calc(var(--rail-button) / 2 + 2px);
+    --rail-gap: calc(var(--rail-button) / 4 - 1px);
+    /* What the rail stands on, for the strip that keeps the sending button clear of what scrolls. */
+    --rail-ground: var(--surface-card);
+
+    align-items: center;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--rail-gap);
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 4px 0 8px;
+    position: relative;
+    scrollbar-width: none;
+    width: calc(var(--rail-button) + 2 * var(--rail-gap));
+}
+
+/* Nothing to draw, no width: the editor keeps the whole row. */
+[data-part='editor-rail']:not(:has(button)) {
+    display: none;
+}
+
+/* The side is paint: the DOM keeps editor then rail, so the text is never mounted again. In a
+   window written from the right the row runs backwards, and the rail moves the other way. */
+[data-part='editor-rail'][data-side='left'],
+:root[dir='rtl'] [data-part='editor-rail'][data-side='right'] {
+    order: -1;
+}
+
+:root[dir='rtl'] [data-part='editor-rail'][data-side='left'] {
+    order: 0;
+}
+
+/* It enters from the edge of the editor when the side changes. The name of the animation differs
+   per side, so changing sides restarts it. */
+[data-part='editor-rail'][data-arrived='right'] {
+    animation: rail-arrive-right 200ms var(--mandor-ease-out);
+}
+
+[data-part='editor-rail'][data-arrived='left'] {
+    animation: rail-arrive-left 200ms var(--mandor-ease-out);
+}
+
+@keyframes rail-arrive-right {
+    from {
+        opacity: 0;
+        translate: calc(-10px * var(--rail-motion)) 0;
+    }
+}
+
+@keyframes rail-arrive-left {
+    from {
+        opacity: 0;
+        translate: calc(10px * var(--rail-motion)) 0;
+    }
+}
+
+/* The line between groups: the gap of the flex is the same on both sides of it. */
+[data-part='editor-rail-rule'] {
+    background-color: color-mix(in srgb, var(--text-primary) 13%, transparent);
+    flex: none;
+    height: 1px;
+    width: 20px;
+}
+
+/* One square behind the buttons that travels from one to the next. The script writes the length
+   to `data-y`; the sheet places it. It is placed by its edge, not by a transform, so a window that
+   asks for less motion still puts it under the button and only the travel is gone. */
+[data-part='editor-rail-veil'] {
+    background-color: var(--surface-control-hover);
+    border-radius: var(--rail-gap);
+    height: var(--rail-button);
+    inset-block-start: attr(data-y type(<length>), 0px);
+    inset-inline-start: var(--rail-gap);
+    opacity: 0;
+    pointer-events: none;
+    position: absolute;
+    scale: 1;
+    transition:
+        inset-block-start calc(180ms * var(--rail-motion)) var(--mandor-ease-out),
+        opacity 120ms ease,
+        scale calc(140ms * var(--rail-motion)) var(--mandor-ease-out);
+    width: var(--rail-button);
+}
+
+[data-part='editor-rail-veil'][data-on] {
+    opacity: 1;
+}
+
+/* It appears where the pointer is; only a pointer moving between buttons makes it travel. */
+[data-part='editor-rail-veil'][data-instant] {
+    transition: none;
+}
+
+[data-part='editor-rail']:has(button:active) > [data-part='editor-rail-veil'] {
+    scale: calc(1 - 0.06 * var(--rail-motion));
+}
+
+[data-part='editor-rail-button'],
+[data-part='editor-rail-send'] {
+    align-items: center;
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--rail-gap);
+    color: var(--text-secondary);
+    cursor: pointer;
+    display: inline-flex;
+    flex: none;
+    height: var(--rail-button);
+    justify-content: center;
+    padding: 0;
+    position: relative;
+    transition:
+        color 120ms ease,
+        background-color 120ms ease,
+        transform calc(140ms * var(--rail-motion)) var(--mandor-ease-out);
+    width: var(--rail-button);
+}
+
+[data-part='editor-rail-button']:hover {
+    color: var(--text-primary);
+}
+
+[data-part='editor-rail-button']:active,
+[data-part='editor-rail-send']:active {
+    transform: scale(calc(1 - 0.06 * var(--rail-motion)));
+}
+
+/* On, or its layer open: told by the fill, so it reads without the colour. */
+[data-part='editor-rail-button'][aria-pressed='true'],
+[data-part='editor-rail-button'][aria-expanded='true'] {
+    background-color: var(--surface-control-active);
+    color: var(--text-primary);
+}
+
+[data-part='editor-rail-button'][aria-pressed='true']:hover,
+[data-part='editor-rail-button'][aria-expanded='true']:hover {
+    background-color: color-mix(in srgb, var(--text-primary) 8%, var(--surface-control-active));
+}
+
+[data-part='editor-rail'] [data-part='icon'] {
+    flex: none;
+    height: var(--rail-icon);
+    width: var(--rail-icon);
+}
+
+/* Sending is the one accent of the rail, and it is stuck to the top when the rest scrolls: the
+   strip under it is the ground, so what scrolls never shows through the gap. */
+[data-part='editor-rail-send'] {
+    background-color: var(--solid-accent);
+    box-shadow: 0 var(--rail-gap) 0 0 var(--rail-ground);
+    color: var(--text-on-solid-accent);
+    inset-block-start: 0;
+    position: sticky;
+    z-index: var(--mandor-z-sticky);
+}
+
+[data-part='editor-rail-send']:hover {
+    background-color: var(--solid-accent-hover);
+}
+
+[data-part='editor-rail-send'] [data-part='icon'] {
+    height: calc(var(--rail-icon) - 2px);
+    width: calc(var(--rail-icon) - 2px);
+}
+
+/* The plane edges forward under the pointer. On a click it flies off and the next one comes in
+   from the other corner. Sending with the keys does not click, so it does not move. */
+[data-part='editor-rail-send-icon'] {
+    display: inline-flex;
+    transition: translate calc(200ms * var(--rail-motion)) var(--mandor-ease-out);
+}
+
+[data-part='editor-rail-send']:hover [data-part='editor-rail-send-icon'] {
+    translate: calc(1px * var(--rail-motion)) calc(-1px * var(--rail-motion));
+}
+
+[data-part='editor-rail-send-icon'][data-flying] {
+    animation: rail-flight 300ms linear;
+}
+
+@keyframes rail-flight {
+    0% {
+        animation-timing-function: var(--mandor-ease-in);
+        opacity: 1;
+        transform: translate(0, 0);
+    }
+
+    45% {
+        opacity: 0;
+        transform: translate(calc(18px * var(--rail-motion)), calc(-18px * var(--rail-motion)));
+    }
+
+    46% {
+        animation-timing-function: var(--mandor-ease-out);
+        opacity: 0;
+        transform: translate(calc(-14px * var(--rail-motion)), calc(14px * var(--rail-motion)));
+    }
+
+    100% {
+        opacity: 1;
+        transform: translate(0, 0);
+    }
+}
+
+/* Format: the sparks shrink to a point when pressed and come back slowly. They are the 2nd to
+   4th paths of the glyph; the wand is the first. */
+[data-icon='format'] [data-part='icon'] path:nth-of-type(n + 2) {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition:
+        transform calc(320ms * var(--rail-motion)) var(--mandor-ease-out),
+        opacity 320ms var(--mandor-ease-out);
+}
+
+[data-icon='format']:active [data-part='icon'] path:nth-of-type(n + 2) {
+    opacity: 0.2;
+    transform: scale(calc(1 - 0.7 * var(--rail-motion)));
+    transition-duration: calc(80ms * var(--rail-motion)), 80ms;
+}
+
+/* Documentation: an open book with one leaf raised, the 3rd path. Open, the leaf crosses to the
+   other side; pressed, it narrows first. A rail on the left mirrors the whole book. */
+[data-icon='docs'] [data-part='icon'] path:nth-of-type(3) {
+    transform-box: view-box;
+    transform-origin: 12px 12px;
+    transition: transform calc(320ms * var(--rail-motion)) var(--mandor-ease-out);
+}
+
+[data-icon='docs'][aria-pressed='true'] [data-part='icon'] path:nth-of-type(3) {
+    transform: scaleX(-1);
+}
+
+[data-icon='docs']:active [data-part='icon'] path:nth-of-type(3) {
+    transform: scaleX(calc(1 - 0.5 * var(--rail-motion)));
+    transition-duration: calc(100ms * var(--rail-motion));
+}
+
+[data-icon='docs'][aria-pressed='true']:active [data-part='icon'] path:nth-of-type(3) {
+    transform: scaleX(calc(-1 + 0.5 * var(--rail-motion)));
+}
+
+[data-part='editor-rail'][data-side='left'] [data-icon='docs'] [data-part='icon'] {
+    transform: scaleX(-1);
+}
+
+/* The tooltip stands toward the editor, 30 high: the name, what it does now, and the keys. */
+[data-part='editor-rail-tip'] {
+    align-items: center;
+    background-color: var(--surface-raised);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    box-shadow: var(--mandor-shadow-popover);
+    color: var(--text-primary);
+    display: flex;
+    font-size: var(--mandor-text-xs-size);
+    gap: 8px;
+    height: 30px;
+    padding-inline: 8px;
+    white-space: nowrap;
+}
+
+[data-part='editor-rail-tip-detail'] {
+    color: var(--text-secondary);
+}
+
+[data-part='editor-rail-tip-keys'] {
+    display: inline-flex;
+    gap: 2px;
+}
+
+[data-part='editor-rail-tip-keys'] > kbd {
+    align-items: center;
+    background-color: var(--surface-control);
+    border-radius: 4px;
+    color: var(--text-secondary);
+    display: inline-flex;
+    font: inherit;
+    height: 18px;
+    justify-content: center;
+    min-width: 18px;
+    padding-inline: 4px;
+}
+
+/* The palette: a short list beside the button, rows of 34 and the chosen one filled and heavier. */
+[data-part='editor-rail-palette'] {
+    background-color: var(--surface-raised);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--mandor-radius-panel);
+    box-shadow: var(--mandor-shadow-popover);
+    color: var(--text-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px;
+    transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+    width: 184px;
+}
+
+[data-part='editor-rail-palette'][data-side='left'] {
+    --rail-palette-from: 6px;
+}
+
+[data-part='editor-rail-palette'][data-side='right'] {
+    --rail-palette-from: -6px;
+}
+
+[data-part='editor-rail-palette'][data-state='open'] {
+    animation: rail-palette-in 150ms var(--mandor-ease-out);
+}
+
+[data-part='editor-rail-palette'][data-state='closed'] {
+    animation: rail-palette-out 150ms var(--mandor-ease-in) forwards;
+}
+
+@keyframes rail-palette-in {
+    from {
+        opacity: 0;
+        transform: translateX(calc(var(--rail-palette-from) * var(--rail-motion)))
+            scale(calc(1 - 0.03 * var(--rail-motion)));
+    }
+}
+
+@keyframes rail-palette-out {
+    to {
+        opacity: 0;
+        transform: translateX(calc(var(--rail-palette-from) * var(--rail-motion)))
+            scale(calc(1 - 0.03 * var(--rail-motion)));
+    }
+}
+
+[data-part='editor-rail-palette-group'] {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+[data-part='editor-rail-palette-rule'] {
+    background-color: var(--border-subtle);
+    align-self: center;
+    height: 1px;
+    width: calc(100% - 20px);
+}
+
+[data-part='editor-rail-palette-option'] {
+    align-items: center;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    font-size: var(--mandor-text-sm-size);
+    gap: 12px;
+    height: 34px;
+    padding-inline: var(--mandor-pad-inline-control);
+    user-select: none;
+}
+
+[data-part='editor-rail-palette-option'] [data-part='icon'] {
+    flex: none;
+    height: 18px;
+    width: 18px;
+}
+
+[data-part='editor-rail-palette-option'][data-highlighted] {
+    background-color: var(--surface-control-hover);
+}
+
+[data-part='editor-rail-palette-option'][data-state='checked'] {
+    background-color: var(--surface-control-active);
+    font-weight: 550;
+}
+
+[data-part='editor-rail-palette-option'][data-state='checked'][data-highlighted] {
+    background-color: color-mix(in srgb, var(--text-primary) 8%, var(--surface-control-active));
+}

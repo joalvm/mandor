@@ -141,7 +141,7 @@ Ninguna dependencia nueva.
 - `SplitPane` gana una prop, `lead`, porque la documentación tiene que poder abrirse al final sin
   mover los editores en el árbol.
 
-### [ ] Fase 1: La barra existe en el ui-lab, con sus iconos, medidas y movimiento
+### [x] Fase 1: La barra existe en el ui-lab, con sus iconos, medidas y movimiento
 
 **Objetivo.** La pieza completa se ve y se prueba en el ui-lab, en los tres tamaños y los dos
 temas, antes de tocar un editor.

@@ -5,8 +5,10 @@ import { AddIcon } from './add.js';
 import { ArrowInboundIcon } from './arrow-inbound.js';
 import { ArrowOutboundIcon } from './arrow-outbound.js';
 import { BellIcon } from './bell.js';
+import { BinaryIcon } from './binary.js';
 import { BracesIcon } from './braces.js';
 import { CheckIcon } from './check.js';
+import { CheckAllIcon } from './check-all.js';
 import { ChevronDownIcon } from './chevron-down.js';
 import { ChevronLeftIcon } from './chevron-left.js';
 import { ChevronRightIcon } from './chevron-right.js';
@@ -27,6 +29,7 @@ import { DashIcon } from './dash.js';
 import { DeleteIcon } from './delete.js';
 import { DisconnectIcon } from './disconnect.js';
 import { DocIcon } from './doc.js';
+import { DocsIcon } from './docs.js';
 import { DuplicateIcon } from './duplicate.js';
 import { EditIcon } from './edit.js';
 import { EnvironmentIcon } from './environment.js';
@@ -40,7 +43,9 @@ import { FileCodeIcon } from './file-code.js';
 import { FilterIcon } from './filter.js';
 import { FoldIcon } from './fold.js';
 import { FolderIcon } from './folder.js';
+import { FormIcon } from './form.js';
 import { FormatIcon } from './format.js';
+import { GenerateIcon } from './generate.js';
 import { GlobeIcon } from './globe.js';
 import { GraphqlIcon } from './graphql.js';
 import { GripVerticalIcon } from './grip-vertical.js';
@@ -49,6 +54,7 @@ import { HistoryIcon } from './history.js';
 import { HttpIcon } from './http.js';
 import { ImportIcon } from './import.js';
 import { InfoIcon } from './info.js';
+import { JsonIcon } from './json.js';
 import { KeepaliveIcon } from './keepalive.js';
 import { KeyIcon } from './key.js';
 import { LayoutHorizontalIcon } from './layout-horizontal.js';
@@ -60,6 +66,7 @@ import { MenuIcon } from './menu.js';
 import { MessageIcon } from './message.js';
 import { MoreHorizontalIcon } from './more-horizontal.js';
 import { MoreVerticalIcon } from './more-vertical.js';
+import { NoneIcon } from './none.js';
 import { OriginAzureIcon } from './origin-azure.js';
 import { OriginBitbucketIcon } from './origin-bitbucket.js';
 import { OriginGithubIcon } from './origin-github.js';
@@ -78,12 +85,15 @@ import { SaveIcon } from './save.js';
 import { SchemaIcon } from './schema.js';
 import { SearchIcon } from './search.js';
 import { SendIcon } from './send.js';
+import { SendFilledIcon } from './send-filled.js';
 import { SettingsIcon } from './settings.js';
 import { SidebarLeftIcon } from './sidebar-left.js';
 import { SlidersIcon } from './sliders.js';
 import { SplitHorizontalIcon } from './split-horizontal.js';
 import { SplitVerticalIcon } from './split-vertical.js';
+import { TextIcon } from './text.js';
 import { UnfoldIcon } from './unfold.js';
+import { UrlencodedIcon } from './urlencoded.js';
 import { WarningIcon } from './warning.js';
 import { WindowCloseIcon } from './window-close.js';
 import { WindowMaximizeIcon } from './window-maximize.js';
@@ -102,8 +112,10 @@ export const ICONS = {
     'arrow-inbound': ArrowInboundIcon,
     'arrow-outbound': ArrowOutboundIcon,
     bell: BellIcon,
+    binary: BinaryIcon,
     braces: BracesIcon,
     check: CheckIcon,
+    'check-all': CheckAllIcon,
     'chevron-down': ChevronDownIcon,
     'chevron-left': ChevronLeftIcon,
     'chevron-right': ChevronRightIcon,
@@ -124,6 +136,7 @@ export const ICONS = {
     delete: DeleteIcon,
     disconnect: DisconnectIcon,
     doc: DocIcon,
+    docs: DocsIcon,
     duplicate: DuplicateIcon,
     edit: EditIcon,
     environment: EnvironmentIcon,
@@ -137,7 +150,9 @@ export const ICONS = {
     filter: FilterIcon,
     fold: FoldIcon,
     folder: FolderIcon,
+    form: FormIcon,
     format: FormatIcon,
+    generate: GenerateIcon,
     globe: GlobeIcon,
     graphql: GraphqlIcon,
     'grip-vertical': GripVerticalIcon,
@@ -146,6 +161,7 @@ export const ICONS = {
     http: HttpIcon,
     import: ImportIcon,
     info: InfoIcon,
+    json: JsonIcon,
     keepalive: KeepaliveIcon,
     key: KeyIcon,
     'layout-horizontal': LayoutHorizontalIcon,
@@ -157,6 +173,7 @@ export const ICONS = {
     message: MessageIcon,
     'more-horizontal': MoreHorizontalIcon,
     'more-vertical': MoreVerticalIcon,
+    none: NoneIcon,
     'origin-azure': OriginAzureIcon,
     'origin-bitbucket': OriginBitbucketIcon,
     'origin-github': OriginGithubIcon,
@@ -175,12 +192,15 @@ export const ICONS = {
     schema: SchemaIcon,
     search: SearchIcon,
     send: SendIcon,
+    'send-filled': SendFilledIcon,
     settings: SettingsIcon,
     'sidebar-left': SidebarLeftIcon,
     sliders: SlidersIcon,
     'split-horizontal': SplitHorizontalIcon,
     'split-vertical': SplitVerticalIcon,
+    text: TextIcon,
     unfold: UnfoldIcon,
+    urlencoded: UrlencodedIcon,
     warning: WarningIcon,
     'window-close': WindowCloseIcon,
     'window-maximize': WindowMaximizeIcon,
