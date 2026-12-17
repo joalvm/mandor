@@ -116,7 +116,7 @@ contains docs/specs/mandor.md "GET, HEAD, OPTIONS y QUERY"
 **Cierre.** `npm run ci:check -- packages/schema packages/ui packages/runner packages/transport-sync`.
 Con Request abierto, claro y oscuro: QUERY se distingue de GET y de OPTIONS en el árbol.
 
-### [ ] Fase 2: Al elegir QUERY, un aviso dice que muchos servidores aún no lo atienden
+### [x] Fase 2: Al elegir QUERY, un aviso dice que muchos servidores aún no lo atienden
 
 **Objetivo.** Quien elige QUERY sabe, antes de enviar, por qué podría recibir un 405.
 
