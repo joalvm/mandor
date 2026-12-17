@@ -32,10 +32,7 @@ export function WorkspaceConnections({ reloadWhen }: WorkspaceConnectionsProps):
     useReviveOnReturn();
 
     useRepoChanged(
-        (entity) =>
-            entity.area === 'connection' &&
-            scope !== null &&
-            entity.workspaceId === scope.workspaceId,
+        (entity) => entity.area === 'connection' && entity.workspaceId === scope?.workspaceId,
         () => {
             if (scope !== null) {
                 fireAndForget(reloadConnections(scope));

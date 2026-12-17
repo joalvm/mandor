@@ -22,7 +22,7 @@
         "@mandor/icons": "0.0.0",
         "@mandor/validate": "0.0.0",
         "@radix-ui/colors": "3.0.0",
-        "@tanstack/react-virtual": "3.14.34",
+        "@tanstack/react-virtual": "3.15.0",
         "class-variance-authority": "0.7.1",
         "clsx": "2.1.1",
         "js-beautify": "2.0.3",
@@ -47,8 +47,8 @@
         "@testing-library/dom": "10.4.2",
         "@testing-library/react": "16.3.3",
         "@types/node": "26.6.12",
-        "@types/react": "19.3.3",
+        "@types/react": "19.3.4",
         "@types/react-dom": "19.3.0",
-        "prettier": "3.10.2"
+        "prettier": "3.10.3"
     }
 }

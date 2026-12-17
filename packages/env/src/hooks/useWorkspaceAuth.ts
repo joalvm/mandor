@@ -43,7 +43,7 @@ type HeldAuth = { auth: AuthConfig | null; workspaceId: string };
 export function useWorkspaceAuth(workspaceId: string | null): WorkspaceAuth {
     const [held, setHeld] = useState<HeldAuth | null>(null);
     const written = useRef<AuthConfig | null>(null);
-    const auth = held !== null && held.workspaceId === workspaceId ? held.auth : null;
+    const auth = held?.workspaceId === workspaceId ? held.auth : null;
 
     useEffect(() => {
         let live = true;
