@@ -137,6 +137,7 @@ describe('an OpenAPI document as the resources of a workspace', () => {
             kind: 'openapi',
             sourceId: expect.stringMatching(/^[0-9a-f]{64}$/u) as unknown,
             fingerprint: fingerprintOf({ name: 'List orders', ...list?.fields }),
+            key: 'GET /orders',
         });
         expect(
             byRoute(resources, 'folder', 'sample-shop/orders')?.origin.fingerprint,

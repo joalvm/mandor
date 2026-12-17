@@ -93,7 +93,7 @@ OpenAPI es de Request: fila de formatos de la tabla de apps de
 Un archivo nuevo en `schema` (`unique-ids.ts`), consumido por los dos esquemas de documento.
 Ningún paquete ni dependencia nueva.
 
-### [ ] Fase 1: Un archivo con ids repetidos no entra
+### [x] Fase 1: Un archivo con ids repetidos no entra
 
 **Objetivo.** Importar o validar un archivo de workspace con dos entradas del mismo id falla y
 nombra el id, en las apps, en `mandor validate` y en `mandor import`.
@@ -137,7 +137,7 @@ colección, carpeta o item: ahí la importación ya resuelve el choque con otro 
 
 **Cierre.** `npm run ci:test -- packages/schema/tests/bundle packages/interop-formats/tests/mandor/contract apps/cli/tests/unit-node/validate`.
 
-### [ ] Fase 2: El archivo de workspace hace lo que dice
+### [x] Fase 2: El archivo de workspace hace lo que dice
 
 **Objetivo.** Las etiquetas de un item salen de un solo campo, la vista previa nombra un doc como
 quedará, y la documentación describe el formato que existe.
@@ -174,7 +174,7 @@ sería cambiar el texto que la persona guardó.
 
 **Cierre.** `npm run ci:test -- packages/interop-formats/tests/mandor packages/store-fs/tests/import`.
 
-### [ ] Fase 3: `--prune` no borra lo que una persona editó
+### [x] Fase 3: `--prune` no borra lo que una persona editó
 
 **Objetivo.** `mandor import --prune` deja en su sitio un item importado que alguien editó
 después, y lo dice.
@@ -211,7 +211,7 @@ cambiar qué empieza marcado en la ventana.
 
 **Cierre.** `npm run ci:test -- packages/interop-core/tests/plan apps/cli/tests/unit-node/import`.
 
-### [ ] Fase 4: Renombrar una operación no la duplica
+### [x] Fase 4: Renombrar una operación no la duplica
 
 **Objetivo.** Reimportar un OpenAPI después de cambiar el `summary` de una operación, o de
 renombrar o mover su item en Mandor, actualiza ese item y no crea otro.

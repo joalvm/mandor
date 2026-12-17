@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { authConfigSchema } from '../auth/auth-config-schema.js';
-import { itemOriginSchema } from '../collection/item-origin-schema.js';
+import { unkeyedOriginSchema } from '../collection/item-origin-schema.js';
 import { entityNameSchema } from '../fields/entity-name-schema.js';
 import { slugSchema } from '../fields/slug-schema.js';
 import { connectionScriptsSchema } from '../script/own-scripts-schema.js';
@@ -37,7 +37,7 @@ export const connectionFieldsSchema = z.object({
     retry: retryOptionsSchema.optional(),
     keepalive: keepaliveOptionsSchema.optional(),
     handshake: handshakeOptionsSchema.optional(),
-    origin: itemOriginSchema.optional(),
+    origin: unkeyedOriginSchema.optional(),
     scripts: connectionScriptsSchema.optional(),
 });
 

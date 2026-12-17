@@ -117,6 +117,51 @@ describe('the account of an import', () => {
         ]);
     });
 
+    it('says an edited removal was kept for its edits, and an intact one for want of --prune', () => {
+        const report = importReport(
+            source({
+                plan: {
+                    identity: origin,
+                    entries: [
+                        entry('removal', 'mine', { selected: false, resource: null, edited: true }),
+                        entry('removal', 'intact', {
+                            selected: false,
+                            resource: null,
+                            edited: false,
+                        }),
+                    ],
+                },
+                applied: [],
+            }),
+        );
+
+        expect(report.entries.map(({ name, keptOut }) => ({ name, keptOut }))).toEqual([
+            { name: 'mine', keptOut: 'edited' },
+            { name: 'intact', keptOut: 'not-pruned' },
+        ]);
+    });
+
+    it('lets the reason of the app outrank an edited removal', () => {
+        const report = importReport(
+            source({
+                plan: {
+                    identity: origin,
+                    entries: [
+                        entry('removal', 'mine', {
+                            selected: false,
+                            resource: null,
+                            edited: true,
+                            leftOut: degradation('leftOutConnections'),
+                        }),
+                    ],
+                },
+                applied: [],
+            }),
+        );
+
+        expect(report.entries[0]?.keptOut).toBe('leftOutConnections');
+    });
+
     it('names the workspace by its app and origin, and says it was committed', () => {
         expect(importReport(source())).toMatchObject({
             document: 'Shop',

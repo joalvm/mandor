@@ -4,12 +4,14 @@ import {
     resourcesInScope,
     type FolderSetting,
     type ImportPlan,
+    type ImportPlanEntry,
     type InteropRead,
     type InteropScope,
     type StorableKind,
 } from '@mandor/interop-core';
 import { newId } from '@mandor/schema';
 
+import { titleOfDoc } from '../doc/doc-parts.js';
 import { readGlobals } from '../globals/read-globals.js';
 import { withGlobalClashes } from './global-clashes.js';
 import { holdSecrets, type HeldSecrets } from './held-secrets.js';
@@ -32,6 +34,29 @@ export type ImportPlanAsk = ImportKeeps & {
 
 /** An import ready to be read and accepted: the name the document gave itself, and its plan. */
 export type BuiltImportPlan = { name: string; plan: ImportPlan };
+
+/** A doc named as the app will show it: the title of its front matter, or else its file name. */
+function docNamedAsStored(entry: ImportPlanEntry): ImportPlanEntry {
+    const { resource } = entry;
+    const text = resource?.fields['text'];
+
+    if (entry.place !== 'doc' || resource === null || typeof text !== 'string') {
+        return entry;
+    }
+
+    const name = titleOfDoc(text, entry.route);
+
+    return { ...entry, name, resource: { ...resource, name } };
+}
+
+/**
+ * The plan names each doc as the app will show it once it is written. The name a document gives
+ * its doc is not kept: on disk the title is the one in the text, and a preview that promised
+ * another would be telling something that never shows.
+ */
+function docsNamedAsStored(plan: ImportPlan): ImportPlan {
+    return { ...plan, entries: plan.entries.map(docNamedAsStored) };
+}
 
 /**
  * The whole difference a document read would make in a workspace, without touching disk. What
@@ -57,7 +82,7 @@ export async function buildImportPlan(
     return {
         name: read.name,
         plan: withGlobalClashes(
-            leaveOutUnstored(plan, stores, folderSettings),
+            docsNamedAsStored(leaveOutUnstored(plan, stores, folderSettings)),
             (await readGlobals(root)).variables,
         ),
     };

@@ -217,6 +217,29 @@ describe('collectionResourcesOf', () => {
         expect(resources[1]?.fields).toEqual({});
     });
 
+    it.each([
+        ['an item with no tags of its own', undefined, {}],
+        ['an item with tags of its own', ['smoke'], { tags: ['smoke'] }],
+    ])('takes no tags from a key of the body, for %s', (_case, own, expected) => {
+        const inBody = { ...item('x'), tags: own, body: { method: 'GET', tags: ['stray'] } };
+        const [resource] = collectionResourcesOf(
+            bundleWith([{ name: 'Pets', items: [inBody] }]),
+            'Tienda',
+        ).filter(({ place }) => place === 'item');
+
+        expect(resource?.fields).toEqual({ method: 'GET', ...expected });
+    });
+
+    it('drops a tags key of the body whatever it holds, and fingerprints what it writes', () => {
+        const [resource] = collectionResourcesOf(
+            bundleWith([{ name: 'Pets', items: [{ ...item('x'), body: { tags: 'stray' } }] }]),
+            'Tienda',
+        ).filter(({ place }) => place === 'item');
+
+        expect(resource?.fields).toEqual({});
+        expect(resource?.origin.fingerprint).toBe(fingerprintOf({ name: 'x' }));
+    });
+
     it('keeps the arrangement of a level, parents first, and a folder claims its name first', () => {
         const resources = collectionResourcesOf(
             bundleWith([

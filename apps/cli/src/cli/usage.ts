@@ -137,7 +137,8 @@ stays as it is, and what the document no longer carries stays unless --prune rem
 
 Options:
   --workspace <name>   The workspace to import into, by name or id, as "mandor ls" prints it
-  --prune              Also remove what the document wrote before and no longer carries
+  --prune              Also remove what the document wrote before and no longer carries; what
+                       a person edited since is never pruned
   --dry-run            Tell what the import would do, and write nothing
   --json               Print what it did as one JSON document, for a program
   --origin <name>      Look for the workspace only in the origin with this name

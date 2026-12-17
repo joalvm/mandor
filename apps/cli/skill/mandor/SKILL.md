@@ -147,7 +147,7 @@ API document exists: import it. Never retype it request by request.
 4. Report entries written, kept out and `failed`; `degradations`; and `secretsWithoutValue`, for the
    person to fill in.
 
-`prune` deletes what the document no longer has: only when the person asks.
+`prune` deletes what the document no longer has: only when the person asks. What a person edited since is never pruned; it comes back `kept-out` as `edited`.
 
 ## Run
 

@@ -149,13 +149,24 @@ test falla si pierde algo sin declararlo.
 - Cada formato de `interop-formats` lleva su libro de pérdidas (`tests/conformance/losses/`): lo
   que no guarda, con la nota que el diálogo de exportación le dice al usuario. Una nota nueva es una
   clave de `interop-core` con su texto en inglés y en español.
+- Reimportar un OpenAPI encuentra cada item por la clave que el documento le dio: su
+  `operationId` si lo trae, si no `MÉTODO /ruta`. La clave viaja en el origen del item
+  (`origin.key`); no entra a la huella, y un cambio de `summary`, o un item que una persona
+  renombró o movió, sigue siendo ese item: se actualiza donde está, sin alta ni baja. Una clave
+  solo coincide con la de su mismo documento (`sourceId`); un item sin clave, importado antes, se
+  encuentra por ruta como siempre y gana la clave al reimportarse. Si dos items comparten clave
+  (una copia hecha en la app) gana el de la ruta que el documento traía, si no el primero por
+  ruta, y cada item responde a un solo recurso. Carpetas, entornos y conexiones no llevan clave.
 - Un archivo roto, cortado o con un byte cambiado se lee o termina en el error de lectura de su
   formato, nunca en otra cosa. Un BOM o los finales de línea de Windows no son roturas: se lee lo
   mismo que sin ellos. El lector de curl contesta `invalid`, nunca lanza.
-- El archivo de workspace (`.mandor.yaml`) versión 2 se lee con `workspaceDocumentSchema`: los
+- El archivo de workspace (`.mandor.yaml`), formato 1, se lee con `workspaceDocumentSchema`: los
   tipos de item de cada app y el cuerpo de cada tipo. Las claves desconocidas se ignoran; un valor
   de otro tipo o un tipo de item desconocido rechaza el archivo entero, antes de escribir nada, y
-  cada problema trae su ruta, su línea y su columna.
+  cada problema trae su ruta, su línea y su columna. Lo que el archivo dice, la importación lo
+  hace: las etiquetas de un item son las de su `tags` y una clave `tags` dentro del `body` no
+  entra; un doc se nombra como lo enseñará la app, por el `title` del front matter de su texto o
+  por el nombre de su archivo, y el `title` del archivo se acepta y no se usa.
   Una petición GraphQL que un build anterior guardó como petición HTTP (body `graphql`, en la
   petición o en un ejemplo) es parte del contrato como forma vieja: se comprueba tal como está
   escrita, con su clave desconocida avisada como cualquier otra, y la importación la convierte como
@@ -309,7 +320,8 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
   app, qué formatos valen. Un formato que solo crea workspaces sale 2 con la app que lo importa.
   Entran las altas y las actualizaciones; lo editado a mano desde el último import, lo que choca
   con algo ajeno y lo que el documento ya no trae quedan fuera, y el reporte dice por qué.
-  `--prune` quita lo último; `--dry-run` cuenta sin escribir; `--json`, un documento. Un
+  `--prune` quita lo último, salvo lo que una persona editó desde que se importó: eso nunca se
+  poda y el reporte lo dice como `edited`; `--dry-run` cuenta sin escribir; `--json`, un documento. Un
   secreto importado queda con nombre y sin valor. Sale 1 si una entrada no se escribió.
 - **`validate <archivo>`**: dice si un archivo de workspace (`.mandor.yaml`) cumple el formato,
   leído como lo leen las apps (`parseMandorDocument`): lo que pasa aquí se importa. Lee ese
@@ -561,6 +573,15 @@ cambia.
   (`BUNDLE_FORMAT`, un entero); la revisión del contrato, un semver propio (patch corrige
   descripciones y ejemplos, minor añade claves opcionales, major es un `BUNDLE_FORMAT` nuevo y su
   primer número es el formato que describe); y la versión de cada app.
+- **Un id no se repite.** Desde la revisión `1.1.1` (un parche: cambia la descripción y entran
+  casos inválidos, la forma del schema no), en las listas de `environments`, `connections` y
+  `graphqlSchemas` el `id` es único, y en `docs` el `name`, sin distinguir mayúsculas: cada uno es
+  el nombre de un archivo, y en Windows y macOS `Staging` y `staging` son el mismo. Un archivo que
+  repite uno se rechaza entero al leer (`refuseRepeatedIds`, en `schema`), nombrando el valor y la
+  línea de la segunda aparición: aceptarlo escribiría la segunda entrada sobre el archivo de la
+  primera. Un JSON Schema no puede decir «único por campo», así que sus casos van marcados
+  `schemaCannotSay`. La carpeta `1.1.1` está completa y sin publicar: entra en
+  `PUBLISHED_CONTRACT_REVISIONS` cuando salga una versión que la lleve.
 - **Congelado.** Una revisión que está en `PUBLISHED_CONTRACT_REVISIONS` no se edita. Su
   `SHA256SUMS` lo escribe `npm run contract` mientras la revisión no está en la lista, y
   `frozen-revision.test.ts` compara cada archivo con él: un byte cambiado, un archivo de más o de

@@ -27,4 +27,11 @@ export type ItemOrigin = {
      * written before fingerprints existed, and on origins that name the source alone.
      */
     fingerprint?: string | undefined;
+    /**
+     * What the source calls this, which holds when its name changes: the `operationId` of an
+     * OpenAPI operation, else its method and path. The next import finds the item by it when
+     * the route the name makes no longer matches. Absent on origins written before keys
+     * existed, which are found by route as they always were.
+     */
+    key?: string | undefined;
 };

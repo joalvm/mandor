@@ -107,6 +107,25 @@ describe('the import told for a person', () => {
         );
     });
 
+    it('tells an edited removal as it tells an edited update: it stays, and nothing says update', () => {
+        const text = importText(
+            report({
+                entries: [
+                    entry({
+                        name: 'Mine',
+                        class: 'removal',
+                        outcome: 'kept-out',
+                        keptOut: 'edited',
+                    }),
+                ],
+            }),
+            captured(),
+        );
+
+        expect(text).toContain('    Mine  edited since it was last imported: it stays as it is\n');
+        expect(text.split('Kept out:')[1]).not.toMatch(/update/u);
+    });
+
     it('says what it would do on a dry run, and that it wrote nothing', () => {
         const text = importText(
             report({

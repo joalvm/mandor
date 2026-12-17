@@ -89,9 +89,13 @@ describe('the cases of the corpus', () => {
         const cannotSay = CASES.filter(({ schemaCannotSay }) => schemaCannotSay === true);
 
         expect(cannotSay.map(({ file }) => file).toSorted()).toEqual([
+            'invalid/connection-id-repeated.mandor.yaml',
             'invalid/connection-url-of-other-transport.mandor.yaml',
             'invalid/connection-url-unreadable.mandor.yaml',
             'invalid/doc-name-not-a-file-name.mandor.yaml',
+            'invalid/doc-name-repeated.mandor.yaml',
+            'invalid/environment-id-repeated.mandor.yaml',
+            'invalid/graphql-schema-id-repeated.mandor.yaml',
             'invalid/retry-ceiling-below-first-wait.mandor.yaml',
         ]);
     });

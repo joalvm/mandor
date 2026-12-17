@@ -97,8 +97,10 @@ collections:
       sequence: [item, folder, item]
 docs:
     - name: readme.md
-      title: Shop
       text: |
+          ---
+          title: Shop
+          ---
           # Shop
 ```
 
@@ -175,7 +177,8 @@ collections:
 - `graphql.variables`, `connectionParams`, `payload`, `content`: text, not YAML objects.
 - `payloadType`: `json`, `text`, or `binary` with the payload in base64. `channel` is the event in
   Socket.IO.
-- Ids of `environments`, `connections`, `graphqlSchemas`: lowercase letters, digits, `-`.
+- Ids of `environments`, `connections`, `graphqlSchemas`: lowercase letters, digits, `-`; each is
+  unique in its list, or the file is refused.
 - Connection needs `id`, `name`, `url`, `headers`, `environmentId` (an id of `environments`, or
   `null`). `transport` absent is `websocket`. Its group (`websocket`, `socketio`, `graphql`) and each
   key in it are optional. `websocket` and `graphql` dial `ws:` or `wss:`; `socketio` dials `http:` or
@@ -187,5 +190,7 @@ collections:
   `folders`, with one bare word, `item` or `folder`, per child. The first `item` is the first of
   `items`, the first `folder` the first of `folders`, and so on.
 - Folders nest at any depth, under `folders`.
-- Doc `name`: a file name ending in `.md`.
+- Doc `name`: a file name ending in `.md`, unique among docs with upper and lower case taken as one
+  (`Notes.md` and `notes.md` are one file). Its title is the `title` of the front matter of its
+  `text`, else its file name: a `title` key beside `name` is accepted and not used.
 - File of a body: path from the folder that holds `mandor.yaml`, `/` between segments, no `..`, no drive.
