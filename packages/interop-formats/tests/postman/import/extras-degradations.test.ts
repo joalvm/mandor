@@ -36,19 +36,26 @@ describe('extrasDegradations', () => {
     it('takes the method on redirect, the cookie jar and the protocol the request asks for', () => {
         const profile = {
             disableCookies: true,
+            disableUrlEncoding: true,
             followOriginalHttpMethod: true,
             protocolVersion: 'http2',
         };
 
         expect(extrasDegradations({ protocolProfileBehavior: profile }, 'request')).toEqual({
-            settings: { httpVersion: 'http2', keepMethodOnRedirect: true, useCookieJar: false },
+            settings: {
+                encodeUrl: false,
+                httpVersion: 'http2',
+                keepMethodOnRedirect: true,
+                useCookieJar: false,
+            },
             degradations: [],
         });
     });
 
-    it('reads a method flag, a cookie flag or a protocol it does not know as no equivalent', () => {
+    it('reads a method, cookie or encoding flag, or a protocol it does not know, as no equivalent', () => {
         const profile = {
             disableCookies: 'yes',
+            disableUrlEncoding: 'yes',
             followOriginalHttpMethod: 1,
             protocolVersion: 'http3',
         };
@@ -57,6 +64,7 @@ describe('extrasDegradations', () => {
             settings: {},
             degradations: [
                 degradation('settingNoEquivalent', { key: 'disableCookies' }),
+                degradation('settingNoEquivalent', { key: 'disableUrlEncoding' }),
                 degradation('settingNoEquivalent', { key: 'followOriginalHttpMethod' }),
                 degradation('settingNoEquivalent', { key: 'protocolVersion' }),
             ],
