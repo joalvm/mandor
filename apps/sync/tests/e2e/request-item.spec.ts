@@ -44,8 +44,7 @@ async function writeRequest(page: Page): Promise<void> {
     await page.getByRole('checkbox', { name: 'Send this entry' }).click();
 
     await openSection(page, 'Body');
-    await page.getByRole('combobox', { name: 'Body type' }).click();
-    await page.getByRole('option', { name: 'JSON' }).click();
+    await page.getByRole('button', { name: 'JSON' }).click();
     await expect(page.locator('[data-part="code-editor"]')).toBeVisible();
 
     await editorLines(page, 'code-editor').click();

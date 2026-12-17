@@ -8,7 +8,7 @@ import {
     type Variable,
 } from '@mandor/schema';
 import { CodeEditor, Input, type CodeEditorHandle, type EditorOptions } from '@mandor/ui';
-import type { ComponentType, ReactNode, RefObject } from 'react';
+import type { ComponentType, PropsWithChildren, ReactNode, RefObject } from 'react';
 
 import { RequestPairs } from '../pairs/RequestPairs.js';
 import { LANGUAGE_OF_BODY } from './body-kinds.js';
@@ -29,6 +29,21 @@ export type BodyViewProps<T extends RequestBodyType> = {
 };
 
 /**
+ * The air of a body that is not an editor: tables and one line stand off the edges of the card,
+ * and a form taller than the panel scrolls inside it instead of running under the card.
+ */
+function BodyFields({ children }: PropsWithChildren) {
+    return (
+        <div
+            className="h-full min-h-0 overflow-y-auto px-pad-panel py-pad-control"
+            data-part="request-body-fields"
+        >
+            {children}
+        </div>
+    );
+}
+
+/**
  * The one line of a binary body: a path inside the workspace, said in place when what was
  * typed would leave it.
  */
@@ -43,18 +58,20 @@ function BinaryBody({
     const refused = file !== '' && !bodyFilePathSchema.safeParse(file).success;
 
     return (
-        <div className="flex flex-col gap-gap-tight" data-part="request-body-file">
-            <Input
-                className="font-mono"
-                invalid={refused}
-                label={labels('binaryFile')}
-                onValueChange={onFileChange}
-                value={file}
-            />
-            <span className="text-xs text-text-secondary">
-                {refused ? labels('binaryFileRefused') : labels('binaryFileHelp')}
-            </span>
-        </div>
+        <BodyFields>
+            <div className="flex flex-col gap-gap-tight" data-part="request-body-file">
+                <Input
+                    className="font-mono"
+                    invalid={refused}
+                    label={labels('binaryFile')}
+                    onValueChange={onFileChange}
+                    value={file}
+                />
+                <span className="text-xs text-text-secondary">
+                    {refused ? labels('binaryFileRefused') : labels('binaryFileHelp')}
+                </span>
+            </div>
+        </BodyFields>
     );
 }
 
@@ -97,29 +114,33 @@ function UrlencodedBody({
     const labels = useMessages('requests');
 
     return (
-        <RequestPairs
-            environment={environment}
-            lines={body.fields}
-            onChange={(fields) => {
-                onChange({ fields, type: 'urlencoded' });
-            }}
-            onVariablesChange={onVariablesChange}
-            title={labels('bodyUrlencoded')}
-        />
+        <BodyFields>
+            <RequestPairs
+                environment={environment}
+                lines={body.fields}
+                onChange={(fields) => {
+                    onChange({ fields, type: 'urlencoded' });
+                }}
+                onVariablesChange={onVariablesChange}
+                title={labels('bodyUrlencoded')}
+            />
+        </BodyFields>
     );
 }
 
 /** The fields of a multipart form, text and files alike. */
 function FormBody({ body, environment, onChange, onVariablesChange }: BodyViewProps<'form'>) {
     return (
-        <RequestFormFields
-            environment={environment}
-            fields={body.fields}
-            onChange={(fields) => {
-                onChange({ fields, type: 'form' });
-            }}
-            onVariablesChange={onVariablesChange}
-        />
+        <BodyFields>
+            <RequestFormFields
+                environment={environment}
+                fields={body.fields}
+                onChange={(fields) => {
+                    onChange({ fields, type: 'form' });
+                }}
+                onVariablesChange={onVariablesChange}
+            />
+        </BodyFields>
     );
 }
 

@@ -14,9 +14,9 @@ const SCHEMA_PANE_API = [
     },
     {
         name: 'labels',
-        type: '{ editor; generate? }',
+        type: '{ editor; rail; format?; generate? }',
         def: '—',
-        note: 'Las palabras del editor y del botón. Sin `generate` no hay botón.',
+        note: 'Las palabras del editor, de su barra y de los botones. Sin `format` o sin `generate` no hay ese botón.',
     },
     {
         name: 'onGenerate',
@@ -32,11 +32,11 @@ const SCHEMA_PANE_API = [
     },
 ] as const;
 
-/** Un editor con su tira de acciones: el panel de esquema que montan las pestañas de esquema. */
+/** Un editor con su barra de botones: el panel de esquema que montan las pestañas de esquema. */
 export function SchemaPanePage() {
     return (
         <DocPage
-            lead="Un editor con su tira de acciones para el esquema de una pestaña. El panel no sabe nada del documento: el texto es de quien lo monta y generar pregunta arriba."
+            lead="Un editor con su barra de botones para el esquema de una pestaña. El panel no sabe nada del documento: el texto es de quien lo monta y generar pregunta arriba."
             title="SchemaPane"
         >
             <DocSection heading="El panel montado">
@@ -54,8 +54,8 @@ export function SchemaPanePage() {
             <DocSection heading="Reglas">
                 <ul className="flex list-disc flex-col gap-gap-control pl-6 text-sm text-text-secondary">
                     <li>
-                        La tira de acciones es una barra de herramientas: alto de sección (32), y
-                        solo está ahí mientras haya generación que ofrecer.
+                        La barra va al lado del editor, la del lado que elija la persona, y solo
+                        dibuja los botones que el montador ofrece: sin ninguno no ocupa ancho.
                     </li>
                     <li>
                         Pisar un esquema no trivial pide confirmación antes: la decisión es del

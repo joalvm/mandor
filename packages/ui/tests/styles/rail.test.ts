@@ -81,4 +81,16 @@ describe('the motion of the rail when a window asks for less', () => {
         expect(durations.length).toBeGreaterThan(0);
         expect(durations.filter((each) => !each.includes(MOTION))).toEqual([]);
     });
+
+    /** The cards of the kinds a body can take: columns of 104, three at most, cards of 76 by 10. */
+    it('draws the cards of a body in columns of 104 pixels, three at most, 76 high', async () => {
+        const css = await cssOf('rail.css');
+        const declarations = declarationsIn(css);
+
+        expect(declarations).toContainEqual(['grid-template-columns', 'repeat(auto-fit, 104px)']);
+        expect(declarations).toContainEqual(['height', '76px']);
+        expect(declarations).toContainEqual(['gap', '9px']);
+        expect(css).toContain('328px');
+        expect(css).toContain('1px solid var(--border-subtle)');
+    });
 });

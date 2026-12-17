@@ -54,8 +54,7 @@ async function spilledBodies(): Promise<string[]> {
 
 test('a POST to the echo comes back as 200 with its body laid out, its headers and its times', async () => {
     await openSection(page, 'Body');
-    await page.getByRole('combobox', { name: 'Body type' }).click();
-    await page.getByRole('option', { name: 'JSON' }).click();
+    await page.getByRole('button', { name: 'JSON' }).click();
     await editorLines(page, 'code-editor').click();
     await page.keyboard.insertText('{"total":42}');
     await send('POST', '/echo');

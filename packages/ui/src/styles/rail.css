@@ -414,3 +414,54 @@
 [data-part='editor-rail-palette-option'][data-state='checked'][data-highlighted] {
     background-color: color-mix(in srgb, var(--text-primary) 8%, var(--surface-control-active));
 }
+
+/* The kinds a body can take, before it has one: six cards in a centred grid of columns of 104
+   pixels, three at most. The space around is padding, so the grid stays centred in a panel of
+   any width without a margin of its own. */
+[data-part='editor-rail-choices'] {
+    align-items: center;
+    display: flex;
+    height: 100%;
+    padding-inline: max(12px, calc((100% - 328px) / 2));
+}
+
+[data-part='editor-rail-choice-grid'] {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: repeat(auto-fit, 104px);
+    justify-content: center;
+    width: 100%;
+}
+
+[data-part='editor-rail-choice'] {
+    align-items: center;
+    background-color: transparent;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    color: var(--text-primary);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    font-size: var(--mandor-text-sm-size);
+    gap: 9px;
+    height: 76px;
+    justify-content: center;
+    scale: 1;
+    transition:
+        background-color 120ms ease,
+        scale calc(120ms * var(--rail-motion)) var(--mandor-ease-out);
+}
+
+[data-part='editor-rail-choice']:hover {
+    background-color: var(--surface-control-hover);
+}
+
+[data-part='editor-rail-choice']:active {
+    scale: calc(1 - 0.03 * var(--rail-motion));
+}
+
+[data-part='editor-rail-choice'] [data-part='icon'] {
+    flex: none;
+    height: 20px;
+    width: 20px;
+}

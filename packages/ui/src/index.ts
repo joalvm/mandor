@@ -108,6 +108,8 @@ export { TitleBar } from './components/layout/TitleBar.js';
 export { ToastProvider } from './components/toast/Toast.js';
 export { EditorRail } from './components/rail/EditorRail.js';
 export { EditorRailButton } from './components/rail/EditorRailButton.js';
+export { EditorRailChoice } from './components/rail/EditorRailChoice.js';
+export { EditorRailChoices } from './components/rail/EditorRailChoices.js';
 export { EditorRailFrame } from './components/rail/EditorRailFrame.js';
 export { EditorRailMenu } from './components/rail/EditorRailMenu.js';
 export { EditorRailPalette } from './components/rail/EditorRailPalette.js';

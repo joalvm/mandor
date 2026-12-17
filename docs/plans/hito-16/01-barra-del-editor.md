@@ -278,7 +278,7 @@ contains docs/specs/mandor.md "barra de botones"
 ui-lab, un proveedor con los dos lados: la barra cambia sin parpadear, los tooltips se voltean y el
 libro también.
 
-### [ ] Fase 3: Schemas, body y ejemplos de Request sin bandas
+### [x] Fase 3: Schemas, body y ejemplos de Request sin bandas
 
 **Objetivo.** En Request, escribir un body o un schema ocupa toda la tarjeta, y el tipo se elige en la
 barra o en seis tarjetas cuando aún no hay body. Los schemas de Realtime ya llegan con su barra.

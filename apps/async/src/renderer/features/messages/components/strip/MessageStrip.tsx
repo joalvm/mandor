@@ -132,6 +132,7 @@ export function MessageStrip({
                         labels={{
                             editor: messages('payloadEditor'),
                             generate: messages('generateFromSchema'),
+                            rail: editorWords('rail'),
                         }}
                         onGenerate={
                             generatesSchema && schema.trim() === '' ? undefined : onGeneratePayload

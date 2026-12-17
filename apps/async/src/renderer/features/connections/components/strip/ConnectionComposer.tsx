@@ -128,6 +128,7 @@ export function ConnectionComposer({
                 labels={{
                     editor: messages('payloadEditor'),
                     generate: messages('generateFromSchema'),
+                    rail: replaceWords('rail'),
                 }}
                 onGenerate={json ? onGenerateFromSchemaClick : undefined}
                 options={options}

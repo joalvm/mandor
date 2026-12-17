@@ -79,13 +79,9 @@ describe('the sections of a request of HTTP (HttpSections)', () => {
     it('does not offer GraphQL among the body types: a GraphQL request is a kind of its own', () => {
         draw();
         fireEvent.mouseDown(screen.getByRole('tab', { name: 'Body' }));
-        fireEvent.keyDown(screen.getByRole('combobox', { name: 'Body type' }), {
-            code: 'ArrowDown',
-            key: 'ArrowDown',
-        });
 
-        expect(screen.getByRole('option', { name: 'JSON' })).toBeTruthy();
-        expect(screen.queryByRole('option', { name: 'GraphQL' })).toBeNull();
+        expect(screen.getByRole('button', { name: 'JSON' })).toBeVisible();
+        expect(screen.queryByRole('button', { name: 'GraphQL' })).toBeNull();
     });
 
     it('leaves the method alone when a body of any other kind is picked', () => {
@@ -93,11 +89,7 @@ describe('the sections of a request of HTTP (HttpSections)', () => {
 
         draw(onChange);
         fireEvent.mouseDown(screen.getByRole('tab', { name: 'Body' }));
-        fireEvent.keyDown(screen.getByRole('combobox', { name: 'Body type' }), {
-            code: 'ArrowDown',
-            key: 'ArrowDown',
-        });
-        fireEvent.click(screen.getByRole('option', { name: 'JSON' }));
+        fireEvent.click(screen.getByRole('button', { name: 'JSON' }));
 
         expect(onChange).toHaveBeenCalledWith({ body: { content: '', type: 'json' } });
     });

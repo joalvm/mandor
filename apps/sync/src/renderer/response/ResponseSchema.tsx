@@ -1,6 +1,6 @@
 import { useMessages, useSchemaWords } from '@mandor/i18n';
 import type { SchemaIssue } from '@mandor/validate';
-import { SchemaPane, Select, type EditorOptions } from '@mandor/ui';
+import { EditorRailPalette, SchemaPane, type EditorOptions } from '@mandor/ui';
 
 /**
  * The schema an answer answers to: the one of the example it stands for, among those of the
@@ -30,12 +30,46 @@ type ResponseSchemaProps = AnswerSchema & {
     status: number;
 };
 
+type ExampleChoiceProps = Pick<AnswerSchema, 'chosen' | 'examples' | 'onChoose'>;
+
+/**
+ * The example the schema is read from, among those of the status that came. With one example
+ * there is nothing to choose, and the rail draws no button for it.
+ */
+function ExampleChoice({ chosen, examples, onChoose }: ExampleChoiceProps) {
+    const labels = useMessages('requests');
+
+    if (examples.length < 2) {
+        return null;
+    }
+
+    return (
+        <EditorRailPalette
+            detail={examples.find(({ key }) => key === chosen)?.name}
+            groups={[
+                {
+                    label: labels('responseSchemaExample'),
+                    options: examples.map(({ key, name }) => ({
+                        icon: 'schema',
+                        label: name,
+                        value: key,
+                    })),
+                },
+            ]}
+            icon="schema"
+            label={labels('responseSchemaExample')}
+            onValueChange={onChoose}
+            value={chosen}
+        />
+    );
+}
+
 const OPTIONS: EditorOptions = { lineNumbers: 'on', wordWrap: 'on' };
 
 /**
  * The schema an answer answers to, edited where it is read: the text is the schema of the
- * example the answer stands for, and what is typed is that example's draft. The strip names the
- * example and offers the others of the status; under the editor, the rules the answer broke, each
+ * example the answer stands for, and what is typed is that example's draft. The rail offers
+ * the examples of the status; under the editor, the rules the answer broke, each
  * a click from where it is written.
  */
 export function ResponseSchema({
@@ -70,13 +104,7 @@ export function ResponseSchema({
                 onGenerate={onGenerate}
                 options={OPTIONS}
             >
-                <Select
-                    fitChosen
-                    label={labels('responseSchemaExample')}
-                    onValueChange={onChoose}
-                    options={examples.map(({ key, name }) => ({ label: name, value: key }))}
-                    value={chosen}
-                />
+                <ExampleChoice chosen={chosen} examples={examples} onChoose={onChoose} />
             </SchemaPane>
         </div>
     );
