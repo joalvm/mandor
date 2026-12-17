@@ -242,7 +242,7 @@ importa a nadie: recibe y devuelve pares propios, no `RequestLine`.
 - El [plan 01](01-barra-del-editor.md) está hecho: la vista usa `EditorRail`, `EditorRailPalette` y el
   icono `json`.
 
-### [ ] Fase 1: Filas y JSON se convierten una en otra sin perder nada
+### [x] Fase 1: Filas y JSON se convierten una en otra sin perder nada
 
 **Objetivo.** Dos funciones puras cumplen E1–E13 y G1–G3, con las pruebas que lo demuestran, antes de que
 exista un solo píxel.

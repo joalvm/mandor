@@ -15,6 +15,7 @@ flowchart LR
     SchemaText --> Strict["schemaStrictnessOf · withClosedObjects · withAllRequired"] --> SchemaText
     Value --> Infer["schemaFromValue"] --> Draft["Esquema inicial"]
     SchemaText --> Generate["schemaToValue"] --> Body["Cuerpo de ejemplo"]
+    Rows["Filas: clave, valor, descripción, encendida"] <--> Pairs["jsonOfPairs · pairsOfJson"] <--> View["Texto de la vista JSON"]
 ```
 
 El validador es [`json-schema-library`](https://github.com/sagold/json-schema-library): recorre el esquema como dato, sin `eval` ni `new Function`, que la CSP de la ventana prohíbe. Lee los drafts 4, 6, 7, 2019-09 y 2020-12; elige por `$schema` y, sin él, lee 2020-12, el dialecto de OpenAPI 3.1. Cubre todas las palabras clave: tipos, `enum`, `const`, límites, `pattern`, `required`, `properties`, `patternProperties`, `additionalProperties`, `unevaluatedProperties`, `propertyNames`, `dependentRequired`, `dependentSchemas`, `prefixItems`, `items`, `contains` con sus cuentas, `unevaluatedItems`, `allOf`, `anyOf`, `oneOf`, `not`, `if`/`then`/`else`, `$ref` y `$defs`. `format` se afirma, no solo se anota: fecha, hora, duración, correo, host, IPv4, IPv6, URI, UUID, puntero JSON y regex.
@@ -28,6 +29,8 @@ El validador es [`json-schema-library`](https://github.com/sagold/json-schema-li
 Lo estricto de un esquema vive en su texto. `schemaStrictnessOf` lee si sus objetos rechazan claves no declaradas (`closed`) y si todas sus claves son obligatorias (`required`), cada uno `all`, `none` o `some`. `withClosedObjects` escribe o quita `unevaluatedProperties: false` en cada objeto que declara claves (`additionalProperties: false` si `$schema` nombra un draft anterior a 2019-09); nunca en una rama de `allOf`, `anyOf`, `oneOf` o de una condición, ni en una definición a la que una rama se refiere, porque rechazaría las claves de sus hermanas: cierra el objeto que las aplica. `withAllRequired` lista o retira en `required` las claves de `properties`. Los dos editan con `modify` de `jsonc-parser`: conservan comentarios, orden y sangría.
 
 `schemaFromValue` crea un esquema inicial conservador de tipos y forma; no deduce `format` ni `pattern`. `schemaToValue` hace lo contrario con `json-schema-faker`: respeta `format`, `pattern`, `enum` y `examples`, no adivina por el nombre de una propiedad, y un esquema ilegible da `{}`. Cada llamada dibuja un cuerpo distinto; `seed` repite el mismo.
+
+`pairsOfJson` y `jsonOfPairs` van entre las filas de una tabla y el texto de su vista JSON, sin perder nada en ninguna dirección: una fila apagada es su línea comentada con `//`, su descripción es un `/* … */` encima, un número se copia tal como está escrito (`0123` y un id de 20 dígitos no cambian), y filas seguidas con la misma clave son una lista. Un objeto dentro de una clave se lee según el estilo: `brackets` (`a[b]`), `dots` (`a.b`) o `json` (el valor es el objeto entero). Un texto que no se lee entero da `null`: nunca se lee la mitad. Las reglas están probadas con propiedades de `fast-check` en [`tests/pairs-json/`](tests/pairs-json/): escribir y volver a leer devuelve las mismas filas, y leer, escribir y volver a leer un texto cualquiera también. `nestingOfPairs` elige el estilo que muestra unas filas tal como son.
 
 ## Uso y cambios
 
@@ -52,6 +55,9 @@ Todas estas exportaciones salen de [`src/index.ts`](src/index.ts):
 | `withClosedObjects(text, closed)`, `withAllRequired(text, required)` | Texto del esquema; el mismo texto con la regla escrita o quitada. Un texto ilegible vuelve igual.                          |
 | `schemaFromValue(value, { required }?)`                              | Texto JSON Schema con tipos y propiedades inferidas del valor. En un arreglo no vacío usa el primer elemento para `items`. |
 | `schemaToValue(schema, { seed }?)`                                   | Texto JSON Schema; un cuerpo JSON que lo cumple. Con `seed`, siempre el mismo.                                             |
+| `pairsOfJson(text, nesting)`, `JsonPair`, `PairNesting`              | Texto de la vista JSON y estilo (`brackets`, `dots`, `json`); `{ nested, pairs }`, o `null` si no se lee entero.           |
+| `jsonOfPairs(pairs, { indent, nesting })`                            | Filas de una tabla; el texto de la vista JSON. `pairsOfJson` devuelve esas mismas filas, en el mismo orden.                |
+| `nestingOfPairs(pairs)`                                              | Filas de una tabla; el estilo que las muestra tal como son: `brackets` o `json`, nunca `dots`.                             |
 
 ```ts
 import { compileSchema, validateValue } from '@mandor/validate';

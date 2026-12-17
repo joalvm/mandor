@@ -50,3 +50,13 @@ export {
     instanceSuggestionsAt,
     type InstanceHover,
 } from './instance-assist/instance-assist.js';
+export type {
+    JsonPair,
+    PairLayout,
+    PairNesting,
+    PairsReading,
+    WrittenPair,
+} from './pairs-json/json-pair.js';
+export { jsonOfPairs } from './pairs-json/json-of-pairs.js';
+export { nestingOfPairs } from './pairs-json/nesting-of-pairs.js';
+export { pairsOfJson } from './pairs-json/pairs-of-json.js';
