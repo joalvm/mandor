@@ -14,21 +14,17 @@ import { slugify } from '@mandor/schema';
  * What a fixture keeps: the model a document of the app reads to, what that model asks the
  * workspace to hold, and — for a round trip — what the workspace holds once it is written.
  */
-export type Fixture = {
+type Fixture = {
     document: InteropDocument;
     resources: ImportResource[];
     held?: InteropDocument;
 };
 
-export type FixtureName = 'pasarela-3' | 'ida-vuelta-2' | 'ida-vuelta-3' | 'ida-vuelta-openapi';
+export type FixtureName = 'pasarela-3' | 'ida-vuelta-openapi';
 
 /** The text of a fixture: the document the fixture format reads. */
 export function fixtureText(name: FixtureName): string {
     return readFileSync(fileURLToPath(new URL(`./fixtures/${name}.json`, import.meta.url)), 'utf8');
-}
-
-export function readFixture(name: FixtureName): Fixture {
-    return JSON.parse(fixtureText(name)) as Fixture;
 }
 
 const codec: InteropCodec = {

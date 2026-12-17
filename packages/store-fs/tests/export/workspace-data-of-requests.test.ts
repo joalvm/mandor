@@ -3,19 +3,18 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { irDiff, workspaceToIr } from '@mandor/interop-core';
-import {
-    createCollection,
-    createCollectionFolder,
-    createCollectionItem,
-    createWorkspace,
-    writeRepoTree,
-    writeFolderSettings,
-    writeItem,
-} from '@mandor/store-fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { createCollectionFolder } from '../../src/collection/create-collection-folder.js';
+import { createCollectionItem } from '../../src/collection/create-collection-item.js';
+import { createCollection } from '../../src/collection/create-collection.js';
+import { writeFolderSettings } from '../../src/collection/write-folder-settings.js';
+import { writeItem } from '../../src/collection/write-item.js';
 import { workspaceDataOf } from '../../src/export/workspace-data-of.js';
-import { readFixture } from '../interop/fixture-format.js';
+import { writeRepoTree } from '../../src/repo/write-repo-tree.js';
+import { createWorkspace } from '../../src/workspace/create-workspace.js';
+import { WHOLE } from './support/ask.js';
+import { readFixture } from './support/fixture.js';
 import { writeImportedResources } from './support/imported-resources.js';
 
 let dir: string;
@@ -37,7 +36,7 @@ describe('a workspace of requests as the HTTP document it exports', () => {
 
         await writeImportedResources(dir, 'tienda', resources);
 
-        const held = workspaceToIr(await workspaceDataOf(dir, 'tienda'));
+        const held = workspaceToIr(await workspaceDataOf(dir, 'tienda', WHOLE));
 
         if (expected === undefined) {
             throw new Error('ida-vuelta-openapi keeps what the workspace held');
@@ -66,7 +65,7 @@ describe('a workspace of requests as the HTTP document it exports', () => {
             variables: [{ name: 'hondo', value: 'si', enabled: true, secret: false }],
         });
 
-        const [collection] = (await workspaceDataOf(dir, 'almacen')).collections;
+        const [collection] = (await workspaceDataOf(dir, 'almacen', WHOLE)).collections;
         const a = collection?.folders[0];
         const b = a?.folders[0];
 
@@ -110,7 +109,7 @@ describe('a workspace of requests as the HTTP document it exports', () => {
             body: { method: 'GET', url: '{{baseUrl}}/pets' },
         });
 
-        const held = workspaceToIr(await workspaceDataOf(dir, 'almacen'));
+        const held = workspaceToIr(await workspaceDataOf(dir, 'almacen', WHOLE));
 
         expect(held.security).toEqual({
             bearerAuth: { type: 'http', extras: { scheme: 'bearer' } },

@@ -16,14 +16,15 @@ import {
     type ExportedFile,
     type Result,
 } from '@mandor/ipc';
+import { MAX_SCHEMA_BYTES } from '@mandor/graphql';
 import { FormatError } from '@mandor/schema';
 import { redactedDocument } from '@mandor/runner';
+import { workspaceDataOf } from '@mandor/store-fs';
 
 import { formattedHandler } from '../ipc/formatted-handler.js';
 import type { HandlerIpc } from '../ipc/handler-ipc.js';
 import type { ChooseSaveFolder } from './choose-save-folder.js';
 import type { ChooseSavePath } from './choose-save-path.js';
-import { workspaceDataOf } from './workspace-data-of.js';
 
 export type ExportHandlerDeps = {
     /** Where one file goes: the save dialog of the system. */
@@ -70,7 +71,10 @@ function outlineHandler(formats: readonly InteropFormat[]) {
         formats,
         async (root, format, { collection, scope, workspaceId }) => {
             const data = workspaceDataInScope(
-                await workspaceDataOf(root, workspaceId, collection),
+                await workspaceDataOf(root, workspaceId, {
+                    schemaBytes: MAX_SCHEMA_BYTES,
+                    collection,
+                }),
                 scope,
             );
 
@@ -98,7 +102,10 @@ function documentBuilder(formats: readonly InteropFormat[]) {
             }
 
             const codec = await format.load();
-            const data = await workspaceDataOf(root, workspaceId, collection);
+            const data = await workspaceDataOf(root, workspaceId, {
+                schemaBytes: MAX_SCHEMA_BYTES,
+                collection,
+            });
             const cut = selectWorkspaceData(data, new Set(chosen), scope);
             const [first, ...rest] = codec.documentsOf(cut).map(({ path, document }) => ({
                 path,

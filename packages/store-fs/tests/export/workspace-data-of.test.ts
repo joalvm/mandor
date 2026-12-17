@@ -3,11 +3,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { irDiff, workspaceToIr } from '@mandor/interop-core';
-import { createWorkspace, writeRepoTree } from '@mandor/store-fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { workspaceDataOf } from '../../src/export/workspace-data-of.js';
-import { readFixture, type FixtureName } from '../interop/fixture-format.js';
+import { writeRepoTree } from '../../src/repo/write-repo-tree.js';
+import { createWorkspace } from '../../src/workspace/create-workspace.js';
+import { WHOLE } from './support/ask.js';
+import { readFixture, type FixtureName } from './support/fixture.js';
 import { writeImportedResources } from './support/imported-resources.js';
 
 let dir: string;
@@ -35,7 +37,7 @@ describe('the trip from what an import wrote back to the model', () => {
 
             await writeImportedResources(dir, 'almacen', resources);
 
-            const held = workspaceToIr(await workspaceDataOf(dir, 'almacen'));
+            const held = workspaceToIr(await workspaceDataOf(dir, 'almacen', WHOLE));
 
             // The collection only holds the operations the client can send, and it holds them all,
             // each one under the address it travels.

@@ -47,6 +47,12 @@ export { isFolder, itemPlace, nodePlaces, orderPlace } from './collection/collec
 export { itemTextWith } from './collection/item-text-with.js';
 export { writeItem } from './collection/write-item.js';
 
+export {
+    workspaceDataOf,
+    type KeptItem,
+    type WorkspaceDataAsk,
+} from './export/workspace-data-of.js';
+
 export { conflictId } from './conflict/conflict-path.js';
 export { listConflicts } from './conflict/list-conflicts.js';
 export { removeConflict } from './conflict/remove-conflict.js';

@@ -80,7 +80,7 @@ La ventana de exportar de las apps no cambia.
 `workspaceDataOf` pasa a `store-fs` porque gana un segundo consumidor real, la CLI, que no puede
 cargar `host`. Lo demás nace en `apps/cli`, su único consumidor.
 
-### [ ] Fase 1: El lector del workspace sale de `host` y sabe recortar
+### [x] Fase 1: El lector del workspace sale de `host` y sabe recortar
 
 **Objetivo.** La CLI puede leer un workspace como lo lee la app al exportar, y quedarse solo con
 los items que cumplen una condición.

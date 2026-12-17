@@ -2,10 +2,13 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { createWorkspace, writeRepoTree, writeSavedGraphqlSchema } from '@mandor/store-fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { workspaceDataOf } from '../../src/export/workspace-data-of.js';
+import { writeRepoTree } from '../../src/repo/write-repo-tree.js';
+import { writeSavedGraphqlSchema } from '../../src/saved-graphql-schema/write-saved-graphql-schema.js';
+import { createWorkspace } from '../../src/workspace/create-workspace.js';
+import { WHOLE } from './support/ask.js';
 
 let dir: string;
 
@@ -28,7 +31,7 @@ describe('the GraphQL schemas of a workspace as the codec receives them', () => 
             sdl: 'scalar A',
         });
 
-        const data = await workspaceDataOf(dir, 'tienda');
+        const data = await workspaceDataOf(dir, 'tienda', WHOLE);
 
         expect(data.graphqlSchemas).toEqual([
             { id: alta.id, name: 'Alta', sdl: 'scalar A' },
@@ -37,7 +40,7 @@ describe('the GraphQL schemas of a workspace as the codec receives them', () => 
     });
 
     it('has no schemas for a workspace that never kept one', async () => {
-        const data = await workspaceDataOf(dir, 'tienda');
+        const data = await workspaceDataOf(dir, 'tienda', WHOLE);
 
         expect(data.graphqlSchemas).toEqual([]);
     });
