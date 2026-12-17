@@ -1,6 +1,7 @@
+import { scanTemplate, type TemplateSegment } from '@mandor/schema';
+
 import { DYNAMIC_NAMES } from '../dynamic/dynamic-names.js';
 import { lookupVariable } from '../resolution/lookup-variable.js';
-import { scanTemplate, type TemplateSegment } from '../resolution/scan-template.js';
 import type { VariableScope } from '../resolution/variable-scope.js';
 import { openVariable } from './open-variable.js';
 

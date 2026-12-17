@@ -8,6 +8,13 @@ describe('the settings of a request as Bruno says them', () => {
         expect(settingsDocumentOf({ validateTls: false })).toEqual({});
     });
 
+    it('says encoding off, and nothing of encoding on: Bruno would encode the url again', () => {
+        expect(settingsDocumentOf({ encodeUrl: false })).toEqual({
+            settings: { encodeUrl: false },
+        });
+        expect(settingsDocumentOf({ encodeUrl: true })).toEqual({});
+    });
+
     it('says each setting under the name Bruno gives it', () => {
         expect(
             settingsDocumentOf({

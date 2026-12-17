@@ -8,13 +8,17 @@ import { z } from 'zod';
 export type HandshakeOptions = {
     /** How long the opening handshake may take before the attempt fails. */
     timeoutMs?: number | undefined;
+    /** The params leave encoded; off, as typed. */
+    encodeUrl?: boolean | undefined;
 };
 
 export const handshakeOptionsSchema = z.object({
     timeoutMs: z.number().int().min(1).max(600_000).optional(),
+    encodeUrl: z.boolean().optional(),
 });
 
 /** What a connection without options of its own opens with. */
 export const DEFAULT_HANDSHAKE_OPTIONS = {
     timeoutMs: 20_000,
+    encodeUrl: true,
 } satisfies HandshakeOptions;

@@ -1,20 +1,48 @@
+import { encodeQueryName, encodeQueryValue, typedUrlText } from '@mandor/schema';
+
+import { encodePathValue } from '../path/path-value-text.js';
 import { tooShortToHide } from './too-short-to-hide.js';
 
 /** What stands where a secret was. One fixed marker, so a reader knows what happened. */
 export const REDACTED = '[redacted]';
 
 /**
+ * A secret sent as typed, encoding off: what the URL parser itself encodes in a query and in a
+ * path. A path resolves its dot segments, which leaves a shorter text that is no spelling of it.
+ */
+function parsedSpellingsOf(secret: string): string[] {
+    const url = new URL('http://redact.invalid');
+
+    url.search = `?${typedUrlText(secret)}`;
+    url.pathname = typedUrlText(secret);
+
+    return [url.search.slice(1), url.pathname.slice(1)].filter(
+        (spelling) => spelling.length >= secret.length,
+    );
+}
+
+/**
  * The spellings a secret takes inside a URL, longest first: the value as the keychain keeps it,
- * as a path segment (`encodeURIComponent`) and as a query value (`URLSearchParams`, where a
- * space is `+`). A shorter spelling can be a piece of a longer one, so the longest goes first
- * and the shorter finds nothing left of it to eat.
+ * whole as `encodeURIComponent` writes it, as a literal query value (`URLSearchParams`, where a
+ * space is `+`), as the name or the value of a query row writes it, as a path parameter does and
+ * as it leaves typed. A shorter spelling can be a piece of a longer one, so the longest goes
+ * first and the shorter finds nothing left of it to eat.
  */
 export function spellingsOf(secret: string): string[] {
     const asQuery = new URLSearchParams([['', secret]]).toString().slice(1);
+    const asName = encodeQueryName(secret);
+    const asValue = encodeQueryValue(secret);
+    const spellings = new Set([
+        secret,
+        encodeURIComponent(secret),
+        asQuery,
+        asName,
+        asValue,
+        encodePathValue(secret),
+        ...parsedSpellingsOf(secret),
+    ]);
 
-    return [...new Set([secret, encodeURIComponent(secret), asQuery])].sort(
-        (first, second) => second.length - first.length,
-    );
+    return [...spellings].sort((first, second) => second.length - first.length);
 }
 
 /**
@@ -44,7 +72,7 @@ export function redactSpellings(text: string, spellings: readonly string[]): str
     return redacted;
 }
 
-/** Replaces every secret value in the text with the marker, in the three spellings of a URL. */
+/** Replaces every secret value in the text with the marker, in the spellings of a URL. */
 export function redact(text: string, secrets: readonly string[]): string {
     return redactSpellings(text, spellingsToHide(secrets));
 }

@@ -5,6 +5,7 @@ import { useStore } from 'zustand';
 import { connectionDefaultsStore } from '../../connection-defaults-store.js';
 import type { ConnectionDefaults } from '../../lib/connection-settings.js';
 import { AckTimeoutRow } from './AckTimeoutRow.js';
+import { EncodeUrlRow } from './EncodeUrlRow.js';
 import { HandshakeTimeoutRow } from './HandshakeTimeoutRow.js';
 import { KeepaliveRows } from './KeepaliveRows.js';
 import { MessageSizeRow } from './MessageSizeRow.js';
@@ -37,6 +38,7 @@ export function ConnectionDefaultsSection() {
             <p className="px-pad-control text-xs text-text-secondary">{messages('defaultsHelp')}</p>
             <SettingsGroup title={messages('sectionHandshake')}>
                 <HandshakeTimeoutRow editing={groupEditing('handshake')} />
+                <EncodeUrlRow editing={groupEditing('handshake')} />
             </SettingsGroup>
             <SettingsGroup title={messages('sectionRetry')}>
                 <RetryRows editing={groupEditing('retry')} />

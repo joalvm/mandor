@@ -116,11 +116,54 @@ describe('requestResourceOf', () => {
         });
 
         expect(resource.fields).toMatchObject({
-            settings: { followRedirects: false },
+            settings: { followRedirects: false, encodeUrl: false },
             scripts: { onBeforeRequest: { source: 'const a = "{{ _.b }}";' } },
         });
-        expect(resource.degradations).toEqual([degradation('urlNotEncodedInsomnia')]);
+        expect(resource.degradations).toEqual([]);
     });
+
+    /** Insomnia encodes its rows with encoding off too: sent raw, these would read as others. */
+    it('spells the rows of a request with encoding off so they keep their meaning', () => {
+        const resource = resourceOf({
+            parameters: [rowOf('a=b&c', 'd=e&f %41 100% {{ _.x }}')],
+            settings: {
+                followRedirects: 'global',
+                encodeUrl: false,
+                rebuildPath: true,
+                renderRequestBody: true,
+                sendCookies: true,
+                storeCookies: true,
+            },
+        });
+
+        expect(resource.fields['query']).toMatchObject([
+            { key: 'a%3Db%26c', value: 'd=e%26f %41 100%25 {{x}}' },
+        ]);
+    });
+
+    /** Insomnia encodes a path value whole, an escape written in it too. */
+    it.each([
+        ['on', true, 'a/b?c %2541 100% {{x}}'],
+        ['off', false, 'a%2Fb%3Fc %2541 100%25 {{x}}'],
+    ])(
+        'spells a path value so it leaves as Insomnia sends it, encoding %s',
+        (_case, encodeUrl, value) => {
+            const resource = resourceOf({
+                url: 'https://a.test/:id',
+                pathParameters: [rowOf('id', 'a/b?c %41 100% {{ _.x }}')],
+                settings: {
+                    followRedirects: 'global',
+                    encodeUrl,
+                    rebuildPath: true,
+                    renderRequestBody: true,
+                    sendCookies: true,
+                    storeCookies: true,
+                },
+            });
+
+            expect(resource.fields['pathParams']).toMatchObject([{ key: 'id', value }]);
+        },
+    );
 });
 
 describe('requestResourceOf: what a row says of itself', () => {
@@ -140,6 +183,17 @@ describe('requestResourceOf: what a row says of itself', () => {
         expect(resource.fields['headers']).toEqual([
             expect.any(Object),
             { key: 'X', value: 'b', enabled: true },
+        ]);
+    });
+
+    it('writes the `+` of a param as the `%2B` Insomnia sends, outside its tags', () => {
+        const resource = resourceOf({
+            parameters: [rowOf('a+b', 'c+d%20e'), rowOf('t', "{% base64 'x+y' %}+{{ _.z }}")],
+        });
+
+        expect(resource.fields['query']).toMatchObject([
+            { key: 'a%2Bb', value: 'c%2Bd%20e' },
+            { key: 't', value: "{% base64 'x+y' %}%2B{{z}}" },
         ]);
     });
 });

@@ -2,7 +2,9 @@ import { KeyValueTable, keyValueLinesOf, requestLinesOf, type KeyValueColumns } 
 import { useMessages } from '@mandor/i18n';
 import type { Connection, Environment, Variable } from '@mandor/schema';
 import { useState } from 'react';
+import { useStore } from 'zustand';
 
+import { connectionDefaultsStore } from '../../connection-defaults-store.js';
 import { effectiveUrlOf } from '../../lib/effective-url.js';
 import type { ConnectionWrite } from '../../lib/pending-connection-write.js';
 
@@ -31,6 +33,7 @@ export function SettingsParamsSection({
 }: SettingsParamsSectionProps) {
     const messages = useMessages('connections');
     const [columns, setColumns] = useState<KeyValueColumns>(OPENING_COLUMNS);
+    const defaults = useStore(connectionDefaultsStore, (state) => state.defaults);
     const params = connection.params ?? [];
 
     return (
@@ -48,7 +51,7 @@ export function SettingsParamsSection({
                     </span>
                 </div>
                 <p className="min-w-0 truncate font-mono text-xs text-text-primary">
-                    {effectiveUrlOf(connection, environment)}
+                    {effectiveUrlOf(connection, environment, defaults)}
                 </p>
             </div>
             <KeyValueTable

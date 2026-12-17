@@ -58,8 +58,22 @@ describe('the settings of a request', () => {
         draw(<Harness />);
 
         expect(screen.getByRole('textbox', { name: 'Timeout' })).toHaveTextContent('9000');
-        expect(screen.getAllByText('Default from')).toHaveLength(12);
+        expect(screen.getAllByText('Default from')).toHaveLength(13);
         expect(screen.queryByRole('button', { name: 'Use the default' })).toBeNull();
+    });
+
+    it('encodes the url on send until the request says otherwise', () => {
+        const onSettings = vi.fn();
+
+        draw(<RequestSettingsForm onSettings={onSettings} settings={{}} />);
+
+        const encode = screen.getByRole('switch', { name: 'Encode the URL when sending' });
+
+        expect(encode).toBeChecked();
+
+        fireEvent.click(encode);
+
+        expect(onSettings).toHaveBeenCalledWith({ encodeUrl: false });
     });
 
     it('hands a value of its own back to the defaults from the same line', () => {

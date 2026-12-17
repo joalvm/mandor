@@ -35,6 +35,12 @@ describe('requestSettingsDocumentOf', () => {
         });
     });
 
+    it.each([true, false])('writes encoding the url %s as itself, whole', (encodeUrl) => {
+        expect(requestSettingsDocumentOf({ encodeUrl })).toEqual({
+            settings: { ...FULL, encodeUrl },
+        });
+    });
+
     it('comes back as it left', () => {
         const left = requestSettingsDocumentOf({ followRedirects: false, useCookieJar: false });
         const written = left['settings'] as typeof FULL;

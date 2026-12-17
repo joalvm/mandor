@@ -8,7 +8,7 @@ import {
 
 describe('the handshake of a connection', () => {
     it('gives an unanswered handshake up after twenty seconds by default', () => {
-        expect(DEFAULT_HANDSHAKE_OPTIONS).toEqual({ timeoutMs: 20_000 });
+        expect(DEFAULT_HANDSHAKE_OPTIONS).toEqual({ timeoutMs: 20_000, encodeUrl: true });
     });
 
     it('refuses a timeout that could never be waited', () => {

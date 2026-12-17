@@ -82,6 +82,12 @@ sola app cita su fila en el PR. Fila nueva = decisión nueva, con motivo.
 | Retención en ajustes      | entradas de actividad por conexión, aplicadas al momento                                                                                                                                        | envíos y días del historial; main poda en el próximo envío                      |
 | CLI (`mandor`)            | `ls` lista sus workspaces; `run` no: un socket espera escenarios                                                                                                                                | `ls` y `run`                                                                    |
 
+La URL se escribe y se guarda como se teclea; se codifica al enviar y una sola vez (un `%XX` pasa
+tal cual). «Codificar la URL al enviar» viene encendido, es un valor de la app y cada request o
+conexión puede cambiarlo. Apagado, las filas de la query y los params de path salen como están
+escritos y solo se codifica lo que no cabe en una petición HTTP. La credencial en la query va
+codificada siempre.
+
 Tres trampas que no se unifican: el ack de Socket.IO es un par enlazado en la actividad, no un
 request; la suscripción GraphQL es transporte de Realtime; gRPC, cuando entre, entra en Realtime
 aunque sea unary.

@@ -71,6 +71,22 @@ describe('requestDocumentOf', () => {
         ]);
     });
 
+    /** Insomnia encodes a path value whole: the escapes Mandor keeps are read for it. */
+    it('writes a path value decoded', () => {
+        const document = requestDocumentOf(
+            requestOf('uno', {
+                url: '{{baseUrl}}/pets/{id}',
+                pathParams: [{ key: 'id', value: 'grupo%2Fapi %ZZ {{x}}', enabled: true }],
+            }),
+            ['Tienda'],
+            undefined,
+        );
+
+        expect(document['pathParameters']).toEqual([
+            { name: 'id', value: 'grupo/api %ZZ {{ _.x }}' },
+        ]);
+    });
+
     it('writes its own auth, and the one it is given when it has none of its own', () => {
         const own = requestDocumentOf(
             requestOf('uno', { auth: { type: 'bearer', token: '{{t}}' } }),
@@ -160,5 +176,15 @@ describe('requestDocumentOf: what a row says of itself', () => {
             { name: 'X-Key', value: '1', description: 'Quién' },
             { name: 'X-Off', value: '2', disabled: true },
         ]);
+    });
+
+    it('writes the `+` of a query row as the space it means, which Insomnia cannot send', () => {
+        const document = requestDocumentOf(
+            requestOf('buscar', { query: [{ key: 'a+b', value: 'c+{{d}}%2B', enabled: true }] }),
+            ['Tienda'],
+            undefined,
+        );
+
+        expect(document['parameters']).toEqual([{ name: 'a%20b', value: 'c%20{{ _.d }}%2B' }]);
     });
 });

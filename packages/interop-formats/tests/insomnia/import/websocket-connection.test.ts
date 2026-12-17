@@ -50,6 +50,37 @@ describe('websocketResourceOf', () => {
         expect(resource.fields['url']).toBe('ws://localhost:4010/chat/1234');
     });
 
+    function dialed(url: string, pathParameters: ReturnType<typeof rowOf>[]): unknown {
+        const socket = websocketNode({ url, pathParameters });
+
+        return websocketResourceOf(socket, 'workspace:wrk_1', 'chat').fields['url'];
+    }
+
+    it.each([
+        ['what would end the segment', 'a/b?c#d', 'a%2Fb%3Fc%23d'],
+        ['an escape, which is encoded again', 'a%20b', 'a%2520b'],
+        ['a space', 'a b', 'a%20b'],
+        ['around a reference and a tag, kept', 'x/{{ _.y }}/{% uuid %}', 'x%2F{{y}}%2F{% uuid %}'],
+        ['half a character, which no url holds', 'a\uD800', 'a%EF%BF%BD'],
+    ])('encodes a path value as Insomnia sends it: %s', (_case, value, sent) => {
+        expect(dialed('ws://h.test/:id', [rowOf('id', value)])).toBe(`ws://h.test/${sent}`);
+    });
+
+    it('fills each name once, whatever a value says', () => {
+        const url = dialed('ws://h.test/:a/:b', [rowOf('a', '{b}'), rowOf('b', 'x')]);
+
+        expect(url).toBe('ws://h.test/%7Bb%7D/x');
+    });
+
+    it('leaves a name with no value, and braces that are no name, as Insomnia sends them', () => {
+        const url = dialed('ws://h.test/{id}/:id/:empty/:other', [
+            rowOf('id', '1'),
+            rowOf('empty', ''),
+        ]);
+
+        expect(url).toBe('ws://h.test/{id}/1/:empty/:other');
+    });
+
     it('reads the references to the variables the way Mandor writes them', () => {
         const resource = websocketResourceOf(
             websocketNode({
@@ -162,5 +193,15 @@ describe('websocketResourceOf: what a row says of itself', () => {
             headers: [{ key: 'duration', value: '5', enabled: true, description: 'Cuánto' }],
             params: [{ key: 'room', value: '1', enabled: true, description: 'Cuál' }],
         });
+    });
+
+    it('writes the `+` of a param as the `%2B` Insomnia sends', () => {
+        const resource = websocketResourceOf(
+            websocketNode({ parameters: [rowOf('room', 'a+b')] }),
+            'workspace:wrk_1',
+            'chat',
+        );
+
+        expect(resource.fields['params']).toMatchObject([{ key: 'room', value: 'a%2Bb' }]);
     });
 });

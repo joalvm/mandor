@@ -5,6 +5,7 @@ import { dataPieceOf, type DataPiece } from './curl-data.js';
 import { typedBody } from './curl-body-type.js';
 import { formBody } from './curl-form.js';
 import { headerValue } from './curl-headers.js';
+import { writtenRows } from './curl-url.js';
 import { isRepoFilePath } from './repo-file-path.js';
 import { withoutShellEscapes } from './shell-escapes.js';
 
@@ -62,16 +63,17 @@ function dataResult(parts: readonly DataPart[], input: CurlBodyInput): CurlBodyR
         .filter((piece) => piece.kind === 'file')
         .map((piece): CurlNotice => ({ code: 'dataFile', subject: piece.path }));
     const texts = pieces.filter((piece) => piece.kind === 'text');
-    const text = texts
-        .map((piece) => piece.text)
-        .join(texts.every((piece) => piece.json) ? '' : '&');
+    const joint = texts.every((piece) => piece.json) ? '' : '&';
+    const text = texts.map((piece) => piece.text).join(joint);
 
     if (texts.length === 0) {
         return { body: NONE, headers: [], query: [], notices };
     }
 
     if (input.get) {
-        const query = rowsOf(new URLSearchParams(withoutShellEscapes(text)));
+        const query = writtenRows(
+            texts.map((piece) => piece.query ?? withoutShellEscapes(piece.text)).join(joint),
+        );
 
         return { body: NONE, headers: [], query, notices };
     }

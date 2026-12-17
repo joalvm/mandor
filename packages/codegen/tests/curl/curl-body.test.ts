@@ -103,7 +103,7 @@ describe('the body a curl command describes', () => {
             headers: [],
             query: [
                 { key: 'a', value: '1', enabled: true },
-                { key: 'b', value: 'x y', enabled: true },
+                { key: 'b', value: 'x%20y', enabled: true },
             ],
             notices: [],
         });

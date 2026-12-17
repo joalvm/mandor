@@ -69,6 +69,22 @@ describe('what a send takes from a resource', () => {
         expect(snippetInputOf(itemResource('Local', 'local', 'nunca-leido'))).toBeNull();
     });
 
+    /** The url of a snippet is the url that would leave, so encoding switched off goes with it. */
+    it('is written as code with the url encoding of the app switched off', () => {
+        requestDefaultsStore
+            .getState()
+            .setDefaults({ ...DEFAULT_REQUEST_SETTINGS, encodeUrl: false });
+        requestsStore.getState().setRequest(RESOURCE, REQUEST);
+
+        expect(snippetInputOf(RESOURCE)?.request.settings).toEqual({ encodeUrl: false });
+
+        requestsStore
+            .getState()
+            .setRequest(RESOURCE, { ...REQUEST, settings: { encodeUrl: true } });
+
+        expect(snippetInputOf(RESOURCE)?.request.settings).toEqual({ encodeUrl: true });
+    });
+
     /** Main names the request where a script of it breaks: with the name the tree shows now. */
     it('goes out with the name the item took after the draft was read', () => {
         requestsStore.getState().setRequest(RESOURCE, REQUEST);

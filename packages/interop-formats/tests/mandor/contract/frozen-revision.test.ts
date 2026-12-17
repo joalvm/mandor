@@ -32,6 +32,7 @@ const FROZEN =
  */
 const PUBLISHED_SUMS_DIGEST = new Map([
     ['1.0.0', 'dabbbbf76b0def3dd916a30004af69b1a38ec6c943ec34ea2b82b3888f38491c'],
+    ['1.1.0', '5ec8cd7efaac7fc3530f865ad6d38498e34f12ef653174879e1333f3c1ccdcf6'],
 ]);
 
 const byNumber = new Intl.Collator('en', { numeric: true }).compare;

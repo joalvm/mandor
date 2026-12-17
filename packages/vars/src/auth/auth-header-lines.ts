@@ -1,7 +1,13 @@
-import type { AuthConfig, BasicAuth, BearerAuth, ApiKeyAuth, ConcreteAuth } from '@mandor/schema';
+import {
+    type ApiKeyAuth,
+    type AuthConfig,
+    type BasicAuth,
+    type BearerAuth,
+    type ConcreteAuth,
+    scanTemplate,
+} from '@mandor/schema';
 
 import { authParts, encodeBasic } from './auth-parts.js';
-import { scanTemplate } from '../resolution/scan-template.js';
 
 /** The header one scheme lays on the request, said before it goes out. */
 export type AuthHeaderLine = {

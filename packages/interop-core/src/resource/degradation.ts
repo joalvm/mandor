@@ -83,8 +83,6 @@ export const DEGRADATION_CODES = [
     'settingNoEquivalent',
     'templateUnsupported',
     'urlFragmentNotKept',
-    'urlNotEncodedBruno',
-    'urlNotEncodedInsomnia',
     'urlNotWebsocket',
     'variableIsObject',
     'variableNameUnusable',

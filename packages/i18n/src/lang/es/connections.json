@@ -45,6 +45,8 @@
     "editorCopy": "Copiar",
     "effectiveUrl": "URL efectiva",
     "effectiveUrlHelp": "La URL que marca la conexión: parámetros añadidos, variables resueltas.",
+    "encodeUrl": "Codificar la URL al enviar",
+    "encodeUrlHelp": "Apagado, los params salen como están escritos: solo se codifica lo que no cabe en una request.",
     "enginePath": "Path de engine",
     "enginePathHelp": "Dónde monta Engine.IO el servidor. No es el namespace: cámbiala solo si el servidor lo hizo.",
     "engineTransport": "Transporte del engine",

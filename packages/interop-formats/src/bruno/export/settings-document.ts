@@ -8,6 +8,8 @@ export function settingsDocumentOf(settings: RequestSettingsOverrides): FormatDo
         followRedirects: settings.followRedirects,
         maxRedirects: settings.maxRedirects,
         forwardAuthorizationHeader: settings.followAuthorizationOnRedirect,
+        // Only off is said: Bruno's own encoding would encode again what the url already carries.
+        encodeUrl: settings.encodeUrl === false ? false : undefined,
     });
 
     return Object.keys(kept).length === 0 ? {} : { settings: kept };

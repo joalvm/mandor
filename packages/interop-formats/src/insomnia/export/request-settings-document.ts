@@ -14,9 +14,10 @@ function followOf(followRedirects: boolean | undefined): string {
  * Insomnia writes the whole object or none, so the switches Mandor does not hold say its default.
  */
 export function requestSettingsDocumentOf(settings: RequestSettingsOverrides): FormatDocument {
-    const { followRedirects, useCookieJar } = settings;
+    const { encodeUrl, followRedirects, useCookieJar } = settings;
+    const decided = [encodeUrl, followRedirects, useCookieJar];
 
-    if (followRedirects === undefined && useCookieJar === undefined) {
+    if (decided.every((each) => each === undefined)) {
         return {};
     }
 
@@ -25,7 +26,7 @@ export function requestSettingsDocumentOf(settings: RequestSettingsOverrides): F
     return {
         settings: {
             renderRequestBody: true,
-            encodeUrl: true,
+            encodeUrl: encodeUrl !== false,
             followRedirects: followOf(followRedirects),
             rebuildPath: true,
             cookies: { send: jar, store: jar },

@@ -3,8 +3,10 @@ import type {
     InteropHttpOperation,
     InteropOperation,
     InteropParameter,
+    InteropParameterPlace,
     InteropRequestBody,
 } from '@mandor/interop-core';
+import { decodedEscapes, readQueryText } from '@mandor/schema';
 
 import { HTTP_METHODS } from '../http-methods.js';
 import { responsesOf } from './document-responses.js';
@@ -74,10 +76,17 @@ function operationOf(
     };
 }
 
+/** A row of the url is written as it is sent; the document says the value the server reads. */
+const DOCUMENT_TEXT: Readonly<Partial<Record<InteropParameterPlace, (text: string) => string>>> = {
+    query: readQueryText,
+    path: decodedEscapes,
+};
+
 /** The parameter as the document writes it: required when it says so, the example when the read would not find it again. */
 function parameterOf(parameter: InteropParameter): Record<string, unknown> {
     const schema = parsedSchema(parameter.schema);
-    const example = parameter.value !== '' || carriesDefault(schema) ? parameter.value : undefined;
+    const value = DOCUMENT_TEXT[parameter.in]?.(parameter.value) ?? parameter.value;
+    const example = value !== '' || carriesDefault(schema) ? value : undefined;
 
     return {
         name: parameter.name,

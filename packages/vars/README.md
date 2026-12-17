@@ -4,7 +4,7 @@ Resuelve `{{nombre}}` en texto, reúne variables de varias fuentes, arma la aute
 
 ## Arquitectura
 
-Una plantilla contiene marcas `{{nombre}}`. `scanTemplate` separa texto literal y marcas; `resolveText` busca el nombre en un `VariableScope`, sustituye su valor y repite la operación si ese valor contiene más marcas.
+Una plantilla contiene marcas `{{nombre}}`. `scanTemplate`, de `@mandor/schema`, separa texto literal y marcas; `resolveText` busca el nombre en un `VariableScope`, sustituye su valor y repite la operación si ese valor contiene más marcas.
 
 ```mermaid
 flowchart LR
@@ -27,6 +27,8 @@ La resolución informa qué variables se usaron y si alguna era secreta. `redact
 La autenticación se resuelve con el resto de la petición. `effectiveAuth` recorre la cadena del nivel más cercano al espacio y toma el primero que declara un esquema; `authTemplates` lo convierte en plantillas `auth:<campo>` que `resolveTemplates` resuelve junto a las de la petición, y `authParts` arma con ellas las cabeceras o la firma. `authHeaderLines` dice qué cabeceras añadirá, para la tabla de cabeceras antes del envío.
 
 `assertSafeAuthority` rechaza una plantilla de URL cuyo host contiene una variable con `/`, `@`, `?` o `#`: después de resolver, `a@evil.test` ya no se distingue de un host escrito a mano. Es la única clase del paquete, `UnsafeAuthorityError`. `pathPlaceholdersOf` y `mapPathPlaceholders` leen y sustituyen los `{nombre}` del path de una URL sin tocar host, query ni fragmento.
+
+`urlWithQuery` agrega a una URL las filas de la query y los valores literales (una credencial) sin reescribir la que ya traía. En una fila, `%XX` válido, `+` y `! $ ( ) * , : @ / ?` salen tal cual (y `=` en un valor), el espacio sale `%20` y el resto se codifica, incluidos `;`, `[ ] { } | \ ^` y `'`, que algunos servidores leen mal o rechazan; Cómo se escribe cada texto de una fila vive en `@mandor/schema`, que comparte con los formatos de intercambio.
 
 Las funciones de presentación no resuelven valores: `templateStretches` clasifica fragmentos con su `TemplateTone` y `openVariable` detecta el nombre incompleto junto al cursor. Revisa [`src/resolution/`](src/resolution/) para el motor, [`src/auth/`](src/auth/) para la autenticación y [`src/redaction/`](src/redaction/) para el ocultamiento. Pruebas: `npm run ci:test -- packages/vars`.
 
@@ -59,7 +61,6 @@ Importa desde `@mandor/vars`; [`src/index.ts`](src/index.ts) es su única entrad
 
 | Exportación                                                               | Contrato                                                                                             |
 | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `scanTemplate`, `TemplateSegment`                                         | Separa texto y referencias `{{nombre}}`; `\{{nombre}}` se mantiene literal.                          |
 | `composeScope`, `VariableScope`                                           | Construye los cuatro niveles en orden, del más fuerte al más débil.                                  |
 | `computeDynamicValues`, `DYNAMIC_NAMES`                                   | Calcula y nombra las tres variables integradas.                                                      |
 | `resolveText`                                                             | Sustituye las marcas de un texto; devuelve texto, nombres usados y ausentes. Un ciclo queda literal. |

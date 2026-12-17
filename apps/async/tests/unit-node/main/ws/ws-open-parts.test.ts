@@ -49,9 +49,18 @@ describe('the parts of a handshake', () => {
     });
 
     it('appends the query to the url, and leaves a url with none as it was', () => {
-        expect(urlWithAuthQuery('wss://echo.example/socket?a=1', [['b', '2']])).toBe(
+        expect(urlWithAuthQuery('wss://echo.example/socket?a=1', { written: [['b', '2']] })).toBe(
             'wss://echo.example/socket?a=1&b=2',
         );
-        expect(urlWithAuthQuery('wss://{{host}}', [])).toBe('wss://{{host}}');
+        expect(urlWithAuthQuery('wss://{{host}}', { written: [] })).toBe('wss://{{host}}');
+    });
+
+    it('sends a param as written and the credential of the auth literally', () => {
+        const url = urlWithAuthQuery('wss://echo.example/socket', {
+            written: [['q', 'a%20b+c d']],
+            literal: [['key', 'a+b%20']],
+        });
+
+        expect(url).toBe('wss://echo.example/socket?q=a%20b+c%20d&key=a%2Bb%2520');
     });
 });

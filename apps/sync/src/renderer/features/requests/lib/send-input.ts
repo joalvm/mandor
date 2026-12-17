@@ -36,10 +36,20 @@ export function sendInputOf(resource: string): SendInput | null {
 /**
  * What main needs to write the request of a resource as code: as for a send, but with only the
  * settings the request kept. A default of the app is not the request's to say, and written into
- * every command it would read as something the user asked for.
+ * every command it would read as something the user asked for. Encoding switched off is the
+ * exception: it changes the url itself, which has to be the one that would leave.
  */
 export function snippetInputOf(resource: string): SendInput | null {
-    return inputOf(resource, (request) => request);
+    return inputOf(resource, withUrlEncodingOff);
+}
+
+/** The request saying it sends its url as typed, where the defaults of the app are what say so. */
+function withUrlEncodingOff<T extends SendableBase>(request: T): T {
+    const { encodeUrl } = withRequestDefaults(request).settings;
+
+    return encodeUrl === false
+        ? { ...request, settings: { ...request.settings, encodeUrl } }
+        : request;
 }
 
 /**

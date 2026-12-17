@@ -33,7 +33,7 @@ const COMMON: Partial<Connection> = {
     autoConnect: true,
     retry: { attempts: 3, enabled: false, initialWaitMs: 250, maximumWaitMs: 4000, spread: 0.5 },
     keepalive: { enabled: false, intervalMs: 15_000, pongTimeoutMs: 5000 },
-    handshake: { timeoutMs: 8000 },
+    handshake: { timeoutMs: 8000, encodeUrl: false },
     scripts: {
         onBeforeConnect: script("mandor.variables.set('inicio', Date.now());", true),
         onConnect: script('// al conectar', false),

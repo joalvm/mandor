@@ -132,11 +132,38 @@ describe('the connection panel', () => {
             reconnect: { baseMs: 500, ceilingMs: 8_000, maxAttempts: 5, spread: 0.2 },
             keepalive: { intervalMs: 30_000, pongTimeoutMs: 10_000 },
             verifyCertificate: true,
+            encodeUrl: true,
             template: {
                 headers: { Authorization: 'Bearer token' },
                 url: 'wss://nueva.example.test/socket',
             },
         });
+    });
+
+    /** Encoding happens on the wire, in main: what was typed is what stays saved and shown. */
+    it('keeps the url and the params as typed, on the screen and in the handshake', async () => {
+        const open = vi.spyOn(asyncBridge.ws, 'open');
+        const written = 'wss://example.test/socket?q=a b;c[1]%zz';
+        const params = [{ key: 'r;s', value: 'x y&z', enabled: true }];
+        const urlField = screen.getByRole('textbox', { name: 'URL de la conexión' });
+
+        act(() => {
+            const [connection] = connectionsStore.getState().connections;
+
+            if (connection !== undefined) {
+                connectionsStore.getState().upsertConnection({ ...connection, params });
+            }
+        });
+        urlField.textContent = written;
+        fireEvent.input(urlField);
+        fireEvent.click(screen.getByRole('button', { name: 'Conectar' }));
+
+        await waitFor(() => {
+            expect(open).toHaveBeenCalledOnce();
+        });
+        expect(open.mock.calls[0]?.[0].template).toMatchObject({ url: written, params });
+        expect(urlField).toHaveTextContent(written);
+        expect(connectionsStore.getState().connections).toMatchObject([{ url: written, params }]);
     });
 
     it('closes the socket of a live connection', () => {

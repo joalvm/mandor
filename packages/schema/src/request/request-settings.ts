@@ -18,6 +18,8 @@ export type RequestSettings = {
     maxRedirects: number;
     /** A 301 or 302 keeps the method and the body instead of turning a POST into a GET. */
     keepMethodOnRedirect: boolean;
+    /** The query rows and path params leave encoded; off, as typed. Postman's `disableUrlEncoding`. */
+    encodeUrl: boolean;
     validateTls: boolean;
     httpVersion: HttpVersion;
     /** The jar of the environment rides along: its cookies go out, the answer's come in. */
@@ -49,6 +51,7 @@ export const DEFAULT_REQUEST_SETTINGS: RequestSettings = {
     followRedirects: true,
     maxRedirects: 5,
     keepMethodOnRedirect: false,
+    encodeUrl: true,
     validateTls: true,
     httpVersion: 'auto',
     useCookieJar: true,

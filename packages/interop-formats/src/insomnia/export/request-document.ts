@@ -7,24 +7,28 @@ import {
     type WorkspaceFolderNode,
 } from '@mandor/interop-core';
 import {
-    inheritedHeaders,
-    parseHttpSend,
     type CollectionItem,
     type ConcreteAuth,
+    decodedEscapes,
     type HttpSend,
+    inheritedHeaders,
+    parseHttpSend,
 } from '@mandor/schema';
 
+import { outsideCode } from '../outside-code.js';
 import { authDocumentOf } from './auth-document.js';
 import { bodyDocumentOf } from './body-document.js';
 import { insomniaIdOf } from './insomnia-id.js';
+import { queryRowsOf } from './query-rows.js';
 import { withReferences } from './reference-of.js';
 import { requestSettingsDocumentOf } from './request-settings-document.js';
 import { scriptsDocumentOf } from './scripts-document.js';
 
+/** Insomnia encodes a path value whole, so it takes the text the escapes of Mandor stand for. */
 function pathParametersOf(request: HttpSend): FormatDocument[] {
     return request.pathParams
         .filter((line) => line.key !== '')
-        .map((line) => ({ name: line.key, value: line.value }));
+        .map((line) => ({ name: line.key, value: outsideCode(line.value, decodedEscapes) }));
 }
 
 /**
@@ -52,7 +56,7 @@ export function requestDocumentOf(
         },
         method: request.method,
         ...(body === undefined ? {} : { body }),
-        ...listedRows('parameters', describedRowsOf(request.query)),
+        ...listedRows('parameters', queryRowsOf(request.query)),
         ...listedRows('headers', describedRowsOf(inheritedHeaders(above, request.headers).sent)),
         ...listedRows('pathParameters', pathParametersOf(request)),
         ...(auth === undefined ? {} : { authentication: authDocumentOf(auth) }),

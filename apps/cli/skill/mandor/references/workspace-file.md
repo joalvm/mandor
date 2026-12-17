@@ -11,8 +11,8 @@ that exists: MCP tools, or import the API document.
 1. Start from the file below of the right app.
 2. Unsure of a field: look it up, never guess. `mandor schema` prints the JSON Schema. A complete file
    of each app, every kind and field:
-   [Request](https://joalvm.github.io/mandor/schemas/workspace/1.0.0/examples/request.mandor.yaml),
-   [Realtime](https://joalvm.github.io/mandor/schemas/workspace/1.0.0/examples/realtime.mandor.yaml).
+   [Request](https://joalvm.github.io/mandor/schemas/workspace/1.1.0/examples/request.mandor.yaml),
+   [Realtime](https://joalvm.github.io/mandor/schemas/workspace/1.1.0/examples/realtime.mandor.yaml).
 3. `mandor validate shop.mandor.yaml --strict --json`. Reads that one file; no network. Fix each
    problem at its `line` and `column`. Run again.
 4. Done when exit is 0, `valid` is true and `problems` is empty. Only then hand it over.

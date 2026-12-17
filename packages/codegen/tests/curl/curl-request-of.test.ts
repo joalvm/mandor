@@ -25,6 +25,14 @@ describe('the request a curl command describes', () => {
         });
     });
 
+    it.each([
+        ["--data-urlencode 'q=a%20b+c'", 'a%2520b%2Bc'],
+        ["--data-urlencode 'q=a b&c=d'", 'a b%26c=d'],
+        ["-d 'q=a%20b+c'", 'a%20b+c'],
+    ])('keeps what -G does with %s', (option, value) => {
+        expect(parsedOf(`curl -G https://h/x ${option}`).request.query).toEqual([row('q', value)]);
+    });
+
     it('moves the data of -G to the query and makes the request a GET', () => {
         expect(parsedOf("curl -G https://h/s?a=1 --data-urlencode 'q=a b'").request).toMatchObject({
             method: 'GET',

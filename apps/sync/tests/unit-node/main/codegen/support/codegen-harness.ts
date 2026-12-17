@@ -20,8 +20,8 @@ import { registerCodegenHandlers } from '../../../../../src/main/codegen/codegen
 /** The value of the secret `token`, with a space, a `/` and a `?` to see how it is encoded. */
 export const SECRET = 'tok en/42?';
 
-/** The three spellings a url can carry the secret in, the one written as it is included. */
-export const SPELLINGS = [SECRET, 'tok%20en%2F42%3F', 'tok+en%2F42%3F'];
+/** The spellings a url can carry the secret in, the one written as it is included. */
+export const SPELLINGS = [SECRET, 'tok%20en%2F42%3F', 'tok+en%2F42%3F', 'tok%20en/42?'];
 
 export type CodegenHarness = { root: () => string; ipc: () => IpcSpy; dispose: () => void };
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { encodeQueryName, encodeQueryValue } from '@mandor/schema';
+
 import { REDACTED, redact, redactSpellings, spellingsToHide } from '../../src/index.js';
 
 describe('redacting a text', () => {
@@ -43,6 +45,16 @@ describe('redacting a text', () => {
      * `encodeURIComponent` into `%20`. Neither matches the literal, and the URL travels to the
      * response, the history and the snippets.
      */
+    /** A query row sends its own `+` as written: a spelling none of the others is. */
+    it.each(['ab+cd/e f==', 'a b%20c-token', 'to=ken;(x),y'])(
+        'hides %j as the name or the value of a query row writes it',
+        (secret) => {
+            const sent = `GET /?${encodeQueryName(secret)}=1&key=${encodeQueryValue(secret)}`;
+
+            expect(redact(sent, [secret])).toBe(`GET /?${REDACTED}=1&key=${REDACTED}`);
+        },
+    );
+
     it('hides a secret in the three spellings a URL gives it', () => {
         const secret = 'tok en/42?';
         const asQuery = new URLSearchParams([['key', secret]]).toString();
@@ -74,6 +86,7 @@ describe('spelling a list of secrets once for many texts', () => {
         expect(spellingsToHide(['123', 'tok en/42'])).toEqual([
             'tok%20en%2F42',
             'tok+en%2F42',
+            'tok%20en/42',
             'tok en/42',
         ]);
     });
@@ -83,5 +96,27 @@ describe('spelling a list of secrets once for many texts', () => {
 
         expect(redactSpellings('a tok_abcdefgh', spellings)).toBe(`a ${REDACTED}`);
         expect(redactSpellings('b tok_abcdefgh', spellings)).toBe(`b ${REDACTED}`);
+    });
+});
+
+describe('redacting a secret sent as typed', () => {
+    const secret = 'a b;c[1]{d}';
+
+    /** With encoding off a value leaves as the URL serializer writes it, and nothing else. */
+    it('hides it as a query and as a path write it', () => {
+        const query = new URL(`http://h.test/x?q=${secret}`).toString();
+        const path = new URL(`http://h.test/${secret}`).toString();
+
+        expect(redact(query, [secret])).toBe(`http://h.test/x?q=${REDACTED}`);
+        expect(redact(path, [secret])).toBe(`http://h.test/${REDACTED}`);
+    });
+});
+
+describe('redacting a secret sent in a path parameter', () => {
+    /** The escape the value carries stays, and what is around it is encoded. */
+    it('hides it with its escapes kept', () => {
+        expect(redact('http://h.test/x/a%20b%2Fc%3Fd', ['a%20b/c?d'])).toBe(
+            `http://h.test/x/${REDACTED}`,
+        );
     });
 });

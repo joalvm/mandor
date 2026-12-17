@@ -82,4 +82,38 @@ describe('the paths of the document', () => {
             },
         });
     });
+
+    it('writes a query value as the server reads it', () => {
+        const ir = documentOf({
+            operations: [
+                operationOf({
+                    http: httpOf({
+                        parameters: [
+                            { name: 'q', in: 'query', required: true, value: 'a%20b+c%2B' },
+                            { name: 'h', in: 'header', required: true, value: 'a%20b+c' },
+                        ],
+                    }),
+                }),
+            ],
+        });
+
+        expect(JSON.stringify(pathsOfDocument(ir))).toContain('"example":"a b c+"');
+        expect(JSON.stringify(pathsOfDocument(ir))).toContain('"example":"a%20b+c"');
+    });
+
+    it('writes a path value as the server reads it, a `+` being one there', () => {
+        const ir = documentOf({
+            operations: [
+                operationOf({
+                    http: httpOf({
+                        parameters: [
+                            { name: 'p', in: 'path', required: true, value: 'grupo%2Fapi+x' },
+                        ],
+                    }),
+                }),
+            ],
+        });
+
+        expect(JSON.stringify(pathsOfDocument(ir))).toContain('"example":"grupo/api+x"');
+    });
 });

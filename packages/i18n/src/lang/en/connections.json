@@ -45,6 +45,8 @@
     "editorCopy": "Copy",
     "effectiveUrl": "Effective url",
     "effectiveUrlHelp": "The url the connection dials: params appended, variables resolved.",
+    "encodeUrl": "Encode the URL when sending",
+    "encodeUrlHelp": "Switched off, the params leave as typed: only what a request cannot hold is encoded.",
     "enginePath": "Engine path",
     "enginePathHelp": "Where the server mounts Engine.IO. Not the namespace: change it only if the server did.",
     "engineTransport": "Engine transport",

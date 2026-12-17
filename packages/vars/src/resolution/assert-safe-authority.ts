@@ -1,8 +1,7 @@
-import type { Environment } from '@mandor/schema';
+import { type Environment, scanTemplate } from '@mandor/schema';
 
 import { composeScope } from './compose-scope.js';
 import { resolveText } from './resolve-text.js';
-import { scanTemplate } from './scan-template.js';
 import { UnsafeAuthorityError } from './unsafe-authority-error.js';
 
 const AUTHORITY_END = /[/?#]/u;

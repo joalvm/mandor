@@ -3,6 +3,7 @@ import {
     type InteropParameter,
     type InteropParameterPlace,
 } from '@mandor/interop-core';
+import { literalEscapes, literalQueryText } from '@mandor/schema';
 
 import { asRecord, listAt, recordAt, textAt } from '../document/node-access.js';
 import { exampleText } from './example-text.js';
@@ -29,6 +30,12 @@ export function parametersOf(
     return [...merged.values()];
 }
 
+/** A value of the url is literal in the document; its row is written so that it is sent so. */
+const ROW_TEXT: Readonly<Partial<Record<InteropParameterPlace, (text: string) => string>>> = {
+    query: literalQueryText,
+    path: literalEscapes,
+};
+
 function parameterOf(node: Record<string, unknown>): InteropParameter | undefined {
     const name = textAt(node, 'name');
     const place = placeOf(node['in']);
@@ -38,12 +45,14 @@ function parameterOf(node: Record<string, unknown>): InteropParameter | undefine
         return undefined;
     }
 
+    const text = exampleText(valueOf(node, schema));
+
     return {
         name,
         in: place,
         // A path parameter is never optional, whatever the document says: the path breaks without it.
         required: place === 'path' || node['required'] === true,
-        value: exampleText(valueOf(node, schema)),
+        value: ROW_TEXT[place]?.(text) ?? text,
         schema: Object.keys(schema).length > 0 ? JSON.stringify(schema) : undefined,
         description: nonEmpty(textAt(node, 'description')),
     };

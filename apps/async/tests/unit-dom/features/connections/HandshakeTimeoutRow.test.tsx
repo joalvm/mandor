@@ -20,7 +20,7 @@ function editingOf(
             inherits
                 ? { caption: 'Default from', onFollow: () => undefined, place: 'Settings' }
                 : undefined,
-        values: { timeoutMs: 20_000 },
+        values: { timeoutMs: 20_000, encodeUrl: true },
     };
 }
 

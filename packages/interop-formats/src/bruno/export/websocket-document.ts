@@ -34,7 +34,11 @@ export function websocketDocumentOf(
     return {
         info: { name: connection.name, type: 'websocket', seq },
         websocket: {
-            url: urlWithQuery(connection.url, connection.params ?? []),
+            url: urlWithQuery({
+                url: connection.url,
+                query: connection.params ?? [],
+                encodeUrl: connection.handshake?.encodeUrl,
+            }),
             ...listedRows('headers', websocketHeaderRows(connection, describedRowsOf)),
             ...(messages.length === 0 ? {} : { message: messages }),
             ...authEntryOf(auth),

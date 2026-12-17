@@ -42,6 +42,7 @@ export const brunoFormat: InteropFormat = {
                 'followRedirects',
                 'maxRedirects',
                 'followAuthorizationOnRedirect',
+                'encodeUrl',
             ],
             lost: {
                 authCookie: 'authDetailsDropped',
