@@ -11,6 +11,7 @@ describe('the starting point of the connections slice', () => {
             activeConnectionId: null,
             attempts: {},
             connections: [],
+            dialed: {},
             faults: {},
             openedAt: {},
             recordings: {},

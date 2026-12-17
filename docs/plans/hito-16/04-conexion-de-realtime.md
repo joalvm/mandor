@@ -267,7 +267,7 @@ a las operaciones ordinarias.
 **Cierre.** `npm run ci:test -- packages/transport-async/tests/manager apps/async/tests/unit-dom/activity`
 y `npm run ci:check` sobre las rutas tocadas.
 
-### [ ] Fase 5: La ventana recuerda con qué se marcó cada conexión
+### [x] Fase 5: La ventana recuerda con qué se marcó cada conexión
 
 **Objetivo.** Mientras un socket vive, la ventana sabe con qué plantilla se marcó, para poder
 compararla con lo que hoy dice el documento.

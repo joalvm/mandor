@@ -6,6 +6,7 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { ConnectionFault } from '../../activity/activity-entry.js';
 
 import { initialConnectionsSlice, type ConnectionsSlice } from './connections.slice.js';
+import type { DialedTarget } from './lib/dialed-target.js';
 
 type ConnectionsActions = {
     removeConnection: (connectionId: string) => void;
@@ -14,6 +15,7 @@ type ConnectionsActions = {
     setConnectionError: (connectionId: string, code: ErrorCode | null, message?: string) => void;
     setConnections: (connections: Connection[]) => void;
     setConnectionState: (connectionId: string, state: WsState, attempt?: number) => void;
+    setDialed: (connectionId: string, target: DialedTarget | undefined) => void;
     setRecording: (connectionId: string, recording: RecordStatus) => void;
     setRenaming: (connectionId: string | null) => void;
     setRevivable: (connectionId: string, revivable: boolean) => void;
@@ -39,6 +41,22 @@ function without<T>(entries: Record<string, T>, key: string): Record<string, T> 
  * The moment each socket opened. It is stamped when the socket lands on open, kept while it stays
  * there, and forgotten as soon as it is anything else: a socket that opens again counts anew.
  */
+const STATES_WITH_TARGET: ReadonlySet<WsState> = new Set([
+    'open',
+    'connecting',
+    'reconnecting',
+    'closing',
+]);
+
+/** A target belongs to a socket that is up, on its way, coming back or going down; no other. */
+function updatedDialed(
+    dialed: Record<string, DialedTarget>,
+    connectionId: string,
+    wsState: WsState,
+): Record<string, DialedTarget> {
+    return STATES_WITH_TARGET.has(wsState) ? dialed : without(dialed, connectionId);
+}
+
 function updatedOpenings(
     openings: Record<string, number>,
     connectionId: string,
@@ -88,6 +106,7 @@ function actionsFor(set: ConnectionsStoreApi['setState']): ConnectionsActions {
                     state.activeConnectionId === connectionId ? null : state.activeConnectionId,
                 attempts: without(state.attempts, connectionId),
                 connections: state.connections.filter((entry) => entry.id !== connectionId),
+                dialed: without(state.dialed, connectionId),
                 faults: without(state.faults, connectionId),
                 openedAt: without(state.openedAt, connectionId),
                 recordings: without(state.recordings, connectionId),
@@ -107,6 +126,14 @@ function actionsFor(set: ConnectionsStoreApi['setState']): ConnectionsActions {
         },
         setConnections: (connections) => {
             set({ connections: [...connections] });
+        },
+        setDialed: (connectionId, target) => {
+            set((state) => ({
+                dialed:
+                    target === undefined
+                        ? without(state.dialed, connectionId)
+                        : { ...state.dialed, [connectionId]: target },
+            }));
         },
         setRecording: (connectionId, recording) => {
             set((state) => ({
@@ -132,6 +159,7 @@ function actionsFor(set: ConnectionsStoreApi['setState']): ConnectionsActions {
         setConnectionState: (connectionId, wsState, attempt) => {
             set((state) => ({
                 states: { ...state.states, [connectionId]: wsState },
+                dialed: updatedDialed(state.dialed, connectionId, wsState),
                 openedAt: updatedOpenings(state.openedAt, connectionId, wsState),
                 attempts:
                     attempt === undefined
