@@ -29,7 +29,7 @@
         "dev:async": "npm run dev --workspace @mandor/async",
         "dev:sync": "npm run dev --workspace @mandor/sync",
         "dev:lab": "vite tools/ui-lab",
-        "test": "vitest run --project=dom* --project=node --project=node-isolated && vitest run --coverage --project=node-core*",
+        "test": "vitest run --project=dom* --project=node --project=node-isolated && node tools/coverage.mjs",
         "test:node": "vitest run --project=node*",
         "lint": "node tools/lint.mjs",
         "typecheck": "node tools/typecheck.mjs",

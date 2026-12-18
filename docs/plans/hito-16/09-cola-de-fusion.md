@@ -408,7 +408,4 @@ esconde lo intermitente.
 
 ## Deudas
 
-- `npm run ci:verify` falla en `test` sobre `main` (`161b1715`), sin relación con este plan: la
-  cobertura de ramas de `packages/runner/src/request/**` queda en 99,61 % y el suelo es 100 %. La
-  rama sin cubrir está en `resolvedText` (`request-templates.ts`, línea 91). Falla igual en una rama
-  que no toca `packages/runner`. Hay que cerrarla en un cambio propio antes de fiarse de verify.
+Ninguna.
