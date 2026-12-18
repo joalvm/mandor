@@ -1,6 +1,6 @@
 import { useLanguage, useMessages } from '@mandor/i18n';
 import { ArrowInboundIcon, ArrowOutboundIcon, WarningIcon } from '@mandor/icons';
-import type { ActivityRecord } from '@mandor/ipc';
+import { localEndOf, type ActivityRecord } from '@mandor/ipc';
 import { cn } from '@mandor/ui';
 import { memo } from 'react';
 
@@ -58,13 +58,16 @@ type ConnectionMessageRowProps = {
  * One frame of the timeline: what it is called, the head of its payload, time and size. The name
  * is what makes a row recognizable without opening it — the preview takes the room left over
  * between the name and the time, and stays one line however many the payload has. The frame the
- * app writes for an operation it lost has no payload to preview, and a row of its own.
+ * app writes for an operation it lost or saw interrupted has no payload to preview, and a row
+ * of its own.
  */
 export const ConnectionMessageRow = memo(function ConnectionMessageRow({
     entry,
 }: ConnectionMessageRowProps) {
-    if (entry.detail.graphql?.message === 'lost') {
-        return <LostOperationRow entry={entry} />;
+    const end = localEndOf(entry.detail);
+
+    if (end !== undefined) {
+        return <LostOperationRow end={end} entry={entry} />;
     }
 
     return <FrameRow entry={entry} />;

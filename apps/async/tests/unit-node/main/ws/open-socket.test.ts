@@ -8,7 +8,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type DialNetwork, UnsupportedProxyError } from '@mandor/runner';
 import { SocketOpenCancelledError, SocketOpenError } from '@mandor/transport-async';
 import { closeRepo, openRepo } from '@mandor/host/testing';
-import { openSocket, type OpenedSocket } from '../../../../src/main/ws/open-socket.js';
+import { openSocket } from '../../../../src/main/ws/open-socket.js';
+import type { OpenedSocket } from '../../../../src/main/ws/port-socket.js';
 import type { SocketManager, SocketOpenRequest } from '../../../../src/main/ws/socket-manager.js';
 
 // openSocket, and the refusal socket-attempt gives when the network of the settings says no.

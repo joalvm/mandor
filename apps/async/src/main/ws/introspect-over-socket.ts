@@ -26,7 +26,7 @@ import {
 import { ConnectionManagerError, OperationError, WsClientError } from '@mandor/transport-async';
 import { resolveText, withDefaultScheme } from '@mandor/vars';
 
-import type { OpenedSocket } from './open-socket.js';
+import type { OpenedSocket } from './port-socket.js';
 import { socketRequestOf, type SocketRequest } from './socket-request.js';
 import type { SocketManager } from './socket-manager.js';
 

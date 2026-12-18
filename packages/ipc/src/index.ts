@@ -335,7 +335,7 @@ export {
     type ActivityRecord,
     type WsActivityPush,
 } from './ws/ws-activity.js';
-export { operationEndOf } from './ws/operation-end.js';
+export { localEndOf, operationEndOf, type LocalEnd } from './ws/operation-end.js';
 export type { WsArea } from './ws/ws-area.js';
 export { wsCloseRequestSchema, type WsCloseRequest } from './ws/ws-close.js';
 export { wsOpenRequestSchema, type WsOpenRequest } from './ws/ws-open.js';

@@ -104,6 +104,16 @@ en una línea al principio, cuántos eventos anteriores dejó de guardar al pasa
 cambian. Pedir el schema con la conexión cerrada, cayendo o esperando reconectar dice que hay que
 conectar: conectar corre scripts y abre un socket, y eso lo decide el usuario.
 
+En Realtime, con el socket abierto y la dirección editada después (URL, params encendidos, entorno,
+transporte, namespace o ruta del motor), la barra dice «dirección anterior» y ofrece reconectar a
+la nueva. Si solo cambió lo que acompaña a la dirección (headers, `auth` de la conexión o de
+Socket.IO, opciones de GraphQL, transporte del motor y versión de Socket.IO, subprotocolos), dice
+«configuración anterior» y su tooltip nombra qué cambió, sin valores. La ventana compara
+plantillas, no valores: lo que se marcó contra lo que dice el documento hoy, sin resolver
+variables, así que un secreto no se pinta. Editar no reconecta y el envío no se bloquea: sale por
+el socket que está abierto. Con el socket conectando o reconectando el botón de reconectar se
+ofrece igual: la píldora dice el estado real del socket y el botón, el cambio.
+
 Cada fallo tiene un código, y el código elige la frase traducida; el detalle (la línea y la
 columna de un error de sintaxis) viaja como mensaje. Un GraphQL que no sale dice si fue por las
 variables, por la sintaxis o por una suscripción por HTTP. Una dirección que el tipo de conexión

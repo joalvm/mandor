@@ -1,21 +1,30 @@
 import { useLanguage, useMessages } from '@mandor/i18n';
 import { DisconnectIcon } from '@mandor/icons';
+import type { LocalEnd } from '@mandor/ipc';
 
 import type { ConnectionMessageEntry } from '../../activity-entry.js';
 import { recordNameOf } from '../../lib/event-name.js';
 import { formatActivityTime } from '../../lib/format-activity-time.js';
 
+/** What each way of ending says: the result is unknown, or the server had answered. */
+const MESSAGE_OF_END = {
+    interrupted: 'operationInterrupted',
+    lost: 'operationLost',
+} as const satisfies Record<LocalEnd, string>;
+
 type LostOperationRowProps = {
+    end: LocalEnd;
     entry: ConnectionMessageEntry;
 };
 
 /**
- * What the window says of an operation whose socket dropped before the server answered: it does
- * not know if the server ran it, and it did not ask again, since a write asked for twice is done
- * twice. It is one more line between the frames, in the gray of the chrome: nothing the server
- * did wrong, and nothing to act on here, because sending it again is the send button's.
+ * What the window says of an operation whose socket dropped: before the server answered, it does
+ * not know if the server ran it; after, the server had answered and never said it was done. Either
+ * way it did not ask again, since a write asked for twice is done twice. It is one more line
+ * between the frames, in the gray of the chrome: nothing the server did wrong, and nothing to act
+ * on here, because sending it again is the send button's.
  */
-export function LostOperationRow({ entry }: LostOperationRowProps) {
+export function LostOperationRow({ end, entry }: LostOperationRowProps) {
     const messages = useMessages('connections');
     const language = useLanguage();
     const name = recordNameOf(entry.detail) ?? messages('operationAnonymous');
@@ -39,7 +48,7 @@ export function LostOperationRow({ entry }: LostOperationRowProps) {
                 className="min-w-0 flex-1 truncate text-text-secondary"
                 data-part="activity-lost-message"
             >
-                {messages('operationLost')}
+                {messages(MESSAGE_OF_END[end])}
             </span>
             <time
                 className="w-16 shrink-0 text-text-secondary"

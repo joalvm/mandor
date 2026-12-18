@@ -14,9 +14,14 @@ describe('why a socket could not open', () => {
     });
 
     it('gives every other reason words of its own', () => {
-        const named = ['tls', 'timeout', 'rejected'] as const;
+        const named = ['tls', 'timeout', 'rejected', 'keepalive', 'too-large'] as const;
 
         expect(new Set(named.map((reason) => WS_FAILURE_CODE[reason])).size).toBe(named.length);
+    });
+
+    it('says a cut by Mandor in words that name the cause, not the open', () => {
+        expect(WS_FAILURE_CODE.keepalive).toBe('ws-keepalive-expired');
+        expect(WS_FAILURE_CODE['too-large']).toBe('ws-message-too-large');
     });
 
     it('refuses a reason the transport never names', () => {

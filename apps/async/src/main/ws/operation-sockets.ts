@@ -8,7 +8,7 @@ import {
 } from '@mandor/ipc';
 import type { ReadSecretValue } from '@mandor/runner';
 
-import type { OpenedSocket } from './open-socket.js';
+import type { OpenedSocket } from './port-socket.js';
 import { resolveWsOperation } from './resolve-ws-operation.js';
 import { socketAttempt } from './socket-attempt.js';
 import { socketRequestOf } from './socket-request.js';

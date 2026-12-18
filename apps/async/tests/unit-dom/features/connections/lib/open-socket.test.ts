@@ -1,8 +1,9 @@
-import { failure } from '@mandor/ipc';
+import { failure, success } from '@mandor/ipc';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { asyncBridge } from '../../../../../src/renderer/app/async-bridge.js';
 import { connectionsStore } from '../../../../../src/renderer/features/connections/index.js';
+import { dialedTargetOf } from '../../../../../src/renderer/features/connections/lib/dialed-target.js';
 import { openSocket } from '../../../../../src/renderer/features/connections/lib/open-socket.js';
 
 import { fakeConnection } from '../support/fake-connections.js';
@@ -90,5 +91,36 @@ describe('asking main to open a socket', () => {
             code: 'script-failed',
             message: 'connection alpha: boom',
         });
+    });
+
+    /** The pushes of state arrive while main still waits on the script: the bar reads it with them. */
+    it('leaves what it dialed before main answers, for the pushes that arrive meanwhile', async () => {
+        const connection = fakeConnection('alpha', 'Gateway');
+        const seen = Promise.withResolvers<unknown>();
+
+        vi.spyOn(asyncBridge.ws, 'open').mockImplementation(() => {
+            seen.resolve(connectionsStore.getState().dialed['alpha']);
+
+            return Promise.resolve(success({}));
+        });
+        await openSocket(connection, SCOPE);
+
+        await expect(seen.promise).resolves.toEqual(dialedTargetOf(connection));
+        expect(connectionsStore.getState().dialed['alpha']).toEqual(dialedTargetOf(connection));
+    });
+
+    it('forgets it when the open failed, and keeps it when the open was cancelled', async () => {
+        const open = vi.spyOn(asyncBridge.ws, 'open');
+        const connection = fakeConnection('alpha', 'Gateway');
+
+        open.mockResolvedValueOnce(failure('ws-open-cancelled', 'cancelled'));
+        await openSocket(connection, SCOPE);
+
+        expect(connectionsStore.getState().dialed['alpha']).toEqual(dialedTargetOf(connection));
+
+        open.mockResolvedValueOnce(failure('ws-open-failed', 'refused'));
+        await openSocket(connection, SCOPE);
+
+        expect(connectionsStore.getState().dialed).toEqual({});
     });
 });

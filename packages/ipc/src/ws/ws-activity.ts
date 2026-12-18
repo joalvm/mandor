@@ -16,6 +16,7 @@ const GRAPHQL_FRAME_KINDS = [
     'stop',
     'terminate',
     'lost',
+    'interrupted',
 ] as const;
 
 type GraphqlFrameKind = (typeof GRAPHQL_FRAME_KINDS)[number];

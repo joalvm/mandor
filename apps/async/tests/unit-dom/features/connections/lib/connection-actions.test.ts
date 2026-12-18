@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { connectionActions } from '../../../../../src/renderer/features/connections/lib/connection-actions.js';
 import { openSocket } from '../../../../../src/renderer/features/connections/lib/open-socket.js';
+import { reconnectConnection } from '../../../../../src/renderer/features/connections/lib/reconnect-connection.js';
 import { sendComposerMessage } from '../../../../../src/renderer/features/connections/lib/send-composer-message.js';
 import { requestConnectionToggle } from '../../../../../src/renderer/features/connections/lib/toggle-connection.js';
 
@@ -10,6 +11,9 @@ vi.mock('../../../../../src/renderer/features/connections/lib/send-composer-mess
 }));
 vi.mock('../../../../../src/renderer/features/connections/lib/open-socket.js', () => ({
     openSocket: vi.fn(() => Promise.resolve(true)),
+}));
+vi.mock('../../../../../src/renderer/features/connections/lib/reconnect-connection.js', () => ({
+    reconnectConnection: vi.fn(() => Promise.resolve()),
 }));
 vi.mock('../../../../../src/renderer/features/connections/lib/toggle-connection.js', () => ({
     requestConnectionToggle: vi.fn(),
@@ -51,6 +55,22 @@ describe('the actions of one connection', () => {
             { workspaceId: 'events' },
             { skipScripts: true },
         );
+    });
+
+    it('takes the connection to the address written now, in the workspace it is in', () => {
+        actionsOf().onReconnect();
+
+        expect(reconnectConnection).toHaveBeenCalledWith(
+            { id: 'alpha' },
+            { workspaceId: 'events' },
+        );
+    });
+
+    it('reconnects nothing while no workspace is open', () => {
+        vi.mocked(reconnectConnection).mockClear();
+        actionsOf({ scope: null }).onReconnect();
+
+        expect(reconnectConnection).not.toHaveBeenCalled();
     });
 
     it('opens nothing past the scripts while no workspace is open', () => {
