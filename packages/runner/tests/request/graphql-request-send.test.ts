@@ -8,6 +8,7 @@ import { z } from 'zod';
 
 import { GRAPHQL_RESPONSE_ACCEPT, type HttpResponse } from '@mandor/schema';
 
+import { SPILL_BYTES } from '../../src/request/body-limits.js';
 import { approvedScripts } from './support/approved-scripts.js';
 import { startSendFixture, type SendFixture } from './support/send-fixture.js';
 
@@ -56,11 +57,29 @@ function graphqlRoute(request: IncomingMessage, response: ServerResponse, body: 
     return true;
 }
 
+/** A 200 whose operation failed, past the size at which a body goes to disk. */
+function paddedRoute(request: IncomingMessage, response: ServerResponse): boolean {
+    if (request.url !== '/padded') {
+        return false;
+    }
+
+    response.writeHead(200, { 'content-type': 'application/graphql-response+json' });
+    response.end(
+        JSON.stringify({
+            data: { pad: 'x'.repeat(SPILL_BYTES) },
+            errors: [{ message: 'no such hero' }],
+        }),
+    );
+
+    return true;
+}
+
 let fixture: SendFixture | undefined;
 
 async function started(scripts = approvedScripts()): Promise<SendFixture> {
     fixture = await startSendFixture(scripts, {
-        route: graphqlRoute,
+        route: (request, response, body) =>
+            graphqlRoute(request, response, body) || paddedRoute(request, response),
         variables: [{ name: 'heroId', value: '7', enabled: true, secret: false }],
     });
 
@@ -167,5 +186,25 @@ describe('sending a GraphQL request', () => {
             ok: true,
             value: { status: 400, graphqlErrors: { count: 1 } },
         });
+    });
+
+    /** C4: an answer that spilled to disk was read as if it had no errors at all. */
+    it('reads the errors of an answer past the size that spills, from the file it went to', async () => {
+        const sent = await started();
+        const answer = await sent.sendGraphql({
+            ...HERO,
+            url: '{{baseUrl}}/padded',
+            graphql: { query: '{ fail }', variables: '' },
+        });
+
+        expect(answer).toMatchObject({
+            ok: true,
+            value: {
+                status: 200,
+                body: { kind: 'stored' },
+                graphqlErrors: { count: 1, messages: ['no such hero'] },
+            },
+        });
+        expect(answer.ok && answer.value.graphqlUninspected).toBeUndefined();
     });
 });

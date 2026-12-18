@@ -87,6 +87,11 @@ export const httpResponseSchema = z
             .object({ count: countSchema, messages: z.array(z.string()) })
             .strict()
             .optional(),
+        /**
+         * Set when the answer was sent as GraphQL and its body is past what is read to look for
+         * `errors`: nobody checked it, which is not the same as having no errors.
+         */
+        graphqlUninspected: z.literal(true).optional(),
     })
     .strict();
 

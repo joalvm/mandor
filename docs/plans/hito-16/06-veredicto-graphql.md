@@ -63,7 +63,7 @@ Realtime no envía por HTTP: fila «Lado derecho» de la tabla de diferencias de
 Un archivo nuevo, `graphql-verdict.ts`, dentro de `runner`, con tres consumidores desde el primer
 día. Ningún paquete ni dependencia nueva.
 
-### [ ] Fase 1: Un cuerpo guardado también se revisa
+### [x] Fase 1: Un cuerpo guardado también se revisa
 
 **Objetivo.** Una respuesta GraphQL de más de 1 MiB lleva sus `graphqlErrors`, o dice que no se
 revisó.
