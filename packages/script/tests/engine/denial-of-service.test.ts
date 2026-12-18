@@ -4,6 +4,7 @@ import { runSource } from '../../src/engine/run-source.js';
 import type { RunResult } from '../../src/engine/session.js';
 import { newWasmModule } from '../../src/engine/wasm-module.js';
 import { SCRIPT_LIMITS } from '../../src/limits/script-limits.js';
+import { timeBudget } from '../../../../tools/workspace/coverage-clock.mjs';
 
 // Each attack runs on an instance of its own: one that hit its memory limit or trapped is the one
 // the worker throws away, so no test leans on it afterwards.
@@ -23,7 +24,7 @@ describe('a loop that never ends', () => {
         const result = await attack('while (true) {}');
 
         expect(fault(result)).toBe('timeout');
-        expect(performance.now() - started).toBeLessThan(SCRIPT_LIMITS.runMs + 2_000);
+        expect(performance.now() - started).toBeLessThan(SCRIPT_LIMITS.runMs + timeBudget(2_000));
     });
 
     it('is stopped when the loop lives in a callback', async () => {

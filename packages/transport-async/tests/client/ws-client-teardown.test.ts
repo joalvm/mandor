@@ -5,6 +5,7 @@ import { SocketUrlError } from '../../src/url/socket-url-error.js';
 import { startEchoServer, type EchoServer } from '../support/echo-server.js';
 import { startMuteWsServer } from '../support/mute-ws-server.js';
 import { watchWsClient } from '../support/ws-client-watch.js';
+import { timeBudget } from '../../../../tools/workspace/coverage-clock.mjs';
 
 describe('WsClient teardown', () => {
     let server: EchoServer | undefined;
@@ -43,7 +44,7 @@ describe('WsClient teardown', () => {
             watched.client.close();
             await watched.closed;
 
-            expect(Date.now() - started).toBeLessThan(10_000);
+            expect(Date.now() - started).toBeLessThan(timeBudget(10_000));
             expect(watched.states.at(-1)).toBe('closed');
         } finally {
             watched.client.dispose();

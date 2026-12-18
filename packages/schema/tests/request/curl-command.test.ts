@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { curlCommandFrom } from '../../src/request/curl-command.js';
+import { timeBudget } from '../../../../tools/workspace/coverage-clock.mjs';
 
 describe('where a pasted curl command starts', () => {
     it.each([
@@ -44,6 +45,6 @@ describe('where a pasted curl command starts', () => {
         const started = performance.now();
 
         expect(curlCommandFrom(text)).toBeNull();
-        expect(performance.now() - started).toBeLessThan(2_000);
+        expect(performance.now() - started).toBeLessThan(timeBudget(2_000));
     });
 });

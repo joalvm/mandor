@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { EnvironmentScope } from '../../src/environment/environment-scope.js';
 import { variableSnapshot } from '../../src/script/variable-snapshot.js';
+import { timeBudget } from '../../../../tools/workspace/coverage-clock.mjs';
 
 const FOLDER: FolderChainLevel = {
     level: 'folder',
@@ -85,6 +86,6 @@ describe('variableSnapshot', () => {
         const snapshot = variableSnapshot({ ...SCOPE, values, secrets: {} }, {});
 
         expect(snapshot.length).toBeGreaterThan(2_000);
-        expect(performance.now() - started).toBeLessThan(5_000);
+        expect(performance.now() - started).toBeLessThan(timeBudget(5_000));
     });
 });
