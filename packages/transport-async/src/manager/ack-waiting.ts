@@ -4,11 +4,14 @@ import { recordOf, type ActivityRecord } from '../activity/activity-record.js';
 
 import type { LiveConnection } from './live-connection.js';
 
+/** How many waits that ran out are remembered, so a late answer still finds its emission. */
+export const EXPIRED_ACKS_KEPT = 64;
+
 /**
- * What the waits read of a connection: the name it goes by, the sequence and the book of open
- * waits, and the timeline a wait that runs out writes to.
+ * What the waits read of a connection: the name it goes by, the sequence, the book of open
+ * waits and the book of those that ran out, and the timeline a wait that runs out writes to.
  */
-export type AckBook = Pick<LiveConnection, 'acks' | 'ackSeq'> & {
+export type AckBook = Pick<LiveConnection, 'acks' | 'ackSeq' | 'expiredAcks'> & {
     batcher: Pick<LiveConnection['batcher'], 'record'>;
     request: Pick<LiveConnection['request'], 'connectionId'>;
 };
@@ -27,15 +30,22 @@ export function emissionOf(
         ...(request.schemaUnmet === true ? { schemaUnmet: true } : {}),
     };
 
+    // The record stays the text that was written; only the client learns what it spells.
+    const mark = request.json === true ? { json: true } : {};
+
     if (request.expectAck === undefined) {
-        return { record: out, send: { event: request.event } };
+        return { record: out, send: { event: request.event, ...mark } };
     }
 
     const id = `ack-${connection.request.connectionId}-${String((connection.ackSeq += 1))}`;
 
     return {
         record: { ...out, id },
-        send: { event: request.event, ack: { id, timeoutMs: request.expectAck.timeoutMs } },
+        send: {
+            event: request.event,
+            ack: { id, timeoutMs: request.expectAck.timeoutMs },
+            ...mark,
+        },
     };
 }
 
@@ -53,6 +63,7 @@ export function armAck(connection: AckBook, send: AsyncClientSend): void {
     const at = Date.now();
     const timer = setTimeout(() => {
         connection.acks.delete(id);
+        rememberExpired(connection, id, at);
         connection.batcher.record({
             ...recordOf('in', '', undefined, send.event),
             elapsedMs: Date.now() - at,
@@ -64,22 +75,61 @@ export function armAck(connection: AckBook, send: AsyncClientSend): void {
     connection.acks.set(id, { at, event: send.event, timer });
 }
 
-/** The record of an answer: linked to the emission it closes, with the time it took. */
+/**
+ * Keeps the name of a wait that ran out, with when its emission left. Only the last few stay:
+ * the oldest goes first, so a connection that never gets answers does not grow for ever.
+ */
+function rememberExpired(connection: Pick<AckBook, 'expiredAcks'>, id: string, at: number): void {
+    connection.expiredAcks.set(id, at);
+
+    for (const oldest of connection.expiredAcks.keys()) {
+        if (connection.expiredAcks.size <= EXPIRED_ACKS_KEPT) {
+            return;
+        }
+
+        connection.expiredAcks.delete(oldest);
+    }
+}
+
+/**
+ * The record of an answer: linked to the emission it closes, with the time it took. One that
+ * comes after its wait ran out still names its emission, and says it came late.
+ */
 export function recordReply(
-    connection: Pick<AckBook, 'acks'>,
+    connection: Pick<AckBook, 'acks' | 'expiredAcks'>,
     message: {
         data: string | Uint8Array;
         event?: string | undefined;
         replyTo?: string | undefined;
     },
 ): ActivityRecord {
-    const elapsedMs = settleAck(connection, message.replyTo ?? '');
-
     return {
         ...recordOf('in', message.data, undefined, message.event),
         replyTo: message.replyTo,
-        ...(elapsedMs === undefined ? {} : { elapsedMs }),
+        ...timingOf(connection, message.replyTo ?? ''),
     };
+}
+
+/** What the time of an answer says: how long it took, and whether the wait had run out. */
+function timingOf(
+    connection: Pick<AckBook, 'acks' | 'expiredAcks'>,
+    replyTo: string,
+): Pick<ActivityRecord, 'elapsedMs' | 'lateReply'> {
+    const elapsedMs = settleAck(connection, replyTo);
+
+    if (elapsedMs !== undefined) {
+        return { elapsedMs };
+    }
+
+    const expiredAt = connection.expiredAcks.get(replyTo);
+
+    if (expiredAt === undefined) {
+        return {};
+    }
+
+    connection.expiredAcks.delete(replyTo);
+
+    return { elapsedMs: Date.now() - expiredAt, lateReply: true };
 }
 
 /** Closes the wait an answer came for, and answers how long it took. */
@@ -96,11 +146,12 @@ export function settleAck(connection: Pick<AckBook, 'acks'>, replyTo: string): n
     return Date.now() - waiting.at;
 }
 
-/** Forgets every wait of a connection that is going away or being replaced. */
-export function cancelAcks(connection: Pick<AckBook, 'acks'>): void {
+/** Forgets every wait of a connection that is going away or being replaced, and the late ones too. */
+export function cancelAcks(connection: Pick<AckBook, 'acks' | 'expiredAcks'>): void {
     for (const waiting of connection.acks.values()) {
         clearTimeout(waiting.timer);
     }
 
     connection.acks.clear();
+    connection.expiredAcks.clear();
 }

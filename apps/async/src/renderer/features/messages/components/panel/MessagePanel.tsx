@@ -69,6 +69,7 @@ export function MessagePanel() {
                 origin: itemNameOf(resource, current.name),
                 itemPath: itemPathOfResource(resource),
                 template: wirePayload(current.payload, current.payloadType),
+                asJson: current.payloadType === 'json',
                 // Main is who checks the frame it resolved; the timeline mark is its answer.
                 schema:
                     current.payloadType === 'json' && (current.schema ?? '').trim() !== ''

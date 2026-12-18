@@ -90,7 +90,7 @@ Nada nuevo aspira a `packages/`. Los campos `args` y `late` entran en tipos que 
 Prerrequisito: [plan 04](04-conexion-de-realtime.md) fusionado (la fase 4 usa su causa
 `too-large` y toca el mismo gestor).
 
-### [ ] Fase 1: Un payload JSON sale como objeto
+### [x] Fase 1: Un payload JSON sale como objeto
 
 **Objetivo.** Un evento de Socket.IO con payload JSON llega al servidor como objeto, lista,
 número o lo que el JSON diga.
@@ -134,14 +134,14 @@ tocar WebSocket ni GraphQL.
 **Cierre.** `npm run ci:test -- packages/transport-async/tests/client apps/async/tests/unit-node/main/ws`
 y `npm run ci:e2e -- socketio-path.spec.ts`.
 
-### [ ] Fase 2: Un evento llega entero, con ninguno o con varios argumentos
+### [x] Fase 2: Un evento llega entero, con ninguno o con varios argumentos
 
 **Objetivo.** `emit('tick')` y `emit('moved', 1, { x: 2 })` aparecen en la actividad como lo que
 son.
 
 ```check
 contains packages/transport-async/src/activity/activity-record.ts "args?: number"
-contains packages/transport-async/src/client/socketio-client.ts "function argumentsOf("
+contains packages/transport-async/src/client/socketio-message.ts "function argumentsOf("
 contains packages/i18n/src/lang/es/connections.json "eventNoArguments"
 contains packages/i18n/src/lang/es/connections.json "eventArgumentCount"
 ```
@@ -175,14 +175,14 @@ grabaciones ya existen. No añadir editor de argumentos.
 
 **Cierre.** `npm run ci:test -- packages/transport-async/tests packages/ipc/tests apps/async/tests/unit-dom/activity`.
 
-### [ ] Fase 3: Un ACK vacío confirma, y uno tardío se enlaza con su envío
+### [x] Fase 3: Un ACK vacío confirma, y uno tardío se enlaza con su envío
 
 **Objetivo.** La actividad dice «agotado» solo cuando el servidor no llamó al callback a tiempo,
 y si lo llama después lo enlaza y lo marca.
 
 ```check
 contains packages/transport-async/src/manager/ack-waiting.ts "expiredAcks"
-contains packages/transport-async/src/activity/activity-record.ts "late?: boolean"
+contains packages/transport-async/src/activity/activity-record.ts "lateReply?: boolean"
 contains packages/i18n/src/lang/es/connections.json "ackLate"
 contains packages/transport-async/tests/manager/connection-manager-acks.test.ts "an empty answer settles the wait"
 ```
@@ -214,7 +214,7 @@ un registro, no un estado. No cambiar el plazo por defecto.
 
 **Cierre.** `npm run ci:test -- packages/transport-async/tests apps/async/tests/unit-dom/activity`.
 
-### [ ] Fase 4: Los ajustes de Socket.IO solo ofrecen lo que aplica
+### [x] Fase 4: Los ajustes de Socket.IO solo ofrecen lo que aplica
 
 **Objetivo.** El diálogo de una conexión Socket.IO no muestra el latido, y el límite de tamaño
 corta también por `polling`.
@@ -250,4 +250,4 @@ del poll y es otra unidad. No añadir un panel con el latido negociado.
 
 ## Deudas
 
-Ninguna todavía.
+Ninguna.

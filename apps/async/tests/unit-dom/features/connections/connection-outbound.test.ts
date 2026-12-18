@@ -81,11 +81,36 @@ describe('the connections of this app as somewhere a frame can go', () => {
         expect(open).not.toHaveBeenCalled();
         expect(send).toHaveBeenCalledWith({
             connectionId: 'alpha',
+            event: 'Pedido creado',
             origin: 'Pedido creado',
             itemPath: null,
             template: '{ "id": "{{pedidoId}}" }',
             workspaceId: 'events',
         });
+    });
+
+    /**
+     * A Socket.IO connection emits named events, and main refuses an emission with no name. The
+     * item is the event, as in the composer, whose send names the event it holds.
+     */
+    it('names the event after the item, so a transport of named events can emit it', async () => {
+        const send = vi.spyOn(asyncBridge.ws, 'send');
+
+        connectionsStore.getState().setConnectionState('alpha', 'open');
+        await connectionOutbound().send('alpha', { ...FRAME, origin: 'Saludo' });
+
+        expect(send).toHaveBeenCalledWith(expect.objectContaining({ event: 'Saludo' }));
+    });
+
+    it('hands the mark of a frame written as JSON to the send, and none otherwise', async () => {
+        const send = vi.spyOn(asyncBridge.ws, 'send');
+
+        connectionsStore.getState().setConnectionState('alpha', 'open');
+        await connectionOutbound().send('alpha', { ...FRAME, asJson: true });
+        await connectionOutbound().send('alpha', { ...FRAME, asJson: false });
+
+        expect(send).toHaveBeenNthCalledWith(1, expect.objectContaining({ asJson: true }));
+        expect(send.mock.calls[1]?.[0]).not.toHaveProperty('asJson');
     });
 
     /** Choosing a connection that is down is choosing to open it: the send follows the socket. */

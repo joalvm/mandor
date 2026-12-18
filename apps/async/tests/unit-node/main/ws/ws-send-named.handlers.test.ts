@@ -88,6 +88,21 @@ describe('a send over a connection that speaks Socket.IO', () => {
         expect(sent[0]).toMatchObject({ data: 'hola', event: 'chat:message' });
     });
 
+    it('carries the mark of a payload written as JSON to the port', async () => {
+        await open();
+        await send({
+            connectionId: 'echo',
+            workspaceId: 'payments',
+            template: '{ "id": 1 }',
+            origin: null,
+            itemPath: null,
+            event: 'chat:message',
+            asJson: true,
+        });
+
+        expect(sent[0]).toMatchObject({ data: '{ "id": 1 }', event: 'chat:message', json: true });
+    });
+
     it('refuses an emission that names no event, and sends nothing', async () => {
         await open();
         await expect(

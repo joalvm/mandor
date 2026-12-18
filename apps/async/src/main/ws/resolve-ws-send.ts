@@ -47,6 +47,7 @@ export async function resolveWsSend(
         origin: input.origin ?? undefined,
         event: input.event,
         expectAck: input.expectAck,
+        ...(input.asJson === true ? { json: true } : {}),
         ...(schemaUnmetOf(input.schema, message) ? { schemaUnmet: true } : {}),
     };
 }

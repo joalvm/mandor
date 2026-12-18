@@ -78,6 +78,15 @@ const SHARED_SECTIONS: readonly SettingsSectionSpec[] = [
     { icon: 'code', id: 'scripts', labelKey: 'sectionScripts' },
 ];
 
+/**
+ * A Socket.IO connection answers by every shared section but the heartbeat: the protocol
+ * negotiates its own ping with the server, so a beat set here would never be sent. What a
+ * connection stored stays in its file, and comes back if the connection speaks another transport.
+ */
+const SOCKETIO_SECTIONS: readonly SettingsSectionSpec[] = SHARED_SECTIONS.filter(
+    (section) => section.id !== 'keepalive',
+);
+
 /** The auth of the handshake, both transports dial through one: scheme and inheritance. */
 const CONNECTION_AUTH: SettingsSectionSpec = {
     icon: 'key',
@@ -99,7 +108,7 @@ const SECTIONS: Record<ConnectionTransport, readonly SettingsSectionSpec[]> = {
         { icon: 'connection', id: 'connection', labelKey: 'sectionConnection' },
         { icon: 'key', id: 'auth', labelKey: 'sectionAuth' },
         CONNECTION_AUTH,
-        ...SHARED_SECTIONS,
+        ...SOCKETIO_SECTIONS,
     ],
     websocket: WEBSOCKET_SECTIONS,
 };

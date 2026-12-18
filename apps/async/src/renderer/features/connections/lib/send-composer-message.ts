@@ -32,6 +32,13 @@ type Input = {
     scope: WorkspaceScope | null;
 };
 
+/** What each way of writing a payload tells the transport: only JSON spells a value. */
+const MARK_OF_TYPE: Readonly<Record<MessagePayloadType, { asJson?: true }>> = {
+    json: { asJson: true },
+    text: {},
+    binary: {},
+};
+
 function ackTimeoutOf(connection: Connection): number {
     return resolvedSocketio(connection, connectionDefaultsStore.getState().defaults).ackTimeoutMs;
 }
@@ -53,6 +60,7 @@ export function sendComposerMessage(input: Input): boolean {
             itemPath: input.itemPath,
             template: wirePayload(input.data, input.payloadType),
             workspaceId: input.scope.workspaceId,
+            ...MARK_OF_TYPE[input.payloadType],
             ...(input.schema === undefined ? {} : { schema: input.schema }),
             ...(input.event === '' ? {} : { event: input.event }),
             ...(input.expectAck?.enabled === true

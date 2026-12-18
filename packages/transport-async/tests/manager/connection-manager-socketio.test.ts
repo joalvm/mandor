@@ -57,6 +57,60 @@ describe('a connection that dials Socket.IO through the manager', () => {
         expect(watched.states.at(-1)?.state).toBe('closed');
     });
 
+    /** The server gets the value, and the timeline keeps the text the person wrote. */
+    it('sends a payload written as JSON as its value, and records the text', async () => {
+        server = await startSocketIoServer();
+        const watched = watchManager();
+
+        await watched.manager.open({
+            connectionId: 'gateway',
+            transport: 'socketio',
+            url: server.url,
+        });
+        await watched.manager.send({
+            connectionId: 'gateway',
+            data: '{ "id": 1 }',
+            event: 'order:created',
+            json: true,
+        });
+
+        await waitFor(() => {
+            expect(server?.receivedArgs()).toEqual([[{ id: 1 }]]);
+            expect(watched.records.find((record) => record.direction === 'out')?.data).toBe(
+                '{ "id": 1 }',
+            );
+        });
+        await watched.manager.close({ connectionId: 'gateway' });
+    });
+
+    /** The timeline says how many arguments an event had when it was not one, so none is not lost. */
+    it('records an event with no argument and one with several, each saying how many', async () => {
+        server = await startSocketIoServer();
+        const watched = watchManager();
+
+        await watched.manager.open({
+            connectionId: 'gateway',
+            transport: 'socketio',
+            url: server.url,
+        });
+        server.broadcast('ping-none');
+        server.broadcast('order', 'created', { id: 1 });
+        server.broadcast('plain', 'one');
+
+        await waitFor(() => {
+            expect(
+                watched.records
+                    .filter((record) => record.direction === 'in')
+                    .map(({ args, data, event }) => ({ args, data, event })),
+            ).toEqual([
+                { args: 0, data: '', event: 'ping-none' },
+                { args: 2, data: '["created",{"id":1}]', event: 'order' },
+                { args: undefined, data: 'one', event: 'plain' },
+            ]);
+        });
+        await watched.manager.close({ connectionId: 'gateway' });
+    });
+
     it('refuses an open the server never answered, instead of leaving it waiting', async () => {
         const watched = watchManager();
 

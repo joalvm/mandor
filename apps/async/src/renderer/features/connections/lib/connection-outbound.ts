@@ -76,11 +76,15 @@ async function sendThrough(targetId: string, frame: OutboundFrame): Promise<void
 
     await sendMessage({
         connectionId: targetId,
+        // The item is the event, as the composer names the event it holds: a transport of named
+        // events emits it by this name, and the others leave it out.
+        event: frame.origin,
         origin: frame.origin,
         itemPath: frame.itemPath,
         template: frame.template,
         workspaceId: ready.workspaceId,
         ...(frame.schema === undefined ? {} : { schema: frame.schema }),
+        ...(frame.asJson === true ? { asJson: true } : {}),
     });
 }
 

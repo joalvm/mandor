@@ -1,4 +1,5 @@
 {
+    "ackLate": "tardía",
     "ackSetting": "Esperar ack",
     "ackTimeout": "Tiempo de ack",
     "ackTimeoutHelp": "Cuánto espera una emisión que pidió respuesta antes de darse por sin respuesta.",
@@ -55,8 +56,10 @@
     "engineTransportPollingThenUpgrade": "Polling, luego upgrade",
     "engineTransportWebsocketOnly": "Solo WebSocket",
     "environment": "Entorno",
+    "eventArgumentCount": "{{count}} argumentos",
     "eventHalf": "Evento y su mensaje",
     "eventName": "Evento",
+    "eventNoArguments": "sin datos",
     "export": "Exportar",
     "filter": "Filtrar",
     "filterHidden_one": "El filtro esconde {{count, number}}",

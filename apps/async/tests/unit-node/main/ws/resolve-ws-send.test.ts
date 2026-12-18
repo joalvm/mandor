@@ -95,6 +95,26 @@ describe('a send of a message', () => {
     });
 });
 
+describe('a send of a message written as JSON', () => {
+    /** The transport reads the text only once the variables are in it: a value is a JSON value. */
+    it('carries the mark, and the text with its variables already resolved', async () => {
+        const sent = await resolveWsSend(
+            place(),
+            sendOf({ template: '{"id": {{id}}, "server": "{{server}}"}', asJson: true }),
+            LOCAL,
+        );
+
+        expect(sent.json).toBe(true);
+        expect(sent.data).toBe('{"id": 99, "server": "web"}');
+    });
+
+    it('leaves the mark off a message that was not', async () => {
+        const sent = await resolveWsSend(place(), sendOf({ template: '{"id": 7}' }), LOCAL);
+
+        expect(sent).not.toHaveProperty('json');
+    });
+});
+
 describe('a send against the globals of the origin', () => {
     function messageOf(template: string) {
         return resolveWsSend(place(), sendOf({ template }), LOCAL);

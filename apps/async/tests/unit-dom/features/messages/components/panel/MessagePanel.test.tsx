@@ -107,6 +107,7 @@ describe('the panel of a message', () => {
         expect(sent).toEqual([
             {
                 frame: {
+                    asJson: true,
                     itemPath: 'pedido-creado',
                     origin: 'Pedido creado',
                     schema: undefined,
@@ -115,6 +116,16 @@ describe('the panel of a message', () => {
                 targetId: 'gateway',
             },
         ]);
+    });
+
+    /** A text payload declares nothing of the kind, whatever it happens to spell. */
+    it('does not mark as JSON a payload that was written as text', () => {
+        messagesStore.getState().setMessage(RESOURCE, { ...MESSAGE, payloadType: 'text' });
+
+        draw();
+        fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+        expect(sent[0]?.frame.asJson).toBe(false);
     });
 
     it('writes a new channel to the file once the typing stops', async () => {

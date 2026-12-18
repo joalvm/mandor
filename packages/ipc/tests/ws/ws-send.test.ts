@@ -28,6 +28,21 @@ describe('ws:send payload', () => {
         expect(parsed.origin).toBeNull();
     });
 
+    /** The wire is text: a transport of typed arguments needs to be told what the text spells. */
+    it('accepts the mark of a payload that was written as JSON', () => {
+        const request = {
+            connectionId: 'gateway',
+            workspaceId: 'payments',
+            template: '{ "id": 1 }',
+            origin: null,
+            itemPath: null,
+            asJson: true,
+        };
+
+        expect(wsSendRequestSchema.parse(request)).toEqual(request);
+        expect(wsSendRequestSchema.safeParse({ ...request, asJson: 'yes' }).success).toBe(false);
+    });
+
     /** Resolved text from the renderer would put a secret where main never chose to. */
     it('rejects a payload that carries resolved data instead of a template', () => {
         const result = wsSendRequestSchema.safeParse({

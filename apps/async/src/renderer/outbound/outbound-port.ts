@@ -25,6 +25,8 @@ export type OutboundFrame = {
      * frame it resolved, and the timeline mark is that answer.
      */
     schema?: string | undefined;
+    /** The payload was written as JSON, so a transport of typed arguments sends its value. */
+    asJson?: boolean | undefined;
 };
 
 /** One GraphQL operation on its way out: the block as it was written, and what wrote it. */

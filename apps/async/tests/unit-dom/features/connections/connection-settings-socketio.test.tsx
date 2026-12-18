@@ -1,13 +1,14 @@
 import { MessagesProvider } from '@mandor/i18n';
 import { createConnection, type Connection } from '@mandor/schema';
 import { TooltipProvider } from '@mandor/ui';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useStore } from 'zustand';
 import type { ReactNode } from 'react';
 
 import { ConnectionSettingsDialog } from '../../../../src/renderer/features/connections/components/dialog/ConnectionSettingsDialog.js';
 import { connectionsStore } from '../../../../src/renderer/features/connections/connections-store.js';
+import { GRAPHQL_SCHEMA_ROW, lazyLoaded } from '../../support/lazy-loaded.js';
 
 const SCOPE = { workspaceId: 'events' };
 
@@ -156,5 +157,52 @@ describe('the socket.io settings of the dialog', () => {
             auth: { token: '{{token}}' },
             disabledAuth: {},
         });
+    });
+});
+
+/**
+ * Socket.IO negotiates its own ping with the server: a beat set in the dialog would never be
+ * sent, so the dialog does not offer one. What the file stored is not touched.
+ */
+describe('the heartbeat of the dialog, by transport', () => {
+    it('is not offered to a socket.io connection, which has none of its own', () => {
+        draw({ transport: 'socketio', url: 'http://localhost:3000' });
+
+        expect(screen.getByRole('option', { name: 'Reintento' })).toBeVisible();
+        expect(screen.queryByRole('option', { name: 'Keepalive' })).toBeNull();
+    });
+
+    it('is offered to a websocket connection', () => {
+        draw({});
+
+        expect(screen.getByRole('option', { name: 'Keepalive' })).toBeVisible();
+    });
+
+    it('is offered to a graphql connection', async () => {
+        draw({ transport: 'graphql', url: 'ws://localhost:3000/graphql' });
+
+        expect(screen.getByRole('option', { name: 'Keepalive' })).toBeVisible();
+
+        // The connection section of GraphQL loads a row apart: wait for it, so it does not land
+        // in the middle of another file.
+        await lazyLoaded(GRAPHQL_SCHEMA_ROW);
+    });
+
+    it('keeps what a socket.io connection stored when it speaks websocket again', () => {
+        draw({
+            keepalive: { intervalMs: 15_000 },
+            transport: 'socketio',
+            url: 'http://localhost:3000',
+        });
+
+        expect(screen.queryByRole('option', { name: 'Keepalive' })).toBeNull();
+
+        act(() => {
+            connectionsStore.getState().upsertConnection({ ...stored(), transport: 'websocket' });
+        });
+        fireEvent.click(screen.getByRole('option', { name: 'Keepalive' }));
+
+        expect(screen.getByRole('textbox', { name: 'Intervalo' })).toHaveTextContent('15000');
+        expect(stored().keepalive).toEqual({ intervalMs: 15_000 });
     });
 });

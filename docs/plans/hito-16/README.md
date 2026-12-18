@@ -15,7 +15,7 @@ citadas son del corte en que se escribió.
 | [02](02-metodo-query.md)             | QUERY es un método más de Request, con aviso de que es nuevo, y OpenAPI 3.2 lo lleva               | ninguno       | hecho     |
 | [03](03-params-como-json.md)         | Los params se editan también como JSON, sin perder nada al ir y volver, en las dos apps            | 01            | pendiente |
 | [04](04-conexion-de-realtime.md)     | La conexión de Realtime dice la verdad: cerrar gana, nada revive solo y la barra nombra el destino | ninguno       | hecho     |
-| [05](05-socketio-fiel.md)            | Socket.IO sale y llega como es: JSON como objeto, eventos completos, ACK cierto                    | 04            | pendiente |
+| [05](05-socketio-fiel.md)            | Socket.IO sale y llega como es: JSON como objeto, eventos completos, ACK cierto                    | 04            | hecho     |
 | [06](06-veredicto-graphql.md)        | Una respuesta GraphQL da el mismo veredicto pese lo que pese                                       | ninguno       | hecho     |
 | [07](07-importacion-sin-perdidas.md) | Importar no pierde nada: ids repetidos se rechazan, lo editado no se poda y un rename no duplica   | ninguno       | hecho     |
 | [08](08-export-en-cli.md)            | `mandor export` saca del workspace el contrato o la colección que un pipeline necesita, a medida   | ninguno       | hecho     |

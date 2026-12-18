@@ -16,7 +16,7 @@ describe('the ack reply of a Socket.IO client', () => {
     const clientOf = (events: Partial<AsyncClientEvents>) =>
         watchSocketIoClient(server?.url ?? 'http://127.0.0.1:1', {}, events).client;
 
-    it('drops an ack reply that arrives with no payload at all', async () => {
+    it('an empty answer settles the wait: it arrives with no data, linked to its emission', async () => {
         server = await startSocketIoServer();
         const seen: unknown[] = [];
         const client = clientOf({
@@ -31,24 +31,19 @@ describe('the ack reply of a Socket.IO client', () => {
             expect(client.state).toBe('open');
         });
 
-        // A fixed sleep here would race the ack's own round trip and could dispose the socket
-        // before a slow reply lands, dropping it for reasons that have nothing to do with the
-        // code under test. A second, ordinary ack on the same connection arrives strictly
-        // after the first — Socket.IO never reorders a single socket's packets — so waiting
-        // for it proves the empty one was already handled by then.
+        // Socket.IO never reorders a single socket's packets: the answer of the second emission
+        // lands after the first one's, so both are there when the list has two.
         server.ackEmpty('quiet:ack');
         client.send('hola', { event: 'quiet:ack', ack: { id: 'ack-1', timeoutMs: 5_000 } });
         client.send('hola', { event: 'loud:ack', ack: { id: 'ack-2', timeoutMs: 5_000 } });
 
         await waitFor(() => {
-            expect(seen).toHaveLength(1);
+            expect(seen).toHaveLength(2);
         });
-        expect(seen[0]).toEqual({
-            kind: 'text',
-            data: 'hola',
-            event: 'loud:ack',
-            replyTo: 'ack-2',
-        });
+        expect(seen).toEqual([
+            { kind: 'text', data: '', event: 'quiet:ack', replyTo: 'ack-1', args: 0 },
+            { kind: 'text', data: 'hola', event: 'loud:ack', replyTo: 'ack-2' },
+        ]);
 
         client.dispose();
     });

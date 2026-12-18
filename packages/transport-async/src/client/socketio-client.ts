@@ -1,8 +1,10 @@
 import { namespacedUrl } from '../url/namespaced-url.js';
 import { DEFAULT_HANDSHAKE_TIMEOUT_MS } from './client-network.js';
+import { socketFailureReasonOf } from './socket-failure-reason.js';
 import { SocketIoSendError } from './socketio-send-error.js';
 import type { AsyncClientEvents, AsyncClientSend } from './async-client.js';
 import { dialSocketIo, type DialedSocket, type SocketIoDialOptions } from './socketio-dial.js';
+import { argumentsOf, messageOf } from './socketio-message.js';
 import { WsClientError } from './ws-client-error.js';
 import type { WsClientState } from './ws-client-state.js';
 import type { WsMessage } from './ws-message.js';
@@ -57,8 +59,8 @@ export class SocketIoClient {
         socket.on('connect', () => {
             this.setState('open');
         });
-        socket.on('disconnect', (reason: string) => {
-            this.handleDisconnect(reason);
+        socket.on('disconnect', (reason: string, detail?: unknown) => {
+            this.handleDisconnect(reason, detail);
         });
         socket.on('connect_error', (error: Error) => {
             this.handleError(error);
@@ -66,11 +68,7 @@ export class SocketIoClient {
         // Every named event the server sends enters the same report; the reserved ones do not
         // pass through here — they have their own listeners above.
         socket.onAny((event: string, ...raw: unknown[]) => {
-            const message = messageOf(raw);
-
-            if (message !== undefined) {
-                this.events.onMessage({ ...message, event });
-            }
+            this.report({ ...messageOf(argumentsOf(raw)), event });
         });
 
         socket.connect();
@@ -87,20 +85,18 @@ export class SocketIoClient {
             throw new SocketIoSendError();
         }
 
+        const payload = payloadOf(data, send);
+
         if (send.ack === undefined) {
-            this.socket.emit(send.event, data);
+            this.socket.emit(send.event, payload);
 
             return;
         }
 
         const { id } = send.ack;
 
-        this.socket.emit(send.event, data, (...reply: unknown[]) => {
-            const message = messageOf(reply);
-
-            if (message !== undefined) {
-                this.events.onMessage({ ...message, event: send.event, replyTo: id });
-            }
+        this.socket.emit(send.event, payload, (...reply: unknown[]) => {
+            this.report({ ...messageOf(reply), event: send.event, replyTo: id });
         });
     }
 
@@ -185,16 +181,42 @@ export class SocketIoClient {
         socket?.abort();
     }
 
+    /**
+     * Hands a frame over, unless it is past the limit of the connection: that one ends the socket
+     * the way a websocket ends on a frame that big, whatever carried it. Polling has no frames to
+     * stop it, and without this it would take any size.
+     */
+    private report(message: WsMessage): void {
+        const limit = this.options.maximumPayloadBytes;
+        const size = Buffer.byteLength(message.data);
+
+        if (limit === undefined || size <= limit) {
+            this.events.onMessage(message);
+
+            return;
+        }
+
+        this.dispose();
+        this.handleError(tooLargeError(size, limit));
+    }
+
     private setState(state: WsClientState): void {
         this.current = state;
         this.events.onState(state);
     }
 
-    private handleDisconnect(reason: string): void {
+    private handleDisconnect(reason: string, detail: unknown): void {
         // The protocol says it twice of an attempt whose line broke before it joined: a failed
         // handshake and then an ending. It ended with the first, and a second would be retried too.
         if (this.current === 'closed') {
             return;
+        }
+
+        const oversize = oversizeOf(detail);
+
+        if (oversize !== undefined) {
+            this.setState('error');
+            this.events.onError(oversize);
         }
 
         this.setState('closed');
@@ -215,24 +237,40 @@ export class SocketIoClient {
 }
 
 /**
- * The payload the server named an event with, as the frame the timeline reports. A string
- * travels as it came, bytes as binary, and anything already parsed is serialized back to text.
- * A payload cannot arrive asking for an answer, and cannot be circular — it crossed the wire.
+ * What an emission puts on the wire. The window hands over text; when it was written as JSON
+ * the server expects the value that text spells, as any other Socket.IO client sends it, and
+ * not the string that spells it. Text that does not read as JSON leaves as the text it is:
+ * nothing blocks the person, and a broken payload is a legitimate thing to send.
  */
-function messageOf(raw: unknown[]): WsMessage | undefined {
-    const payload = raw.at(0);
-
-    if (payload === undefined || typeof payload === 'function') {
-        return undefined;
+function payloadOf(data: string, send: AsyncClientSend): unknown {
+    if (send.json !== true) {
+        return data;
     }
 
-    if (typeof payload === 'string') {
-        return { kind: 'text', data: payload };
+    try {
+        return JSON.parse(data);
+    } catch {
+        return data;
+    }
+}
+
+/**
+ * The error a websocket raised for a frame past the limit, which the protocol hands over as the
+ * detail of its ending. Any other drop stays a quiet close: the line went, and nothing else says
+ * why.
+ */
+function oversizeOf(detail: unknown): Error | undefined {
+    if (detail instanceof Error && socketFailureReasonOf(detail) === 'too-large') {
+        return detail;
     }
 
-    if (payload instanceof Uint8Array) {
-        return { kind: 'binary', data: new Uint8Array(payload) };
-    }
+    return undefined;
+}
 
-    return { kind: 'text', data: JSON.stringify(payload) };
+/** The error `ws` raises for a frame past the limit, so the event that passes it ends the same way. */
+function tooLargeError(size: number, limit: number): Error {
+    return Object.assign(
+        new Error(`Max payload size exceeded: ${String(size)} > ${String(limit)}`),
+        { code: 'WS_ERR_UNSUPPORTED_MESSAGE_LENGTH' },
+    );
 }

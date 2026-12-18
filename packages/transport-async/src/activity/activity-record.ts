@@ -29,6 +29,13 @@ export type ActivityRecord = {
     schemaUnmet?: boolean | undefined;
     /** How long the answer took, measured from the emission it answers. */
     elapsedMs?: number | undefined;
+    /**
+     * How many arguments the event carried, when it was not exactly one: none, or several. A
+     * frame with one says nothing here.
+     */
+    args?: number | undefined;
+    /** Whether this answer came after the wait for it had run out. */
+    lateReply?: boolean | undefined;
     /** What a GraphQL socket made of the frame: its kind, and the operation it belongs to. */
     graphql?: { message: GraphqlFrameKind; operationId?: string | undefined } | undefined;
 };
@@ -55,6 +62,18 @@ export function recordOf(
     const bytes = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
 
     return { ...seen, binary: true, data: bytes.toString('base64') };
+}
+
+/**
+ * The record with how many arguments its event carried, when that was not exactly one: a frame
+ * with one says nothing, as it always did.
+ */
+export function withArgs(record: ActivityRecord, args: number | undefined): ActivityRecord {
+    if (args === undefined) {
+        return record;
+    }
+
+    return { ...record, args };
 }
 
 /** The record with what a GraphQL socket made of its frame; a frame it did not read stays as it was. */

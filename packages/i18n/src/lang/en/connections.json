@@ -1,4 +1,5 @@
 {
+    "ackLate": "late",
     "ackSetting": "Wait for ack",
     "ackTimeout": "Ack timeout",
     "ackTimeoutHelp": "How long an emit that asked for an answer waits before it is reported as unanswered.",
@@ -55,8 +56,10 @@
     "engineTransportPollingThenUpgrade": "Polling, then upgrade",
     "engineTransportWebsocketOnly": "WebSocket only",
     "environment": "Environment",
+    "eventArgumentCount": "{{count}} arguments",
     "eventHalf": "Event and its message",
     "eventName": "Event",
+    "eventNoArguments": "no data",
     "export": "Export",
     "filter": "Filter",
     "filterHidden_one": "{{count, number}} hidden by the filter",

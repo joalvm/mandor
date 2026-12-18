@@ -122,6 +122,7 @@ function FrameRow({ entry }: ConnectionMessageRowProps) {
                 <FrameName name={name} />
                 <FrameLate late={record.late} />
                 <FrameEvent event={record.event} />
+                <FrameArguments args={record.args} />
                 <span
                     className="min-w-0 flex-1 truncate text-text-secondary"
                     data-part="activity-preview"
@@ -129,6 +130,7 @@ function FrameRow({ entry }: ConnectionMessageRowProps) {
                     {messagePreview(record)}
                 </span>
             </span>
+            <FrameLateReply lateReply={record.lateReply} />
             <FrameElapsed elapsedMs={record.elapsedMs} />
             <time
                 className="w-16 shrink-0 text-text-secondary"
@@ -179,6 +181,45 @@ function FrameEvent({ event }: { event: ActivityRecord['event'] }) {
             data-part="activity-event"
         >
             {event}
+        </span>
+    );
+}
+
+/**
+ * The mark of an event that did not carry exactly one argument: without it, an empty preview
+ * reads as a payload that got lost, and a list of several as one value.
+ */
+function FrameArguments({ args }: { args: ActivityRecord['args'] }) {
+    const messages = useMessages('connections');
+
+    if (args === undefined) {
+        return null;
+    }
+
+    const label =
+        args === 0 ? messages('eventNoArguments') : messages('eventArgumentCount', { count: args });
+
+    return (
+        <span className="shrink-0 text-text-secondary" data-part="activity-args">
+            {label}
+        </span>
+    );
+}
+
+/**
+ * The mark of an answer that came after the wait for it ran out. The row of the wait that ran
+ * out stays as it was: it was true when it was written.
+ */
+function FrameLateReply({ lateReply }: { lateReply: ActivityRecord['lateReply'] }) {
+    const messages = useMessages('connections');
+
+    if (lateReply !== true) {
+        return null;
+    }
+
+    return (
+        <span className="shrink-0 text-text-secondary" data-part="activity-ack-late">
+            {messages('ackLate')}
         </span>
     );
 }

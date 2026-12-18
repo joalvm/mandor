@@ -11,6 +11,8 @@ export type WsMessage =
           data: string;
           event?: string | undefined;
           replyTo?: string | undefined;
+          /** How many arguments the event carried, when it was not exactly one. */
+          args?: number | undefined;
           /** What a GraphQL socket read in the frame: its kind and the operation it belongs to. */
           graphql?: GraphqlEvent | undefined;
       }
@@ -19,6 +21,8 @@ export type WsMessage =
           data: Uint8Array;
           event?: string | undefined;
           replyTo?: string | undefined;
+          /** Bytes are one argument whole: the field exists to be read as absent. */
+          args?: undefined;
           /** A frame that is not text has no GraphQL reading: the field exists to be read as absent. */
           graphql?: undefined;
       };
