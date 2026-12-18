@@ -40,21 +40,23 @@ function pairOf(segment: string): { key: string; value: string } {
 
 type Shown = { at: number; line: RequestLine; spelling: string };
 
-type Tagged = RequestLine & { at: number; was: RequestLine };
-
-function isTagged(row: RequestLine): row is Tagged {
-    return 'at' in row && 'was' in row;
-}
+/** A row of the edited middle, tagged with the place and the row it had; one that went has neither. */
+type Edited = RequestLine & { at?: number | undefined; was?: RequestLine | undefined };
 
 /** The row a pair of the edited middle ended up as, with the place the row had before, if it had one. */
-function shownOf(row: RequestLine): ShownLine {
-    if (!isTagged(row)) {
+function shownOf(row: Edited): ShownLine {
+    const { at, was, ...rest } = row;
+
+    if (at === undefined || was === undefined) {
         return { at: undefined, line: row };
     }
 
-    const { at, was, ...rest } = row;
-
     return { at, line: rest.key === was.key && rest.value === was.value ? was : rest };
+}
+
+/** The row as it stood before the edit: a row the bar let go is offered again as it was. */
+function standingOf(row: Edited): RequestLine {
+    return row.was ?? row;
 }
 
 /** What the bar spells of a row: the rows it spells nothing of are half typed, and drop out. */
@@ -69,13 +71,15 @@ function shownLines(previous: readonly RequestLine[]): Shown[] {
 /**
  * The url and its pairs, split apart from the line the bar holds. The pairs that still say what
  * they said at the start and the end of the query are the rows they were; only what lies
- * between is read again, and takes the row it was where it can. What the bar never shows —
- * the rows switched off — comes back where it was.
+ * between is read again, and takes the row it was where it can, or one the bar let go before.
+ * What the bar never shows — the rows switched off — comes back where it was. The rows the line
+ * leaves out are `gone`, to be handed to the next call so a row written back is the one it was.
  */
 export function splitUrlOf(
     text: string,
     previous: readonly RequestLine[],
-): { query: RequestLine[]; url: string } {
+    gone: readonly RequestLine[] = [],
+): { gone: RequestLine[]; query: RequestLine[]; url: string } {
     const at = text.indexOf('?');
     const typed = at === -1 ? '' : text.slice(at + 1);
     const shown = shownLines(previous);
@@ -89,13 +93,15 @@ export function splitUrlOf(
         .split('&')
         .filter((segment) => segment !== '')
         .map(pairOf);
+    const matched = matchedRequestLines<Edited>(read, edited, gone);
     const kept: ShownLine[] = [
         ...shown.slice(0, head),
-        ...matchedRequestLines(read, edited).lines.map(shownOf),
+        ...matched.lines.map(shownOf),
         ...shown.slice(tailFrom),
     ];
 
     return {
+        gone: matched.gone.map(standingOf),
         query: withHiddenLines(previous, kept),
         url: at === -1 ? text : text.slice(0, at),
     };

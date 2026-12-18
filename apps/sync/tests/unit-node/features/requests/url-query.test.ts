@@ -31,13 +31,14 @@ describe('the url a person reads and the query the request carries', () => {
 
     it('the line splits apart: the path back to the field, the pairs back to the table', () => {
         expect(splitUrlOf('{{base}}/a?x=1&page', [])).toEqual({
+            gone: [],
             query: [
                 { enabled: true, key: 'x', value: '1' },
                 { enabled: true, key: 'page', value: '' },
             ],
             url: '{{base}}/a',
         });
-        expect(splitUrlOf('{{base}}/a', [])).toEqual({ query: [], url: '{{base}}/a' });
+        expect(splitUrlOf('{{base}}/a', [])).toEqual({ gone: [], query: [], url: '{{base}}/a' });
     });
 
     /** What is typed in the bar stays in sight: no escape is read or written on the way. */
@@ -108,7 +109,11 @@ describe('writing in the url', () => {
         expect(splitUrlOf('/p?', rows).query).toEqual([off]);
         expect(splitUrlOf('/p', rows).query).toEqual([off]);
         expect(splitUrlOf('/p', rows).query[0]).toBe(off);
-        expect(splitUrlOf('/p', [line('a', '1')])).toEqual({ query: [], url: '/p' });
+        expect(splitUrlOf('/p', [line('a', '1')])).toEqual({
+            gone: [line('a', '1')],
+            query: [],
+            url: '/p',
+        });
     });
 
     it('gives the words of the rows to the pairs of another url pasted over, as many as there were', () => {
@@ -118,6 +123,7 @@ describe('writing in the url', () => {
         ];
 
         expect(splitUrlOf('https://otro/ruta?c=3&d=4', rows)).toEqual({
+            gone: [],
             query: [
                 { description: 'uno', enabled: true, key: 'c', value: '3' },
                 { description: 'dos', enabled: true, key: 'd', value: '4' },
@@ -189,5 +195,64 @@ describe('writing in the url', () => {
         const rows = [line('', ''), line('a', '1')];
 
         expect(splitUrlOf(composeUrlOf('/p', rows), rows).query).toEqual([line('a', '1')]);
+    });
+});
+
+describe('the rows the bar lets go', () => {
+    const page = line('page', '1', true, {
+        description: 'Página',
+        meta: { type: 'integer' },
+        required: true,
+        schema: '{"type":"integer"}',
+    });
+    const limit = line('limit', '5', true, { description: 'Tope' });
+
+    it('are kept, with everything they carried, when the line says no more of them', () => {
+        const erased = splitUrlOf('/p', [page, limit]);
+
+        expect(erased.query).toEqual([]);
+        expect(erased.gone).toEqual([page, limit]);
+        expect(erased.gone[0]).toBe(page);
+    });
+
+    it('come back with what they carried when the line spells them again', () => {
+        const erased = splitUrlOf('/p?', [page, limit]);
+        const back = splitUrlOf('/p?limit=5&page=1', erased.query, erased.gone);
+
+        expect(back.query).toEqual([limit, page]);
+        expect(back.query[1]).toBe(page);
+        expect(back.gone).toEqual([]);
+    });
+
+    it('come back by their name when the line spells another value for them', () => {
+        const erased = splitUrlOf('/p', [page]);
+        const back = splitUrlOf('/p?page=7', erased.query, erased.gone);
+
+        expect(back.query).toEqual([{ ...page, value: '7' }]);
+        expect(back.gone).toEqual([]);
+    });
+
+    it('are the ones a pair left over, and the pair that stays keeps its own', () => {
+        const edited = splitUrlOf('/p?page=2&', [page, limit]);
+
+        expect(edited.query).toEqual([{ ...page, value: '2' }]);
+        expect(edited.gone).toEqual([limit]);
+
+        const back = splitUrlOf('/p?page=2&limit=5', edited.query, edited.gone);
+
+        expect(back.query).toEqual([{ ...page, value: '2' }, limit]);
+        expect(back.gone).toEqual([]);
+    });
+
+    it('are offered again to the next change, and are not used twice', () => {
+        const first = splitUrlOf('/p', [limit]);
+        const second = splitUrlOf('/p?other=1', first.query, first.gone);
+
+        expect(second.gone).toEqual([limit]);
+        expect(second.query).toEqual([line('other', '1')]);
+
+        const third = splitUrlOf('/p?limit=5&limit=5', [], [limit]);
+
+        expect(third.query).toEqual([limit, line('limit', '5')]);
     });
 });

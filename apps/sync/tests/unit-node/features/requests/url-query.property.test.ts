@@ -124,6 +124,27 @@ describe('the rows the url bar leaves', () => {
         );
     });
 
+    it('are the same rows again when the line is erased and spelled back, with the rows it let go', async () => {
+        await fc.assert(
+            fc.property(rowsArbitrary, (all) => {
+                const rows = all.filter(
+                    (row) => !row.key.includes('=') && !row.value.includes('&'),
+                );
+                const erased = splitUrlOf(URL, rows, []);
+                const back = splitUrlOf(composeUrlOf(URL, rows), erased.query, erased.gone);
+
+                expect(back.query.filter((row) => row.enabled)).toEqual(
+                    rows.filter((row) => row.enabled),
+                );
+                expect(back.query.filter((row) => !row.enabled)).toEqual(
+                    rows.filter((row) => !row.enabled),
+                );
+                expect(back.gone).toEqual([]);
+            }),
+            FUZZ,
+        );
+    });
+
     it('keep what the other rows carry when the value of one of them is edited', async () => {
         await fc.assert(
             fc.property(rowsArbitrary, fc.nat(), (rows, pick) => {

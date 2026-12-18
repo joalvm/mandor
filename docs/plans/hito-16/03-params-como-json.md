@@ -361,7 +361,8 @@ vista JSON, y ella se apoya en esto.
 exports @mandor/schema matchedRequestLines
 tested packages/schema/src/request/matched-request-lines.ts
 file packages/schema/tests/request/matched-request-lines.property.test.ts
-contains apps/sync/src/renderer/features/requests/components/panel/RequestPanel.tsx "splitUrlOf(line, current.query)"
+contains apps/sync/src/renderer/features/requests/components/panel/RequestPanel.tsx "splitBarUrl(resource, line, current.query)"
+contains apps/sync/src/renderer/features/requests/lib/split-bar-url.ts "splitUrlOf(text, query, requests.gone[resource]"
 file apps/sync/tests/unit-node/features/requests/url-query.property.test.ts
 contains packages/env/src/components/key-value/key-value-line.ts "matchedRequestLines"
 contains packages/env/tests/key-value-table-views.test.tsx "escribe al momento"
@@ -398,7 +399,11 @@ contains packages/env/tests/key-value-table-views.test.tsx "escribe al momento"
 - `url-query.ts`: `splitUrlOf(line, previous)`. Compara la query con las filas encendidas, tal como se
   escribieron en la barra, desde el principio y desde el final: las que siguen igual se conservan enteras
   aunque su valor lleve `&`. Solo el tramo de en medio se parte por `&`. Las desactivadas vuelven detrás de
-  la fila que tenían delante, o al principio. Sin `?` quedan solo las desactivadas.
+  la fila que tenían delante, o al principio. Sin `?` quedan solo las desactivadas. `splitUrlOf(line,
+previous, gone)` devuelve también `gone`, las filas que la barra dejó fuera, y las vuelve a ofrecer a la
+  llamada siguiente: borrar `a=1` y escribirlo otra vez devuelve la misma fila, con descripción, tipo y
+  contrato. `gone` vive en el store de requests con el request (`setGone`, lo suelta `forget`), y
+  `splitBarUrl` lo lleva de la barra al store.
 - `linesOfBulk` usa `matchedRequestLines`. Un `id` nuevo se saca de **todas** las filas de la tabla: el
   prototipo repitió uno por mirar solo las visibles.
 - `useKeyValueTableState.ts`: cada cambio del texto masivo llama a `onLinesChange` y guarda `gone` mientras
