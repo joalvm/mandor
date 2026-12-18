@@ -85,7 +85,10 @@ test('an address edited after the dial says so, sends to the old one and reconne
     const fresh = await startSocketIoServer();
 
     await inAConnectedApp(old, [fresh], async (page) => {
-        await page.getByRole('checkbox', { name: 'Wait for ack' }).check();
+        const ack = page.getByRole('button', { name: 'Wait for ack' });
+
+        await ack.click();
+        await expect(ack).toHaveAttribute('aria-pressed', 'true');
 
         const urlField = page.getByRole('textbox', { name: 'Connection URL' });
 
