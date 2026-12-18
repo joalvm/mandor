@@ -1,10 +1,10 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
-    ResponseBodyBand,
+    ResponseBodyRail,
     type ResponseBodyActions,
-} from '../../../src/renderer/response/ResponseBodyBand.js';
+} from '../../../src/renderer/response/ResponseBodyRail.js';
 import { AppProviders } from '../support/app-providers.js';
 
 afterEach(cleanup);
@@ -12,7 +12,6 @@ afterEach(cleanup);
 function actions(over: Partial<ResponseBodyActions> = {}): ResponseBodyActions {
     return {
         copy: vi.fn(),
-        loadMore: vi.fn(),
         save: vi.fn(),
         setFormat: vi.fn(),
         setPreview: vi.fn(),
@@ -23,13 +22,10 @@ function actions(over: Partial<ResponseBodyActions> = {}): ResponseBodyActions {
 
 type Show = { preview?: boolean | null; wrap?: boolean | null };
 
-type Progress = { laidOut?: boolean; loaded?: number; total?: number };
-
-function draw(acts: ResponseBodyActions, progress: Progress = {}, show: Show = {}): void {
+function draw(acts: ResponseBodyActions, show: Show = {}): void {
     render(
-        <ResponseBodyBand
+        <ResponseBodyRail
             actions={acts}
-            progress={{ laidOut: true, loaded: 10, total: 10, ...progress }}
             show={{
                 format: 'json',
                 preview: show.preview ?? null,
@@ -40,26 +36,45 @@ function draw(acts: ResponseBodyActions, progress: Progress = {}, show: Show = {
     );
 }
 
-describe('the band of ResponseBodyBand over a body, with its BodyFormatMenu', () => {
-    it('is as tall as a toolbar, so its controls fit', () => {
+function names(): (string | null)[] {
+    return screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'));
+}
+
+describe('the rail of ResponseBodyRail beside a body, with its BodyFormatPalette', () => {
+    it('is the rail of the app, named as the others', () => {
         draw(actions());
 
-        expect(document.querySelector('[data-part="response-body-band"]')).toHaveClass('h-section');
+        expect(screen.getByRole('toolbar', { name: 'Editor actions' })).toBeVisible();
+        expect(document.querySelector('[data-part="response-body-band"]')).toBeNull();
     });
 
-    it('names the format on screen and offers the others, languages first', async () => {
+    it('names what it holds in order: the format, the layout, a line, then copy and save', () => {
+        draw(actions(), { preview: false });
+
+        expect(names()).toEqual(['Body format', 'Preview', 'Wrap long lines', 'Copy', 'Save…']);
+        expect(
+            screen.getByRole('toolbar').querySelector('[data-part="editor-rail-rule"]'),
+        ).not.toBeNull();
+    });
+
+    it('offers the formats from one palette, languages first and the bytes after', async () => {
         const acts = actions();
 
         draw(acts);
+        fireEvent.keyDown(screen.getByRole('button', { name: 'Body format' }), { key: 'Enter' });
 
-        const format = screen.getByRole('button', { name: 'Body format: JSON' });
+        const menu = await screen.findByRole('menu');
 
-        fireEvent.pointerDown(format, { button: 0, ctrlKey: false });
-        fireEvent.click(await screen.findByRole('menuitem', { name: 'Base64' }));
+        expect(
+            [...menu.querySelectorAll('[data-part="editor-rail-palette-group"]')].map(
+                (group) => group.querySelectorAll('[role="menuitemradio"]').length,
+            ),
+        ).toEqual([5, 3]);
+        expect(within(menu).getByRole('menuitemradio', { name: 'JSON' })).toBeChecked();
 
-        await waitFor(() => {
-            expect(acts.setFormat).toHaveBeenCalledWith('base64');
-        });
+        fireEvent.click(within(menu).getByRole('menuitemradio', { name: 'Base64' }));
+
+        expect(acts.setFormat).toHaveBeenCalledExactlyOnceWith('base64');
     });
 
     it('offers the preview only for what can be drawn, and says when it is on', () => {
@@ -70,13 +85,17 @@ describe('the band of ResponseBodyBand over a body, with its BodyFormatMenu', ()
         expect(screen.queryByRole('button', { name: 'Preview' })).toBeNull();
 
         cleanup();
-        draw(acts, {}, { preview: false });
+        draw(acts, { preview: false });
         fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
 
         expect(acts.setPreview).toHaveBeenCalledWith(true);
+        expect(screen.getByRole('button', { name: 'Preview' })).toHaveAttribute(
+            'aria-pressed',
+            'false',
+        );
 
         cleanup();
-        draw(acts, {}, { preview: true });
+        draw(acts, { preview: true });
 
         expect(screen.getByRole('button', { name: 'Preview' })).toHaveAttribute(
             'aria-pressed',
@@ -91,9 +110,13 @@ describe('the band of ResponseBodyBand over a body, with its BodyFormatMenu', ()
         fireEvent.click(screen.getByRole('button', { name: 'Wrap long lines' }));
 
         expect(acts.setWrap).toHaveBeenCalledWith(false);
+        expect(screen.getByRole('button', { name: 'Wrap long lines' })).toHaveAttribute(
+            'aria-pressed',
+            'true',
+        );
 
         cleanup();
-        draw(acts, {}, { wrap: null });
+        draw(acts, { wrap: null });
 
         expect(screen.queryByRole('button', { name: 'Wrap long lines' })).toBeNull();
     });
@@ -113,24 +136,5 @@ describe('the band of ResponseBodyBand over a body, with its BodyFormatMenu', ()
         draw(actions({ copy: null }));
 
         expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull();
-    });
-
-    it('says how much is in and asks for more only while the body is partial', () => {
-        const acts = actions();
-
-        draw(acts, { loaded: 262_144, total: 3_145_728 });
-        fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
-
-        expect(acts.loadMore).toHaveBeenCalledTimes(1);
-        expect(document.querySelector('[data-part="response-body-band"]')).toHaveTextContent('of');
-    });
-
-    it('says when the body was too big to lay out', () => {
-        draw(actions(), { laidOut: false });
-
-        expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
-        expect(document.querySelector('[data-part="response-body-band"]')).toHaveTextContent(
-            /too large/i,
-        );
     });
 });

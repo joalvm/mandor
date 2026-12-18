@@ -339,7 +339,7 @@ hereda la barra de `SchemaPane`.
 Con Request abierto: cambiar de tipo no pierde el texto; las sugerencias del editor salen junto al
 cursor, no corridas por la barra; a 300 px de ancho los botones son de 28.
 
-### [ ] Fase 4: La respuesta de Request se lee entera, con sus acciones al lado
+### [x] Fase 4: La respuesta de Request se lee entera, con sus acciones al lado
 
 **Objetivo.** El body de la respuesta ocupa toda la tarjeta y sus acciones están en la misma barra que
 el resto.

@@ -653,6 +653,9 @@ design` comprueba marcado y tokens. Estándar de interfaz e iconos: skills `ui-d
   proveedor va a la derecha y sin menú. Mide por su propio ancho, por contenedor: 28, 32 o 36 px
   de botón, con hueco y radio que salen de él. Tooltips y paletas se abren hacia el editor, nunca
   sobre la barra. Se mueve de lado desde Ajustes o con clic derecho sobre ella.
+  El body de la respuesta de Request la usa para formato, vista previa, ajuste de líneas, copiar y
+  guardar; al pie lleva una línea con cuánto llegó y «Cargar más», que desaparece cuando el body
+  está entero y ordenado.
 - Pestañas de la rejilla: inactiva sin relleno, activa con `surface-tab-active`, nunca acento.
 - Foco sin anillo exterior: `data-focus-frame` recolorea un borde propio de 1 px. Un control se
   rellena (`surface-control`) con borde transparente que el foco recolorea y el error pinta.
