@@ -15,7 +15,7 @@
         "binaryBodyDropped": "{{format}} does not keep the file of this body: it comes back empty",
         "collectionNameAsFolder": "{{format}} keeps the requests at the top of the collection in a folder of its name",
         "collectionsByName": "{{format}} lists the collections by name, not in the order of the workspace",
-        "connectionQueryOffDropped": "{{format}} keeps the query in the url: parameters switched off do not leave",
+        "connectionQueryOffDropped": "{{format}} keeps the query in the URL: parameters switched off do not leave",
         "connectionSettingsDropped": "{{format}} does not keep the settings of this connection: reconnection, keep-alive, size, environment",
         "connectionsInFirstCollection": "{{format}} writes the connections with the first collection",
         "disabledScriptsDropped": "{{format}} cannot switch a script off: the ones switched off do not leave",
