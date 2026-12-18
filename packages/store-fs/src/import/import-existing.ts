@@ -1,5 +1,6 @@
 import {
     chooseByKey,
+    connectionClaimFingerprint,
     connectionWrittenFingerprint,
     environmentFingerprint,
     fingerprintOf,
@@ -63,12 +64,7 @@ function connectionOf(connection: Connection): ExistingResource {
         route: connection.id,
         name: connection.name,
         origin: connection.origin,
-        fingerprint: fingerprintOf({
-            name: connection.name,
-            url: connection.url,
-            transport: connection.transport,
-            headers: connection.headers,
-        }),
+        fingerprint: connectionClaimFingerprint(connection),
         written: connectionWrittenFingerprint(connection.name, connection),
     };
 }

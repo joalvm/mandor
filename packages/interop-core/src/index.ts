@@ -122,6 +122,10 @@ export { withDocumentNotes } from './resource/with-document-notes.js';
 
 export { fingerprintOf } from './plan/fingerprint-of.js';
 export { collectionFingerprint, folderFingerprint } from './resource/collection-fingerprint.js';
+export {
+    connectionClaimFingerprint,
+    type ConnectionClaimParts,
+} from './resource/connection-claim-fingerprint.js';
 export { connectionWrittenOf } from './resource/connection-written.js';
 export { connectionWrittenFingerprint } from './resource/connection-written-fingerprint.js';
 export { environmentFingerprint } from './resource/environment-fingerprint.js';

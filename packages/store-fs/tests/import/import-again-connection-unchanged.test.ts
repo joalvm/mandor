@@ -4,7 +4,12 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { fingerprintOf, type ImportPlan, type ImportResource } from '@mandor/interop-core';
+import {
+    fingerprintOf,
+    type ImportPlan,
+    type ImportResource,
+    websocketConnectionOf,
+} from '@mandor/interop-core';
 import type { Connection } from '@mandor/schema';
 
 import {
@@ -93,6 +98,28 @@ function carried(change: Record<string, unknown> = {}): ImportResource {
     });
 }
 
+/**
+ * A WebSocket request of a Bruno or Insomnia collection, as its mapper makes it: with the query,
+ * notes, auth and subprotocols the workspace keeps beside the four parts it hashes into the claim.
+ */
+function request(): ImportResource {
+    return websocketConnectionOf(
+        {
+            name: 'produccion',
+            url: 'wss://pasarela.example/v1',
+            description: 'Canal de pedidos.',
+            headers: [
+                { key: 'X-Token', value: '{{token}}', enabled: true },
+                { key: 'Sec-WebSocket-Protocol', value: 'v1.pedidos', enabled: true },
+            ],
+            query: [{ key: 'sala', value: '1', enabled: true }],
+            auth: { type: 'bearer', token: '{{token}}' },
+            degradations: [],
+        },
+        { kind: 'insomnia', sourceId: 'wrk_1', route: 'produccion' },
+    );
+}
+
 async function planOf(resource: ImportResource): Promise<ImportPlan> {
     return (await buildImportPlan(root, { name: 'Pasarela', resources: [resource] }, ASK)).plan;
 }
@@ -125,6 +152,7 @@ async function connectionHeld() {
 describe.each([
     ['a server of an AsyncAPI document', server],
     ['a connection of a workspace file of Mandor', carried],
+    ['a WebSocket request of a Bruno or Insomnia collection', request],
 ] as const)('importing %s again that the workspace already holds', (_document, resource) => {
     it('plans it as an update that changes nothing', async () => {
         await importOf(resource());

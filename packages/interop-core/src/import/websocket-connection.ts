@@ -8,7 +8,7 @@ import {
     type RequestLine,
 } from '@mandor/schema';
 
-import { fingerprintOf } from '../plan/fingerprint-of.js';
+import { connectionClaimFingerprint } from '../resource/connection-claim-fingerprint.js';
 import type { ImportResource } from '../resource/import-resource.js';
 import { definedOnly } from './resource-parts.js';
 
@@ -82,12 +82,13 @@ export function websocketConnectionOf(
     where: ConnectionSource,
 ): ImportResource {
     const { subprotocols, rest } = splitSubprotocols(source.headers);
+    const headers = rest.filter((line) => line.key !== '');
     const fields = definedOnly({
         name: source.name,
         url: source.url,
         transport: 'websocket',
         // A line half typed is not a header; one switched off stays, switched off.
-        headers: rest.filter((line) => line.key !== ''),
+        headers,
         params: nothingIf(source.query.length === 0, [...source.query]),
         description: nothingIf(source.description === '', source.description),
         auth: source.auth,
@@ -100,7 +101,16 @@ export function websocketConnectionOf(
         route: where.route,
         name: source.name,
         fields,
-        origin: { kind: where.kind, sourceId: where.sourceId, fingerprint: fingerprintOf(fields) },
+        origin: {
+            kind: where.kind,
+            sourceId: where.sourceId,
+            fingerprint: connectionClaimFingerprint({
+                name: source.name,
+                url: source.url,
+                transport: 'websocket',
+                headers,
+            }),
+        },
         degradations: [...source.degradations, ...urlProblems(source.url)],
     };
 }
