@@ -1,33 +1,17 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
+import {
+    DIALECTS,
+    startDialectServer,
+    startsOf,
+    type Answering,
+    type Dialect,
+} from '../support/graphql-dialects.js';
 import { frameOf } from '../support/graphql-frame.js';
 import { FAST_RECONNECT, GRAPHQL, timelineOf } from '../support/graphql-manager.js';
-import { startScriptedServer, type ScriptedServer } from '../support/graphql-scripted-server.js';
+import type { ScriptedServer } from '../support/graphql-scripted-server.js';
 import { watchManager, type ManagerWatch } from '../support/manager-watch.js';
 import { waitFor } from '../support/wait-for.js';
-
-/** What tells the two protocols apart on the wire: the frames that open, answer and stop an operation. */
-type Dialect = { name: string; protocol: string; start: string; next: string; stop: string };
-
-const DIALECTS: readonly Dialect[] = [
-    {
-        name: 'graphql-transport-ws',
-        protocol: 'graphql-transport-ws',
-        start: 'subscribe',
-        next: 'next',
-        stop: 'complete',
-    },
-    {
-        name: 'the old graphql-ws',
-        protocol: 'graphql-ws',
-        start: 'start',
-        next: 'data',
-        stop: 'stop',
-    },
-];
-
-/** Whether the server answers what it is asked, or only listens: an answer that never comes is the case. */
-type Answering = 'silent' | 'next';
 
 let server: ScriptedServer | undefined;
 let watch: ManagerWatch | undefined;
@@ -39,30 +23,11 @@ afterEach(async () => {
     watch = undefined;
 });
 
-/** A server that acknowledges the greeting and, when it answers, says one `next` and never `complete`. */
-function startServer(dialect: Dialect, answering: Answering): Promise<ScriptedServer> {
-    return startScriptedServer(dialect.protocol, (socket) => {
-        socket.on('message', (data: Buffer) => {
-            const { type, id } = frameOf(data.toString('utf8'));
-
-            if (type === 'connection_init') {
-                socket.send('{"type":"connection_ack"}');
-            }
-
-            if (type === dialect.start && answering === 'next') {
-                socket.send(
-                    JSON.stringify({ type: dialect.next, id, payload: { data: { ok: true } } }),
-                );
-            }
-        });
-    });
-}
-
 async function connect(
     dialect: Dialect,
     answering: Answering,
 ): Promise<{ server: ScriptedServer; watch: ManagerWatch }> {
-    const opened = await startServer(dialect, answering);
+    const opened = await startDialectServer(dialect, answering);
     const watched = watchManager({ reconnect: FAST_RECONNECT });
 
     server = opened;
@@ -70,15 +35,6 @@ async function connect(
     await watched.manager.open({ ...GRAPHQL, url: opened.url });
 
     return { server: opened, watch: watched };
-}
-
-/** How many times the server was asked to run the operation, whichever socket asked. */
-function startsOf(served: ScriptedServer, dialect: Dialect, id: string): number {
-    return served.received().filter((text) => {
-        const frame = frameOf(text);
-
-        return frame.type === dialect.start && frame.id === id;
-    }).length;
 }
 
 function stopsOf(served: ScriptedServer, dialect: Dialect, id: string): number {
@@ -129,6 +85,16 @@ async function behindMarker(
     await waitFor(() => {
         expect(startsOf(served, dialect, marker)).toBe(1);
     });
+}
+
+/** How the timeline says each operation ended that the app gave up: the way, and which one. */
+function endsOf(watched: ManagerWatch): (string | undefined)[][] {
+    return watched.records
+        .filter(
+            (record) =>
+                record.graphql?.message === 'lost' || record.graphql?.message === 'interrupted',
+        )
+        .map((record) => [record.graphql?.message, record.graphql?.operationId]);
 }
 
 function lostOf(watched: ManagerWatch): (string | undefined)[] {
@@ -297,5 +263,43 @@ describe.each(DIALECTS)('the operations a socket lost, over $name', (dialect) =>
         });
 
         expect(lostOf(watched)).toEqual(['mut-5']);
+    });
+
+    /** The server had said nothing: nobody knows if it ran. */
+    it('says an operation the server never answered was lost, and does not write it again', async () => {
+        const { server: served, watch: watched } = await connect(dialect, 'silent');
+
+        await watched.manager.startOperation({
+            connectionId: 'api',
+            operationId: 'mut-6',
+            payload: { query: 'mutation { save }' },
+        });
+        await waitFor(() => {
+            expect(startsOf(served, dialect, 'mut-6')).toBe(1);
+        });
+        await dropAndReturn(served, watched);
+        await behindMarker(dialect, served, watched, 'marker-1');
+
+        expect(endsOf(watched)).toEqual([['lost', 'mut-6']]);
+        expect(startsOf(served, dialect, 'mut-6')).toBe(1);
+    });
+
+    /** The server had answered and the end never came: it ran, and what is unknown is how it ended. */
+    it('says an operation the server answered was interrupted, and does not write it again', async () => {
+        const { server: served, watch: watched } = await connect(dialect, 'next');
+
+        await watched.manager.startOperation({
+            connectionId: 'api',
+            operationId: 'mut-7',
+            payload: { query: 'mutation { save }' },
+        });
+        await waitFor(() => {
+            expect(timelineOf(watched)).toContain('in next mut-7');
+        });
+        await dropAndReturn(served, watched);
+        await behindMarker(dialect, served, watched, 'marker-1');
+
+        expect(endsOf(watched)).toEqual([['interrupted', 'mut-7']]);
+        expect(startsOf(served, dialect, 'mut-7')).toBe(1);
     });
 });

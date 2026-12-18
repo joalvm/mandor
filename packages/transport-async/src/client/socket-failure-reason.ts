@@ -1,8 +1,11 @@
+import { KeepaliveExpiredError } from './keepalive-expired-error.js';
+
 /**
  * Why a socket could not open. The list is closed: the window puts each reason in words of its
  * own, and what the libraries raised stays behind for the log.
  */
-export type SocketFailureReason = 'dns' | 'refused' | 'tls' | 'timeout' | 'rejected' | 'unknown';
+export type SocketFailureReason =
+    'dns' | 'refused' | 'tls' | 'timeout' | 'rejected' | 'keepalive' | 'too-large' | 'unknown';
 
 /** The system codes the network layer raises, each with its reason. A map: the key is not ours. */
 const REASON_OF_CODE = new Map<string, SocketFailureReason>([
@@ -10,6 +13,8 @@ const REASON_OF_CODE = new Map<string, SocketFailureReason>([
     ['EAI_AGAIN', 'dns'],
     ['ECONNREFUSED', 'refused'],
     ['ETIMEDOUT', 'timeout'],
+    // `ws` raises this for a message past the limit of the connection, then closes with 1009.
+    ['WS_ERR_UNSUPPORTED_MESSAGE_LENGTH', 'too-large'],
 ]);
 
 /** Every certificate and handshake code of OpenSSL and of Node's TLS names one of these. */
@@ -63,6 +68,10 @@ function chainOf(error: unknown, depth: number): unknown[] {
 }
 
 function reasonOf(value: unknown): SocketFailureReason | undefined {
+    if (value instanceof KeepaliveExpiredError) {
+        return 'keepalive';
+    }
+
     // A polling request that got an answer: the server spoke HTTP and said no.
     if (typeof value === 'number') {
         return value >= 400 ? 'rejected' : undefined;

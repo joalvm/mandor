@@ -7,15 +7,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildSite, SITE_URL } from '../../site/build-site.mjs';
 
 import { addressesOf, brokenOf, CODES, exists, pagesOf, WORDS } from './support/built-site.mjs';
+import { languageOf } from './support/search-site.mjs';
 
 const BASE = 'https://github.com/usemandor/mandor/releases/download';
-
-/** The language a built page is in, from the folder it sits in. */
-function languageOf(page) {
-    const folder = page.split('/')[0];
-
-    return CODES.slice(1).find((code) => code.toLowerCase() === folder) ?? CODES[0];
-}
 
 /** A release as the API lists it, with an installer per system and its checksums. */
 function release(tag) {
@@ -88,15 +82,27 @@ describe('the built site', () => {
 
             for (const code of CODES) {
                 expect(html, page).toMatch(
-                    new RegExp(`<link rel="alternate" hreflang="${code}" `, 'u'),
-                );
-                expect(html, page).toMatch(
                     new RegExp(`<a href="[^"]*" hreflang="${code}" lang="${code}" `, 'u'),
                 );
             }
 
-            expect(html, page).toContain('<link rel="alternate" hreflang="x-default" ');
             expect(html.match(/ aria-current="true"/gu), page).toHaveLength(1);
+        }
+    });
+
+    it('names every page that is found in every language, and the first one as the default', async () => {
+        const found = pages.filter((page) => page !== '404.html');
+
+        for (const page of found) {
+            const html = await readFile(join(outDir, page), 'utf8');
+
+            for (const code of CODES) {
+                expect(html, page).toMatch(
+                    new RegExp(`<link rel="alternate" hreflang="${code}" `, 'u'),
+                );
+            }
+
+            expect(html, page).toContain('<link rel="alternate" hreflang="x-default" ');
         }
     });
 
@@ -117,7 +123,7 @@ describe('the built site', () => {
             expect(html.match(/<h1[\s>]/gu), page).toHaveLength(1);
             expect(html, page).not.toContain('{{');
             expect(html, page).not.toMatch(/\sstyle="/u);
-            expect(html, page).not.toMatch(/<script\b/u);
+            expect(html, page).not.toMatch(/<script\b(?![^>]*type="application\/ld\+json")/u);
         }
     });
 
@@ -126,7 +132,11 @@ describe('the built site', () => {
             const html = await readFile(join(outDir, page), 'utf8');
             const canonical = /<link rel="canonical" href="([^"]+)"/u.exec(html)?.[1];
 
-            expect(html, page).toContain(`<meta property="og:url" content="${canonical}" />`);
+            // The 404 page has no address of its own to share.
+            if (page !== '404.html') {
+                expect(html, page).toContain(`<meta property="og:url" content="${canonical}" />`);
+            }
+
             expect(html, page).toContain(
                 `<meta property="og:image" content="${SITE_URL}shots/card.png" />`,
             );

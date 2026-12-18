@@ -1,4 +1,10 @@
+import { once } from 'node:events';
+import type { AddressInfo } from 'node:net';
+
 import { afterEach, describe, expect, it } from 'vitest';
+import { WebSocketServer } from 'ws';
+
+import { startEchoServer } from '../support/echo-server.js';
 
 import { startClosingWsServer } from '../support/closing-ws-server.js';
 import { GRAPHQL, timelineOf } from '../support/graphql-manager.js';
@@ -72,5 +78,71 @@ describe('a GraphQL connection whose server asked it to go', () => {
 
         expect(closing.answered()).toBe(true);
         expect(failure).toMatchObject({ name: 'OperationError', reason: 'timeout' });
+    });
+});
+
+/** A drop says why only when Mandor itself cut the line: a server that hung up has no cause. */
+describe('the push of a socket that dropped', () => {
+    const RETRY = { baseMs: 5, ceilingMs: 10, maxAttempts: 1, spread: 0 };
+    const WS = { transport: 'websocket', connectionId: 'gateway' } as const;
+
+    function firstRetry(): ManagerWatch['states'][number] | undefined {
+        return watched?.states.find((push) => push.state === 'reconnecting');
+    }
+
+    it('names the keepalive when the pong never came', async () => {
+        const mute = new WebSocketServer({ host: '127.0.0.1', port: 0, autoPong: false });
+
+        await once(mute, 'listening');
+        server = {
+            close: () =>
+                new Promise((resolve) => {
+                    mute.close(() => {
+                        resolve();
+                    });
+                }),
+        };
+        watched = watchManager({ reconnect: RETRY });
+
+        const { port } = mute.address() as AddressInfo;
+
+        await watched.manager.open({
+            ...WS,
+            url: `ws://127.0.0.1:${String(port)}`,
+            keepalive: { intervalMs: 20, pongTimeoutMs: 40 },
+        });
+        await waitFor(() => {
+            expect(firstRetry()).toBeDefined();
+        });
+
+        expect(firstRetry()).toMatchObject({ reason: 'keepalive' });
+    });
+
+    it('names the limit when a message past it arrived', async () => {
+        const echo = await startEchoServer();
+
+        server = echo;
+        watched = watchManager({ reconnect: RETRY });
+        await watched.manager.open({ ...WS, url: echo.url, maximumMessageSizeBytes: 16 });
+        echo.broadcastText('x'.repeat(64));
+        await waitFor(() => {
+            expect(firstRetry()).toBeDefined();
+        });
+
+        expect(firstRetry()).toMatchObject({ reason: 'too-large' });
+    });
+
+    it('names nothing when the server hung up', async () => {
+        const echo = await startEchoServer();
+
+        server = echo;
+        watched = watchManager({ reconnect: RETRY });
+        await watched.manager.open({ ...WS, url: echo.url });
+        echo.closeClients(4000);
+        await waitFor(() => {
+            expect(firstRetry()).toBeDefined();
+        });
+
+        expect(firstRetry()).not.toHaveProperty('reason');
     });
 });

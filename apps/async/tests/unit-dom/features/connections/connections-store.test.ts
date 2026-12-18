@@ -9,6 +9,7 @@ import {
     selectOpenedAtFor,
     selectRecordingFor,
 } from '../../../../src/renderer/features/connections/index.js';
+import { dialedTargetOf } from '../../../../src/renderer/features/connections/lib/dialed-target.js';
 
 function connection(id: string): Connection {
     return {
@@ -234,5 +235,46 @@ describe('the recordings of the connections store', () => {
             active: false,
             entries: 0,
         });
+    });
+
+    /** The bar compares against it for as long as there is a socket to be wrong about. */
+    it('keeps what the socket was dialed with until it is closed, and through its retries', () => {
+        const store = createConnectionsStore();
+        const target = dialedTargetOf(connection('alpha'));
+
+        store.getState().setDialed('alpha', target);
+
+        for (const state of ['connecting', 'open', 'reconnecting', 'closing'] as const) {
+            store.getState().setConnectionState('alpha', state);
+
+            expect(store.getState().dialed['alpha']).toBe(target);
+        }
+
+        store.getState().setConnectionState('alpha', 'closed');
+
+        expect(store.getState().dialed).toEqual({});
+    });
+
+    it.each(['idle', 'closed', 'error'] as const)(
+        'forgets the target when the state is %s',
+        (state) => {
+            const store = createConnectionsStore();
+
+            store.getState().setDialed('alpha', dialedTargetOf(connection('alpha')));
+            store.getState().setConnectionState('alpha', state);
+
+            expect(store.getState().dialed).toEqual({});
+        },
+    );
+
+    it('forgets the target of a connection that is deleted, and one that is set to none', () => {
+        const store = createConnectionsStore();
+
+        store.getState().setDialed('alpha', dialedTargetOf(connection('alpha')));
+        store.getState().setDialed('beta', dialedTargetOf(connection('beta')));
+        store.getState().setDialed('beta', undefined);
+        store.getState().removeConnection('alpha');
+
+        expect(store.getState().dialed).toEqual({});
     });
 });

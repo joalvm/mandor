@@ -24,6 +24,12 @@ export function openClosureOf(
     return CLOSE_CODE_TELLS_WHY[transport] ? closure : undefined;
 }
 
+/** The open still waiting for its socket, answered: the socket opened. */
+export function settlePendingOpen(connection: Pick<LiveConnection, 'pendingOpen'>): void {
+    connection.pendingOpen?.resolve();
+    connection.pendingOpen = undefined;
+}
+
 /**
  * The open still waiting for its socket, turned down with the reason and the close that ended it.
  * A socket the person closed while it dialled is no failure of the socket: the open learns it

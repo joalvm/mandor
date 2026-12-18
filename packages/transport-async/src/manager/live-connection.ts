@@ -103,15 +103,15 @@ export function openLiveConnection(
     }
 }
 
-/** A fresh client for a retry: same request, same handlers, new socket. */
-export function rewireClient(
-    connection: LiveConnection,
-    handlers: LiveConnectionHandlers,
-): AsyncClient {
-    return clientOf(
+/** The retry: the old client goes, a fresh one opens with the same request and handlers. */
+export function redial(connection: LiveConnection, handlers: LiveConnectionHandlers): void {
+    connection.client.dispose();
+    connection.lastError = undefined;
+    connection.client = clientOf(
         connection.request,
         eventsOf(() => connection, handlers),
     );
+    connection.client.open();
 }
 
 function eventsOf(

@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildSite, SITE_URL } from '../../site/build-site.mjs';
 
 import { brokenOf, CODES, pagesOf, SITE_DIR, WORDS } from './support/built-site.mjs';
+import { sitemapEntriesOf } from './support/search-site.mjs';
 
 /** A copy of the site's source with one language more, written right to left from the first one's pages. */
 async function siteWithArabic() {
@@ -17,7 +18,7 @@ async function siteWithArabic() {
 
     const words = {
         ...WORDS,
-        ar: { ...WORDS[CODES[0]], language: { name: 'العربية', dir: 'rtl' } },
+        ar: { ...WORDS[CODES[0]], language: { name: 'العربية', dir: 'rtl', locale: 'ar_AR' } },
     };
 
     await writeFile(join(siteDir, 'i18n.json'), JSON.stringify(words));
@@ -53,6 +54,19 @@ describe('a language added to the site', () => {
             `<link rel="alternate" hreflang="ar" href="${SITE_URL}ar/docs.html" />`,
         );
         expect(english).toMatch(/<a href="ar\/docs\.html" hreflang="ar" lang="ar" dir="rtl">/u);
+        expect(english).toContain('<meta property="og:locale:alternate" content="ar_AR" />');
+        expect(arabic).toContain('<meta property="og:locale" content="ar_AR" />');
+        expect(arabic).toContain('<meta property="og:locale:alternate" content="en_US" />');
+
+        const entries = await sitemapEntriesOf(outDir);
+        const docs = entries.find(({ loc }) => loc === `${SITE_URL}docs.html`);
+
+        expect(entries.map(({ loc }) => loc)).toContain(`${SITE_URL}ar/docs.html`);
+        expect(docs.alternates.map(({ hreflang }) => hreflang)).toEqual([
+            ...CODES,
+            'ar',
+            'x-default',
+        ]);
 
         const broken = await Promise.all(pages.map((page) => brokenOf(outDir, page)));
 
@@ -74,6 +88,19 @@ describe('a language added to the site', () => {
 
         await expect(buildSite({ siteDir, outDir, releases: [] })).rejects.toThrow(
             'site/i18n.json gives ar no direction',
+        );
+    });
+
+    it('stops the build when it names no locale of Open Graph', async () => {
+        const words = {
+            ...WORDS,
+            ar: { ...WORDS[CODES[0]], language: { name: 'العربية', dir: 'rtl', locale: 'ar' } },
+        };
+
+        await writeFile(join(siteDir, 'i18n.json'), JSON.stringify(words));
+
+        await expect(buildSite({ siteDir, outDir, releases: [] })).rejects.toThrow(
+            'site/i18n.json gives ar no locale',
         );
     });
 });

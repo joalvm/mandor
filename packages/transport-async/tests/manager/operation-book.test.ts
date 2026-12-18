@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
     forgetOperations,
+    leaveBook,
     rejectAnswers,
     type LiveOperation,
     type OperationBook,
@@ -27,6 +28,15 @@ function silent(): { operation: LiveOperation; failure: () => unknown } {
     };
 
     return { operation, failure: () => failure };
+}
+
+afterEach(() => {
+    vi.useRealTimers();
+});
+
+/** A silent operation with its deadline running, the way the manager keeps one. */
+function withDeadline(): LiveOperation {
+    return { ...silent().operation, timer: setTimeout(() => undefined, 30_000) };
 }
 
 describe('the book of live operations', () => {
@@ -56,5 +66,34 @@ describe('the book of live operations', () => {
 
         expect(waiting.failure()).toMatchObject({ reason: 'connection-lost' });
         expect(book.size).toBe(0);
+    });
+});
+
+describe('the deadline of an operation in the book', () => {
+    it('stops with the operation, whichever way it leaves', () => {
+        vi.useFakeTimers();
+
+        const book: OperationBook = new Map([
+            ['rejected', withDeadline()],
+            ['forgotten', withDeadline()],
+            ['left', withDeadline()],
+        ]);
+
+        expect(vi.getTimerCount()).toBe(3);
+        expect(leaveBook(book, 'left')?.answer).toBeDefined();
+        expect(vi.getTimerCount()).toBe(2);
+
+        rejectAnswers(book);
+
+        expect(vi.getTimerCount()).toBe(0);
+
+        book.set('forgotten', withDeadline());
+        forgetOperations(book);
+
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('leaves nothing to clear for an operation the book does not hold', () => {
+        expect(leaveBook(new Map(), 'ghost')).toBeUndefined();
     });
 });

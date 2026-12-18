@@ -7,6 +7,7 @@ import type { ComposerEvent } from '../../../events/composer-events-store.js';
 import { itemPathOfResource } from '../../../events/item-path-of-resource.js';
 import { openSocket } from './open-socket.js';
 import { sendComposerMessage } from './send-composer-message.js';
+import { reconnectConnection } from './reconnect-connection.js';
 import { requestConnectionToggle } from './toggle-connection.js';
 import type { WorkspaceScope } from './workspace-scope.js';
 
@@ -27,11 +28,13 @@ type ConnectionActionsInput = {
 
 /**
  * The actions the panel offers over its connection: the switch that connects or disconnects it,
- * the send of what the composer holds, and the open past a broken script. The requests are built here and nowhere else, so
- * what a send carries — the event it goes to, the ack it waits for — is decided once.
+ * the reconnect to an address edited after the dial, the send of what the composer holds, and the
+ * open past a broken script. The requests are built here and nowhere else, so what a send
+ * carries — the event it goes to, the ack it waits for — is decided once.
  */
 export function connectionActions(input: ConnectionActionsInput): {
     onConnectWithoutScripts: () => void;
+    onReconnect: () => void;
     onSend: (data: string, eventName: string) => void;
     onToggle: () => void;
 } {
@@ -42,6 +45,14 @@ export function connectionActions(input: ConnectionActionsInput): {
         }
 
         fireAndForget(openSocket(input.connection, input.scope, { skipScripts: true }));
+    }
+
+    function onReconnect(): void {
+        if (input.scope === null) {
+            return;
+        }
+
+        fireAndForget(reconnectConnection(input.connection, input.scope));
     }
 
     function onToggle(): void {
@@ -72,5 +83,5 @@ export function connectionActions(input: ConnectionActionsInput): {
         });
     }
 
-    return { onConnectWithoutScripts, onSend, onToggle };
+    return { onConnectWithoutScripts, onReconnect, onSend, onToggle };
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { KeepaliveExpiredError } from '../../src/client/keepalive-expired-error.js';
 import { socketFailureReasonOf } from '../../src/client/socket-failure-reason.js';
 
 /** A Node error as the network layer raises it: a message and the system code beside it. */
@@ -91,6 +92,16 @@ describe('why a socket could not open', () => {
         });
 
         expect(socketFailureReasonOf(wrapped)).toBe('dns');
+    });
+
+    /** Mandor cuts a line itself in two cases, and each says which. */
+    it('names the cut of a mute line and the message past the limit', () => {
+        expect(socketFailureReasonOf(new KeepaliveExpiredError())).toBe('keepalive');
+        expect(
+            socketFailureReasonOf(
+                systemError('Max payload size exceeded', 'WS_ERR_UNSUPPORTED_MESSAGE_LENGTH'),
+            ),
+        ).toBe('too-large');
     });
 
     /** The code is the system's, not ours: a name every object answers to is still unknown. */

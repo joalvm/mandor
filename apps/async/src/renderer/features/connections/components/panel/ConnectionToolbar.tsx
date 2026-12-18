@@ -6,11 +6,18 @@ import type { ConnectionTransport, Environment, Variable } from '@mandor/schema'
 import { AddressBar, AddressEnd, Badge, Button } from '@mandor/ui';
 
 import { useElapsedSince } from '../../hooks/useElapsedSince.js';
+import type { DialedElsewhere } from '../../lib/dialed-target.js';
 import { dotStateFor, type DotState } from '../../lib/dot-state.js';
 import { formatElapsed } from '../../lib/format-elapsed.js';
+import { ConnectedElsewherePill, ReconnectButton } from './ConnectedElsewhere.js';
 import { TransportSelect } from './TransportSelect.js';
 
 type ConnectionToolbarProps = {
+    /**
+     * What the socket was dialed with, when the document says something else now, and which part
+     * differs. Templates as written, never the values they resolve to: they may hold a secret.
+     */
+    dialedElsewhere?: DialedElsewhere | undefined;
     /** The environment the URL resolves its variables against. */
     environment: Environment | undefined;
     /** The environment the connection chose, which may be one the workspace no longer holds. */
@@ -18,6 +25,7 @@ type ConnectionToolbarProps = {
     /** The environments the workspace holds: the ones the connection may choose among. */
     environments: readonly Environment[];
     onEnvironmentChange: (environmentId: string) => void;
+    onReconnect: () => void;
     onToggle: () => void;
     onTransportChange: (transport: ConnectionTransport) => void;
     onUrlChange: (url: string) => void;
@@ -77,10 +85,12 @@ const TOGGLE_OF_STATE: Record<WsState, Toggle> = {
  * recording heads the activity it records.
  */
 export function ConnectionToolbar({
+    dialedElsewhere,
     environment,
     environmentId,
     environments,
     onEnvironmentChange,
+    onReconnect,
     onToggle,
     onTransportChange,
     onUrlChange,
@@ -115,7 +125,12 @@ export function ConnectionToolbar({
                     value={url}
                 />
                 <AddressEnd>
-                    <ConnectionStatePill openedAt={openedAt} wsState={wsState} />
+                    <ConnectionStatePill
+                        dialedElsewhere={dialedElsewhere}
+                        openedAt={openedAt}
+                        wsState={wsState}
+                    />
+                    <ReconnectButton dialedElsewhere={dialedElsewhere} onReconnect={onReconnect} />
                 </AddressEnd>
             </AddressBar>
             <Button loading={pending} onClick={onToggle} size="lg" variant={variant}>
@@ -154,15 +169,20 @@ const PILL_BY_DOT_STATE: Partial<
  * closed connection shows nothing there: the toggle beside already says it can connect.
  */
 function ConnectionStatePill({
+    dialedElsewhere,
     openedAt,
     wsState,
-}: Pick<ConnectionToolbarProps, 'openedAt' | 'wsState'>) {
+}: Pick<ConnectionToolbarProps, 'dialedElsewhere' | 'openedAt' | 'wsState'>) {
     const messages = useMessages('connections');
     const elapsed = useElapsedSince(openedAt);
     const pill = PILL_BY_DOT_STATE[dotStateFor(wsState)];
 
     if (pill === undefined) {
         return null;
+    }
+
+    if (dialedElsewhere !== undefined && wsState === 'open') {
+        return <ConnectedElsewherePill dialedElsewhere={dialedElsewhere} />;
     }
 
     const said =
