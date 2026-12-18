@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { AsyncClientEvents } from '../../src/client/async-client.js';
 import type { SocketIoClientOptions } from '../../src/client/socketio-client.js';
+import { socketFailureReasonOf } from '../../src/client/socket-failure-reason.js';
 import { startSocketIoServer, type SocketIoServer } from '../support/socketio-server.js';
 import { waitFor } from '../support/wait-for.js';
 import { openedSocketIoClient, watchSocketIoClient } from '../support/socketio-client-watch.js';
@@ -62,6 +63,91 @@ describe('the payload and the dial options of a Socket.IO client', () => {
             expect(watched.seen.states.at(-1)).toBe('closed');
         });
         expect(watched.seen.messages).toEqual([]);
+        watched.client.dispose();
+    });
+
+    /** `maxPayload` is a limit of the websocket library: polling has no frames, and ignored it. */
+    it('ends the connection over polling too, with the cause of an event past the limit', async () => {
+        server = await startSocketIoServer();
+        const watched = watchSocketIoClient(server.url, {
+            engineTransport: 'polling-only',
+            maximumPayloadBytes: 1_024,
+        });
+
+        await openedSocketIoClient(watched);
+        server.broadcast('big', 'x'.repeat(4_096));
+
+        await waitFor(() => {
+            expect(watched.seen.states.at(-1)).toBe('closed');
+        });
+        expect(watched.seen.messages).toEqual([]);
+        expect(watched.seen.errors.map(socketFailureReasonOf)).toEqual(['too-large']);
+        expect(watched.seen.closed).toEqual([{ code: 1006, reason: '' }]);
+        watched.client.dispose();
+    });
+
+    it('ends the connection over a websocket with the same cause', async () => {
+        server = await startSocketIoServer();
+        const watched = watchSocketIoClient(server.url, {
+            engineTransport: 'websocket-only',
+            maximumPayloadBytes: 1_024,
+        });
+
+        await openedSocketIoClient(watched);
+        server.broadcast('big', 'x'.repeat(4_096));
+
+        await waitFor(() => {
+            expect(watched.seen.states.at(-1)).toBe('closed');
+        });
+        expect(watched.seen.messages).toEqual([]);
+        expect(watched.seen.errors.map(socketFailureReasonOf)).toEqual(['too-large']);
+        watched.client.dispose();
+    });
+
+    /** The limit is per event, and an event of exactly the size it names is not past it. */
+    it('lets an event of exactly the limit through, in a reply as well as on its own', async () => {
+        server = await startSocketIoServer();
+        const watched = watchSocketIoClient(server.url, {
+            engineTransport: 'polling-only',
+            maximumPayloadBytes: 1_024,
+        });
+
+        await openedSocketIoClient(watched);
+        server.broadcast('edge', 'x'.repeat(1_024));
+        watched.client.send('y'.repeat(1_024), {
+            event: 'echo',
+            ack: { id: 'ack-1', timeoutMs: 5_000 },
+        });
+
+        await waitFor(() => {
+            expect(watched.seen.messages.map((message) => message.event).sort()).toEqual([
+                'echo',
+                'edge',
+            ]);
+        });
+        expect(watched.seen.errors).toEqual([]);
+        watched.client.dispose();
+    });
+
+    it('ends the connection when the answer to an emission is past the limit', async () => {
+        server = await startSocketIoServer();
+        const watched = watchSocketIoClient(server.url, {
+            engineTransport: 'polling-only',
+            maximumPayloadBytes: 1_024,
+        });
+
+        await openedSocketIoClient(watched);
+        server.answer('long:answer', () => ['z'.repeat(2_048)]);
+        watched.client.send('hola', {
+            event: 'long:answer',
+            ack: { id: 'ack-1', timeoutMs: 5_000 },
+        });
+
+        await waitFor(() => {
+            expect(watched.seen.states.at(-1)).toBe('closed');
+        });
+        expect(watched.seen.messages).toEqual([]);
+        expect(watched.seen.errors.map(socketFailureReasonOf)).toEqual(['too-large']);
         watched.client.dispose();
     });
 

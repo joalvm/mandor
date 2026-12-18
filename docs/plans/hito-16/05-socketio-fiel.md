@@ -141,7 +141,7 @@ son.
 
 ```check
 contains packages/transport-async/src/activity/activity-record.ts "args?: number"
-contains packages/transport-async/src/client/socketio-client.ts "function argumentsOf("
+contains packages/transport-async/src/client/socketio-message.ts "function argumentsOf("
 contains packages/i18n/src/lang/es/connections.json "eventNoArguments"
 contains packages/i18n/src/lang/es/connections.json "eventArgumentCount"
 ```
@@ -214,7 +214,7 @@ un registro, no un estado. No cambiar el plazo por defecto.
 
 **Cierre.** `npm run ci:test -- packages/transport-async/tests apps/async/tests/unit-dom/activity`.
 
-### [ ] Fase 4: Los ajustes de Socket.IO solo ofrecen lo que aplica
+### [x] Fase 4: Los ajustes de Socket.IO solo ofrecen lo que aplica
 
 **Objetivo.** El diálogo de una conexión Socket.IO no muestra el latido, y el límite de tamaño
 corta también por `polling`.
@@ -250,4 +250,4 @@ del poll y es otra unidad. No añadir un panel con el latido negociado.
 
 ## Deudas
 
-Ninguna todavía.
+Ninguna.

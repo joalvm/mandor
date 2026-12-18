@@ -38,8 +38,9 @@ export type SocketIoDialOptions = {
     /** Whether wss and https validate the server certificate. Absent means they do. */
     verifyCertificate?: boolean | undefined;
     /**
-     * Largest inbound websocket frame accepted, in bytes; a bigger one closes the connection.
-     * The v2 client does not hand it to its websocket, which keeps the ceiling of `ws`.
+     * Largest inbound event accepted, in bytes; a bigger one closes the connection. A websocket
+     * enforces it on the frame, and the client measures each event itself, so polling is held to
+     * it too. The v2 client does not hand it to its websocket, which keeps the ceiling of `ws`.
      */
     maximumPayloadBytes?: number | undefined;
     /** How long the handshake may take. Absent is the default of the package. */

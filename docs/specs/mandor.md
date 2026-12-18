@@ -119,6 +119,16 @@ lista, número o `null`), igual que lo manda cualquier cliente de Socket.IO; uno
 como texto, y uno de JSON que no se lee como JSON sale como el texto que es. La actividad guarda lo
 escrito.
 
+Lo que llega por Socket.IO llega entero: un evento sin argumentos aparece como «sin datos», uno con
+varios muestra la lista como JSON (los bytes de cada uno, por su tamaño) y dice cuántos eran, y el
+callback con el que un servidor pide respuesta no cuenta como dato. Un ACK que el servidor llama
+sin datos confirma la espera. Si lo llama después de que venciera, la respuesta se enlaza con su
+envío por los últimos 64 plazos vencidos que la conexión recuerda, lleva el tiempo real y se marca
+«tardía»; la fila de «sin respuesta» no se toca, porque la actividad es un registro y no un
+estado. Socket.IO no tiene latido propio que ajustar: el protocolo lo negocia con el servidor, y
+el diálogo de ajustes no ofrece keepalive para esa conexión (lo que ya había guardado se conserva).
+El límite de tamaño de mensaje es por evento y corta también por polling.
+
 Cada fallo tiene un código, y el código elige la frase traducida; el detalle (la línea y la
 columna de un error de sintaxis) viaja como mensaje. Un GraphQL que no sale dice si fue por las
 variables, por la sintaxis o por una suscripción por HTTP. Una dirección que el tipo de conexión
