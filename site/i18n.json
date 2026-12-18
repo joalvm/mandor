@@ -2,7 +2,8 @@
     "en": {
         "language": {
             "name": "English",
-            "dir": "ltr"
+            "dir": "ltr",
+            "locale": "en_US"
         },
         "skip": "Skip to content",
         "nav": {
@@ -16,6 +17,10 @@
         },
         "code": "Source code on GitHub",
         "card": "Mandor Request after sending a POST request: the JSON body on the left and the 201 Created response on the right.",
+        "seo": {
+            "request": "API client for HTTP and GraphQL requests. It saves every collection as plain files you can read, diff and commit, with no account and no cloud of ours.",
+            "realtime": "API client for WebSocket, Socket.IO and GraphQL subscriptions, with every frame in one live log. It saves your work as plain files, with no account and no cloud of ours."
+        },
         "footer": {
             "statement": "Two API clients that keep your work in plain files on your own disk.",
             "legal": "© 2026 Alejandro Vilchez. Free software under the AGPL-3.0-only, with no warranty. Mandor is not affiliated with the owners of the other names this site mentions.",
@@ -70,7 +75,8 @@
     "es": {
         "language": {
             "name": "Español",
-            "dir": "ltr"
+            "dir": "ltr",
+            "locale": "es_LA"
         },
         "skip": "Saltar al contenido",
         "nav": {
@@ -84,6 +90,10 @@
         },
         "code": "Código fuente en GitHub",
         "card": "Mandor Request tras enviar un request POST: el body JSON a la izquierda y la respuesta 201 Created a la derecha.",
+        "seo": {
+            "request": "Cliente de API para requests HTTP y GraphQL. Guarda cada colección en archivos de texto que puedes leer, comparar y commitear, sin cuenta y sin una nube nuestra.",
+            "realtime": "Cliente de API para WebSocket, Socket.IO y suscripciones GraphQL, con cada frame en un solo registro en vivo. Guarda tu trabajo en archivos de texto, sin cuenta y sin una nube nuestra."
+        },
         "footer": {
             "statement": "Dos clientes de API que guardan tu trabajo en archivos de texto en tu propio disco.",
             "legal": "© 2026 Alejandro Vilchez. Software libre bajo la AGPL-3.0-only, sin garantía. Mandor no está afiliado a los titulares de los otros nombres que este sitio menciona.",

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -9,8 +9,11 @@ import { PUBLISHED_CONTRACT_REVISIONS } from '../../packages/schema/src/bundle/b
 import { writeContract } from './contract-files.mjs';
 import { downloadsMarkup } from './downloads-markup.mjs';
 import { downloadsOf } from './downloads.mjs';
-import { alternatesOf, languagesOf, switcherOf } from './languages.mjs';
+import { languagesOf, localesOf, switcherOf } from './languages.mjs';
+import { slugsOfAll } from './page-list.mjs';
 import { escapeHtml, escapeWords, fill, parsePage } from './page-source.mjs';
+import { indexingOf, NOINDEX, robotsOf, SITEMAP_FILE, sitemapOf } from './search.mjs';
+import { structuredDataOf } from './structured-data.mjs';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -18,7 +21,7 @@ const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 export const SITE_URL = 'https://usemandor.com/';
 
 /** What the site serves from its source folder as it is. */
-const ASSETS = ['styles.css', 'fonts', 'shots', 'glyphs'];
+const ASSETS = ['styles.css', 'fonts', 'shots', 'glyphs', 'brand'];
 
 /** The icons of the apps, taken from the apps so the page never shows an outdated one. */
 const ICONS = [
@@ -48,6 +51,11 @@ function fileOf(slug) {
     return slug === 'index' ? 'index.html' : `${slug}.html`;
 }
 
+/** The address of a page in a language, in full: its canonical one, the one the sitemap lists. */
+function addressOf(language, slug) {
+    return `${SITE_URL}${language.folder}${pathOf(slug)}`;
+}
+
 /** One page inside the layout, with every gap of both filled. */
 function render({ layout, page, values, place, name }) {
     const body = fill(page.body, values, name);
@@ -63,36 +71,6 @@ function render({ layout, page, values, place, name }) {
         },
         'site/layout.html',
     );
-}
-
-async function slugsOf(folder) {
-    const names = await readdir(folder);
-
-    return names
-        .filter((name) => name.endsWith('.html'))
-        .map((name) => name.slice(0, -'.html'.length))
-        .sort();
-}
-
-/**
- * The pages every language has: those of the first one. A language with a page more or a page less
- * stops the build, so no switcher or alternate link ever leads to a page that is not there.
- */
-async function slugsOfAll(siteDir, languages) {
-    const [first, ...others] = languages;
-    const slugs = await slugsOf(join(siteDir, 'pages', first.code));
-
-    for (const { code } of others) {
-        const own = await slugsOf(join(siteDir, 'pages', code));
-
-        if (own.join() !== slugs.join()) {
-            throw new Error(
-                `site/pages/${code}/ has not the pages of site/pages/${first.code}/: ${own.join(', ')}.`,
-            );
-        }
-    }
-
-    return slugs;
 }
 
 /** The pages of one language, each written where its address says. */
@@ -126,13 +104,20 @@ async function writeLanguage({
         const source = await readFile(join(siteDir, 'pages', code, `${slug}.html`), 'utf8');
         const page = parsePage(source, name);
         const place = {
-            canonical: `${SITE_URL}${language.folder}${pathOf(slug)}`,
-            alternates: alternatesOf(languages, (to) => `${SITE_URL}${to.folder}${pathOf(slug)}`),
+            indexing: indexingOf({ slug, language, languages, addressOf }),
+            locales: localesOf(languages, language),
             languages: switcherOf(
                 languages,
                 language,
                 (to) => `${language.root}${to.folder}${pathOf(slug)}` || './',
             ),
+            structured: structuredDataOf({
+                slug,
+                siteUrl: SITE_URL,
+                address: addressOf(language, slug),
+                code,
+                words: words[code],
+            }),
         };
 
         await writeFile(
@@ -144,7 +129,8 @@ async function writeLanguage({
 
 /**
  * The page GitHub Pages shows for an address it does not have, in the first language: it can be
- * served from any depth, so every address in it starts at the root of the site.
+ * served from any depth, so every address in it starts at the root of the site. It is no page to
+ * find: it asks to stay out of search results, and names no address of its own, since it has none.
  */
 async function writeMissing({ siteDir, outDir, layout, words, languages }) {
     const page = parsePage(await readFile(join(siteDir, '404.html'), 'utf8'), 'site/404.html');
@@ -160,9 +146,10 @@ async function writeMissing({ siteDir, outDir, layout, words, languages }) {
         t: escapeWords(words[first.code]),
     };
     const place = {
-        canonical: SITE_URL,
-        alternates: alternatesOf(languages, (to) => `${SITE_URL}${to.folder}`),
+        indexing: NOINDEX,
+        locales: localesOf(languages, first),
         languages: switcherOf(languages, first, (to) => `${root}${to.folder}`),
+        structured: '',
     };
 
     await writeFile(
@@ -171,10 +158,16 @@ async function writeMissing({ siteDir, outDir, layout, words, languages }) {
     );
 }
 
+/** What a crawler reads at the root: where it may go, and every page of the site by language. */
+async function writeSearchFiles({ outDir, languages, slugs }) {
+    await writeFile(join(outDir, 'robots.txt'), robotsOf(SITE_URL));
+    await writeFile(join(outDir, SITEMAP_FILE), sitemapOf({ slugs, languages, addressOf }));
+}
+
 /**
  * Writes the site into `outDir`: the pages of each language around the layout, the 404 page,
- * the shared files, the published revisions of the contract of the workspace file (its `schemas/`
- * folder) and the icons of the apps.
+ * `robots.txt` and the sitemap, the shared files, the published revisions of the contract of the
+ * workspace file (its `schemas/` folder) and the icons of the apps.
  *
  * @param {{
  *     siteDir?: string;
@@ -214,6 +207,7 @@ export async function buildSite({
     }
 
     await writeMissing({ siteDir, outDir, layout, words, languages });
+    await writeSearchFiles({ outDir, languages, slugs });
 
     for (const asset of ASSETS) {
         await cp(join(siteDir, asset), join(outDir, asset), { recursive: true });
