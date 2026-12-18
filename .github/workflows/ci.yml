@@ -2,18 +2,21 @@
 #
 # The merge queue builds the exact tree that lands on main, the base with every entry ahead of it
 # and this one, and runs this workflow on it once. No run on main repeats it and no pull request
-# has to be brought up to date. The pull request runs a subset of what the queue runs and nothing
-# the queue does not: a pull request must not fail on something the queue would let through.
+# has to be brought up to date.
+#
+# The pull request answers with Linux alone. It runs a subset of what the queue runs and nothing
+# the queue does not: a pull request must not fail on something the queue would let through. The
+# queue adds Windows and macOS, as far as the files of the change reach them
+# (`tools/ci/changed-scope.mjs`), and the label `ci:full` asks a pull request for the same ahead
+# of the queue. The label is read when the run starts: add it, then rerun the workflow.
 #
 # `gate` is the only check this workflow owes `main`. It waits for every job, so jobs can be
-# added, renamed or split without touching the protection.
+# added, renamed or split without touching the ruleset in `.github/rulesets/main.json`.
 #
 # A minute of Windows is billed as two and one of macOS as ten, and most failures fail on every
-# system alike. Linux checks run beside the tests and build, on independent runners. The
-# `verify (ubuntu-latest)` job joins both results before another system starts, each with the
-# part its system can change, on the build Linux made.
-#
-# Every check is a job of its own and not a cell of a matrix, so each reports under a plain name.
+# system alike. Linux checks run beside the tests and build, on independent runners, and no other
+# system starts until both have passed, each with the part its system can change, on the build
+# Linux made.
 #
 # A fix that only touches e2e tests does not repeat what Windows and macOS already proved on an
 # earlier commit of the pull request: `tools/ci/reused-checks.mjs`. The queue repeats nothing: it
@@ -72,6 +75,7 @@ jobs:
             e2e-macos-async: ${{ steps.scope.outputs.e2e-macos-async }}
             e2e-macos-sync: ${{ steps.scope.outputs.e2e-macos-sync }}
             cli: ${{ steps.scope.outputs.cli }}
+            full: ${{ steps.scope.outputs.full }}
         env:
             NODE_OPTIONS: --max-old-space-size=4096
         steps:
@@ -85,10 +89,11 @@ jobs:
               with:
                   node-version: 26
                   cache: npm
-            # Which windows the change has to open. The labels come from the pull request as it
-            # is now: the ones in the event are the ones it had when it was pushed, and a rerun
-            # reads the same event again. A queue entry has no pull request and no labels: it reads
-            # the range the queue built, and answers by the files alone.
+            # Which windows the change has to open, and whether the pull request asked for the
+            # other systems with `ci:full`. The labels come from the pull request as it is now:
+            # the ones in the event are the ones it had when it was pushed, and a rerun reads the
+            # same event again. A queue entry has no pull request and no labels: it reads the range
+            # the queue built, answers by the files alone, and runs the other systems by its event.
             - id: scope
               env:
                   CI_EVENT: ${{ github.event_name }}
@@ -142,42 +147,17 @@ jobs:
             - run: npx vitest run '--project=node*' apps/cli packages/runner
             - run: node tools/cli/smoke-cli.mjs apps/cli/dist/mandor.mjs
 
-    # A skipped or cancelled prerequisite is not success; always() ensures its failure is reported
-    # instead of making this job skip too.
-    verify-linux:
-        name: verify (ubuntu-latest)
-        needs: [checks-linux, tests-linux]
-        if: always()
-        runs-on: ubuntu-latest
-        timeout-minutes: 2
-        outputs:
-            e2e: ${{ needs.tests-linux.outputs.e2e }}
-            macos: ${{ needs.tests-linux.outputs.macos }}
-            verify-windows: ${{ needs.tests-linux.outputs.verify-windows }}
-            e2e-windows-async: ${{ needs.tests-linux.outputs.e2e-windows-async }}
-            e2e-windows-sync: ${{ needs.tests-linux.outputs.e2e-windows-sync }}
-            e2e-macos-async: ${{ needs.tests-linux.outputs.e2e-macos-async }}
-            e2e-macos-sync: ${{ needs.tests-linux.outputs.e2e-macos-sync }}
-        steps:
-            - env:
-                  CHECKS_RESULT: ${{ needs.checks-linux.result }}
-                  TESTS_RESULT: ${{ needs.tests-linux.result }}
-              run: |
-                  node -e "
-                  const results = { checks: process.env.CHECKS_RESULT, tests: process.env.TESTS_RESULT };
-
-                  if (Object.values(results).some((result) => result !== 'success')) {
-                      console.error('Linux verification did not pass:', results);
-                      process.exit(1);
-                  }
-                  "
-
+    # What Windows and macOS add, which the pull request runs only when it asks with `ci:full` and
+    # the queue always runs: `github.event_name == 'merge_group'` or the label, on top of what the
+    # scope of the change decided. Each waits for both Linux jobs to pass, and the `success()` a
+    # job without a status function carries is what holds it back otherwise.
+    #
     # What Windows can change is what touches its disk, its paths and its processes: the node
     # tests. The static checks, the window tests and coverage answer the same on every system.
     verify-windows:
         name: verify (windows-latest)
-        needs: verify-linux
-        if: needs.verify-linux.outputs.verify-windows == 'true'
+        needs: [checks-linux, tests-linux]
+        if: needs.tests-linux.outputs.verify-windows == 'true' && (github.event_name == 'merge_group' || needs.tests-linux.outputs.full == 'true')
         runs-on: windows-latest
         timeout-minutes: 15
         steps:
@@ -192,10 +172,11 @@ jobs:
             - run: npm ci --ignore-scripts
             - run: npm run test:node
 
+    # Linux opens its window in the pull request too: it is the one every change can run.
     e2e-linux:
         name: e2e (ubuntu-latest)
-        needs: verify-linux
-        if: needs.verify-linux.outputs.e2e == 'true'
+        needs: [checks-linux, tests-linux]
+        if: needs.tests-linux.outputs.e2e == 'true'
         runs-on: ubuntu-latest
         # Both apps run back to back on one machine: their suites take some thirteen minutes.
         timeout-minutes: 20
@@ -208,8 +189,8 @@ jobs:
     # Separate machines give both apps their own focus, clipboard and Electron processes.
     e2e-windows-async:
         name: e2e async (windows-latest)
-        needs: verify-linux
-        if: needs.verify-linux.outputs.e2e-windows-async == 'true'
+        needs: [checks-linux, tests-linux]
+        if: needs.tests-linux.outputs.e2e-windows-async == 'true' && (github.event_name == 'merge_group' || needs.tests-linux.outputs.full == 'true')
         runs-on: windows-latest
         timeout-minutes: 20
         steps:
@@ -222,8 +203,8 @@ jobs:
 
     e2e-windows-sync:
         name: e2e sync (windows-latest)
-        needs: verify-linux
-        if: needs.verify-linux.outputs.e2e-windows-sync == 'true'
+        needs: [checks-linux, tests-linux]
+        if: needs.tests-linux.outputs.e2e-windows-sync == 'true' && (github.event_name == 'merge_group' || needs.tests-linux.outputs.full == 'true')
         runs-on: windows-latest
         timeout-minutes: 20
         steps:
@@ -234,27 +215,6 @@ jobs:
               with:
                   app: sync
 
-    e2e-windows:
-        name: e2e (windows-latest)
-        needs: [verify-linux, e2e-windows-async, e2e-windows-sync]
-        if: always() && needs.verify-linux.result == 'success' && needs.verify-linux.outputs.e2e == 'true'
-        runs-on: ubuntu-latest
-        timeout-minutes: 2
-        steps:
-            - env:
-                  # An app left out because an earlier run proved it counts as passed.
-                  ASYNC_RESULT: ${{ needs.verify-linux.outputs.e2e-windows-async == 'true' && needs.e2e-windows-async.result || 'success' }}
-                  SYNC_RESULT: ${{ needs.verify-linux.outputs.e2e-windows-sync == 'true' && needs.e2e-windows-sync.result || 'success' }}
-              run: |
-                  node -e "
-                  const results = { async: process.env.ASYNC_RESULT, sync: process.env.SYNC_RESULT };
-
-                  if (Object.values(results).some((result) => result !== 'success')) {
-                      console.error('Windows e2e did not pass:', results);
-                      process.exit(1);
-                  }
-                  "
-
     # Only where the app meets the system, or with the label `e2e:macos`, and not again once an
     # earlier commit proved it: the rule is in `tools/ci/changed-scope.mjs`. Each app on its own
     # runner: both in a row outlast any ceiling worth having on a hosted Mac. One Mac takes twice
@@ -262,8 +222,8 @@ jobs:
     # retry cut short takes with it the reason the first try failed.
     e2e-macos-async:
         name: e2e async (macos-latest)
-        needs: verify-linux
-        if: needs.verify-linux.outputs.e2e-macos-async == 'true'
+        needs: [checks-linux, tests-linux]
+        if: needs.tests-linux.outputs.e2e-macos-async == 'true' && (github.event_name == 'merge_group' || needs.tests-linux.outputs.full == 'true')
         runs-on: macos-latest
         timeout-minutes: 20
         steps:
@@ -276,8 +236,8 @@ jobs:
 
     e2e-macos-sync:
         name: e2e sync (macos-latest)
-        needs: verify-linux
-        if: needs.verify-linux.outputs.e2e-macos-sync == 'true'
+        needs: [checks-linux, tests-linux]
+        if: needs.tests-linux.outputs.e2e-macos-sync == 'true' && (github.event_name == 'merge_group' || needs.tests-linux.outputs.full == 'true')
         runs-on: macos-latest
         timeout-minutes: 20
         steps:
@@ -288,29 +248,10 @@ jobs:
               with:
                   app: sync
 
-    e2e-macos:
-        name: e2e (macos-latest)
-        needs: [verify-linux, e2e-macos-async, e2e-macos-sync]
-        if: always() && needs.verify-linux.result == 'success' && needs.verify-linux.outputs.macos == 'true'
-        runs-on: ubuntu-latest
-        timeout-minutes: 2
-        steps:
-            - env:
-                  # An app left out because an earlier run proved it counts as passed.
-                  ASYNC_RESULT: ${{ needs.verify-linux.outputs.e2e-macos-async == 'true' && needs.e2e-macos-async.result || 'success' }}
-                  SYNC_RESULT: ${{ needs.verify-linux.outputs.e2e-macos-sync == 'true' && needs.e2e-macos-sync.result || 'success' }}
-              run: |
-                  node -e "
-                  const results = { async: process.env.ASYNC_RESULT, sync: process.env.SYNC_RESULT };
-
-                  if (Object.values(results).some((result) => result !== 'success')) {
-                      console.error('macOS e2e did not pass:', results);
-                      process.exit(1);
-                  }
-                  "
-
     # The one check `main` requires of this workflow. A job its own condition skipped passes: the
-    # change did not need it. One that failed or was cancelled fails the gate, and the job is named.
+    # change did not need it, or the pull request did not ask for it. One that failed or was
+    # cancelled fails the gate, and the job is named. A job that never started because one it waits
+    # for failed is skipped as well, and the one that failed is named instead.
     # `needs` reaches the script through the environment and never through its text.
     gate:
         name: gate
@@ -318,15 +259,12 @@ jobs:
             - checks-linux
             - tests-linux
             - cli-node22
-            - verify-linux
             - verify-windows
             - e2e-linux
             - e2e-windows-async
             - e2e-windows-sync
-            - e2e-windows
             - e2e-macos-async
             - e2e-macos-sync
-            - e2e-macos
         if: always()
         runs-on: ubuntu-latest
         timeout-minutes: 2

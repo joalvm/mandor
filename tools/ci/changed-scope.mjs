@@ -6,9 +6,13 @@
  * billed at a multiple: Windows at two, macOS at ten. A change of prose opens none. A change of
  * code opens Linux and Windows. macOS opens only where the app meets the system, or when the pull
  * request carries the label `e2e:macos`. A job that does not run reports as skipped, and a skipped
- * job passes the check it is named after. On top of that, a fix leaves out what an earlier run
- * already proved (`reused-checks.mjs`). Apart from the windows, the command line runs on the oldest
- * node it accepts when the change reaches what it ships.
+ * job passes the gate. On top of that, a fix leaves out what an earlier run already proved
+ * (`reused-checks.mjs`). Apart from the windows, the command line runs on the oldest node it
+ * accepts when the change reaches what it ships.
+ *
+ * Whether Windows and macOS start at all is the workflow's decision, not this script's: the merge
+ * queue starts them, and a pull request only when it carries the label `ci:full`. This script says
+ * only whether the label is there (`full`).
  *
  * Usage, in a workflow: `node tools/ci/changed-scope.mjs` with `QA_BASE` (the base to diff
  * against), `QA_LABELS` (the labels of the pull request, as JSON), `HEAD_REF`, `HEAD_SHA`,
@@ -29,6 +33,9 @@ import { appPaths } from '../publish/app-paths.mjs';
 import { readReusedChecks } from './reused-checks.mjs';
 
 const LABEL = 'e2e:macos';
+
+/** What a pull request asks with to run the other systems as the merge queue will. */
+const FULL_LABEL = 'ci:full';
 
 /** Text for readers, which no window draws. */
 const PROSE = [/^docs\//u, /^skills\//u, /\.md$/u];
@@ -90,7 +97,8 @@ export function scopeOf(files, labels) {
 
 /**
  * What this run starts: the scope of the change, less what an earlier run proved. A label is a
- * request to run, and an earlier run does not answer it.
+ * request to run, and an earlier run does not answer it. `full` is the one label that starts
+ * nothing here: it tells the workflow the pull request wants the other systems.
  *
  * @param {{ e2e: boolean; macos: boolean }} scope
  * @param {ReadonlySet<string>} reused the names of the checks an earlier run proved
@@ -101,6 +109,7 @@ export function checksToRun(scope, reused, labels) {
     const asked = labels.includes(LABEL);
 
     return {
+        full: labels.includes(FULL_LABEL),
         e2e: scope.e2e,
         macos: scope.macos,
         'verify-windows': !reused.has('verify (windows-latest)'),

@@ -12,6 +12,7 @@ describe('what a pull request runs once its earlier proof is read (checksToRun)'
 
     it('runs every check with nothing to reuse', () => {
         expect(checksToRun(FULL, new Set(), [])).toEqual({
+            full: false,
             e2e: true,
             macos: true,
             'verify-windows': true,
@@ -26,6 +27,7 @@ describe('what a pull request runs once its earlier proof is read (checksToRun)'
         const reused = new Set(['verify (windows-latest)', 'e2e sync (windows-latest)']);
 
         expect(checksToRun(FULL, reused, [])).toEqual({
+            full: false,
             e2e: true,
             macos: true,
             'verify-windows': false,
@@ -54,8 +56,27 @@ describe('what a pull request runs once its earlier proof is read (checksToRun)'
         expect(checks['e2e-macos-sync']).toBe(true);
     });
 
+    /**
+     * The label asks a pull request for what the queue will run. It adds no check of its own: the
+     * windows still open only where the files reach them, and the label of macOS keeps its meaning.
+     */
+    it('tells the workflow a pull request asked for what the queue runs, and only by the label', () => {
+        const scope = { e2e: false, macos: false };
+
+        expect(checksToRun(scope, new Set(), ['ci:full'])).toMatchObject({
+            full: true,
+            e2e: false,
+            macos: false,
+            'e2e-windows-async': false,
+            'e2e-macos-sync': false,
+        });
+        expect(checksToRun(scope, new Set(), ['e2e:macos']).full).toBe(false);
+        expect(checksToRun(scope, new Set(), ['ci:fullest', 'full']).full).toBe(false);
+    });
+
     it('opens no window a change of prose does not reach, with nothing reused', () => {
         expect(checksToRun({ e2e: false, macos: false }, new Set(), [])).toEqual({
+            full: false,
             e2e: false,
             macos: false,
             'verify-windows': true,
@@ -234,6 +255,18 @@ describe('the range a run reads (runRange)', () => {
                 QA_LABELS: '["e2e:macos"]',
             }),
         ).toEqual({ base: 'aaaa111', head: 'bbbb222', labels: [] });
+    });
+
+    /** The queue never asks by label: the workflow runs the other systems there by the event. */
+    it('counts no label of a queue entry, `ci:full` included', () => {
+        const { labels } = runRange({
+            CI_EVENT: 'merge_group',
+            QA_BASE: 'a',
+            HEAD_SHA: 'b',
+            QA_LABELS: '["ci:full"]',
+        });
+
+        expect(checksToRun({ e2e: true, macos: true }, new Set(), labels).full).toBe(false);
     });
 
     it.each([{ HEAD_SHA: 'bbbb222' }, { QA_BASE: 'aaaa111' }, {}])(

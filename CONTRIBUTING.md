@@ -69,20 +69,31 @@ tree, uncommitted changes included.
   that run only (`tools/workspace/coverage-clock.mjs`). Runtime integration tests cannot supply
   coverage missing from a pure package. `npm run test:node` still runs every Node project on Windows.
 - Touching a `package.json` or the lockfile reinstalls inside the image: minutes. Group edits.
-- Pull requests to `main` run the same gates in GitHub Actions, with end-to-end on Linux and
-  Windows, and macOS when the change touches the system layer.
-  Linux runs `verify:checks` beside `verify:tests-build` on separate runners. The protected
-  `verify (ubuntu-latest)` check succeeds only when both jobs succeed; failure, cancellation or
-  skipping keeps it red. Windows verification and all end-to-end jobs wait for that aggregate;
-  end-to-end jobs reuse the Linux build. Local `verify` keeps the complete gate in order on one
+- A pull request to `main` runs the quick half of the gates in GitHub Actions, on Linux:
+  `verify:checks` beside `verify:tests-build` on separate runners, and the end-to-end of both apps
+  in order, on the build the tests made. Local `verify` keeps the complete gate in order on one
   machine.
-  Windows end-to-end runs each app on its own runner, keeping focus and clipboard independent;
-  macOS does the same, because both apps in a row outlast the job ceiling on a hosted Mac. The
-  protected `e2e (windows-latest)` and `e2e (macos-latest)` checks require success from both.
-  Linux runs both apps in order through the same action.
-  A commit that only touches e2e tests does not repeat the Windows and macOS checks an earlier
-  commit of the pull request left green; Linux always runs. To repeat a check with no new commit,
-  `gh run rerun <run> --failed` runs only what failed.
+- A pull request is merged with "Merge when ready", which puts it in the merge queue
+  (`gh pr merge <n> --squash --auto` does the same). The queue builds the exact merge, the base
+  with every entry ahead of it and this one, and runs the workflow on it once. Windows runs the
+  node tests and the end-to-end of each app; macOS runs the end-to-end of each app where the
+  change reaches the system layer. Each app has a runner of its own: both in a row outlast the job
+  ceiling on a hosted Mac, and Windows keeps focus and clipboard apart. `main` receives the merge
+  only if that run passes, and nothing runs again on `main`. A pull request does not have to be up
+  to date with `main`.
+- The label `ci:full` asks a pull request for what the queue will run, ahead of it. The label is
+  read when a run starts, so add it and then rerun the workflow. `e2e:macos` adds macOS to such
+  a run.
+- A pull request owes two checks: `gate`, which waits for every job of `ci.yml` (a job its own
+  condition skipped passes; one that failed or was cancelled fails it, named), and
+  `contribution rules`. Jobs are added, renamed or split without touching the ruleset in
+  `.github/rulesets/main.json`, which is the source of what `main` requires.
+- A failure that is not the change's, a flaky test, takes the pull request out of the queue: queue
+  it again. Catch that test with the `flakes` workflow and fix it in its own pull request.
+- In a `ci:full` run, a commit that only touches e2e tests does not repeat the Windows and macOS
+  checks an earlier commit of the pull request left green; Linux always runs, and the queue
+  repeats nothing. To repeat a check with no new commit, `gh run rerun <run> --failed` runs only
+  what failed.
 
 ## Layout
 
