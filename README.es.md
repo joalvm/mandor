@@ -4,75 +4,106 @@
 
 # Mandor
 
-**Clientes de API que viven en tu disco.**
+**El cliente de APIs que vive en tu disco.**
 
-Sin cuenta. Sin nube nuestra. Sin telemetría.<br />
-Tus requests, sockets y secretos se quedan en tu máquina, en archivos que puedes leer.
+Envía HTTP, GraphQL, WebSocket y Socket.IO desde dos apps de escritorio rápidas.<br />
+Sin cuenta. Sin nube nuestra. Sin telemetría. Gratis y de código abierto.
 
-[English](README.md) · **Español** · [Sitio web](https://usemandor.com/es/) · [Patrocina](#patrocina-mandor)
+[**Descargar**](https://usemandor.com/es/#download) · [Sitio web](https://usemandor.com/es/) · [English](README.md) · [Patrocinar](#patrocina-mandor)
 
 </div>
 
----
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/shots/request-dark-1920.webp" />
+  <img src="site/shots/request-light-1920.webp" width="100%" alt="Mandor Request tras enviar POST {{baseUrl}}/v1/orders: el body JSON del pedido a la izquierda y la respuesta 201 Created en 16 ms a la derecha." />
+</picture>
 
-> [!NOTE]
-> **Instaladores sin firmar.** Los instaladores todavía no llevan certificado de firma de código:
-> Windows y macOS preguntan una vez antes de abrirlos. [Instalar](#instalar) dice cómo, y cómo
-> comprobar que un archivo es el que construyó este repositorio. Para enterarte de cada release:
-> **Watch → Custom → Releases**.
+## Ábrelo y envía
 
-## Por qué Mandor
+Casi todos los clientes de APIs nacieron como herramientas y se volvieron plataformas: un inicio
+de sesión antes de tu primer request, tus colecciones en la nube de otro, un plan de pago para la
+función que usaste ayer.
 
-Casi todos los clientes de API empezaron como herramientas y terminaron como plataformas: un
-login antes del primer request, tus colecciones en la nube de otro, un plan de pago para lo que
-ayer usabas gratis.
+Mandor va al revés. Lo abres, escribes una URL y envías. Todo lo que construyes es un archivo
+simple en una carpeta tuya, y todo funciona sin conexión, hoy y dentro de diez años.
 
-Mandor va en la otra dirección.
+|                           | **Mandor**                                  | **Un cliente de APIs típico en la nube** |
+| ------------------------- | ------------------------------------------- | ---------------------------------------- |
+| Antes del primer envío    | nada                                        | una cuenta y un inicio de sesión         |
+| Dónde vive tu trabajo     | archivos YAML y Markdown en tu disco        | los servidores del proveedor             |
+| Sincronizar con tu equipo | un repositorio que ya tienes, sin licencias | un plan por usuario                      |
+| Secretos                  | el almacén seguro de tu sistema operativo   | la nube del proveedor                    |
+| Telemetría                | ninguna                                     | casi siempre                             |
+| Precio                    | gratis y de código abierto                  | un plan gratis y luego una suscripción   |
 
-- **Abres y trabajas.** No hay registro, porque no hay nada en qué registrarse.
-- **Tu trabajo son archivos.** YAML y Markdown planos en una carpeta tuya. Los lees, los comparas,
-  los respaldas; borras la app y te quedas con todo.
-- **Sincronización de equipo sin proveedor.** Apuntas un workspace a un repositorio que ya tienes
-  y Mandor lo mantiene al día en segundo plano, con tus credenciales. Sin comandos, sin jerga, sin
-  licencias por persona.
-- **Dos apps enfocadas en vez de una saturada.** Un request y un socket vivo son trabajos
-  distintos. Cada uno tiene un banco de trabajo hecho a su medida.
+## Dos apps, cada una hecha para su trabajo
 
-## Dos apps, una familia
+Un request que responde una vez y un socket que sigue hablando son trabajos distintos, así que
+cada uno tiene su propio banco de trabajo en vez de una sola ventana abarrotada. Instala una o las
+dos: comparten colecciones, entornos, docs y sincronización.
 
-|                                                               |                                                                                                                                                                                                                                |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| <img src="apps/sync/resources/icon.png" width="64" alt="" />  | **Mandor Request** — para todo lo que responde una vez.<br />HTTP y GraphQL, con historial, cookies, OAuth 2.0, ejemplos de respuesta, validación por esquema y snippets de código. Importa OpenAPI, Postman, HAR y curl.      |
-| <img src="apps/async/resources/icon.png" width="64" alt="" /> | **Mandor Realtime** — para todo lo que sigue hablando.<br />WebSocket y Socket.IO (v2 a v4, con acknowledgements), con registro de actividad en vivo, reconexión, grabación de sesiones y esquema por mensaje. Habla AsyncAPI. |
+### Mandor Request: para todo lo que responde una vez
 
-Comparten colecciones, entornos, docs y sincronización, y se instalan por separado. Usa una o las
-dos.
+- **HTTP con todos los métodos**, incluido el nuevo `QUERY`, y la URL enviada tal como la
+  escribiste, codificada una sola vez.
+- **GraphQL** con autocompletado desde el esquema del servidor y la documentación de cada tipo
+  junto al editor.
+- **Entornos y variables.** `{{baseUrl}}` pasa de Local a Staging con un clic. Una variable que no
+  definiste queda como texto y nunca bloquea un envío.
+- **OAuth 2.0** con PKCE o client credentials, configurado una vez en una colección o una carpeta
+  y heredado por todo lo que tiene debajo.
+- **Cookies** guardadas y devueltas como lo haría un navegador, y un **historial** de cada envío
+  con su respuesta, privado y que nunca se sincroniza.
+- **Validación con JSON Schema** del body, marcada mientras escribes; genera un esquema desde una
+  respuesta con un clic.
+- **Snippets de código** en curl, PowerShell, fetch, axios, PHP, Python, Go, Java y C#.
+- **Trae tus colecciones.** Importa OpenAPI (incluido 3.2), Postman, Insomnia, Bruno, HAR y curl.
+  Si importas el mismo documento más tarde, solo se actualiza lo que cambió.
 
-## Qué trae
+### Mandor Realtime: para todo lo que sigue hablando
 
-**Colecciones que cargan su contexto.** Las carpetas guardan sus propios docs, variables, auth y
-headers, y todo lo que cuelga de ellas los hereda.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/shots/realtime-dark-1920.webp" />
+  <img src="site/shots/realtime-light-1920.webp" width="100%" alt="Mandor Realtime conectado a un servidor Socket.IO: el mensaje order:update en el compositor y la Actividad con cada evento enviado y su acknowledgement." />
+</picture>
 
-**Entornos y variables.** `{{variables}}` en cualquier parte, resueltas por entorno. Marcas un
-valor como secreto y va al almacenamiento seguro de tu sistema operativo: nunca se escribe en tus
-archivos y nunca se sincroniza.
+- **WebSocket, Socket.IO (v2 a v4) y GraphQL sobre WebSocket**, cada conexión guardada con su URL,
+  sus headers y su entorno.
+- **Una actividad en vivo** con cada marco que entra y sale, su tiempo y el detalle completo de
+  cada mensaje.
+- **Socket.IO bien hecho.** El JSON sale como valor, los eventos llegan enteros y cada
+  acknowledgement queda enlazado al mensaje que responde, aunque llegue tarde.
+- **Reconexión que te dice por qué** cayó una conexión, y grabación de sesiones.
+- **Esquemas por mensaje** que revisan lo que envías.
+- **AsyncAPI de ida y vuelta.** Importa un documento como conexiones y mensajes listos para usar,
+  o exporta tu workspace como uno.
 
-**Sincronización en la que no hay que pensar.** Los cambios de dos personas se unen campo por
-campo. Si ambas editaron lo mismo, Mandor muestra las dos versiones lado a lado y tú eliges. Nunca
-pisa el historial del otro lado.
+## Lo que comparten las dos apps
 
-**Scripts, en sandbox.** JavaScript antes y después de un request para firmar, encadenar o
-comprobar. Corren en un sandbox aislado: sin sistema de archivos, sin módulos, sin acceso a la app. Un
-script que llegó de otra persona no corre hasta que lo apruebas en tu máquina.
+**Colecciones que llevan su contexto.** Las carpetas tienen sus propias variables, auth, headers y
+docs, y todo lo que está debajo los hereda.
 
-**Trae tu trabajo contigo.** Importa y exporta workspaces completos de Postman, Insomnia y Bruno,
-además de documentos OpenAPI y AsyncAPI.
+**Secretos que no se mueven.** Marca un valor como secreto y va al almacén seguro de tu sistema.
+Nunca se escribe en tus archivos ni se sincroniza.
 
-**Docs junto a las llamadas.** Las páginas Markdown viven en el workspace, al lado de los requests
-que explican.
+**Sincronización sin proveedor.** Apunta tu trabajo a un repositorio que ya tienes. Mandor lo
+mantiene sincronizado en segundo plano con tus propias credenciales, sin comandos y sin jerga.
+Cuando dos personas editan el mismo campo, ves las dos versiones lado a lado y eliges. Nunca
+reescribe la historia del otro lado.
 
-**Una herramienta de escritorio de verdad.** Pestañas, paneles divididos, paleta de comandos y navegación
-pensada para el teclado. En español e inglés.
+**Scripts en un sandbox.** JavaScript antes y después de un request, para firmar, encadenar o
+probar. Los scripts corren aislados, sin sistema de archivos, sin módulos y sin acceso a la app, y
+un script que vino de otra persona espera tu aprobación. Los detalles están en
+[SCRIPTS.md](SCRIPTS.md).
+
+**Docs junto a las llamadas.** Páginas Markdown, con diagramas Mermaid, viven en el workspace al
+lado de los requests que explican.
+
+**Entra y sal cuando quieras.** Exporta un workspace, una colección o una carpeta como OpenAPI,
+AsyncAPI, Postman, Insomnia, Bruno o un archivo de Mandor. Nada te retiene aquí salvo la app misma.
+
+**Una herramienta de escritorio de verdad.** Pestañas, paneles divididos, paleta de comandos,
+navegación con teclado, temas claro y oscuro, en inglés y en español.
 
 ## Tus datos, a la vista
 
@@ -80,30 +111,39 @@ pensada para el teclado. En español e inglés.
 mandor.yaml
 workspaces/
   pagos/
-    collections/     requests y eventos, un archivo cada uno
+    collections/     requests y mensajes, un archivo cada uno
     environments/    variables por entorno, sin los secretos
     connections/     sockets (Mandor Realtime)
     docs/            páginas Markdown
 ```
 
-Sin base de datos, sin binarios opacos, sin candado. Si Mandor desapareciera mañana, tu trabajo
-seguiría abriendo en cualquier editor de texto.
+Sin base de datos, sin binarios, sin encierro. Si Mandor desapareciera mañana, tu trabajo seguiría
+abriéndose en cualquier editor de texto.
 
-## Correr en terminal y CI
+Un workspace entero también cabe en un archivo del [formato abierto](https://usemandor.com/es/open-format.html),
+cuyo JSON Schema está publicado, así que tu editor lo completa y lo revisa:
 
-`mandor`, la línea de comandos, corre las colecciones de Mandor Request con sus scripts y tests, y
-sale con un código que dice cómo fue. Necesita Node 22.19 o posterior.
+```yaml
+# yaml-language-server: $schema=https://usemandor.com/schemas/workspace/1.1.1/workspace.schema.json
+```
+
+## El mismo trabajo, en tu terminal y en CI
+
+`mandor`, la línea de comandos, corre tus colecciones con sus scripts y tests, y termina con un
+código que tu pipeline entiende. Necesita Node 22.19 o posterior.
 
 ```sh
 npm install -g @usemandor/cli
-mandor ls                                  # cada workspace de esta máquina, con nombres e ids
-mandor run "Pagos/Pedidos" --env Staging
+mandor ls                                          # todos los workspaces de esta máquina
+mandor run "Pagos/Pedidos" --env Staging           # una colección, una carpeta o un request
+mandor import openapi.yaml --workspace Pagos       # OpenAPI, Postman, Insomnia, Bruno, HAR, AsyncAPI
+mandor export Pagos --format openapi --out openapi.yaml
+mandor validate pagos.mandor.yaml                  # revisa un archivo contra el formato abierto
 ```
 
-Desde cualquier carpeta lee lo que las apps muestran en esta máquina. En una máquina sin ellas,
-como un job de CI, apúntalo con `--repo` a la carpeta donde se sincroniza tu trabajo. Los secretos
-llegan solo de `--var` o de variables llamadas `MANDOR_VAR_<NOMBRE>`, y ningún reporte los
-imprime. En GitHub Actions:
+En una terminal el reporte se dibuja en vivo y a color; `--json` imprime un solo documento JSON
+para otro programa. Los secretos solo llegan por `--var` o por variables llamadas
+`MANDOR_VAR_<NOMBRE>`, y ningún reporte los imprime. En GitHub Actions:
 
 ```yaml
 - uses: actions/checkout@v7
@@ -124,31 +164,29 @@ imprime. En GitHub Actions:
       path: reports # mandor-results.json y mandor-junit.xml
 ```
 
-En una terminal el reporte se dibuja en vivo y con color; `--json` imprime en su lugar un
-documento JSON para un programa. `mandor run --help` lista cada opción.
+Mantén al día tu OpenAPI publicado: `mandor export --check` no escribe nada y falla cuando el
+archivo de tu repositorio ya no coincide con la colección de la que sale.
 
-## Usar con agentes
+## Deja que tu agente de IA lo use
 
-`mandor mcp` sirve los workspaces de esta máquina a un agente de IA por MCP: los lee, crea y
-actualiza colecciones, requests, mensajes y conexiones, importa documentos de API y borra lo que
-hizo. Cada edición comprueba que nada cambió desde que el agente lo leyó, y queda en la historia
-que Mandor sincroniza. Agrégalo a tu agente una vez:
+`mandor mcp` sirve tus workspaces a un agente de IA por MCP. El agente los lee, crea y actualiza
+colecciones, requests, mensajes y conexiones, e importa documentos de APIs. Cada edición comprueba
+que nada cambió desde que el agente leyó, y queda en la historia que Mandor sincroniza.
 
 ```sh
 claude mcp add mandor -- npx -y @usemandor/cli mcp
 ```
 
-Nada sale a la red si no lo permites:
+Nada sale a la red salvo que lo permitas:
 
-| Flag                  | Deja al agente                                                     |
+| Opción                | Deja al agente                                                     |
 | --------------------- | ------------------------------------------------------------------ |
-| `--allow-execute`     | enviar requests y correr colecciones, a la url escrita en cada una |
+| `--allow-execute`     | enviar requests y correr colecciones, a la URL escrita en cada uno |
 | `--allow-secrets-env` | enviar secretos, leídos de `MANDOR_VAR_<NOMBRE>` del servidor      |
 | `--allow-scripts`     | correr los scripts y tests de lo que envía                         |
 
 El valor de un secreto nunca llega al agente. La skill `mandor` le enseña al agente a trabajar con
-Mandor por el servidor y por la línea de comandos. Instálala desde [skills.sh](https://skills.sh)
-como cualquier skill; agrega `-g` para usarla en todo proyecto:
+Mandor; instálala desde [skills.sh](https://skills.sh), con `-g` para todos tus proyectos:
 
 ```sh
 npx skills add usemandor/mandor
@@ -156,39 +194,31 @@ npx skills add usemandor/mandor
 
 ## Principios
 
-- **Local primero.** Todo funciona sin conexión, para siempre. Nada que hoy funcione en local
-  pasará a exigir un servidor.
-- **Sin cuenta.** Ni ahora, ni después como venta adicional.
+- **Local primero.** Todo funciona sin conexión, siempre. Nada de lo que hoy funciona en local va
+  a exigir un servidor.
+- **Sin cuenta.** Ni ahora ni como venta adicional más adelante.
 - **Sin telemetría.** Las apps no envían nada sobre ti ni sobre tu trabajo. Además del tráfico que
-  tú envías, solo preguntan a GitHub si hay una versión nueva, y en modo **Manual** ni eso hasta
-  que lo pidas.
-- **Los secretos no se mueven.** Un valor que marcas como secreto nunca sale de tu máquina.
-- **Nada corre a tus espaldas.** El código que no escribiste no se ejecuta hasta que lo dices.
-
-## Plataformas
-
-Windows (instalador), macOS (dmg) y Linux (AppImage, deb). Las actualizaciones llegan por canales
-estable y beta, y tú eliges cuál; una instalación de una beta sigue las betas hasta que eliges
-estable. En Windows y desde el AppImage la app se actualiza sola. En macOS y desde el deb te avisa
-de la versión nueva y abre la página para descargarla.
+  tú envías, solo preguntan a GitHub si hay una versión nueva, y en modo **Manual** ni eso.
+- **Tus secretos son tuyos.** Un valor que marcas como secreto nunca sale de tu máquina.
+- **Nada corre a tus espaldas.** El código que no escribiste no corre hasta que lo digas.
 
 ## Instalar
 
-Mandor está en beta, y cada release hasta hoy lo es. Una app instalada como 0.1.0 sigue el canal
-estable: elige **Beta** en **Ajustes → Actualizaciones** para recibir las próximas.
+Windows (instalador), macOS (dmg) y Linux (AppImage, deb). Mandor está en **beta**: descarga la
+última versión de cada app desde el [sitio web](https://usemandor.com/es/#download) o desde
+[Releases](https://github.com/usemandor/mandor/releases). En Windows y con el AppImage la app se
+actualiza sola; en macOS y con el deb te avisa cuando hay una versión nueva.
 
-Cada app tiene sus propios releases: la [web](https://usemandor.com/es/#download) ofrece
-el último de **Mandor Request** y de **Mandor Realtime**, y
-[Releases](https://github.com/usemandor/mandor/releases) los lista todos. Mientras las apps no lleven
-certificado, el sistema pregunta antes del primer arranque:
-
-- **Windows.** SmartScreen dice que protegió tu PC: elige **Más información → Ejecutar de todas
-  formas**. Con Control inteligente de aplicaciones activado, Windows no ejecuta ninguna app sin
-  firma.
-- **macOS.** El primer arranque se rechaza. Abre **Ajustes del Sistema → Privacidad y seguridad**
-  y elige **Abrir igualmente** junto al nombre de la app. Pregunta una sola vez.
-- **Linux.** Haz ejecutable el AppImage y ábrelo, o instala el deb con
-  `sudo apt install ./<archivo>.deb`.
+> [!NOTE]
+> **Instaladores sin firma.** Los instaladores todavía no llevan certificado de firma de código,
+> así que el sistema pregunta una vez antes del primer arranque:
+>
+> - **Windows.** SmartScreen dice que protegió tu PC: elige **Más información → Ejecutar de todas
+>   formas**. Con Smart App Control activo, Windows no ejecuta ninguna app sin firma.
+> - **macOS.** El primer arranque se rechaza. Abre **Configuración del Sistema → Privacidad y
+>   seguridad** y elige **Abrir igualmente** junto al nombre de la app.
+> - **Linux.** Haz ejecutable el AppImage y córrelo, o instala el deb con
+>   `sudo apt install ./<archivo>.deb`.
 
 Cada release lleva `SHA256SUMS` y una atestación de procedencia: GitHub firma que cada archivo
 salió del workflow de release de este repositorio, en ese tag. Con la
@@ -198,34 +228,31 @@ salió del workflow de release de este repositorio, en ese tag. Con la
 gh attestation verify <archivo> --repo usemandor/mandor
 ```
 
+Para enterarte de cada release: **Watch → Custom → Releases**.
+
 ## Patrocina Mandor
 
-Mandor es gratis y lo seguirá siendo. Lo construye y mantiene una sola persona en su tiempo libre.
-Si te ahorra tiempo a ti o a tu equipo,
-[patrocinarlo en GitHub](https://github.com/sponsors/joalvm) lo mantiene en marcha. El patrocinio
-paga:
+Mandor es gratis y seguirá siéndolo. Lo construye y mantiene una sola persona. Si te ahorra tiempo
+a ti o a tu equipo, [patrocinarlo en GitHub](https://github.com/sponsors/joalvm) lo mantiene en
+marcha. El patrocinio paga:
 
-- **Instaladores firmados.** Una cuenta de desarrollador de Apple y un certificado de firma de
-  código para Windows, para que el sistema deje de advertirte antes del primer arranque.
-- **Tiempo para mantener dos apps y una línea de comandos** en Windows, macOS y Linux.
+- **Instaladores firmados**: una cuenta de Apple Developer y un certificado de firma para Windows,
+  para que el sistema deje de avisarte antes del primer arranque.
+- **Tiempo** para mantener dos apps y una línea de comandos en Windows, macOS y Linux.
 
 Un patrocinio único ayuda tanto como uno mensual, y una empresa puede patrocinar desde su
-organización de GitHub, con su logo en este README. ¿No puedes patrocinar? Una estrella, un
-reporte de error o recomendarlo a un colega también ayuda.
+organización de GitHub, con su logo en este README. ¿No puedes patrocinar? Una estrella, un reporte
+de error o una recomendación a un colega también ayudan.
 
 ## Contribuir
 
-Los pull requests son bienvenidos. [CONTRIBUTING.md](CONTRIBUTING.md) explica cómo está
-organizado el código y qué gates tiene que pasar un cambio; tu primer pull request te pide firmar
-el [CLA](CLA.md). Cómo funcionan los scripts y qué permite su sandbox: [SCRIPTS.md](SCRIPTS.md).
-Las vulnerabilidades se reportan en privado, como describe [SECURITY.md](SECURITY.md).
+Los pull requests son bienvenidos. [CONTRIBUTING.md](CONTRIBUTING.md) explica cómo está organizado
+el código y qué gates debe pasar un cambio; tu primer pull request te pide firmar el
+[CLA](CLA.md). Las vulnerabilidades se reportan en privado, como describe
+[SECURITY.md](SECURITY.md). Los issues están abiertos: cuéntanos qué hace mal tu cliente actual.
 
-## Código abierto
+## Licencia
 
 Mandor es software libre bajo la [GNU Affero General Public License v3.0 only](LICENSE).
-Copyright (C) 2026 Alejandro Vilchez.
-
-Los issues están abiertos: cuéntanos en qué falla tu cliente actual.
-
-Los nombres y logos son marcas y no están cubiertos por la licencia: ver
-[TRADEMARKS.md](TRADEMARKS.md).
+Copyright (C) 2026 Alejandro Vilchez. Los nombres y logos son marcas y no están cubiertos por la
+licencia: ver [TRADEMARKS.md](TRADEMARKS.md).
