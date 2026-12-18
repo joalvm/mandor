@@ -171,7 +171,7 @@ describe('mandor export', () => {
         );
 
         expect(code).toBe(EXIT_CODE.failed);
-        expect(err.text()).toContain('later.yaml is not what the workspace exports now');
+        expect(err.text()).toContain('later.yaml is not there: the same command without --check');
         await expect(stat(file)).rejects.toThrow();
     });
 
