@@ -30,8 +30,13 @@ export type SocketIoServer = {
      * finds out at its next one, which asks for a session nobody knows.
      */
     cutClients(): void;
-    /** Emits one named event to every client, the way a server push looks. */
-    broadcast(event: string, data?: unknown): void;
+    /** Emits one named event to every client, with the arguments given: none, one or several. */
+    broadcast(event: string, ...data: unknown[]): void;
+    /**
+     * Emits one named event to every client the way a server that wants an answer does: the
+     * callback rides as the last argument, and nobody calls it.
+     */
+    ask(event: string, ...data: unknown[]): void;
     /** Names one event the server neither echoes nor answers, the way a silent peer looks. */
     ignore(event: string): void;
     /** Names one event the server receives and acks with no payload, the way a laconic peer does. */
@@ -149,14 +154,13 @@ export async function startSocketIoServer(port?: number): Promise<SocketIoServer
                 socket.conn.close(true);
             }
         },
-        broadcast: (event, data) => {
-            if (data === undefined) {
-                emitNamed(server)(event);
-
-                return;
+        broadcast: (event, ...data) => {
+            emitNamed(server)(event, ...data);
+        },
+        ask: (event, ...data) => {
+            for (const socket of clients) {
+                emitNamed(socket)(event, ...data, () => undefined);
             }
-
-            emitNamed(server)(event, data);
         },
         ignore: (event) => {
             ignored.add(event);

@@ -122,6 +122,7 @@ function FrameRow({ entry }: ConnectionMessageRowProps) {
                 <FrameName name={name} />
                 <FrameLate late={record.late} />
                 <FrameEvent event={record.event} />
+                <FrameArguments args={record.args} />
                 <span
                     className="min-w-0 flex-1 truncate text-text-secondary"
                     data-part="activity-preview"
@@ -179,6 +180,27 @@ function FrameEvent({ event }: { event: ActivityRecord['event'] }) {
             data-part="activity-event"
         >
             {event}
+        </span>
+    );
+}
+
+/**
+ * The mark of an event that did not carry exactly one argument: without it, an empty preview
+ * reads as a payload that got lost, and a list of several as one value.
+ */
+function FrameArguments({ args }: { args: ActivityRecord['args'] }) {
+    const messages = useMessages('connections');
+
+    if (args === undefined) {
+        return null;
+    }
+
+    const label =
+        args === 0 ? messages('eventNoArguments') : messages('eventArgumentCount', { count: args });
+
+    return (
+        <span className="shrink-0 text-text-secondary" data-part="activity-args">
+            {label}
         </span>
     );
 }

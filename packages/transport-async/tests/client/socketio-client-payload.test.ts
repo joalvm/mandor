@@ -192,7 +192,7 @@ describe('the payload and the dial options of a Socket.IO client', () => {
         client.dispose();
     });
 
-    it('ignores an inbound event that carries no payload at all', async () => {
+    it('reports an inbound event that carries no payload, in the order it arrived', async () => {
         server = await startSocketIoServer();
         const seen: unknown[] = [];
         const client = clientOf({
@@ -207,15 +207,14 @@ describe('the payload and the dial options of a Socket.IO client', () => {
             expect(client.state).toBe('open');
         });
 
-        // One connection delivers in order: once the event sent after it lands, the empty one
-        // has been read, and whatever it was going to do is done.
+        // One connection delivers in order: the empty event is read before the one sent after it.
         server.broadcast('ping-none');
         server.broadcast('json', { after: true });
 
         await waitFor(() => {
-            expect(seen).toHaveLength(1);
+            expect(seen).toHaveLength(2);
         });
-        expect(seen).toEqual(['{"after":true}']);
+        expect(seen).toEqual(['', '{"after":true}']);
         client.dispose();
     });
 });

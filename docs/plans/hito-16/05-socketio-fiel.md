@@ -134,7 +134,7 @@ tocar WebSocket ni GraphQL.
 **Cierre.** `npm run ci:test -- packages/transport-async/tests/client apps/async/tests/unit-node/main/ws`
 y `npm run ci:e2e -- socketio-path.spec.ts`.
 
-### [ ] Fase 2: Un evento llega entero, con ninguno o con varios argumentos
+### [x] Fase 2: Un evento llega entero, con ninguno o con varios argumentos
 
 **Objetivo.** `emit('tick')` y `emit('moved', 1, { x: 2 })` aparecen en la actividad como lo que
 son.

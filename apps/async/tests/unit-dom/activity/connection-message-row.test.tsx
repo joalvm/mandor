@@ -6,7 +6,7 @@ import { ConnectionMessageRow } from '../../../src/renderer/activity/components/
 import { messageEntryOf } from '../support/activity-entries.js';
 
 type RecordExtra =
-    | { event?: string; replyTo?: string; elapsedMs?: number }
+    | { event?: string; replyTo?: string; elapsedMs?: number; args?: number }
     | { replyTo: string; timedOut: true; event?: string }
     | { binary: true };
 
@@ -123,6 +123,26 @@ describe('one row of the timeline', () => {
         await act(() => Promise.resolve());
 
         expect(screen.getByText('chat:message')).toBeVisible();
+    });
+
+    /** Nothing came with the event: an empty preview alone would read as a payload that got lost. */
+    it('says an event arrived with no data, beside its name', () => {
+        draw('', { event: 'ping', args: 0 });
+
+        expect(screen.getByText('sin datos')).toHaveAttribute('data-part', 'activity-args');
+        expect(screen.getByText('ping')).toBeVisible();
+    });
+
+    it('counts the arguments of an event that carried several', () => {
+        draw('["created",{"id":1}]', { event: 'order', args: 2 });
+
+        expect(screen.getByText('2 argumentos')).toHaveAttribute('data-part', 'activity-args');
+    });
+
+    it('says nothing of the arguments of an event that carried one', () => {
+        draw('{"id":1}', { event: 'order' });
+
+        expect(screen.queryByText(/argumento|sin datos/u)).toBeNull();
     });
 
     it('says nothing about events when the transport carries none', () => {

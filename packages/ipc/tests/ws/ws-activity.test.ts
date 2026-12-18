@@ -96,6 +96,27 @@ describe('ws:activity push', () => {
         expect(wsActivityPushSchema.parse(push)).toEqual(push);
     });
 
+    /** An event with no argument and one with several say how many, or the window sees an empty one. */
+    it('carries how many arguments an event arrived with, and accepts a record that says nothing', () => {
+        const push = {
+            connectionId: 'gateway',
+            environmentId: null,
+            records: [
+                { direction: 'in', data: '', at: 1, event: 'ping', args: 0 },
+                { direction: 'in', data: '["a","b"]', at: 2, event: 'order', args: 2 },
+                { direction: 'in', data: '{}', at: 3, event: 'order' },
+            ],
+        };
+
+        expect(wsActivityPushSchema.parse(push)).toEqual(push);
+        expect(
+            wsActivityPushSchema.safeParse({
+                ...push,
+                records: [{ direction: 'in', data: '', at: 1, args: -1 }],
+            }).success,
+        ).toBe(false);
+    });
+
     /** A GraphQL socket reads its frames: the timeline groups them by the operation they belong to. */
     it('carries what a GraphQL socket made of a frame, and the operation it belongs to', () => {
         const push = {

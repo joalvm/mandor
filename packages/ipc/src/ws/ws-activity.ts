@@ -52,6 +52,11 @@ export type ActivityRecord = {
     /** How long the answer took, measured from the emission it answers. */
     elapsedMs?: number | undefined;
     /**
+     * How many arguments the event carried, when it was not exactly one: none, or several. A
+     * frame with one says nothing here, and neither does a transport without events.
+     */
+    args?: number | undefined;
+    /**
      * What a GraphQL socket made of the frame: its kind, and the operation it belongs to. The
      * frames of the socket itself — the greeting, a ping — belong to none.
      */
@@ -70,6 +75,7 @@ const activityRecordSchema = z.object({
     timedOut: z.boolean().optional(),
     schemaUnmet: z.boolean().optional(),
     elapsedMs: z.number().int().nonnegative().optional(),
+    args: z.number().int().nonnegative().optional(),
     graphql: z
         .object({
             message: z.enum(GRAPHQL_FRAME_KINDS),

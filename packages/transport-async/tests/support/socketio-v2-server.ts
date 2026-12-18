@@ -17,6 +17,8 @@ export type SocketIoV2Server = {
     lastHeaders: () => Record<string, unknown> | undefined;
     /** The arguments each event arrived with, typed as they came, in the order they arrived. */
     receivedArgs: () => unknown[][];
+    /** Emits one named event to every client, with the arguments given: none, one or several. */
+    push: (event: string, ...args: unknown[]) => void;
     close: () => Promise<void>;
 };
 
@@ -148,6 +150,7 @@ export async function startSocketIoV2Server({ secure = false } = {}): Promise<So
     const sockets = new WebSocketServer({ server: http, path: '/socket.io/' });
     const close = closer(http);
     const heard: unknown[][] = [];
+    const joined = new Set<WebSocket>();
     let query: Record<string, unknown> | undefined;
     let headers: Record<string, unknown> | undefined;
     let namespace: string | undefined;
@@ -157,6 +160,10 @@ export async function startSocketIoV2Server({ secure = false } = {}): Promise<So
         query = Object.fromEntries(new URL(request.url ?? '/', 'http://v2').searchParams);
         headers = request.headers;
         namespace = '/';
+        joined.add(socket);
+        socket.once('close', () => {
+            joined.delete(socket);
+        });
         socket.on('message', (data: Buffer, isBinary: boolean) => {
             if (!isBinary) {
                 namespace = admit(socket, data.toString()) ?? namespace;
@@ -184,6 +191,11 @@ export async function startSocketIoV2Server({ secure = false } = {}): Promise<So
         lastHeaders: () => headers,
         lastNamespace: () => namespace,
         receivedArgs: () => heard,
+        push: (event, ...args) => {
+            for (const socket of joined) {
+                socket.send(`42${JSON.stringify([event, ...args])}`);
+            }
+        },
         close: async () => {
             sockets.close();
             await close();
