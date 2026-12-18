@@ -47,7 +47,7 @@ describe('the band over the detail of an entry', () => {
 
         expect(band).toHaveClass('h-section');
         expect(screen.getByText('Recibido')).toHaveClass('font-semibold');
-        expect(band).toHaveTextContent(`56 B·${formatActivityTime(AT, 'en')}`);
+        expect(band).toHaveTextContent(`56 B · ${formatActivityTime(AT, 'en')}`);
     });
 
     it('names a frame that left as sent', () => {

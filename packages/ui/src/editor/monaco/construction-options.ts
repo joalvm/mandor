@@ -42,6 +42,8 @@ const SHARED: CodeOptions = {
     detectIndentation: false,
     editContext: false,
     fixedOverflowWidgets: true,
+    // The bar is four pixels wide: the mark of the cursor in it reads as a stray dot by the rail.
+    hideCursorInOverviewRuler: true,
     minimap: { enabled: false },
     scrollBeyondLastLine: false,
     // Four pixels, as every box of the window that scrolls draws its bar (`base.css`).

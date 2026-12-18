@@ -15,8 +15,9 @@ type SettingInheritanceLineProps = {
     inheritance: SettingInheritance;
 };
 
+// The air inside the border keeps the focus frame off the letters it surrounds.
 const LINK =
-    'cursor-pointer rounded-sm border border-transparent text-text-secondary underline underline-offset-2 hover:text-text-primary';
+    'cursor-pointer rounded-sm border border-transparent px-pad-toggle text-text-secondary underline underline-offset-2 hover:text-text-primary';
 
 /**
  * The line under a control that says whose value it shows. While it follows the default it
@@ -29,7 +30,7 @@ export function SettingInheritanceLine({ inheritance }: SettingInheritanceLinePr
     if (reset !== undefined) {
         return (
             <button
-                className="inline-flex cursor-pointer items-center gap-gap-icon-text rounded-sm border border-transparent text-xs text-text-secondary hover:text-text-primary"
+                className="inline-flex cursor-pointer items-center gap-gap-icon-text rounded-sm border border-transparent px-pad-toggle text-xs text-text-secondary hover:text-text-primary"
                 data-focus-frame=""
                 data-part="setting-reset"
                 onClick={reset.onReset}

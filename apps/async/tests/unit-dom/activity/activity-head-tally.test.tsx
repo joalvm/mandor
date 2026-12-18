@@ -37,6 +37,6 @@ describe('the tally beside the title of the timeline', () => {
     it('says nothing moved while the timeline is empty', () => {
         render(<ActivityTally entries={[]} />);
 
-        expect(byPart('activity-tally')).toHaveTextContent('0↓0·0 B·↑0·0 B');
+        expect(byPart('activity-tally')).toHaveTextContent('0↓0·0 B · ↑0·0 B');
     });
 });

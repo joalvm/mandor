@@ -53,10 +53,10 @@ function TooBigNote({ laidOut }: { laidOut: boolean }) {
 
     return (
         <p
-            className="flex h-row shrink-0 items-center truncate px-pad-panel text-text-secondary"
+            className="flex h-row shrink-0 items-center px-pad-panel text-text-secondary"
             data-part="frame-payload-too-big"
         >
-            {messages('payloadTooBig')}
+            <span className="min-w-0 truncate">{messages('payloadTooBig')}</span>
         </p>
     );
 }
@@ -145,13 +145,15 @@ function DumpHeadNote({ frame, limit }: { frame: Frame; limit: number }) {
 
     return (
         <p
-            className="flex h-row shrink-0 items-center truncate px-pad-panel text-text-secondary"
+            className="flex h-row shrink-0 items-center px-pad-panel text-text-secondary"
             data-part="frame-dump-head"
         >
-            {messages('dumpHead', {
-                shown: formatByteSize(limit, language),
-                total: formatByteSize(total, language),
-            })}
+            <span className="min-w-0 truncate">
+                {messages('dumpHead', {
+                    shown: formatByteSize(limit, language),
+                    total: formatByteSize(total, language),
+                })}
+            </span>
         </p>
     );
 }
