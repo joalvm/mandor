@@ -1,9 +1,8 @@
 import { useMessages } from '@mandor/i18n';
-import { IconButton, Popover, PopoverPanel, PopoverTrigger } from '@mandor/ui';
-import { useState } from 'react';
 
 import { SendTargetButton } from '../../../../outbound/components/panel/SendTargetButton.js';
-import { onlyLiveTarget } from '../../../../outbound/only-live-target.js';
+import { SendTargetPopover } from '../../../../outbound/components/panel/SendTargetPopover.js';
+import { useSendChoices } from '../../../../outbound/hooks/useSendChoices.js';
 import type { OutboundTarget } from '../../../../outbound/outbound-port.js';
 
 type MessageSendProps = {
@@ -14,55 +13,18 @@ type MessageSendProps = {
 
 /**
  * Where this message goes. One live connection is not a choice and takes it without asking;
- * several are, and so is having none, because then the choice is which one to open. Which one
- * was picked last time is never remembered: it would turn a send into a surprise the day two
- * are up.
+ * several are, and so is having none, because then the choice is which one to open.
  */
 export function MessageSend({ onSend, targets }: MessageSendProps) {
-    const messages = useMessages('messages');
-    const [choices, setChoices] = useState<OutboundTarget[] | null>(null);
-
-    function onOpenChange(open: boolean): void {
-        if (!open) {
-            setChoices(null);
-
-            return;
-        }
-
-        const found = targets();
-        const only = onlyLiveTarget(found);
-        const live = found.filter((each) => each.live);
-
-        if (only !== undefined) {
-            onSend(only);
-
-            return;
-        }
-
-        setChoices(live.length === 0 ? found : live);
-    }
+    const { choices, onOpenChange, pick } = useSendChoices({ liveFirst: true, onSend, targets });
 
     return (
-        <Popover onOpenChange={onOpenChange} open={choices !== null}>
-            <PopoverTrigger>
-                <IconButton icon="send" label={messages('send')} />
-            </PopoverTrigger>
-            <PopoverPanel label={messages('sendTargets')}>
-                <div className="flex flex-col" data-part="message-send">
-                    <SendNowhere choices={choices} />
-                    {(choices ?? []).map((each) => (
-                        <SendTargetButton
-                            key={each.id}
-                            onPick={(target) => {
-                                setChoices(null);
-                                onSend(target);
-                            }}
-                            target={each}
-                        />
-                    ))}
-                </div>
-            </PopoverPanel>
-        </Popover>
+        <SendTargetPopover choices={choices} onOpenChange={onOpenChange}>
+            <SendNowhere choices={choices} />
+            {(choices ?? []).map((each) => (
+                <SendTargetButton key={each.id} onPick={pick} target={each} />
+            ))}
+        </SendTargetPopover>
     );
 }
 

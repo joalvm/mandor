@@ -87,12 +87,6 @@ export function MessagePanel() {
                     // Blank is not a channel: the field goes off the file instead of holding ''.
                     edit({ channel: channel.trim() === '' ? undefined : channel });
                 }}
-                onPayloadTypeChange={(payloadType) => {
-                    edit({ payloadType });
-                }}
-                onSend={onSend}
-                payloadType={current.payloadType}
-                targets={() => outboundPort()?.targets() ?? []}
             />
             <MessageStrip
                 description={current.description ?? ''}
@@ -103,16 +97,22 @@ export function MessagePanel() {
                 onPayloadChange={(payload) => {
                     edit({ payload });
                 }}
+                onPayloadTypeChange={(payloadType) => {
+                    edit({ payloadType });
+                }}
                 onSchemaChange={(schema) => {
                     edit({ schema });
                 }}
                 onSectionChange={setSection}
+                onSend={onSend}
                 payload={current.payload}
                 payloadLanguage={payloadLanguage(current.payloadType, current.payload)}
+                payloadType={current.payloadType}
                 resource={resource}
                 schema={current.schema ?? ''}
                 section={section}
                 schemaLint={schemaLint}
+                targets={() => outboundPort()?.targets() ?? []}
             />
         </div>
     );

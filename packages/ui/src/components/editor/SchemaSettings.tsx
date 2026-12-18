@@ -6,9 +6,9 @@ import {
     type StrictnessState,
 } from '@mandor/validate';
 
-import { IconButton } from '../button/IconButton.js';
 import { Dialog } from '../dialog/Dialog.js';
 import { DialogBody } from '../dialog/DialogBody.js';
+import { EditorRailButton } from '../rail/EditorRailButton.js';
 import { SettingRow } from '../settings/SettingRow.js';
 import { Switch } from '../toggle/Switch.js';
 
@@ -45,7 +45,7 @@ const SWITCH_OF_SHARE: Record<StrictnessState, { on: boolean; partly: boolean }>
 };
 
 /**
- * The options of a schema, behind one button. They are not stored anywhere but in the schema: a
+ * The options of a schema, behind one button of the rail. They are not stored anywhere but in the schema: a
  * switch reads its rule from the text, and turning it on writes the rule into every object the
  * text describes — comments and layout kept — so what the dialog says and what the file says
  * never part. A rule only some objects keep stands off, and turning it on makes it every object's.
@@ -55,8 +55,8 @@ export function SchemaSettings({ labels, onChange, text }: SchemaSettingsProps) 
 
     return (
         <>
-            <IconButton
-                icon="settings"
+            <EditorRailButton
+                icon="sliders"
                 label={labels.button}
                 onClick={() => {
                     setOpen(true);

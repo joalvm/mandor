@@ -1,6 +1,6 @@
 import { useMessages } from '@mandor/i18n';
 import { useSplit } from '@mandor/shell';
-import { SplitPane } from '@mandor/ui';
+import { SplitPane, useEditorRailSide } from '@mandor/ui';
 import type { PropsWithChildren } from 'react';
 
 import { useGraphqlEditor } from '../../hooks/useGraphqlEditor.js';
@@ -15,14 +15,15 @@ const DOCS_SPLIT = 35;
 const DOCS_SPLIT_STACKED = 45;
 
 /**
- * The editors and, beside them, the documentation of the schema. Folded, the editors take the
- * width left by the edge the documentation folds into, and stay where they were in the tree, so
- * they are not drawn anew.
+ * The editors and, beside them, the documentation of the schema, on the edge opposite to the rail
+ * of buttons. Folded, the editors take the whole width and stay where they were in the tree, so
+ * they are not drawn anew; so does the documentation when the rail changes sides.
  */
 export function GraphqlDocsSplit({ children }: PropsWithChildren) {
     const labels = useMessages('graphql');
     const { docs } = useGraphqlEditor();
     const [split, setSplit] = useSplit('graphql-docs', DOCS_SPLIT);
+    const { farEdge } = useEditorRailSide();
 
     return (
         <SplitPane
@@ -31,6 +32,7 @@ export function GraphqlDocsSplit({ children }: PropsWithChildren) {
             direction="fit"
             initial={DOCS_SPLIT}
             label={labels('docsSplit')}
+            lead={farEdge}
             minUnder={DOCS_SPLIT_STACKED}
             onValueChange={setSplit}
             value={split}

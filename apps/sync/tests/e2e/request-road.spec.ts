@@ -95,8 +95,7 @@ async function sendFromPersonal(page: Page, server: LocalHttpServer): Promise<vo
     await createRequest(page);
 
     await openSection(page, 'Body');
-    await page.getByRole('combobox', { name: 'Body type' }).click();
-    await page.getByRole('option', { name: 'JSON' }).click();
+    await page.getByRole('button', { name: 'JSON' }).click();
     await editorLines(page, 'code-editor').click();
     await page.keyboard.insertText('{"road":"request"}');
     await aim(page, 'POST', '/echo');

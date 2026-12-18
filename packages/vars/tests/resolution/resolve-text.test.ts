@@ -6,6 +6,7 @@ import {
     MAX_EXPANSIONS,
     MAX_RESOLUTION_DEPTH,
 } from '../../src/resolution/resolve-text.js';
+import { timeBudget } from '../../../../tools/workspace/coverage-clock.mjs';
 
 const scope: VariableScope = [
     { name: 'environment', values: { host: 'env.example.com', token: 'env-token' } },
@@ -240,7 +241,7 @@ describe('a template of many distinct names', () => {
         const result = resolveText(many.join(''), []);
 
         expect(result.missing).toHaveLength(100_000);
-        expect(performance.now() - started).toBeLessThan(5_000);
+        expect(performance.now() - started).toBeLessThan(timeBudget(5_000));
     });
 
     it('records sixty thousand secret names it used or withheld in a few seconds at most', () => {
@@ -252,6 +253,6 @@ describe('a template of many distinct names', () => {
 
         expect(on.used).toHaveLength(60_000);
         expect(off.withheld).toHaveLength(60_000);
-        expect(performance.now() - started).toBeLessThan(5_000);
+        expect(performance.now() - started).toBeLessThan(timeBudget(5_000));
     });
 });

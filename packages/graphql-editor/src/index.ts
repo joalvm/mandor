@@ -1,10 +1,10 @@
 export { SchemaDocs } from './components/docs/SchemaDocs.js';
-export { SchemaDocsRail } from './components/docs/SchemaDocsRail.js';
 export { GraphqlEditor } from './components/editor/GraphqlEditor.js';
 export { GraphqlOperation } from './components/editor/GraphqlOperation.js';
 export { GraphqlDocsHalf } from './components/editor/GraphqlDocsHalf.js';
 export { GraphqlDocsSplit } from './components/editor/GraphqlDocsSplit.js';
 export { GraphqlQueryEditors } from './components/editor/GraphqlQueryEditors.js';
+export { GraphqlRail } from './components/editor/GraphqlRail.js';
 export { GraphqlRunName } from './components/editor/GraphqlRunName.js';
 export { SchemaImportButton } from './components/source/SchemaImportButton.js';
 export { SchemaSourcePicker } from './components/source/SchemaSourcePicker.js';

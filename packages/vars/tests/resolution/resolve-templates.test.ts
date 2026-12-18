@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { resolveTemplates, type VariableScope } from '../../src/index.js';
+import { timeBudget } from '../../../../tools/workspace/coverage-clock.mjs';
 
 const scope: VariableScope = [
     { name: 'environment', values: { host: 'env.example.com', token: 't-1' } },
@@ -70,6 +71,6 @@ describe('resolveTemplates', () => {
 
         expect(result.values['row0']).toBe('x'.repeat(65_536));
         expect(result.values['row1999']).toBe('{{l8}}');
-        expect(performance.now() - started).toBeLessThan(5_000);
+        expect(performance.now() - started).toBeLessThan(timeBudget(5_000));
     });
 });

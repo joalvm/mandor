@@ -29,64 +29,58 @@ function draw(body: RequestBody, onChange: (body: RequestBody) => void = () => u
 }
 
 function openKinds(): void {
-    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Body type' }), {
-        code: 'ArrowDown',
-        key: 'ArrowDown',
-    });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Body type' }), { key: 'Enter' });
 }
 
 const EDITORS = '[data-part="request-body-editor"] [data-part="code-editor"]';
 
-describe('the editor of the body: its RequestBodyBand, and the RequestBodyView of its kind', () => {
-    it('offers the kinds of body the request keeps', () => {
+describe('the editor of the body: the RequestBodyChoices, then the RequestBodyView and rail of its kind', () => {
+    it('offers the kinds to start from while the request has no body, with no rail', () => {
         draw({ type: 'none' });
 
-        expect(screen.getByRole('combobox', { name: 'Body type' })).toHaveTextContent('None');
-        expect(screen.queryByRole('button', { name: 'Beautify' })).toBeNull();
+        expect(screen.getByRole('group', { name: 'Body type' })).toBeVisible();
+        expect(screen.queryByRole('toolbar')).toBeNull();
+        expect(document.querySelector(EDITORS)).toBeNull();
     });
 
-    it('lists the kinds by family: text, form and the rest', () => {
-        draw({ type: 'none' });
-        openKinds();
-
-        expect(
-            screen
-                .getAllByRole('group')
-                .map(
-                    (group) =>
-                        document.getElementById(group.getAttribute('aria-labelledby') ?? '')
-                            ?.textContent,
-                ),
-        ).toEqual(['Text', 'Form', 'Other']);
-    });
-
-    it('a json body is written in the one editor of the app', async () => {
+    it('a json body is written in the one editor of the app, with its rail beside it', async () => {
         draw({ content: '', type: 'json' });
 
         await waitFor(() => {
             expect(document.querySelector(EDITORS)).toBeInTheDocument();
         });
-        expect(screen.getByRole('button', { name: 'Beautify' })).toBeVisible();
+        expect(screen.getByRole('toolbar', { name: 'Editor actions' })).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Format' })).toBeVisible();
     });
 
-    it('switching the kind starts the body of that kind, empty', () => {
+    it('switching the kind starts the body of that kind, empty', async () => {
         const onChange = vi.fn();
 
-        draw({ type: 'none' }, onChange);
+        draw({ content: '', type: 'json' }, onChange);
         openKinds();
-        fireEvent.click(screen.getByRole('option', { name: 'Urlencoded' }));
+        fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Urlencoded' }));
 
         expect(onChange).toHaveBeenCalledWith({ fields: [], type: 'urlencoded' });
     });
 
-    it('switching among the text kinds keeps the text the person wrote', () => {
+    it('switching among the text kinds keeps the text the person wrote', async () => {
         const onChange = vi.fn();
 
         draw({ content: '{ "a": 1 }', type: 'json' }, onChange);
         openKinds();
-        fireEvent.click(screen.getByRole('option', { name: 'Text' }));
+        fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Text' }));
 
         expect(onChange).toHaveBeenCalledWith({ content: '{ "a": 1 }', type: 'text' });
+    });
+
+    it('goes back to no body from the rail, and the cards come back', async () => {
+        const onChange = vi.fn();
+
+        draw({ content: '', type: 'json' }, onChange);
+        openKinds();
+        fireEvent.click(await screen.findByRole('menuitemradio', { name: 'None' }));
+
+        expect(onChange).toHaveBeenCalledWith({ type: 'none' });
     });
 
     it('an urlencoded body draws its fields as lines', () => {

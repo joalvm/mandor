@@ -61,8 +61,7 @@ test('two sends of the same request are still in the history after the app is cl
     await createRequest(page);
 
     await openSection(page, 'Body');
-    await page.getByRole('combobox', { name: 'Body type' }).click();
-    await page.getByRole('option', { name: 'JSON' }).click();
+    await page.getByRole('button', { name: 'JSON' }).click();
     await editorLines(page, 'code-editor').click();
     await page.keyboard.insertText('{"at":"{{$uuid}}"}');
     await aim(page, 'POST', '/echo');

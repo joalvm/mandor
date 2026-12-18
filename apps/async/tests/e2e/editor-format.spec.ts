@@ -16,8 +16,8 @@ const PAYLOAD = '{"id": 1}';
 async function composeJson(page: Page): Promise<void> {
     await openEvent(page, ITEM);
     await expect(editorLines(page.locator(COMPOSER), 'schema-pane-editor')).toBeVisible();
-    await page.locator(`${COMPOSER} [role="combobox"]`).click();
-    await page.getByRole('option', { name: 'JSON' }).click();
+    await page.locator(COMPOSER).getByRole('button', { name: 'Language' }).click();
+    await page.getByRole('menuitemradio', { name: 'JSON' }).click();
     await editorLines(page.locator(COMPOSER), 'schema-pane-editor').click();
     await page.keyboard.insertText(PAYLOAD);
     await page.keyboard.press('Control+s');
@@ -61,7 +61,10 @@ async function reopenAndExpect(sandbox: Sandbox): Promise<ElectronApplication> {
     await page.locator('[data-part="list-row"]', { hasText: 'menu' }).click();
     await openEvent(page, ITEM);
     await expect(editorLines(page.locator(COMPOSER), 'schema-pane-editor')).toBeVisible();
-    await expect(page.locator(`${COMPOSER} [role="combobox"]`)).toContainText('JSON');
+    await expect(page.locator(COMPOSER).getByRole('button', { name: 'Language' })).toHaveAttribute(
+        'data-icon',
+        'json',
+    );
 
     return app;
 }

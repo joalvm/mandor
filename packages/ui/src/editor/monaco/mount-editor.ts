@@ -6,6 +6,7 @@ import type { TextRange } from '@mandor/validate';
 import { isReadOnly, type EditorOptions } from '../editor-options.js';
 import { measureCodeTypeOnArrival } from './code-type-arrival.js';
 import { constructionOptions, type EditorSetup } from './construction-options.js';
+import { holdOverflowHost } from './overflow-host.js';
 import { extrasOf } from './editor-extras.js';
 import { followCodePreferences } from './follow-code-preferences.js';
 import { followTextZoom } from './follow-text-zoom.js';
@@ -170,7 +171,12 @@ export function mountEditor(
     measureCodeTypeOnArrival();
 
     const model = retainModel(documentOf(target));
-    const shown = editor.create(element, { ...constructionOptions(target), model });
+    const floats = holdOverflowHost();
+    const shown = editor.create(element, {
+        ...constructionOptions(target),
+        model,
+        overflowWidgetsDomNode: floats.node,
+    });
     const mounted: Mounted = { applied: target, extras: extrasOf(shown, model, target), model };
     const listeners = [
         routeNativeEdits(shown),
@@ -189,6 +195,7 @@ export function mountEditor(
         dispose: () => {
             disposeAll([...mounted.extras, ...listeners]);
             shown.dispose();
+            floats.release();
             releaseModel(mounted.applied.modelKey);
         },
         getValue: () => mounted.model.getValue(),

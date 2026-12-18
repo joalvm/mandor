@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { Plugin } from 'vite';
 import { configDefaults, defineConfig, type TestProjectInlineConfiguration } from 'vitest/config';
 
+import { timeBudget } from './tools/workspace/coverage-clock.mjs';
 import { packageThresholds } from './tools/workspace/coverage-thresholds.mjs';
 import { isolatedTests } from './tools/workspace/isolated-tests.mjs';
 import { LAZY_LOADS, trackLazyForm } from './tools/workspace/lazy-form.mjs';
@@ -15,13 +16,15 @@ import { workspacePackages } from './tools/workspace/workspace-packages.mjs';
 // the machine underneath, and the ceiling that comes by default is measured on a desk with cores to
 // spare. On the two busy cores of a runner the same passing test crosses five seconds and the run
 // turns red over the machine rather than over the code. The ceiling rises to where only a hang
-// reaches it; a green run never touches it.
+// reaches it; a green run never touches it. The coverage run takes it times the factor of
+// `coverage-clock.mjs`: it runs without the optimizing compilers, and what is slow there is the
+// code the compilers would have made fast, not a hang.
 //
 // It lives here and not in the block below because a project does not inherit the budget of the
 // file it is written in: each one carries its own or takes the default back.
 const BUDGET = {
-    testTimeout: 30_000,
-    hookTimeout: 30_000,
+    testTimeout: timeBudget(30_000),
+    hookTimeout: timeBudget(30_000),
 } as const;
 
 // A test that asserts nothing passes whatever the code does: one that only calls, one whose
@@ -31,7 +34,9 @@ const BUDGET = {
 // `expect.poll` waits for a condition, and the second it gives up after by default is a clock
 // again: two real commits on a busy Windows machine cross it while the code is fine. Its ceiling
 // rises like the budget above; a poll still ends the moment its condition holds.
-const STRICT = { expect: { requireAssertions: true, poll: { timeout: 10_000 } } } as const;
+const STRICT = {
+    expect: { requireAssertions: true, poll: { timeout: timeBudget(10_000) } },
+} as const;
 
 // A fake clock leaves the frames of the window alone. The editor keeps one queue of frames for the
 // whole window and asks for the next frame only once the last one came: a frame asked for on a fake

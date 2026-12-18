@@ -21,7 +21,10 @@ const V2_CONNECTION = 'Old gateway';
  * indented under the emission, with the time it took.
  */
 async function emitAndExpectAckPair(page: Page, message: string): Promise<void> {
-    await page.getByRole('checkbox', { name: 'Wait for ack' }).check();
+    const ack = page.getByRole('button', { name: 'Wait for ack' });
+
+    await ack.click();
+    await expect(ack).toHaveAttribute('aria-pressed', 'true');
     await editorLines(
         page.getByRole('group', { name: 'Message composer' }),
         'schema-pane-editor',

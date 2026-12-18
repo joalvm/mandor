@@ -10,7 +10,19 @@ type BreadcrumbsProps = PropsWithChildren<{
     label: string;
     /** Where the thing being looked at lives, outermost first. */
     parts: readonly string[];
+    /**
+     * The last stretch as a field, when the name it carries is written here: the event a message
+     * goes to is read in the trail and typed there. Its text is the last of `parts`, and the
+     * field shows `value` instead: what is being written, until it is kept.
+     */
+    field?: BreadcrumbsField | undefined;
 }>;
+
+export type BreadcrumbsField = {
+    label: string;
+    onValueChange: (value: string) => void;
+    value: string;
+};
 
 /**
  * Where the resource on screen sits, as text: there is no history and nothing to click — the
@@ -32,7 +44,7 @@ type BreadcrumbsProps = PropsWithChildren<{
  * It brings no height and no inset of its own: it is text inside a band, and the band is what
  * says how tall it is and how far from the edge it starts.
  */
-export function Breadcrumbs({ children, label, parts }: BreadcrumbsProps): ReactElement {
+export function Breadcrumbs({ children, field, label, parts }: BreadcrumbsProps): ReactElement {
     const list = useRef<HTMLOListElement>(null);
     const folded = useTrailFolds(list, parts.join('/'));
     const last = parts.length - 1;
@@ -52,7 +64,11 @@ export function Breadcrumbs({ children, label, parts }: BreadcrumbsProps): React
                     // The same name can stand at two levels: the place in the trail is the key.
                     <li className="flex min-w-0 items-center gap-gap-tight" key={stretch.at}>
                         <BreadcrumbsSeparator visible={stretch.at > 0} />
-                        <BreadcrumbsStretch current={stretch.at === last} stretch={stretch} />
+                        <BreadcrumbsStretch
+                            current={stretch.at === last}
+                            field={stretch.at === last ? field : undefined}
+                            stretch={stretch}
+                        />
                     </li>
                 ))}
             </ol>
@@ -60,11 +76,19 @@ export function Breadcrumbs({ children, label, parts }: BreadcrumbsProps): React
     );
 }
 
-type BreadcrumbsStretchProps = { current: boolean; stretch: TrailStretch };
+type BreadcrumbsStretchProps = {
+    current: boolean;
+    field: BreadcrumbsField | undefined;
+    stretch: TrailStretch;
+};
 
-function BreadcrumbsStretch({ current, stretch }: BreadcrumbsStretchProps) {
+function BreadcrumbsStretch({ current, field, stretch }: BreadcrumbsStretchProps) {
     if (stretch.folded.length > 0) {
         return <BreadcrumbsFold hidden={stretch.folded} />;
+    }
+
+    if (field !== undefined) {
+        return <BreadcrumbsFieldStretch field={field} />;
     }
 
     return (
@@ -78,6 +102,24 @@ function BreadcrumbsStretch({ current, stretch }: BreadcrumbsStretchProps) {
         >
             {stretch.text}
         </span>
+    );
+}
+
+/** The last stretch written in place: it is as wide as its text and takes the focus like a field. */
+function BreadcrumbsFieldStretch({ field }: { field: BreadcrumbsField }) {
+    return (
+        <input
+            aria-current="page"
+            aria-label={field.label}
+            className="h-field max-w-full min-w-0 rounded-md border border-transparent bg-transparent px-pad-control text-text-primary outline-none hover:border-border-hover"
+            data-focus-frame=""
+            data-part="breadcrumbs-field"
+            onChange={(event) => {
+                field.onValueChange(event.currentTarget.value);
+            }}
+            type="text"
+            value={field.value}
+        />
     );
 }
 

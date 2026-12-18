@@ -154,7 +154,7 @@ test('a schema written from the body is kept in the file and lists what the next
 
     await openSection(response, /^Schema/u);
     await response.getByRole('button', { name: 'Generate from the body' }).click();
-    await expect(response.getByText('Response 200 of this example', { exact: true })).toBeVisible();
+    await expect(response.getByRole('button', { name: 'Regenerate from the body' })).toBeVisible();
 
     await openSection(response, /^Differences/u);
     await page.keyboard.press('ControlOrMeta+Enter');

@@ -15,7 +15,7 @@ export function MessageDescription({ onChange, resource, value }: MessageDescrip
     const messages = useMessages('messages');
 
     return (
-        <div className="h-full min-h-0" data-part="message-description">
+        <div className="h-full min-h-0 min-w-0" data-part="message-description">
             <DocDescription
                 label={messages('descriptionEditor')}
                 modelKey={`message-description-${resource}`}

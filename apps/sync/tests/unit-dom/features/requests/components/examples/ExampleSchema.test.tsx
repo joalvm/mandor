@@ -60,10 +60,11 @@ describe('the Schema tab of an example (ExampleSchema)', () => {
         expect(onGenerate).toHaveBeenCalledOnce();
     });
 
-    it('names whose schema it is and offers to write it again', () => {
+    it('offers to write it again from its rail, with no band over the text', () => {
         const { onGenerate } = draw({ text: '{"type":"object"}' });
 
-        expect(screen.getByText('Response 401 of this example')).toBeVisible();
+        expect(screen.getByRole('toolbar', { name: 'Editor actions' })).toBeVisible();
+        expect(document.querySelector('[data-part="example-schema-bar"]')).toBeNull();
 
         fireEvent.click(screen.getByRole('button', { name: 'Regenerate from the body' }));
 
@@ -74,7 +75,7 @@ describe('the Schema tab of an example (ExampleSchema)', () => {
         draw({ error: 'Unexpected end of JSON', text: '{"type":' });
 
         expect(screen.getByText('Unexpected end of JSON')).toBeVisible();
-        expect(screen.getByText('Response 401 of this example')).toBeVisible();
+        expect(screen.getByRole('toolbar', { name: 'Editor actions' })).toBeVisible();
     });
 
     it('lists under the text the rules the last answer broke, and selects the one taken', async () => {

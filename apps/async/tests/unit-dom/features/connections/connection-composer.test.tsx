@@ -1,7 +1,9 @@
 import { editorAt } from '@mandor/ui/testing/editors-in';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { EditorRailButton } from '@mandor/ui';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { ConnectionComposer } from '../../../../src/renderer/features/connections/components/strip/ConnectionComposer.js';
 import { ConnectionSchema } from '../../../../src/renderer/features/connections/components/strip/ConnectionSchema.js';
 
 import { EVENT } from './connection-composer.test-data.js';
@@ -10,15 +12,8 @@ import { mount } from './connection-composer-harness.js';
 import { AppProviders } from '../../support/app-providers.js';
 import { flush } from '../../support/flush.js';
 
-function sendDraft(): void {
-    fireEvent.keyDown(screen.getByRole('group', { name: 'Message composer' }), {
-        ctrlKey: true,
-        key: 'Enter',
-    });
-}
-
 function formatButton(): HTMLElement {
-    return screen.getByRole('button', { name: 'Beautify' });
+    return screen.getByRole('button', { name: 'Format' });
 }
 
 describe('the connection composer', () => {
@@ -46,32 +41,30 @@ describe('the connection composer', () => {
         expect((await editorAt(0)).language()).toBe('json');
     });
 
-    /** Formatting is rewriting, not checking: the declared format is what enables the button. */
+    /** Formatting is rewriting, not checking: the declared format is what draws the button. */
     it('formats a json payload in place', async () => {
-        const { draftsSent } = mount({ event: EVENT, payloadType: 'json' });
+        mount({ event: EVENT, payloadType: 'json' });
 
-        (await editorAt(0)).typeOver('{"a":1}');
+        const editor = await editorAt(0);
 
-        expect(formatButton()).toBeEnabled();
-
+        editor.typeOver('{"a":1}');
         fireEvent.click(formatButton());
         await flush();
-        sendDraft();
 
-        expect(draftsSent).toContain('{\n    "a": 1\n}');
+        expect(editor.text()).toBe('{\n    "a": 1\n}');
     });
 
     /** Formatting moves whitespace and nothing else: what a person wrote to remember stays. */
     it('formats a payload with its comments and templates where they were written', async () => {
-        const { draftsSent } = mount({ event: EVENT, payloadType: 'json' });
+        mount({ event: EVENT, payloadType: 'json' });
 
-        (await editorAt(0)).typeOver('{"id":{{pedidoId}}, // el pedido\n"ok":true}');
+        const editor = await editorAt(0);
 
+        editor.typeOver('{"id":{{pedidoId}}, // el pedido\n"ok":true}');
         fireEvent.click(formatButton());
         await flush();
-        sendDraft();
 
-        expect(draftsSent).toContain('{\n    "id": {{pedidoId}}, // el pedido\n    "ok": true\n}');
+        expect(editor.text()).toBe('{\n    "id": {{pedidoId}}, // el pedido\n    "ok": true\n}');
     });
 
     /** A draft being written is text, whatever it will be sent as: it is never shown as bytes. */
@@ -84,23 +77,60 @@ describe('the connection composer', () => {
         expect(editor.readOnly()).toBe(false);
     });
 
-    it('keeps the format button out of reach while the declared format is text', () => {
+    it('draws no format button while the declared format is text', async () => {
         mount({ event: { ...EVENT, payload: '{"a":1}' }, payloadType: 'text' });
+        await editorAt(0);
 
-        expect(formatButton()).toBeDisabled();
+        expect(screen.queryByRole('button', { name: 'Format' })).toBeNull();
     });
 
-    it('leaves the format button reachable while the format is json, parse or not', () => {
+    it('draws the format button while the format is json, parse or not', async () => {
         mount({ event: { ...EVENT, payload: 'hola' }, payloadType: 'json' });
+        await editorAt(0);
 
         expect(formatButton()).toBeEnabled();
     });
 
-    it('sends what the event holds when the composer asks to send', () => {
-        const { draftsSent } = mount({ event: { ...EVENT, payload: '{"a":1}' } });
+    /** The way the payload is read is a button of the rail, and what is picked is what is told. */
+    it('reads the payload in the language picked from the rail', async () => {
+        mount({ event: { ...EVENT, payload: 'hola' }, payloadType: 'json' });
+        await editorAt(0);
 
-        sendDraft();
+        expect(screen.getByRole('button', { name: 'Language' })).toHaveAttribute(
+            'data-icon',
+            'json',
+        );
 
-        expect(draftsSent).toContain('{"a":1}');
+        fireEvent.keyDown(screen.getByRole('button', { name: 'Language' }), { key: 'Enter' });
+        fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Text' }));
+
+        expect(screen.getByRole('button', { name: 'Language' })).toHaveAttribute(
+            'data-icon',
+            'text',
+        );
+        expect(screen.queryByRole('button', { name: 'Format' })).toBeNull();
+    });
+
+    it('leads its rail with what its owner writes inside it', async () => {
+        render(
+            <AppProviders>
+                <ConnectionComposer
+                    connectionId="alpha"
+                    environment={undefined}
+                    event={EVENT}
+                    onPayloadChange={() => undefined}
+                    onPayloadTypeChange={() => undefined}
+                    onVariablesChange={() => undefined}
+                    payloadType="json"
+                >
+                    <EditorRailButton icon="send" label="Lead" />
+                </ConnectionComposer>
+            </AppProviders>,
+        );
+        await editorAt(0);
+
+        expect(
+            within(screen.getByRole('toolbar')).getAllByRole('button').at(0),
+        ).toHaveAccessibleName('Lead');
     });
 });

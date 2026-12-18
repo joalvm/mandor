@@ -12,7 +12,6 @@
     "docsEmptyHelp": "Fetch it from the server by introspection, or import a schema file.",
     "docsField": "field",
     "docsFields": "Fields",
-    "docsHide": "Hide documentation",
     "docsImplementations": "Implementations",
     "docsImplements": "Implements",
     "docsImport": "Import schema…",

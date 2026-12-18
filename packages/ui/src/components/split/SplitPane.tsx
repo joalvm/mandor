@@ -3,8 +3,11 @@ import { useRef, type ComponentProps, type PropsWithChildren } from 'react';
 import { cn } from '../../lib/cn.js';
 import { SplitHandle } from './SplitHandle.js';
 import { useWritingDirection } from '../../hooks/useWritingDirection.js';
-import { clampedSplit, splitAxisOf } from './split-axis.js';
+import { clampedSplit, splitAxisOf, type SplitLead } from './split-axis.js';
 import { useFitDirection, type SplitLayout } from './useFitDirection.js';
+
+/** Only a first half that leads from the end is written on the pane; the start is how it always was. */
+const LEAD_MARK: Record<SplitLead, 'end' | undefined> = { end: 'end', start: undefined };
 
 type SplitPaneProps = PropsWithChildren<{
     className?: string | undefined;
@@ -25,6 +28,12 @@ type SplitPaneProps = PropsWithChildren<{
     gap?: 'none' | 'gutter' | undefined;
     /** Where a double click on the line puts it back. */
     initial?: number | undefined;
+    /**
+     * The edge of the pane the first half stands at, `start` by default. At the `end` the halves
+     * are laid out the other way round while the first one stays first in the tree, so what it
+     * holds is not drawn anew. Stacked, the first half is always on top and this is ignored.
+     */
+    lead?: SplitLead | undefined;
     label: string;
     max?: number | undefined;
     min?: number | undefined;
@@ -55,6 +64,7 @@ export function SplitPane({
     gap = 'none',
     initial,
     label,
+    lead = 'start',
     max = 70,
     min = 30,
     minUnder = min,
@@ -64,6 +74,8 @@ export function SplitPane({
     const box = useRef<HTMLDivElement>(null);
     const standing = useFitDirection(box, direction);
     const writing = useWritingDirection();
+    const leads: Record<typeof standing, SplitLead> = { column: 'start', row: lead };
+    const leading = leads[standing];
     const least = { column: minUnder, row: min }[standing];
     const position = `${String(clampedSplit(value, least, max))}%`;
 
@@ -73,13 +85,14 @@ export function SplitPane({
             data-collapsed={collapsed ? '' : undefined}
             data-direction={standing}
             data-gap={gap}
+            data-lead={LEAD_MARK[leading]}
             data-part="split-pane"
             data-position={position}
             ref={box}
         >
             {children}
             <OpenHandle
-                axis={splitAxisOf(standing, writing)}
+                axis={splitAxisOf(standing, writing, leading)}
                 collapsed={collapsed}
                 initial={initial}
                 label={label}

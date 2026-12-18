@@ -8,7 +8,9 @@ import { editorAt } from '../../../src/testing/editors-in.js';
 
 const LABELS = {
     editor: 'Schema editor',
+    format: 'Format',
     generate: 'Generate from body',
+    rail: 'Editor actions',
 };
 
 function paneOf(props: Partial<ComponentProps<typeof SchemaPane>> = {}): ReactNode {
@@ -42,11 +44,9 @@ describe('the schema pane', () => {
         const onGenerate = vi.fn();
         const { unmount } = render(paneOf({ onGenerate }));
 
-        const row = screen
-            .getByRole('button', { name: 'Generate from body' })
-            .closest('[data-part="schema-pane-actions"]');
-
-        expect(row).toHaveClass('h-section');
+        expect(
+            screen.getByRole('button', { name: 'Generate from body' }).closest('[role="toolbar"]'),
+        ).toHaveAccessibleName('Editor actions');
 
         fireEvent.click(screen.getByRole('button', { name: 'Generate from body' }));
 
@@ -58,12 +58,63 @@ describe('the schema pane', () => {
         expect(screen.queryByRole('button', { name: 'Generate from body' })).toBeNull();
     });
 
-    it('leads the strip of actions with what it holds, even with nothing to generate', () => {
-        render(paneOf({ children: <span>Example: Lista</span>, onGenerate: undefined }));
+    it('draws the editor and its rail in one frame, with no strip of actions over it', () => {
+        render(paneOf());
 
-        const lead = screen.getByText('Example: Lista').closest('[data-part="schema-pane-lead"]');
+        const editor = screen.getByRole('group', { name: 'Schema editor' });
+        const rail = screen.getByRole('toolbar', { name: 'Editor actions' });
 
-        expect(lead?.closest('[data-part="schema-pane-actions"]')).not.toBeNull();
+        expect(rail.closest('[data-part="editor-rail-frame"]')).toContainElement(editor);
+        expect(document.querySelector('[data-part="schema-pane-actions"]')).toBeNull();
+    });
+
+    it('lays the document out from its rail when a format label is given', async () => {
+        const pane = createRef<SchemaPaneHandle>();
+
+        render(
+            <TooltipProvider delayDuration={0}>
+                <SchemaPane
+                    editor={{
+                        key: 'f',
+                        language: 'jsonc',
+                        onValueChange: () => undefined,
+                        value: '{"a":1}',
+                    }}
+                    labels={LABELS}
+                    options={{}}
+                    ref={pane}
+                />
+            </TooltipProvider>,
+        );
+
+        const editor = await editorAt(0);
+        const handle = pane.current?.editor;
+
+        if (!handle) {
+            throw new Error('the pane has no editor');
+        }
+
+        const run = vi.spyOn(handle, 'run');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Format' }));
+
+        expect(run).toHaveBeenCalledExactlyOnceWith('format');
+
+        await act(async () => {
+            await run.mock.results[0]?.value;
+        });
+
+        expect(editor.text()).toBe('{\n    "a": 1\n}');
+    });
+
+    it('puts what the mounter brings in the rail, before its own buttons', () => {
+        render(paneOf({ children: <button type="button">Example: Lista</button> }));
+
+        const names = screen
+            .getAllByRole('button')
+            .map((button) => button.getAttribute('aria-label') ?? button.textContent);
+
+        expect(names.indexOf('Example: Lista')).toBeLessThan(names.indexOf('Generate from body'));
     });
 
     it('answers to whoever mounts it for the text typed into it', async () => {

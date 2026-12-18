@@ -128,24 +128,23 @@ describe('the answer an example promises', () => {
     it('offers to lay the body out when its language has a layout', () => {
         draw();
 
-        expect(screen.getByRole('button', { name: 'Beautify' })).toBeVisible();
-        expect(screen.getByRole('button', { name: 'Beautify' })).toHaveAttribute(
-            'data-variant',
-            'link',
-        );
+        const format = screen.getByRole('button', { name: 'Format' });
+
+        expect(format).toBeVisible();
+        expect(format.closest('[role="toolbar"]')).toHaveAccessibleName('Editor actions');
     });
 
     it('offers nothing for a body of plain text', () => {
         draw({ ...EXAMPLE, contentType: 'text/plain' });
 
-        expect(screen.queryByRole('button', { name: 'Beautify' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Format' })).toBeNull();
     });
 
     it('offers nothing while the body is not what is shown', () => {
         draw();
         fireEvent.mouseDown(screen.getByRole('tab', { name: /^Headers/u }));
 
-        expect(screen.queryByRole('button', { name: 'Beautify' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Format' })).toBeNull();
     });
 
     it('changes only the status when another one is picked', () => {

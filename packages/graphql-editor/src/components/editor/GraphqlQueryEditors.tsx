@@ -1,16 +1,10 @@
-import {
-    graphqlDiagnostics,
-    graphqlSuggestions,
-    prettyQuery,
-    writtenVariables,
-} from '@mandor/graphql';
+import { graphqlDiagnostics, graphqlSuggestions, writtenVariables } from '@mandor/graphql';
 import { useMessages } from '@mandor/i18n';
 import { useSplit } from '@mandor/shell';
 import {
     CodeEditor,
     Collapsible,
     CollapsibleHeader,
-    IconButton,
     SplitHalf,
     SplitPane,
     type EditorVariables,
@@ -32,7 +26,8 @@ type GraphqlQueryEditorsProps = {
 
 /**
  * The query over its variables, as Postman and GraphiQL lay them out: the variables fold into a
- * band under the query while nothing is written in them, and open where values were written.
+ * band under the query while nothing is written in them, and open where values were written. The
+ * buttons are not here: the rail of the operation stands beside all of it.
  */
 export function GraphqlQueryEditors({ variables }: GraphqlQueryEditorsProps) {
     const labels = useMessages('graphql');
@@ -52,11 +47,10 @@ export function GraphqlQueryEditors({ variables }: GraphqlQueryEditorsProps) {
                 onValueChange={setSplit}
                 value={split}
             >
-                <SplitHalf className="flex items-stretch">
-                    <div className="min-h-0 min-w-0 flex-1" data-part="graphql-query-text">
+                <SplitHalf>
+                    <div className="h-full min-h-0 min-w-0" data-part="graphql-query-text">
                         <QueryEditor />
                     </div>
-                    <QueryTools />
                 </SplitHalf>
                 <GraphqlVariablesHalf onOpenChange={setOpen} open={open} variables={variables} />
             </SplitPane>
@@ -100,32 +94,6 @@ function QueryEditor() {
             options={options}
             value={block.query}
         />
-    );
-}
-
-/**
- * The column beside the query, as GraphiQL's toolbar: its own width, so no line of the query runs
- * under a button. Its one tool lays the query out the way GraphiQL's prettify does; a query that
- * does not parse is left alone, since the editor already marks where it breaks.
- */
-function QueryTools() {
-    const labels = useMessages('graphql');
-    const { block, onChange } = useGraphqlEditor();
-
-    return (
-        <div className="flex flex-col items-center p-gap-control" data-part="graphql-query-tools">
-            <IconButton
-                icon="format"
-                label={labels('beautify')}
-                onClick={() => {
-                    const pretty = prettyQuery(block.query);
-
-                    if (pretty !== null && pretty !== block.query) {
-                        onChange(withGraphqlQuery(block, pretty));
-                    }
-                }}
-            />
-        </div>
     );
 }
 

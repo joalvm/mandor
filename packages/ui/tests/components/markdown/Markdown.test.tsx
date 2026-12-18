@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { Markdown } from '../../../src/components/markdown/Markdown.js';
 import { setTextZoom } from '../../../src/lib/text-zoom.js';
+import { timeBudget } from '../../../../../tools/workspace/coverage-clock.mjs';
 
 afterEach(() => {
     // The window goes first: a step put back under a mounted page is an update outside act.
@@ -102,6 +103,6 @@ describe('markdown', () => {
 
         expect(container.querySelector('[data-part="markdown-plain"]')?.textContent).toBe(deep);
         expect(screen.queryByRole('blockquote')).toBeNull();
-        expect(performance.now() - started).toBeLessThan(2_000);
+        expect(performance.now() - started).toBeLessThan(timeBudget(2_000));
     });
 });

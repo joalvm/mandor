@@ -3,7 +3,7 @@ export { AddressBar } from './components/input/AddressBar.js';
 export { AppBody } from './components/layout/AppBody.js';
 export { AppShell } from './components/layout/AppShell.js';
 export { Badge } from './components/indicator/Badge.js';
-export { Breadcrumbs } from './components/panel/Breadcrumbs.js';
+export { Breadcrumbs, type BreadcrumbsField } from './components/panel/Breadcrumbs.js';
 export { Button, type ButtonVariant } from './components/button/Button.js';
 export { Card } from './components/layout/Card.js';
 export { Collapsible } from './components/collapsible/Collapsible.js';
@@ -82,7 +82,6 @@ export {
     reachInto,
     splitAxisOf,
 } from './components/split/split-axis.js';
-export { PaneRail } from './components/split/PaneRail.js';
 export { SplitHalf } from './components/split/SplitHalf.js';
 export { SplitPane } from './components/split/SplitPane.js';
 export { StatusBar } from './components/layout/StatusBar.js';
@@ -106,6 +105,21 @@ export { Switch } from './components/toggle/Switch.js';
 export { TextDirection } from './components/layout/TextDirection.js';
 export { TitleBar } from './components/layout/TitleBar.js';
 export { ToastProvider } from './components/toast/Toast.js';
+export { EditorRail } from './components/rail/EditorRail.js';
+export { EditorRailButton } from './components/rail/EditorRailButton.js';
+export { EditorRailChoice } from './components/rail/EditorRailChoice.js';
+export { EditorRailChoices } from './components/rail/EditorRailChoices.js';
+export { EditorRailFrame } from './components/rail/EditorRailFrame.js';
+export { EditorRailMenu } from './components/rail/EditorRailMenu.js';
+export { EditorRailPalette } from './components/rail/EditorRailPalette.js';
+export { EditorRailProvider } from './components/rail/EditorRailProvider.js';
+export { EditorRailRule } from './components/rail/EditorRailRule.js';
+export { EditorRailSend } from './components/rail/EditorRailSend.js';
+export {
+    useEditorRailSide,
+    type EditorRailLabels,
+    type RailSide,
+} from './components/rail/rail-context.js';
 export { Tooltip } from './components/tooltip/Tooltip.js';
 export { TooltipProvider } from './components/tooltip/TooltipProvider.js';
 export { Tree } from './components/tree/Tree.js';

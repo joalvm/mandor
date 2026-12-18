@@ -4,7 +4,7 @@ import { GraphqlOperation, GraphqlRunName } from '@mandor/graphql-editor';
 import { useMessages } from '@mandor/i18n';
 import type { Connection, Environment, GraphqlBlock, Variable } from '@mandor/schema';
 import { fireAndForget } from '@mandor/shell';
-import { IconButton } from '@mandor/ui';
+import { EditorRailRule, EditorRailSend } from '@mandor/ui';
 import { useStore } from 'zustand';
 
 import { itemPathOfResource } from '../../../../events/item-path-of-resource.js';
@@ -28,7 +28,7 @@ const NOTHING_OPEN: GraphqlBlock = { query: '', variables: '' };
 /**
  * The half of the operation of a GraphQL connection: the editor of GraphiQL and Postman, with
  * what was typed or opened from the collection in it, and the send that takes it through this
- * connection. It is always there, since a GraphQL connection is where an operation is written:
+ * connection, first in the buttons beside the query. It is always there, since a GraphQL connection is where an operation is written:
  * there is no empty state to look at and no operation to open first. The schema it reads is the
  * one the connection chose, and an operation of the collection that lands here is edited here.
  */
@@ -64,19 +64,6 @@ export function GraphqlOperationHalf({
                     owner={resource}
                     query={block.query}
                 />
-                <IconButton
-                    icon="send"
-                    label={messages('send')}
-                    onClick={() => {
-                        fireAndForget(
-                            sendOperation(connection.id, {
-                                block,
-                                itemPath: itemPathOfResource(resource),
-                                name: name === '' ? null : name,
-                            }),
-                        );
-                    }}
-                />
             </ConnectionCrumbs>
             <GraphqlOperation
                 block={block}
@@ -86,7 +73,23 @@ export function GraphqlOperationHalf({
                 }}
                 schema={schema}
                 variables={variables.editor}
-            />
+            >
+                <>
+                    <EditorRailSend
+                        label={messages('send')}
+                        onClick={() => {
+                            fireAndForget(
+                                sendOperation(connection.id, {
+                                    block,
+                                    itemPath: itemPathOfResource(resource),
+                                    name: name === '' ? null : name,
+                                }),
+                            );
+                        }}
+                    />
+                    <EditorRailRule />
+                </>
+            </GraphqlOperation>
             {variables.popover}
         </div>
     );

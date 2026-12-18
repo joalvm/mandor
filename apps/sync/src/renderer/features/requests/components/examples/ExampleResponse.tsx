@@ -2,8 +2,10 @@ import { useEditorIssueMessage, useMessages } from '@mandor/i18n';
 import type { RequestExample } from '@mandor/schema';
 import { fireAndForget } from '@mandor/shell';
 import {
-    Button,
     CodeEditor,
+    EditorRail,
+    EditorRailButton,
+    EditorRailFrame,
     Tabs,
     TabsList,
     TabsPanel,
@@ -71,6 +73,7 @@ export function ExampleResponse({
     section,
 }: ExampleResponseProps) {
     const labels = useMessages('requests');
+    const words = useMessages('editor');
     const editor = useRef<CodeEditorHandle>(null);
     const language = exampleLanguageOf(example.contentType);
     const broken = violationsAgainst(comparison, schema.text).length;
@@ -112,7 +115,6 @@ export function ExampleResponse({
                                 <ExampleDiffMark comparison={comparison} entry={entry} />
                             </TabsTab>
                         </TabsList>
-                        <BeautifyBody editor={editor} language={language} section={section} />
                         <ExampleStatusPicker
                             onChange={(status) => {
                                 onChange({ ...example, status });
@@ -121,17 +123,22 @@ export function ExampleResponse({
                         />
                     </TabsStrip>
                     <TabsPanel value="body">
-                        <CodeEditor
-                            labels={{ editor: labels('exampleBody') }}
-                            language={language}
-                            modelKey={modelKey}
-                            onValueChange={(body) => {
-                                onChange({ ...example, body });
-                            }}
-                            options={bodyOptions}
-                            ref={editor}
-                            value={bodyShownOf(example.body, language)}
-                        />
+                        <EditorRailFrame>
+                            <CodeEditor
+                                labels={{ editor: labels('exampleBody') }}
+                                language={language}
+                                modelKey={modelKey}
+                                onValueChange={(body) => {
+                                    onChange({ ...example, body });
+                                }}
+                                options={bodyOptions}
+                                ref={editor}
+                                value={bodyShownOf(example.body, language)}
+                            />
+                            <EditorRail label={words('rail')}>
+                                <BodyFormat editor={editor} language={language} />
+                            </EditorRail>
+                        </EditorRailFrame>
                     </TabsPanel>
                     <TabsPanel value="cookies">
                         <ExampleExpectedTable
@@ -173,31 +180,27 @@ export function ExampleResponse({
     );
 }
 
-type BeautifyBodyProps = {
+type BodyFormatProps = {
     editor: RefObject<CodeEditorHandle | null>;
     language: EditorLanguage;
-    section: string;
 };
 
-/** Lays the text of the body out as its language does; only where the body is what is shown. */
-function BeautifyBody({ editor, language, section }: BeautifyBodyProps) {
-    const labels = useMessages('requests');
+/** Lays the text of the body out as its language does; a plain text has no layout. */
+function BodyFormat({ editor, language }: BodyFormatProps) {
+    const words = useMessages('editor');
 
-    if (section !== 'body' || language === 'plaintext') {
+    if (language === 'plaintext') {
         return null;
     }
 
     return (
-        <Button
-            data-part="example-body-beautify"
+        <EditorRailButton
+            icon="format"
+            label={words('format')}
             onClick={() => {
+                // The layout is the editor's to run; the rail never waits for it.
                 fireAndForget(editor.current?.run('format'));
             }}
-            size="sm"
-            underlined={false}
-            variant="link"
-        >
-            {labels('beautify')}
-        </Button>
+        />
     );
 }
