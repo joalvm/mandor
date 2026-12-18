@@ -1,0 +1,9 @@
+# What zizmor holds the workflows to, on top of its defaults. `qa.yml` runs it on every pull
+# request and every merge queue entry, and a finding fails the check.
+rules:
+    unpinned-uses:
+        config:
+            policies:
+                # A tag moves to another commit; a hash does not. Dependabot keeps the hash and the
+                # version comment beside it up to date.
+                '*': hash-pin

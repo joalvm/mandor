@@ -119,7 +119,7 @@ El resto es infraestructura del repo y no toca código de las apps.
 
 No nace ningún paquete.
 
-### [ ] Fase 1: Las actions van por SHA, ningún checkout guarda el token y zizmor lo vigila
+### [x] Fase 1: Las actions van por SHA, ningún checkout guarda el token y zizmor lo vigila
 
 **Objetivo.** Ni un tag movido ni un token olvidado en disco llegan a un job, y el PR que vuelva a
 meter uno falla en `contribution rules`.
@@ -181,7 +181,7 @@ contains tools/tests/ci/workflows.test.mjs "persist-credentials"
 - En el PR, `contribution rules` en verde con zizmor sin hallazgos.
 - Tras fusionar: `gh workflow run scorecard.yml` y comprobar que la corrida termina en verde.
 
-### [ ] Fase 2: El CI corre igual en la cola que en el PR y responde con un solo check
+### [x] Fase 2: El CI corre igual en la cola que en el PR y responde con un solo check
 
 **Objetivo.** Con la cola encendida, cada entrada recibe la misma corrida que recibe hoy un PR. La
 protección deja de nombrar jobs y espera solo `gate` y `contribution rules`.

@@ -2,7 +2,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { checksToRun, cliScope, scopeOf } from '../../ci/changed-scope.mjs';
+import { checksToRun, cliScope, runRange, scopeOf } from '../../ci/changed-scope.mjs';
 import { appPaths } from '../../publish/app-paths.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
@@ -206,5 +206,59 @@ describe('whether a pull request runs the command line on its oldest node (cliSc
         expect(cliScope(['packages/transport-sync/src/index.ts'], paths)).toBe(true);
         expect(cliScope(['packages/ui/src/index.ts'], paths)).toBe(false);
         expect(cliScope(['packages/host/src/index.ts'], paths)).toBe(false);
+    });
+});
+
+describe('the range a run reads (runRange)', () => {
+    it('reads a pull request as checked out, against its base, with the labels it carries', () => {
+        expect(
+            runRange({
+                CI_EVENT: 'pull_request',
+                QA_BASE: 'origin/main',
+                QA_LABELS: '["e2e:macos"]',
+            }),
+        ).toEqual({ base: 'origin/main', head: 'HEAD', labels: ['e2e:macos'] });
+    });
+
+    it('defaults to origin/main and no labels when the environment says nothing', () => {
+        expect(runRange({})).toEqual({ base: 'origin/main', head: 'HEAD', labels: [] });
+    });
+
+    /** A queue entry has no pull request: the labels of the environment are not its own. */
+    it('reads a queue entry between the base and the head the queue built, with no labels', () => {
+        expect(
+            runRange({
+                CI_EVENT: 'merge_group',
+                QA_BASE: 'aaaa111',
+                HEAD_SHA: 'bbbb222',
+                QA_LABELS: '["e2e:macos"]',
+            }),
+        ).toEqual({ base: 'aaaa111', head: 'bbbb222', labels: [] });
+    });
+
+    it.each([{ HEAD_SHA: 'bbbb222' }, { QA_BASE: 'aaaa111' }, {}])(
+        'refuses a queue entry that does not name its whole range (%j)',
+        (range) => {
+            expect(() => runRange({ CI_EVENT: 'merge_group', ...range })).toThrow(
+                'QA_BASE and HEAD_SHA',
+            );
+        },
+    );
+
+    /** With no label to ask for it and nothing earlier to reuse, the queue runs what the files reach. */
+    it('opens in the queue only the windows the files reach', () => {
+        const { labels } = runRange({ CI_EVENT: 'merge_group', QA_BASE: 'a', HEAD_SHA: 'b' });
+        const checks = checksToRun(
+            scopeOf(['packages/host/src/index.ts'], labels),
+            new Set(),
+            labels,
+        );
+
+        expect(checks['e2e-macos-async']).toBe(true);
+        expect(
+            checksToRun(scopeOf(['packages/ui/src/a.tsx'], labels), new Set(), labels)[
+                'e2e-macos-sync'
+            ],
+        ).toBe(false);
     });
 });

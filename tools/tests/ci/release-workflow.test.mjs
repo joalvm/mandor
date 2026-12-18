@@ -48,7 +48,7 @@ describe('the release workflow', () => {
         const runs = runsOf(plan).join('\n');
 
         expect(runs).toContain(`"$GITHUB_REF" != 'refs/heads/main'`);
-        expect(checkoutOf(plan).with).toEqual({ 'fetch-depth': 0 });
+        expect(checkoutOf(plan).with).toEqual({ 'fetch-depth': 0, 'persist-credentials': false });
         expect(runs).toContain('node tools/publish/release-plan.mjs "$APP" "$CHANNEL" "$VERSION"');
         expect(build.needs).toBe('plan');
     });
@@ -63,7 +63,10 @@ describe('the release workflow', () => {
     });
 
     it('builds the commit of the plan, on every system, with the version of the plan', () => {
-        expect(checkoutOf(build).with).toEqual({ ref: '${{ needs.plan.outputs.sha }}' });
+        expect(checkoutOf(build).with).toEqual({
+            ref: '${{ needs.plan.outputs.sha }}',
+            'persist-credentials': false,
+        });
         expect([...build.strategy.matrix.os].sort()).toEqual([
             'macos-latest',
             'ubuntu-latest',
@@ -84,7 +87,7 @@ describe('the release workflow', () => {
     it('installs and opens what it built on Linux and Windows, with the tests of main', () => {
         expect(smoke.needs).toEqual(['plan', 'build']);
         expect([...smoke.strategy.matrix.os].sort()).toEqual(['ubuntu-latest', 'windows-latest']);
-        expect(checkoutOf(smoke).with).toBeUndefined();
+        expect(checkoutOf(smoke).with).toEqual({ 'persist-credentials': false });
         expect(smoke.env.MANDOR_RELEASE_VERSION).toBe('${{ needs.plan.outputs.version }}');
 
         for (const run of runsOf(smoke).filter((line) => line.includes('playwright test'))) {
@@ -124,7 +127,10 @@ describe('the release workflow', () => {
         const bare = indexOf(runs, 'npm pkg delete devDependencies scripts -w apps/cli');
         const packed = indexOf(runs, 'npm pack -w apps/cli');
 
-        expect(checkoutOf(pack).with).toEqual({ ref: '${{ needs.plan.outputs.sha }}' });
+        expect(checkoutOf(pack).with).toEqual({
+            ref: '${{ needs.plan.outputs.sha }}',
+            'persist-credentials': false,
+        });
         expect(runs).toContain('npm ci --ignore-scripts');
         expect(version).toBeGreaterThanOrEqual(0);
         expect(built).toBeGreaterThan(version);
@@ -141,7 +147,7 @@ describe('the release workflow', () => {
             'ubuntu-latest',
             'windows-latest',
         ]);
-        expect(checkoutOf(smokePackage).with).toBeUndefined();
+        expect(checkoutOf(smokePackage).with).toEqual({ 'persist-credentials': false });
         expect(`>=${String(nodeOf(smokePackage)['node-version'])}`).toBe(cli.engines.node);
         expect(runs).toContain('npm install --global --no-audit --no-fund ./release/*.tgz');
         expect(runs).toContain('mandor --version');
