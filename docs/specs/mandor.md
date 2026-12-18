@@ -573,13 +573,23 @@ otro en `/<código en minúsculas>/`, todos con las mismas páginas.
 - Landing (las dos apps, los archivos, la CLI y las descargas), Docs (guía corta por app y de
   la CLI; verificar e instalar) y legales: privacidad, términos, licencias y avisos de terceros,
   marcas y seguridad. Contacto solo por GitHub.
-- Sumar un idioma: una clave en `i18n.json` con `language.name` (en su propia lengua) y
-  `language.dir` (`ltr` o `rtl`), y `site/pages/<código>/` con las páginas del inglés. El build
-  añade el `hreflang`, la entrada del menú de idiomas y el `dir`; los cortes, flechas y campos del
-  hero se reflejan en `rtl`, y chino, japonés, coreano, hindi, árabe y afines toman su fuente, sin
-  tracking negativo.
+- Sumar un idioma: una clave en `i18n.json` con `language.name` (en su propia lengua),
+  `language.dir` (`ltr` o `rtl`) y `language.locale` (el de Open Graph, `en_US`), y
+  `site/pages/<código>/` con las páginas del inglés. El build añade el `hreflang`, el
+  `og:locale`, la entrada del menú de idiomas, el `dir` y su sitio en el sitemap; los cortes,
+  flechas y campos del hero se reflejan en `rtl`, y chino, japonés, coreano, hindi, árabe y afines
+  toman su fuente, sin tracking negativo.
+- Para buscadores, el build escribe `robots.txt` (todo permitido, con el sitemap) y `sitemap.xml`
+  (cada página en cada idioma, con sus alternates y `x-default` al inglés; sin fecha, que nada
+  del checkout dice cuándo cambió una página). Cada página lleva `canonical`, `og:url`,
+  `hreflang` y `og:locale`; la landing, además, JSON-LD (`Organization`, `WebSite` y las dos
+  apps como `SoftwareApplication` gratuita, AGPL), escrito desde objetos con el texto de su
+  idioma (`seo` en `i18n.json`). La 404 lleva `noindex` y ninguna dirección propia. Título de
+  60 caracteres o menos, descripción de 70 a 160, ninguno repetido.
 - `tools/tests/site/` prueba el build: mismas páginas en cada idioma, `hreflang` y menú completos,
-  un idioma `rtl` añadido, enlaces y anclas que existen, un `h1`, sin script ni `style=`.
+  un idioma `rtl` añadido, enlaces y anclas que existen, un `h1`, sin `style=` ni más script que
+  el JSON-LD, `robots.txt` y sitemap, JSON-LD, límites de título y descripción, `alt` en cada imagen
+  y la 404 fuera del sitemap y con `noindex`.
 - `pages.yml` lo publica en un push a `main` que toca el sitio, el contrato del archivo de
   workspace o la lista de sus revisiones publicadas, tras un `release` que termina bien (descargas
   nuevas) o a mano.
