@@ -36,7 +36,10 @@ work syncs to with `--repo <dir>`.
   collection, a folder or a request, as OpenAPI, AsyncAPI, Postman, Insomnia, Bruno or the
   Mandor file. The address is the one `run` takes, and so are `--id`, `--tags` and
   `--exclude-tags`. The document goes to stdout, or to the file or folder `--out` names, and what
-  it tells goes to stderr. The value of a secret is never in it.
+  it tells goes to stderr. `--title`, `--doc-version`, `--env` and `--without` tailor it for
+  someone else: its title and version, only the environments you name, and none of the scripts,
+  examples, docs, environments or variables. The value of a secret is never in it, with any
+  of them.
 - `mandor validate <file>` tells whether a workspace file (`.mandor.yaml`) meets the format, as the
   apps read it, with the line and the column of each problem. It reads that one file and nothing
   else. A key the format does not list is a warning, and an error with `--strict`; `--json` prints

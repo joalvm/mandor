@@ -196,7 +196,7 @@ codec.textOf(redactedDocument(document)) }))`. Ningún documento: `UsageError` (
 **Cierre.** `npm run ci:test -- apps/cli/tests/unit-node packages/runner/tests/collection` y, en
 el host, `node apps/cli/dist/mandor.js export --help` tras el build de verify.
 
-### [ ] Fase 3: La entrega se ajusta: portada, servidores y partes que no salen
+### [x] Fase 3: La entrega se ajusta: portada, servidores y partes que no salen
 
 **Objetivo.** El mismo comando entrega a un tercero un documento con su título y versión, solo
 con el servidor de producción y sin scripts ni notas.

@@ -4,6 +4,7 @@ import { commaListOf, listOf, textOf } from '../cli/option-value.js';
 import { UsageError } from '../cli/usage-error.js';
 import { usageOf } from '../cli/usage-of.js';
 import { writtenFormatIds } from '../import/app-imports.js';
+import { PARTS, type Part } from './tailor-data.js';
 
 const OPTIONS = {
     format: { type: 'string' },
@@ -13,6 +14,10 @@ const OPTIONS = {
     out: { type: 'string' },
     repo: { type: 'string', multiple: true },
     origin: { type: 'string' },
+    title: { type: 'string' },
+    'doc-version': { type: 'string' },
+    env: { type: 'string', multiple: true },
+    without: { type: 'string', multiple: true },
     help: { type: 'boolean', short: 'h' },
 } as const;
 
@@ -30,8 +35,30 @@ export type ExportOptions = {
     out: string | null;
     repos: string[];
     origin: string | null;
+    /** The title the document carries in place of the workspace's name. */
+    title: string | null;
+    /** The version the document carries, for a format that has a place for one. */
+    docVersion: string | null;
+    /** Only these environments come out, by name or id; empty keeps them all. */
+    envs: string[];
+    /** The parts that do not come out. */
+    without: Part[];
     help: boolean;
 };
+
+/** The parts of a `--without` list, each one a word of `PARTS` and nothing else. */
+function partsOf(words: string[]): Part[] {
+    const parts = PARTS.filter((part) => words.includes(part));
+    const unknown = words.filter((word) => !parts.some((part) => part === word));
+
+    if (unknown.length > 0) {
+        throw new UsageError(
+            `--without takes ${PARTS.join(', ')}; "${unknown.join('", "')}" is none of them.`,
+        );
+    }
+
+    return parts;
+}
 
 /** Reads the arguments of `mandor export`; anything node does not take is a command written wrong. */
 export function exportOptions(args: readonly string[]): ExportOptions {
@@ -53,6 +80,15 @@ export function exportOptions(args: readonly string[]): ExportOptions {
         );
     }
 
+    const without = partsOf(commaListOf(values.without));
+    const envs = listOf(values.env);
+
+    if (envs.length > 0 && without.includes('environments')) {
+        throw new UsageError(
+            '--env keeps environments and --without environments drops them: pick one.',
+        );
+    }
+
     return {
         address: textOf(address),
         id: textOf(values.id),
@@ -62,6 +98,10 @@ export function exportOptions(args: readonly string[]): ExportOptions {
         out: textOf(values.out),
         repos: listOf(values.repo),
         origin: textOf(values.origin),
+        title: textOf(values.title),
+        docVersion: textOf(values['doc-version']),
+        envs,
+        without,
         help,
     };
 }

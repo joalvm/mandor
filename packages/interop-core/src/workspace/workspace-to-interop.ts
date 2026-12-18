@@ -47,6 +47,7 @@ export function workspaceToIr(source: WorkspaceData): InteropDocument {
 
     return {
         name: workspace.name,
+        ...(workspace.version === undefined ? {} : { version: workspace.version }),
         ...(workspace.description === undefined ? {} : { description: workspace.description }),
         sourceId: '',
         servers: [

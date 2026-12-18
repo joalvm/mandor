@@ -34,8 +34,64 @@ describe('the options of mandor export', () => {
             out: 'openapi.yaml',
             repos: ['one', 'two'],
             origin: 'Work',
+            title: null,
+            docVersion: null,
+            envs: [],
+            without: [],
             help: false,
         });
+    });
+
+    it('reads how the delivery is tailored', () => {
+        expect(
+            exportOptions([
+                'Payments',
+                '--format',
+                'openapi',
+                '--title',
+                'Payments API',
+                '--doc-version',
+                '3.1.0',
+                '--env',
+                'Production',
+                '--env',
+                'Staging',
+                '--without',
+                'variables,scripts',
+                '--without',
+                'docs',
+            ]),
+        ).toMatchObject({
+            title: 'Payments API',
+            docVersion: '3.1.0',
+            envs: ['Production', 'Staging'],
+            without: ['scripts', 'docs', 'variables'],
+        });
+    });
+
+    it('refuses a part that is not one, and lists the ones that are', () => {
+        const bad = ['Payments', '--format', 'openapi', '--without', 'scripts,auth'];
+
+        expect(() => exportOptions(bad)).toThrow(UsageError);
+        expect(() => exportOptions(bad)).toThrow(
+            '--without takes scripts, examples, docs, environments, variables; "auth" is none of them.',
+        );
+    });
+
+    it('refuses to keep environments and to leave them out at once', () => {
+        const both = [
+            'Payments',
+            '--format',
+            'openapi',
+            '--env',
+            'Local',
+            '--without',
+            'environments',
+        ];
+
+        expect(() => exportOptions(both)).toThrow(
+            '--env keeps environments and --without environments drops them: pick one.',
+        );
     });
 
     it('reads an id in place of an address', () => {

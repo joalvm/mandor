@@ -19,6 +19,13 @@ What to export:
   --tags <list>            Export only the items with one of these tags
   --exclude-tags <list>    Leave out the items with one of these tags
 
+How it is tailored, for a delivery to somebody else:
+  --title <text>           The title of the document, in place of the name of the workspace
+  --doc-version <text>     Its version (openapi and asyncapi have a place for it)
+  --env <name>             Keep only this environment, by name or id, as the servers (repeatable)
+  --without <list>         Leave out parts, separated by commas, of: scripts, examples, docs,
+                           environments, variables
+
 Where it goes:
   --out <path>             Write to this file; or into this folder, when it is one that is there
                            or the format writes several files (bruno does). "-" is stdout
@@ -30,13 +37,15 @@ Where the workspaces are (default: the origins Mandor shows on this machine):
 
   -h, --help               Show this help
 
---repo repeats; --tags and --exclude-tags also take several names with commas. The value of a
-secret is never in the document.
+--repo and --env repeat; --tags and --exclude-tags also take several names with commas. The
+value of a secret is never in the document, whatever these options say.
 
 Examples:
   mandor export "Payments/Orders" --format openapi --out openapi.yaml
   mandor export Payments --format mandor --out payments.mandor.yaml
   mandor export Payments --tags partner --format postman > payments.postman.json
+  mandor export Payments --format openapi --title "Payments API" --doc-version 2.0.0 \
+    --env Production --without scripts,docs --out payments.yaml
 
 Exit codes:
   0    the document was written

@@ -1,19 +1,26 @@
 import { MAX_SCHEMA_BYTES } from '@mandor/graphql';
-import { type FormatFile, workspaceDataInScope } from '@mandor/interop-core';
+import { type FormatFile, type InteropFormat, workspaceDataInScope } from '@mandor/interop-core';
 import { keptBy, redactedDocument, type TagFilter, underTarget } from '@mandor/runner';
 import { workspaceDataOf, type KeptItem } from '@mandor/store-fs';
 
 import type { OneTarget } from '../address/one-target.js';
 import { UsageError } from '../cli/usage-error.js';
 import { writtenFormats } from '../import/app-imports.js';
-import { APP_LABELS, APP_OF_KIND } from '../repos/app-names.js';
+import { APP_LABELS, APP_OF_KIND, type AppName } from '../repos/app-names.js';
 import type { ExportOptions } from './export-options.js';
+import { tailorData, type Tailoring } from './tailor-data.js';
 
 /** One file of what an export writes: where it goes under `--out`, and its text. */
 export type ExportFile = { path: string; text: string };
 
-/** The part of the options that says which format and which items. */
-type ExportAsk = Pick<ExportOptions, 'format' | 'tags' | 'excludeTags'>;
+/** The part of the options that says which format, which items and how the delivery is tailored. */
+export type ExportAsk = Pick<
+    ExportOptions,
+    'format' | 'tags' | 'excludeTags' | 'title' | 'docVersion' | 'envs' | 'without'
+>;
+
+/** The formats with a place for the version of a document: the others have none to write it in. */
+const VERSIONED: ReadonlySet<string> = new Set(['openapi', 'asyncapi']);
 
 /**
  * Whether an item comes out: it is the target or under it, and the tags let it through. Null
@@ -34,13 +41,13 @@ function collectionOf(path: string | null): string | undefined {
     return path?.split('/')[0];
 }
 
-/**
- * The files an export writes for a place: the workspace as the app would export it, cut to what
- * the address and the tags name, each document already redacted while it is still data.
- */
-export async function exportFiles(target: OneTarget, ask: ExportAsk): Promise<ExportFile[]> {
-    const { found, path } = target;
-    const app = APP_OF_KIND[found.workspace.kind];
+/** What of the options tailors the data: the title, the version, the environments and the parts. */
+function tailoringOf(ask: ExportAsk): Tailoring {
+    return { title: ask.title, version: ask.docVersion, envs: ask.envs, without: ask.without };
+}
+
+/** The format the app writes under that id; one it does not, or one that cannot take the version asked, is an error of use. */
+function formatOf(app: AppName, ask: ExportAsk): InteropFormat {
     const written = writtenFormats(app);
     const format = written.find(({ id }) => id === ask.format);
 
@@ -50,6 +57,23 @@ export async function exportFiles(target: OneTarget, ask: ExportAsk): Promise<Ex
         );
     }
 
+    if (ask.docVersion !== null && !VERSIONED.has(format.id)) {
+        throw new UsageError(
+            `${ask.format} has no place for a version: --doc-version works with ${[...VERSIONED].join(' and ')}.`,
+        );
+    }
+
+    return format;
+}
+
+/**
+ * The files an export writes for a place: the workspace as the app would export it, cut to what
+ * the address and the tags name and tailored to the delivery, each document already redacted
+ * while it is still data.
+ */
+export async function exportFiles(target: OneTarget, ask: ExportAsk): Promise<ExportFile[]> {
+    const { found, path } = target;
+    const format = formatOf(APP_OF_KIND[found.workspace.kind], ask);
     const codec = await format.load();
     const keep = keepOf(path, { include: ask.tags, exclude: ask.excludeTags });
     const data = await workspaceDataOf(found.repo.root, found.workspace.id, {
@@ -59,7 +83,9 @@ export async function exportFiles(target: OneTarget, ask: ExportAsk): Promise<Ex
     });
     const cut = workspaceDataInScope(data, path === null ? 'workspace' : 'collection');
     const documents: FormatFile[] =
-        keep !== undefined && data.collections.length === 0 ? [] : codec.documentsOf(cut);
+        keep !== undefined && data.collections.length === 0
+            ? []
+            : codec.documentsOf(tailorData(cut, tailoringOf(ask)));
 
     if (documents.length === 0) {
         throw new UsageError('Nothing to export: no request or message matches.');

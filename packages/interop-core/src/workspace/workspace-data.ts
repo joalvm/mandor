@@ -62,6 +62,11 @@ export type WorkspaceData = {
     /** What the workspace calls itself, as the document will want to when it leaves. */
     name: string;
     /**
+     * The version the document will carry, for a format that has a place for one. Absent: the
+     * workspace keeps none, and the format writes the one it always did.
+     */
+    version?: string | undefined;
+    /**
      * What the workspace says of itself, for a document that has a place for it. A collection
      * export gives it the description of the one collection it was opened on; absent when there is none.
      */

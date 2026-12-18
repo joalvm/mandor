@@ -46,6 +46,11 @@ describe('reading a workspace as the intermediate model', () => {
         });
     });
 
+    it('carries the version the workspace gives, and none when it gives none', () => {
+        expect(workspaceToIr(workspace({ version: '2.4.0' })).version).toBe('2.4.0');
+        expect(workspaceToIr(workspace())).not.toHaveProperty('version');
+    });
+
     it('says again what the workspace says of itself', () => {
         expect(workspaceToIr(workspace({ description: 'Todo lo de la tienda.' })).description).toBe(
             'Todo lo de la tienda.',

@@ -8,6 +8,7 @@ import {
     writeItem,
 } from '@mandor/store-fs';
 
+import { exportFiles, type ExportAsk } from '../../../src/export/export-files.js';
 import { addressTargets } from '../../../src/address/address-targets.js';
 import { nameAddress } from '../../../src/address/address.js';
 import { oneTarget, type OneTarget } from '../../../src/address/one-target.js';
@@ -30,6 +31,7 @@ export async function seedExportable(fixture: CliFixture): Promise<void> {
         name: 'Create',
         method: 'POST',
         url: '{{baseUrl}}/orders',
+        scripts: { onResponse: { source: SCRIPT } },
     });
     await fixture.request(
         'orders/public/list',
@@ -44,6 +46,24 @@ export async function seedExportable(fixture: CliFixture): Promise<void> {
         'orders/public/audit',
         { name: 'Audit', url: '{{baseUrl}}/internal/audit', description: `Needs ${SECRET}.` },
         ['internal'],
+    );
+}
+
+/** What a script of a request says: a mark to look for in what an export writes. */
+export const SCRIPT = 'pm.environment.set("seen", "yes")';
+
+/** The second environment of Request, with its own address, beside the one of the fixture. */
+export async function seedProduction(fixture: CliFixture): Promise<void> {
+    await writeEnvironment(
+        fixture.root,
+        WORKSPACE,
+        createEnvironment({
+            id: 'prod',
+            name: 'Production',
+            variables: [
+                { name: 'baseUrl', value: 'https://api.orders.test', enabled: true, secret: false },
+            ],
+        }),
     );
 }
 
@@ -101,4 +121,26 @@ export async function targetOf(fixture: CliFixture, address: string): Promise<On
     const named = nameAddress(address);
 
     return oneTarget(await addressTargets(found, named), address);
+}
+
+/** What an export asks when nothing is: every item, the document as the workspace says it. */
+export const EVERY: Omit<ExportAsk, 'format'> = {
+    tags: [],
+    excludeTags: [],
+    title: null,
+    docVersion: null,
+    envs: [],
+    without: [],
+};
+
+/** The text of every file an export writes, joined: what a search for a value has to cover. */
+export async function exportedText(
+    fixture: CliFixture,
+    address: string,
+    format: string,
+    ask: Partial<Omit<ExportAsk, 'format'>> = {},
+): Promise<string> {
+    const files = await exportFiles(await targetOf(fixture, address), { ...EVERY, ...ask, format });
+
+    return files.map((file) => file.text).join('\n');
 }

@@ -4,13 +4,17 @@ import { UsageError } from '../../../src/cli/usage-error.js';
 import { exportFiles } from '../../../src/export/export-files.js';
 import { writtenFormats } from '../../../src/import/app-imports.js';
 import { type CliFixture, startCliFixture } from '../support/cli-fixture.js';
-import { SECRET, seedChat, seedExportable, seedSecret, targetOf } from '../support/export-seed.js';
+import {
+    EVERY,
+    exportedText,
+    SECRET,
+    seedChat,
+    seedExportable,
+    seedSecret,
+    targetOf,
+} from '../support/export-seed.js';
 
 let fixture: CliFixture;
-
-type Ask = { tags: string[]; excludeTags: string[] };
-
-const EVERY: Ask = { tags: [], excludeTags: [] };
 
 beforeEach(async () => {
     fixture = await startCliFixture();
@@ -22,11 +26,12 @@ afterEach(async () => {
     await fixture.stop();
 });
 
-/** The text of every file an export writes, joined: what a search for a value has to cover. */
-async function textOf(address: string, format: string, ask: Ask = EVERY): Promise<string> {
-    const files = await exportFiles(await targetOf(fixture, address), { ...ask, format });
-
-    return files.map((file) => file.text).join('\n');
+function textOf(
+    address: string,
+    format: string,
+    ask: Parameters<typeof exportedText>[3] = {},
+): Promise<string> {
+    return exportedText(fixture, address, format, ask);
 }
 
 describe('the files of an export', () => {
