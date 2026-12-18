@@ -239,10 +239,29 @@ description: Mandor Request (HTTP, GraphQL) y Mandor Realtime (WebSocket, Socket
                 <span class="row-state state-bad">No disponible</span>
             </summary>
             <div class="row-detail">
-                <h3>Importaciones</h3>
+                <h3>Importar y exportar</h3>
                 <p>
                     Trae una colección desde OpenAPI, Postman o HAR, un workspace entero desde
-                    Postman, Insomnia o Bruno, o pega un comando curl en una pestaña nueva.
+                    Postman, Insomnia o Bruno, o pega un comando curl en una pestaña nueva. Si
+                    importas el mismo documento otra vez, solo se actualiza lo que cambió; y exporta
+                    a esos mismos formatos cuando quieras irte.
+                </p>
+            </div>
+        </details>
+        <details class="row" name="history">
+            <summary>
+                <span class="row-name"><b class="method">QUERY</b> /v1/orders/search</span>
+                <span class="row-fact">200</span>
+                <span class="row-fact">38 ms</span>
+                <span class="row-fact">1.2 KB</span>
+                <span class="row-state state-ok">OK</span>
+            </summary>
+            <div class="row-detail">
+                <h3>Todos los métodos, también QUERY</h3>
+                <p>
+                    QUERY, el nuevo método HTTP para una búsqueda que lleva body, sale como
+                    cualquier otro y viaja por OpenAPI 3.2, curl y la CLI. Cada URL sale como la
+                    escribiste, codificada una sola vez.
                 </p>
             </div>
         </details>
@@ -301,7 +320,7 @@ description: Mandor Request (HTTP, GraphQL) y Mandor Realtime (WebSocket, Socket
                     height="800"
                     loading="lazy"
                     decoding="async"
-                    alt="El log de actividad de una conexión Socket.IO en Mandor Realtime: cinco mensajes order:update enviados, cada uno seguido de su acknowledgement en 2 ms o menos."
+                    alt="El log de actividad de una conexión Socket.IO en Mandor Realtime: mensajes order:update enviados, cada uno seguido de su acknowledgement en un milisegundo o menos, entre los eventos order:status que empuja el servidor."
                 />
             </picture>
         </div>
@@ -317,6 +336,58 @@ description: Mandor Request (HTTP, GraphQL) y Mandor Realtime (WebSocket, Socket
         <li>
             Corre scripts antes de conectar, al conectar y en cada mensaje, cuando los apruebas.
         </li>
+    </ul>
+</section>
+
+<section class="app app-docs" id="docs" aria-labelledby="docs-title">
+    <div class="app-copy">
+        <h2 id="docs-title">Docs junto a las llamadas</h2>
+        <p class="lead">
+            Getting started, autenticación, códigos de error, webhooks: escríbelos en Markdown en el
+            workspace y léelos al lado del request que describen, en la misma ventana.
+        </p>
+    </div>
+    <div class="stage stage-docs">
+        <div class="window window-docs" data-ui>
+            <picture>
+                <source
+                    srcset="
+                        {{root}}shots/docs-dark-1280.webp 1280w,
+                        {{root}}shots/docs-dark-1920.webp 1920w,
+                        {{root}}shots/docs-dark-2560.webp 2560w,
+                        {{root}}shots/docs-dark-3840.webp 3840w
+                    "
+                    sizes="(max-width: 1024px) 100vw, 60vw"
+                    media="(prefers-color-scheme: dark)"
+                />
+                <img
+                    src="{{root}}shots/docs-light-1920.webp"
+                    srcset="
+                        {{root}}shots/docs-light-1280.webp 1280w,
+                        {{root}}shots/docs-light-1920.webp 1920w,
+                        {{root}}shots/docs-light-2560.webp 2560w,
+                        {{root}}shots/docs-light-3840.webp 3840w
+                    "
+                    sizes="(max-width: 1024px) 100vw, 60vw"
+                    width="1280"
+                    height="800"
+                    loading="lazy"
+                    decoding="async"
+                    alt="Mandor Request dividido en dos: el doc Orders API a la izquierda, con su tabla de estados y un diagrama de secuencia, y el request Create order con su respuesta 201 a la derecha."
+                />
+            </picture>
+        </div>
+    </div>
+    <ul class="facts-list">
+        <li>Tablas, código y diagramas Mermaid, dibujados mientras lees.</li>
+        <li>
+            Todas las pestañas que necesites: divide la vista y arrastra una pestaña de un grupo a
+            otro.
+        </li>
+        <li>
+            Los docs se sincronizan con las colecciones: la guía viaja con los requests que explica.
+        </li>
+        <li>Archivos Markdown simples en el workspace, que abre cualquier editor.</li>
     </ul>
 </section>
 
@@ -371,6 +442,11 @@ workspaces/
                 JUnit.
             </li>
             <li>
+                <strong>Documentos al día.</strong> <code>mandor export</code> escribe OpenAPI,
+                AsyncAPI, Postman, Insomnia o Bruno, y <code>--check</code> falla el CI cuando un
+                archivo del repositorio se quedó atrás.
+            </li>
+            <li>
                 <strong>Sin la app.</strong> En un CI le basta la carpeta que tu trabajo sincroniza.
             </li>
             <li>
@@ -394,6 +470,10 @@ workspaces/
 mandor ls
 mandor run "Payments/Orders" \
     --env Staging --out reports
+
+<span class="tree-note"># tu OpenAPI, al día</span>
+mandor export Payments --check \
+    --format openapi --out openapi.yaml
 
 <span class="tree-note"># tu agente, por MCP</span>
 claude mcp add mandor -- \

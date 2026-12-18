@@ -944,6 +944,36 @@ a:not(
     }
 }
 
+/* Docs: the words on the left and, on a stage in the colour of Request, the app split in two, the
+   doc beside the request it describes; the window shows whole. */
+
+.app-docs {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 24px;
+}
+
+.stage-docs {
+    grid-column: 6 / -1;
+    align-self: start;
+    aspect-ratio: 20 / 13;
+    margin-inline-end: calc(-1 * var(--frame));
+    background: var(--request);
+    container-type: inline-size;
+}
+
+.window-docs {
+    inset-block: 7cqi 0;
+    inset-inline: 7cqi 0;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    border-start-end-radius: 0;
+}
+
+.app-docs .facts-list li::before {
+    background: var(--request);
+}
+
 /* Plain files: what that means on the left, the folder itself on the right. The CLI mirrors it:
    the commands on the left, what they are for on the right. */
 
@@ -1691,6 +1721,7 @@ a:not(
         .app-copy,
         .facts-list li,
         .window-stage,
+        .window-docs,
         .files-copy,
         .files-figure,
         .download-head,
@@ -1795,7 +1826,8 @@ a:not(
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
-    .stage-realtime {
+    .stage-realtime,
+    .stage-docs {
         grid-column: 1 / -1;
         margin: 16px calc(-1 * var(--frame)) 0;
     }
