@@ -107,11 +107,18 @@ dark themes, English and Spanish.
 ```text
 mandor.yaml
 workspaces/
-  payments/
-    collections/     requests and messages, one file each
-    environments/    variables per environment, secrets excluded
-    connections/     sockets (Mandor Realtime)
-    docs/            Markdown pages
+  q7m2x9c4k1ta/                 # Payments
+    workspace.yaml
+    environments/
+      h3v8n0r5w2pe.yaml         # Staging: its variables, secrets excluded
+    collections/
+      b6d1s7y3f9qz/             # Orders
+        collection.yaml         # its variables, auth, headers and scripts
+        u4k8e2m6t0jc.yaml       # Create order: one file per request
+    connections/                # sockets of Mandor Realtime
+    docs/
+      r1g5p9a3x7lw.md           # a Markdown page
+.mandor/                        # private to this machine: history, never synced
 ```
 
 No database, no binary blobs, no lock-in. If Mandor disappeared tomorrow, your work would still

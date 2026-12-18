@@ -110,11 +110,18 @@ navegación con teclado, temas claro y oscuro, en inglés y en español.
 ```text
 mandor.yaml
 workspaces/
-  pagos/
-    collections/     requests y mensajes, un archivo cada uno
-    environments/    variables por entorno, sin los secretos
-    connections/     sockets (Mandor Realtime)
-    docs/            páginas Markdown
+  q7m2x9c4k1ta/                 # Pagos
+    workspace.yaml
+    environments/
+      h3v8n0r5w2pe.yaml         # Staging: sus variables, sin los secretos
+    collections/
+      b6d1s7y3f9qz/             # Pedidos
+        collection.yaml         # sus variables, auth, headers y scripts
+        u4k8e2m6t0jc.yaml       # Crear pedido: un archivo por request
+    connections/                # sockets de Mandor Realtime
+    docs/
+      r1g5p9a3x7lw.md           # una página Markdown
+.mandor/                        # privado de esta máquina: historial, nunca se sincroniza
 ```
 
 Sin base de datos, sin binarios, sin encierro. Si Mandor desapareciera mañana, tu trabajo seguiría

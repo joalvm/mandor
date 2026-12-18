@@ -238,10 +238,29 @@ description: Mandor Request (HTTP, GraphQL) and Mandor Realtime (WebSocket, Sock
                 <span class="row-state state-bad">Unavailable</span>
             </summary>
             <div class="row-detail">
-                <h3>Imports</h3>
+                <h3>Imports and exports</h3>
                 <p>
                     Bring a collection in from OpenAPI, Postman or HAR, a whole workspace from
-                    Postman, Insomnia or Bruno, or paste a curl command into a new tab.
+                    Postman, Insomnia or Bruno, or paste a curl command into a new tab. Import the
+                    same document again and only what changed is updated; export to the same formats
+                    whenever you want to leave.
+                </p>
+            </div>
+        </details>
+        <details class="row" name="history">
+            <summary>
+                <span class="row-name"><b class="method">QUERY</b> /v1/orders/search</span>
+                <span class="row-fact">200</span>
+                <span class="row-fact">38 ms</span>
+                <span class="row-fact">1.2 KB</span>
+                <span class="row-state state-ok">OK</span>
+            </summary>
+            <div class="row-detail">
+                <h3>Every method, QUERY too</h3>
+                <p>
+                    QUERY, the new HTTP method for a search that carries a body, goes out like any
+                    other and travels through OpenAPI 3.2, curl and the CLI. Every URL leaves as you
+                    wrote it, encoded once.
                 </p>
             </div>
         </details>
@@ -370,6 +389,11 @@ workspaces/
                 reports.
             </li>
             <li>
+                <strong>Documents kept in step.</strong> <code>mandor export</code> writes OpenAPI,
+                AsyncAPI, Postman, Insomnia or Bruno, and <code>--check</code> fails CI when a
+                committed file falls behind.
+            </li>
+            <li>
                 <strong>No app needed.</strong> In CI, the folder your work syncs to is all it
                 needs.
             </li>
@@ -395,6 +419,10 @@ workspaces/
 mandor ls
 mandor run "Payments/Orders" \
     --env Staging --out reports
+
+<span class="tree-note"># your OpenAPI, in step</span>
+mandor export Payments --check \
+    --format openapi --out openapi.yaml
 
 <span class="tree-note"># your agent, over MCP</span>
 claude mcp add mandor -- \
