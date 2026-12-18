@@ -379,8 +379,9 @@ el mismo botón de la barra, esté abierta la descripción, el schema o el paylo
 no-file apps/async/src/renderer/features/connections/components/strip/ComposerFooter.tsx
 tested apps/async/src/renderer/features/connections/components/strip/ConnectionRailLead.tsx
 absent apps/async/src/renderer/features/connections/components/strip/ConnectionStrip.tsx "SendIcon"
-contains apps/async/src/renderer/features/messages/components/strip/MessageSend.tsx "EditorRailSend"
-contains apps/async/src/renderer/features/operations/components/panel/OperationSend.tsx "EditorRailSend"
+contains apps/async/src/renderer/outbound/components/panel/SendTargetPopover.tsx "EditorRailSend"
+contains apps/async/src/renderer/features/messages/components/strip/MessageSend.tsx "SendTargetPopover"
+contains apps/async/src/renderer/features/operations/components/panel/OperationSend.tsx "SendTargetPopover"
 matches packages/ui/src/components/panel/Breadcrumbs.tsx /field\?:/
 absent packages/i18n/src/lang/es/connections.json "Beautify"
 no-match apps/async/tests/e2e /checkbox', \{ name: 'Wait for ack'/
