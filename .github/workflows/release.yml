@@ -359,7 +359,8 @@ jobs:
                   path: release
             # Installed as a person installs it, then run by its name and from the files it brought.
             - shell: bash
-              run: |
+              run:
+                  | # zizmor: ignore[adhoc-packages] the tarball this run built, not one from the registry
                   npm install --global --no-audit --no-fund ./release/*.tgz
                   shown="$(mandor --version)"
                   if [ "$shown" != "$VERSION" ]; then
@@ -442,3 +443,14 @@ jobs:
             # Publishing the draft tags the commit, as for the apps, and the plan of the next
             # release counts from it. Never the latest release: a stable would take it otherwise.
             - run: gh release edit "$TAG" --draft=false --latest=false
+
+    # The site lists the installers of each release: once one is out, the site goes out again.
+    pages:
+        name: pages
+        needs: [publish, publish-package]
+        if: always() && contains(needs.*.result, 'success')
+        permissions:
+            contents: read
+            pages: write
+            id-token: write
+        uses: $/.github/workflows/pages.yml

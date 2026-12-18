@@ -79,7 +79,11 @@ describe('workflows', () => {
         for (const name of await readdir('.github/workflows')) {
             const workflow = parse(await readFile(`.github/workflows/${name}`, 'utf8'));
 
-            for (const [id, job] of Object.entries(workflow.jobs)) {
+            // A job that calls another workflow runs the jobs of that file, which this loop
+            // checks on its own turn; a call cannot carry a ceiling.
+            const own = Object.entries(workflow.jobs).filter(([, job]) => job.uses === undefined);
+
+            for (const [id, job] of own) {
                 expect(job['timeout-minutes'], `${name} ${id}`).toBeGreaterThan(0);
             }
         }
@@ -120,6 +124,19 @@ describe('what the workflows trust', () => {
         }
 
         expect(remote).toBeGreaterThan(0);
+    });
+
+    /**
+     * `workflow_run` and `pull_request_target` run with this repository's rights on behalf of
+     * another run: a run that needs another one calls it.
+     */
+    it('lets no run borrow the rights of another', async () => {
+        for (const { path, source } of await automationFiles()) {
+            const triggers = Object.keys(parse(source).on ?? {});
+
+            expect(triggers, path).not.toContain('workflow_run');
+            expect(triggers, path).not.toContain('pull_request_target');
+        }
     });
 
     /** Nothing here pushes with git, so no step has a reason to keep the token on disk. */

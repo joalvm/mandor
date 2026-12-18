@@ -8,14 +8,15 @@ import { parse } from 'yaml';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 
 const workflow = parse(await readFile(join(ROOT, '.github/workflows/pages.yml'), 'utf8'));
+const release = parse(await readFile(join(ROOT, '.github/workflows/release.yml'), 'utf8'));
 const { build, deploy } = workflow.jobs;
 
 describe('the pages workflow', () => {
     it('publishes from main, after a release or from its button, and never on a pull request', () => {
         expect(Object.keys(workflow.on).sort()).toEqual([
             'push',
+            'workflow_call',
             'workflow_dispatch',
-            'workflow_run',
         ]);
         expect(workflow.on.push.branches).toEqual(['main']);
         expect(workflow.on.push.paths).toEqual([
@@ -25,11 +26,17 @@ describe('the pages workflow', () => {
             'packages/schema/src/bundle/bundle-format.ts',
             '.github/workflows/pages.yml',
         ]);
-        expect(workflow.on.workflow_run).toEqual({ workflows: ['release'], types: ['completed'] });
     });
 
-    it('rebuilds after a release only when the release ended well', () => {
-        expect(build.if).toContain("github.event.workflow_run.conclusion == 'success'");
+    it('is called by a release once it published, with the rights the deploy needs', () => {
+        expect(release.jobs.pages).toEqual({
+            name: 'pages',
+            needs: ['publish', 'publish-package'],
+            if: "always() && contains(needs.*.result, 'success')",
+            permissions: { contents: 'read', pages: 'write', 'id-token': 'write' },
+            uses: '$/.github/workflows/pages.yml',
+        });
+        expect(build.if).toBeUndefined();
     });
 
     it('reads the repository and writes only the pages, from the deploy job', () => {
