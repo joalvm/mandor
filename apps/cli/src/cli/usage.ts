@@ -134,8 +134,9 @@ OpenAPI, Postman, Insomnia, Bruno or HAR into a workspace of Mandor Request, and
 one of Mandor Realtime. The workspace says which app it belongs to. A folder is read whole.
 A workspace file of Mandor makes a workspace of its own: import it in its app.
 
-Importing the same document again updates what it wrote before. What a person edited since
-stays as it is, and what the document no longer carries stays unless --prune removes it.
+Importing the same document again updates what it wrote before, and counts what it left as it
+was apart, as unchanged. What a person edited since stays as it is, and what the document no
+longer carries stays unless --prune removes it.
 
 Options:
   --workspace <name>   The workspace to import into, by name or id, as "mandor ls" prints it

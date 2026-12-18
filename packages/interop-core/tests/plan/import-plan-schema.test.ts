@@ -73,6 +73,35 @@ describe('parsing a plan of an import', () => {
         ).toBe(false);
     });
 
+    it('reads whether an update changes nothing, so the flag crosses with the plan', () => {
+        const plan = importPlan(
+            [{ ...resource, origin: { ...origin, fingerprint: 'same' } }],
+            [
+                {
+                    place: 'item',
+                    route: 'pedidos/pedido-creado',
+                    name: 'pedido creado',
+                    origin: { ...origin, fingerprint: 'same' },
+                    fingerprint: 'same',
+                },
+            ],
+            () => 'minted',
+        );
+        const update = plan.entries[0];
+
+        expect(update).toMatchObject({ class: 'update' });
+        expect(
+            importPlanSchema.parse({ ...plan, entries: [{ ...update, unchanged: true }] }),
+        ).toEqual({
+            ...plan,
+            entries: [{ ...update, unchanged: true }],
+        });
+        expect(
+            importPlanSchema.safeParse({ ...plan, entries: [{ ...update, unchanged: 'yes' }] })
+                .success,
+        ).toBe(false);
+    });
+
     it('reads a plan that names nobody', () => {
         const plan = importPlan([], [], () => 'minted');
 

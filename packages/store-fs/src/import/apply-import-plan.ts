@@ -26,9 +26,10 @@ function keepNothing(): Promise<void> {
 /**
  * Writes what the user accepted, in an order that cannot orphan anything: the workspace and its
  * environments first, then folders, the items inside them, the connections, the notes, and the
- * removals last of all. A conflict writes nothing and says so. A write or removal that fails answers
- * with its reason and the rest still go. Everything answers as an `AppliedResource`, and the
- * ones that are `ok` are the count the import reports.
+ * removals last of all. A conflict writes nothing and says so, and so does an update the plan
+ * marked as changing nothing: its file is left as it is, and it answers `unchanged`. A write or
+ * removal that fails answers with its reason and the rest still go. Everything answers as an
+ * `AppliedResource`, and the ones that are `ok` are the count the import reports.
  */
 export async function applyImportPlan(
     root: string,
@@ -91,6 +92,11 @@ async function applyEntry(applying: Applying, entry: ImportPlanEntry): Promise<A
         return refused(entry, 'excluded');
     }
 
+    // It would write what the file already holds: nothing to write, and nothing to keep safe.
+    if (leftAsItIs(entry)) {
+        return refused(entry, 'unchanged');
+    }
+
     if (entry.class === 'removal') {
         return answered(entry, () => removeEntry(root, workspaceId, entry));
     }
@@ -100,6 +106,11 @@ async function applyEntry(applying: Applying, entry: ImportPlanEntry): Promise<A
     }
 
     return answered(entry, () => written(applying, entry));
+}
+
+/** An update the plan marked as changing nothing: only an update carries the mark. */
+function leftAsItIs(entry: ImportPlanEntry): boolean {
+    return entry.class === 'update' && entry.unchanged === true;
 }
 
 function refused(entry: ImportPlanEntry, reason: string): AppliedResource {

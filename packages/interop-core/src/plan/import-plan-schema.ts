@@ -17,6 +17,7 @@ const importPlanEntrySchema = z
         selected: z.boolean(),
         leftOut: degradationSchema.optional(),
         edited: z.boolean().optional(),
+        unchanged: z.boolean().optional(),
     })
     .strict() satisfies z.ZodType<ImportPlanEntry>;
 

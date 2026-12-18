@@ -28,7 +28,7 @@ export function registerImportTool(server: McpServer, context: McpContext): void
         {
             title: 'Import a document',
             description:
-                'Brings the collection of an API document into a workspace: new requests are added, ones an earlier import wrote are updated, and what a person edited since stays as it is. A workspace file of Mandor is refused: the person imports it in its app. Answers what went in, what stayed out and why.',
+                'Brings the collection of an API document into a workspace: new requests are added, ones an earlier import wrote are updated, and what the document did not change comes back unchanged. What a person edited since stays as it is. A workspace file of Mandor is refused: the person imports it in its app. Answers what went in, what stayed out and why.',
             inputSchema: INPUT,
             annotations: TOOL_HINTS.import,
         },

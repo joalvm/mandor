@@ -141,11 +141,13 @@ API document exists: import it. Never retype it request by request.
   refused, the person imports it in the app.
 
 1. Dry run: `dryRun: true`, `--dry-run`. Writes nothing.
-2. Read `outcome` of each entry. `kept-out` says why in `keptOut`: `edited` (the person changed it,
-   theirs stays), `conflict` (its place is taken), `not-pruned`, or what the app has no place for.
-3. Import. Same document again updates what it wrote.
-4. Report entries written, kept out and `failed`; `degradations`; and `secretsWithoutValue`, for the
-   person to fill in.
+2. Read `outcome` of each entry. `unchanged` is an update that would write what the workspace
+   already holds: nothing is written for it. `kept-out` says why in `keptOut`: `edited` (the person
+   changed it, theirs stays), `conflict` (its place is taken), `not-pruned`, or what the app has no
+   place for.
+3. Import. Same document again updates only what changed; the rest comes back `unchanged`.
+4. Report entries written, `unchanged`, kept out and `failed`; `degradations`; and
+   `secretsWithoutValue`, for the person to fill in.
 
 `prune` deletes what the document no longer has: only when the person asks. What a person edited since is never pruned; it comes back `kept-out` as `edited`.
 
