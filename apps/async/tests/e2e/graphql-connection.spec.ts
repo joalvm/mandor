@@ -169,7 +169,7 @@ test('keeps an operation in the collection and sends it from its own tab, by the
             .getByRole('button', { name: 'Send' })
             .click();
         await page
-            .locator('[data-part="operation-send"]')
+            .locator('[data-part="send-targets"]')
             .getByRole('button', { name: /Pedidos/ })
             .click();
         await page.getByRole('tab', { name: 'Pedidos' }).click();
