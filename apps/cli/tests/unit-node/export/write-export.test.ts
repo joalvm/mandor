@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
 
+import { forgetSessionSecrets, rememberSessionSecrets } from '@mandor/runner';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { UsageError } from '../../../src/cli/usage-error.js';
@@ -55,6 +56,25 @@ describe('where an export goes', () => {
         expect(await readFile(file, 'utf8')).toBe('one\n');
         expect(out.text()).toBe('');
         expect(err.text()).toBe(`Wrote ${file}\n`);
+    });
+
+    it('leaves a secret of the session out of the file, whatever put it in the text', async () => {
+        const file = join(dir, 'leak.yaml');
+
+        rememberSessionSecrets(['tok_export_secret_value']);
+
+        try {
+            await writeExport(
+                testIo([]).io,
+                [{ path: 'x', text: 'key: tok_export_secret_value\n' }],
+                'mandor',
+                file,
+            );
+        } finally {
+            forgetSessionSecrets();
+        }
+
+        expect(await readFile(file, 'utf8')).toBe('key: [redacted]\n');
     });
 
     it('is a file of its own in the folder --out names when it is there', async () => {

@@ -139,6 +139,72 @@ report prints it. Without one, `{{name}}` is sent as written.
       path: reports # mandor-results.json and mandor-junit.xml
 ```
 
+## Keeping a contract in step
+
+`mandor export` writes the same bytes every time for the same workspace, so a file committed from
+it can be checked. On a pull request, `--check` writes nothing: it compares the file with what the
+workspace exports now and exits `1` naming the file when they differ.
+
+```yaml
+# on a pull request
+- uses: actions/checkout@v7
+- uses: actions/checkout@v7
+  with:
+      repository: acme/api-collections # where your Mandor work syncs
+      path: collections
+      token: ${{ secrets.COLLECTIONS_TOKEN }}
+- uses: actions/setup-node@v7
+  with:
+      node-version: 22
+- run: npx @usemandor/cli export "Payments" --format openapi --repo collections --out contracts/payments.yaml --check
+```
+
+On the main branch, the same command without `--check` writes the file, and a last step publishes
+`contracts/`:
+
+```yaml
+# on the main branch, after the same three steps
+- run: npx @usemandor/cli export "Payments" --format openapi --repo collections --out contracts/payments.yaml
+- run: |
+      git config user.name "contracts"
+      git config user.email "contracts@users.noreply.github.com"
+      git add contracts
+      if ! git diff --cached --quiet; then
+        git commit -m "docs: update the Payments contract"
+        git push
+      fi
+```
+
+## Handing a collection to someone else
+
+After a deploy, export only what a partner may see: one folder, the requests tagged `partner`,
+the production server as the only server, your own title and version, and none of the scripts or
+notes. A secret never leaves, with or without these options.
+
+```yaml
+- uses: actions/checkout@v7
+  with:
+      repository: acme/api-collections
+      path: collections
+      token: ${{ secrets.COLLECTIONS_TOKEN }}
+- uses: actions/setup-node@v7
+  with:
+      node-version: 22
+- run: >
+      npx @usemandor/cli export "Payments/Public" --tags partner --format openapi
+      --title "Payments API" --doc-version "$VERSION" --env Production
+      --without scripts,docs --repo collections --out dist/payments.yaml
+  env:
+      VERSION: ${{ github.ref_name }}
+- uses: actions/upload-artifact@v7
+  with:
+      name: payments-api
+      path: dist/payments.yaml
+```
+
+For a partner who works in Postman, use `--format postman` instead; a Postman collection has no
+place for `--doc-version`, so leave that option out.
+
 ## Exit codes
 
 | Code  | Meaning                                                                                                                                                                                                                                                                          |

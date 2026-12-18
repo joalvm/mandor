@@ -32,6 +32,7 @@ describe('the options of mandor export', () => {
             tags: ['a', 'b', 'c'],
             excludeTags: ['slow'],
             out: 'openapi.yaml',
+            check: false,
             repos: ['one', 'two'],
             origin: 'Work',
             title: null,
@@ -92,6 +93,17 @@ describe('the options of mandor export', () => {
         expect(() => exportOptions(both)).toThrow(
             '--env keeps environments and --without environments drops them: pick one.',
         );
+    });
+
+    it('reads --check, which needs a file to compare with', () => {
+        const ask = ['Payments', '--format', 'openapi'];
+
+        expect(exportOptions([...ask, '--out', 'openapi.yaml', '--check']).check).toBe(true);
+        expect(() => exportOptions([...ask, '--check'])).toThrow(
+            '--check compares with the file --out names: write --out <path>.',
+        );
+        expect(() => exportOptions([...ask, '--out', '-', '--check'])).toThrow(UsageError);
+        expect(exportOptions(['--help', '--check']).help).toBe(true);
     });
 
     it('reads an id in place of an address', () => {

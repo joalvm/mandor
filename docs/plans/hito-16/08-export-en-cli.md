@@ -249,7 +249,7 @@ nadie pidió (auth, headers). No hacer de `--without` una lista de rutas.
 
 **Cierre.** `npm run ci:test -- apps/cli/tests/unit-node/export packages/interop-formats/tests/openapi/export packages/interop-formats/tests/asyncapi/export packages/interop-core/tests/workspace`.
 
-### [ ] Fase 4: `--check` falla en CI si el contrato quedó atrás, y el README trae las dos recetas
+### [x] Fase 4: `--check` falla en CI si el contrato quedó atrás, y el README trae las dos recetas
 
 **Objetivo.** Un pipeline falla cuando el archivo publicado ya no es lo que el workspace genera,
 y el README enseña los dos usos completos.

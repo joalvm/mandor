@@ -6,12 +6,16 @@ import { usageOf } from '../cli/usage-of.js';
 import { writtenFormatIds } from '../import/app-imports.js';
 import { PARTS, type Part } from './tailor-data.js';
 
+/** What `--out` says when it means stdout. */
+export const STDOUT = '-';
+
 const OPTIONS = {
     format: { type: 'string' },
     id: { type: 'string' },
     tags: { type: 'string', multiple: true },
     'exclude-tags': { type: 'string', multiple: true },
     out: { type: 'string' },
+    check: { type: 'boolean' },
     repo: { type: 'string', multiple: true },
     origin: { type: 'string' },
     title: { type: 'string' },
@@ -33,6 +37,8 @@ export type ExportOptions = {
     excludeTags: string[];
     /** The file or folder to write; null, or `-`, is stdout. */
     out: string | null;
+    /** Compare the document with what is at `out` and write nothing; it fails when they differ. */
+    check: boolean;
     repos: string[];
     origin: string | null;
     /** The title the document carries in place of the workspace's name. */
@@ -60,6 +66,24 @@ function partsOf(words: string[]): Part[] {
     return parts;
 }
 
+/** Two options that ask for opposite things, or that have nothing to act on, are a command written wrong. */
+function refuseContradiction(asked: {
+    envs: readonly string[];
+    without: readonly Part[];
+    check: boolean;
+    out: string | undefined;
+}): void {
+    if (asked.envs.length > 0 && asked.without.includes('environments')) {
+        throw new UsageError(
+            '--env keeps environments and --without environments drops them: pick one.',
+        );
+    }
+
+    if (asked.check && (asked.out === undefined || asked.out === STDOUT)) {
+        throw new UsageError('--check compares with the file --out names: write --out <path>.');
+    }
+}
+
 /** Reads the arguments of `mandor export`; anything node does not take is a command written wrong. */
 export function exportOptions(args: readonly string[]): ExportOptions {
     const { values, positionals } = usageOf(() =>
@@ -83,11 +107,7 @@ export function exportOptions(args: readonly string[]): ExportOptions {
     const without = partsOf(commaListOf(values.without));
     const envs = listOf(values.env);
 
-    if (envs.length > 0 && without.includes('environments')) {
-        throw new UsageError(
-            '--env keeps environments and --without environments drops them: pick one.',
-        );
-    }
+    refuseContradiction({ envs, without, check: values.check === true && !help, out: values.out });
 
     return {
         address: textOf(address),
@@ -96,6 +116,7 @@ export function exportOptions(args: readonly string[]): ExportOptions {
         tags: commaListOf(values.tags),
         excludeTags: commaListOf(values['exclude-tags']),
         out: textOf(values.out),
+        check: values.check === true,
         repos: listOf(values.repo),
         origin: textOf(values.origin),
         title: textOf(values.title),

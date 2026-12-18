@@ -1,12 +1,12 @@
 import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
 
+import { redactedText } from '@mandor/runner';
+
 import type { CliIo } from '../cli/cli-io.js';
 import { UsageError } from '../cli/usage-error.js';
 import type { ExportFile } from './export-files.js';
-
-/** What `--out` says when it means stdout. */
-const STDOUT = '-';
+import { STDOUT } from './export-options.js';
 
 /** Whether a path is a folder that is there; one that cannot be asked about is no folder. */
 async function isFolder(path: string): Promise<boolean> {
@@ -37,11 +37,15 @@ export async function targetsOf(files: readonly ExportFile[], out: string): Prom
     return files.map(({ text }) => ({ path: root, text }));
 }
 
-/** Writes a file, the folders above it made first; a place that cannot take it is the command written wrong. */
+/**
+ * Writes a file, the folders above it made first, redacted at the write: the last hand before a
+ * file others read, though every document was redacted before it was encoded. A place that cannot
+ * take it is the command written wrong.
+ */
 async function written(path: string, text: string): Promise<void> {
     try {
         await mkdir(dirname(path), { recursive: true });
-        await writeFile(path, text, 'utf8');
+        await writeFile(path, redactedText(text), 'utf8');
     } catch {
         // The system's reason is a code the person cannot act on: the path is what they can change.
         throw new UsageError(`export cannot write "${path}".`);

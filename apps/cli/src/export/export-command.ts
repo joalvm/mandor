@@ -6,6 +6,7 @@ import { EXIT_CODE } from '../cli/exit-code.js';
 import { EXPORT_USAGE } from './export-usage.js';
 import { knownRepos } from '../repos/known-repos.js';
 import { repoWorkspaces } from '../repos/repo-workspaces.js';
+import { checkExport } from './check-export.js';
 import { exportFiles } from './export-files.js';
 import { exportOptions } from './export-options.js';
 import { writeExport } from './write-export.js';
@@ -37,6 +38,11 @@ export async function exportCommand(io: CliIo, args: readonly string[]): Promise
     const files = await exportFiles(target, options);
 
     io.signal.throwIfAborted();
+
+    if (options.check && options.out !== null) {
+        return checkExport(io, files, options.out);
+    }
+
     await writeExport(io, files, options.format, options.out);
 
     return EXIT_CODE.passed;

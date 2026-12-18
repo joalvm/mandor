@@ -29,6 +29,8 @@ How it is tailored, for a delivery to somebody else:
 Where it goes:
   --out <path>             Write to this file; or into this folder, when it is one that is there
                            or the format writes several files (bruno does). "-" is stdout
+  --check                  Write nothing: compare the document with what --out holds, byte by
+                           byte, and exit 1 naming each file that is missing or differs
 
 Where the workspaces are (default: the origins Mandor shows on this machine):
   --origin <name>          Read only the origin with this name
@@ -46,9 +48,11 @@ Examples:
   mandor export Payments --tags partner --format postman > payments.postman.json
   mandor export Payments --format openapi --title "Payments API" --doc-version 2.0.0 \
     --env Production --without scripts,docs --out payments.yaml
+  mandor export Payments --format openapi --out contracts/payments.yaml --check
 
 Exit codes:
-  0    the document was written
+  0    the document was written, or with --check it is what --out holds
+  1    with --check, a file at --out is missing or is not what the workspace exports now
   2    the command is written wrong, or the address matches nothing, more than one thing, or
        nothing the format writes, or the place to write cannot take the file
   130  Ctrl+C, a SIGTERM or a closed terminal cut it before it wrote anything

@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { appendFile, mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -119,6 +119,92 @@ describe('mandor export', () => {
 
         expect(await runMandor(ran.io)).toBe(EXIT_CODE.cancelled);
         await expect(readFile(file)).rejects.toThrow();
+    });
+
+    it('with --check passes when the file is what the workspace exports now', async () => {
+        const file = join(dir, 'orders.yaml');
+
+        await run('Payments/Orders', '--format', 'openapi', '--out', file);
+
+        const { code, out, err } = await run(
+            'Payments/Orders',
+            '--format',
+            'openapi',
+            '--out',
+            file,
+            '--check',
+        );
+
+        expect(code).toBe(EXIT_CODE.passed);
+        expect(out.text()).toBe('');
+        expect(err.text()).toBe('');
+    });
+
+    it('with --check fails, naming the file, after a request was edited, and writes nothing', async () => {
+        const file = join(dir, 'orders.yaml');
+        const ask = ['Payments/Orders', '--format', 'openapi', '--out', file];
+
+        await run(...ask);
+        await fixture.request('orders/create', {
+            name: 'Create',
+            method: 'POST',
+            url: '{{baseUrl}}/orders/new',
+        });
+
+        const before = await readFile(file, 'utf8');
+        const { code, err } = await run(...ask, '--check');
+
+        expect(code).toBe(EXIT_CODE.failed);
+        expect(err.text()).toBe(`${file} is not what the workspace exports now\n`);
+        expect(await readFile(file, 'utf8')).toBe(before);
+    });
+
+    it('with --check fails when the file is not there, and does not make it', async () => {
+        const file = join(dir, 'later.yaml');
+        const { code, err } = await run(
+            'Payments',
+            '--format',
+            'openapi',
+            '--out',
+            file,
+            '--check',
+        );
+
+        expect(code).toBe(EXIT_CODE.failed);
+        expect(err.text()).toContain('later.yaml is not what the workspace exports now');
+        await expect(stat(file)).rejects.toThrow();
+    });
+
+    it('with --check checks every file of a folder, as a format that writes several does', async () => {
+        const folder = join(dir, 'bruno');
+        const ask = ['Payments', '--format', 'bruno', '--out', folder];
+
+        await run(...ask);
+
+        const intact = await run(...ask, '--check');
+        const [first = ''] = await readdir(folder, { recursive: true, withFileTypes: true }).then(
+            (entries) =>
+                entries
+                    .filter((entry) => entry.isFile())
+                    .map((entry) => join(entry.parentPath, entry.name)),
+        );
+
+        await appendFile(first, '\n');
+
+        const stale = await run(...ask, '--check');
+
+        expect(intact.code).toBe(EXIT_CODE.passed);
+        expect(stale.code).toBe(EXIT_CODE.failed);
+        expect(stale.err.text()).toBe(`${first} is not what the workspace exports now\n`);
+    });
+
+    it('exits 2 with --check and no --out, or with --out -, as there is nothing to compare with', async () => {
+        const bare = await run('Payments', '--format', 'openapi', '--check');
+        const dash = await run('Payments', '--format', 'openapi', '--out', '-', '--check');
+
+        expect(bare.code).toBe(EXIT_CODE.usage);
+        expect(bare.err.text()).toContain('--check compares with the file --out names');
+        expect(dash.code).toBe(EXIT_CODE.usage);
     });
 
     it('prints its help with --help, with no format asked', async () => {
