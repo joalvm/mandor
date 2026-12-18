@@ -22,7 +22,7 @@ import { useVariableScope } from '../../hooks/useVariableScope.js';
 import { useWrittenCaret } from '../../hooks/useWrittenCaret.js';
 import { completeVariable } from '../../lib/complete-variable.js';
 import { fieldSegments } from '../../lib/field-segments.js';
-import { opensToken } from '../../lib/opens-token.js';
+import { opensToken, stepsOverClose } from '../../lib/opens-token.js';
 import { SuggestionsPopover } from './SuggestionsPopover.js';
 import { VariablePopover } from './VariablePopover.js';
 
@@ -154,6 +154,27 @@ export function VariableInput({
         onChange(node.textContent);
     }
 
+    /** A `}` typed over the close drawn in advance steps over it, so `{{name}}` typed whole stays whole. */
+    function onKeyDownIn(event: KeyboardEvent<HTMLSpanElement>): void {
+        const node = editableRef.current;
+        const at = node === null ? null : caretOffsetIn(node);
+
+        if (node !== null && event.key === '}' && stepsOverClose(node.textContent, at)) {
+            event.preventDefault();
+            placeCaretAt(node, at + 1);
+            caret.write(at + 1);
+
+            return;
+        }
+
+        caret.onKeyDown(event);
+        suggestions.onKeyDown(event);
+
+        if (!suggestions.open) {
+            onKeyDown?.(event);
+        }
+    }
+
     return (
         <div
             className="contents"
@@ -171,14 +192,7 @@ export function VariableInput({
                 invalid={invalid}
                 label={label}
                 onValueChange={onValueChangeIn}
-                onKeyDown={(event) => {
-                    caret.onKeyDown(event);
-                    suggestions.onKeyDown(event);
-
-                    if (!suggestions.open) {
-                        onKeyDown?.(event);
-                    }
-                }}
+                onKeyDown={onKeyDownIn}
                 onPasteText={onPasteText}
                 placeholder={placeholder}
                 segments={fieldSegments(value, scope)}

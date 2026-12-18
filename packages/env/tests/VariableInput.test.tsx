@@ -73,6 +73,20 @@ describe('the variable input', () => {
         expect(caretOffsetIn(textbox)).toBe(7);
     });
 
+    /** A person types the whole `{{name}}`: the close drawn in advance is stepped over, not doubled. */
+    it('steps over the close it drew when the braces are typed again', () => {
+        const textbox = show('ws://');
+
+        write(textbox, 'ws://{{term}}', 11);
+
+        expect(fireEvent.keyDown(textbox, { key: '}' })).toBe(false);
+        expect(caretOffsetIn(textbox)).toBe(12);
+        expect(fireEvent.keyDown(textbox, { key: '}' })).toBe(false);
+        expect(caretOffsetIn(textbox)).toBe(13);
+        expect(fireEvent.keyDown(textbox, { key: '}' })).toBe(true);
+        expect(textbox.textContent).toBe('ws://{{term}}');
+    });
+
     it('suggests the name being written inside braces it closed in advance', async () => {
         write(show('wss://'), '{{de');
 
