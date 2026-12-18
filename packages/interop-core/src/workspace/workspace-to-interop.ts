@@ -22,8 +22,7 @@ import {
 import { channelNameOf, channelsOf, requestChannelsOf } from './channels-of-workspace.js';
 import { registerItemSchema } from './register-item-schema.js';
 import { defaultSecurityOf, ownAuthOf, schemesOf } from './security-of-auth.js';
-import { serverOfConnection } from './servers-of-connections.js';
-import { serversOfEnvironments } from './servers-of-environments.js';
+import { serversOfWorkspace } from './servers-of-workspace.js';
 import { walkedFolders, type WalkedFolder, type WalkedLevel } from './walked-folders.js';
 import { withoutOperations } from './without-operations.js';
 import type {
@@ -50,12 +49,10 @@ export function workspaceToIr(source: WorkspaceData): InteropDocument {
         ...(workspace.version === undefined ? {} : { version: workspace.version }),
         ...(workspace.description === undefined ? {} : { description: workspace.description }),
         sourceId: '',
-        servers: [
-            ...workspace.connections.map(serverOfConnection),
-            ...(http === undefined
-                ? []
-                : serversOfEnvironments(workspace.environments, workspace.serverEnvironments)),
-        ],
+        servers: serversOfWorkspace(
+            workspace,
+            itemsOf(workspace).filter((item) => isSentOverHttp(item.kind)),
+        ),
         security: http?.security ?? {},
         channels: [...channelsOf(itemsOf(workspace)), ...requestChannelsOf(operations)],
         operations,
