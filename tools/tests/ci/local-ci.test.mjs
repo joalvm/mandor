@@ -12,9 +12,11 @@ async function hosted() {
     const workflow = parse(await read('.github/workflows/ci.yml'));
     const action = parse(await read('.github/actions/e2e/action.yml'));
     const verify = 'npm run verify';
+    // The hosted runs open a part of an app; the rehearsal opens both apps whole, which is the same
+    // command with no part named.
     const e2e = action.runs.steps
         .filter((step) => step.if?.startsWith("runner.os == 'Linux' &&"))
-        .map((step) => step.run.trim())
+        .map((step) => step.run.trim().replace(' -- --shard="$MANDOR_E2E_SHARD"', ''))
         .join(' && ');
 
     return { action, e2e, verify, workflow };
@@ -31,10 +33,11 @@ describe('local Linux CI', () => {
             ),
         ).toBe(true);
         expect(
-            workflow.jobs['tests-linux'].steps.filter((step) =>
-                ['npm run test:ci', 'npm run build'].includes(step.run),
-            ),
-        ).toHaveLength(2);
+            workflow.jobs['tests-linux'].steps.some((step) => step.run === 'npm run test:ci'),
+        ).toBe(true);
+        expect(
+            workflow.jobs['build-linux'].steps.some((step) => step.run === 'npm run build'),
+        ).toBe(true);
 
         expect(compose.services.verify.command).toEqual(['sh', '-c', verify]);
         // Alone, the e2e has no build to open; after the verification, it opens the one made.

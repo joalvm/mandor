@@ -17,8 +17,15 @@ const CHECKS = [
     ['duplicates'],
     ['typecheck'],
 ];
-const TESTS_BUILD = [['test'], ['build']];
-const SCOPES = { all: [...CHECKS, ...TESTS_BUILD], checks: CHECKS, 'tests-build': TESTS_BUILD };
+const TESTS = [['test']];
+const BUILD = [['build']];
+const SCOPES = {
+    all: [...CHECKS, ...TESTS, ...BUILD],
+    checks: CHECKS,
+    tests: TESTS,
+    build: BUILD,
+    'tests-build': [...TESTS, ...BUILD],
+};
 
 /** @typedef {{ name: string; args: string[] }} Step */
 /**

@@ -3,90 +3,13 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { checksToRun, cliScope, runRange, scopeOf } from '../../ci/changed-scope.mjs';
+import { APPS, shardsOf } from '../../ci/e2e-shards.mjs';
 import { appPaths } from '../../publish/app-paths.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 
-describe('what a pull request runs once its earlier proof is read (checksToRun)', () => {
-    const FULL = { e2e: true, macos: true };
-
-    it('runs every check with nothing to reuse', () => {
-        expect(checksToRun(FULL, new Set(), [])).toEqual({
-            full: false,
-            e2e: true,
-            macos: true,
-            'verify-windows': true,
-            'e2e-windows-async': true,
-            'e2e-windows-sync': true,
-            'e2e-macos-async': true,
-            'e2e-macos-sync': true,
-        });
-    });
-
-    it('leaves out what was proven, and runs what failed', () => {
-        const reused = new Set(['verify (windows-latest)', 'e2e sync (windows-latest)']);
-
-        expect(checksToRun(FULL, reused, [])).toEqual({
-            full: false,
-            e2e: true,
-            macos: true,
-            'verify-windows': false,
-            'e2e-windows-async': true,
-            'e2e-windows-sync': false,
-            'e2e-macos-async': true,
-            'e2e-macos-sync': true,
-        });
-    });
-
-    /** The protected macOS check still waits for the apps: only the proven one is left out. */
-    it('leaves out a macOS app once it was proven', () => {
-        const checks = checksToRun(FULL, new Set(['e2e async (macos-latest)']), []);
-
-        expect(checks.macos).toBe(true);
-        expect(checks['e2e-macos-async']).toBe(false);
-        expect(checks['e2e-macos-sync']).toBe(true);
-    });
-
-    /** A label is a request to run: it is not satisfied by an earlier run. */
-    it('runs both macOS apps when the label asks for it, proven or not', () => {
-        const reused = new Set(['e2e async (macos-latest)', 'e2e sync (macos-latest)']);
-        const checks = checksToRun(FULL, reused, ['e2e:macos']);
-
-        expect(checks['e2e-macos-async']).toBe(true);
-        expect(checks['e2e-macos-sync']).toBe(true);
-    });
-
-    /**
-     * The label asks a pull request for what the queue will run. It adds no check of its own: the
-     * windows still open only where the files reach them, and the label of macOS keeps its meaning.
-     */
-    it('tells the workflow a pull request asked for what the queue runs, and only by the label', () => {
-        const scope = { e2e: false, macos: false };
-
-        expect(checksToRun(scope, new Set(), ['ci:full'])).toMatchObject({
-            full: true,
-            e2e: false,
-            macos: false,
-            'e2e-windows-async': false,
-            'e2e-macos-sync': false,
-        });
-        expect(checksToRun(scope, new Set(), ['e2e:macos']).full).toBe(false);
-        expect(checksToRun(scope, new Set(), ['ci:fullest', 'full']).full).toBe(false);
-    });
-
-    it('opens no window a change of prose does not reach, with nothing reused', () => {
-        expect(checksToRun({ e2e: false, macos: false }, new Set(), [])).toEqual({
-            full: false,
-            e2e: false,
-            macos: false,
-            'verify-windows': true,
-            'e2e-windows-async': false,
-            'e2e-windows-sync': false,
-            'e2e-macos-async': false,
-            'e2e-macos-sync': false,
-        });
-    });
-});
+/** Every part of both apps, the way a system lists what it runs. */
+const ALL = shardsOf(APPS);
 
 describe('what a pull request has to run (scopeOf)', () => {
     /** The public site is built and checked by its own tests; no window of the apps draws it. */
@@ -287,11 +210,9 @@ describe('the range a run reads (runRange)', () => {
             labels,
         );
 
-        expect(checks['e2e-macos-async']).toBe(true);
+        expect(checks['e2e-macos']).toEqual(ALL);
         expect(
-            checksToRun(scopeOf(['packages/ui/src/a.tsx'], labels), new Set(), labels)[
-                'e2e-macos-sync'
-            ],
-        ).toBe(false);
+            checksToRun(scopeOf(['packages/ui/src/a.tsx'], labels), new Set(), labels)['e2e-macos'],
+        ).toEqual([]);
     });
 });

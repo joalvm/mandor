@@ -134,7 +134,7 @@ contains .github/workflows/ci.yml "test-timings.mjs"
 - En el PR, el resumen de `tests and build` muestra las dos tablas. Su total es la línea base de las
   fases que siguen.
 
-### [ ] Fase 2: Los e2e no esperan a las unitarias y se reparten por app y por partes
+### [x] Fase 2: Los e2e no esperan a las unitarias y se reparten por app y por partes
 
 **Objetivo.** El build sale en ~2 min. Cada app corre en dos máquinas en paralelo, en los tres
 sistemas, y el job de e2e más largo de Linux baja de 6 min.

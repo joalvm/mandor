@@ -212,6 +212,12 @@ describe('the two complete halves of verification', () => {
         const testsBuild = verificationSteps('tests-build', npm);
 
         expect([...checks, ...testsBuild]).toEqual(verificationSteps('all', npm));
+        // The hosted runs make the build apart from the tests, and `tests-build` is the two in a row.
+        expect([...verificationSteps('tests', npm), ...verificationSteps('build', npm)]).toEqual(
+            testsBuild,
+        );
+        expect(verificationSteps('tests', npm).map((each) => each.name)).toEqual(['test']);
+        expect(verificationSteps('build', npm).map((each) => each.name)).toEqual(['build']);
         expect(verificationSteps('all', npm).map((each) => each.name)).toEqual([
             'format:check',
             'tokens',
