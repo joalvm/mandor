@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { jsonOfPairs } from '../../src/index.js';
+import { jsonOfPairs, nestingOfPairs } from '../../src/index.js';
 import { lines, pair, written } from '../support/pair-rows.js';
 
 describe('the text a table of pairs is written as', () => {
@@ -97,6 +97,14 @@ describe('E1: what goes in quotes', () => {
                 '    "l": "True"',
                 '}',
             ),
+        );
+    });
+
+    it('quotes a template in the style the rows themselves ask for', () => {
+        const rows = [pair('limit', '{{limit}}'), pair('page', '1')];
+
+        expect(jsonOfPairs(rows, { indent: '    ', nesting: nestingOfPairs(rows) })).toBe(
+            lines('{', '    "limit": "{{limit}}",', '    "page": 1', '}'),
         );
     });
 

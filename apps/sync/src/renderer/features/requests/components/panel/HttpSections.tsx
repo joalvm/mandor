@@ -61,6 +61,7 @@ export function HttpSections({
         <Tabs onValueChange={setSection} value={section}>
             <RequestSectionStrip
                 request={request}
+                resource={resource}
                 sections={sectionsOf(request)}
                 verdicts={verdicts}
             />

@@ -1,3 +1,4 @@
+import { plainToken } from './pair-comment-block.js';
 import { compactValue } from './pair-compact-value.js';
 import { PAIR_KIND } from './pair-kinds.js';
 import { readingOf } from './pair-reading.js';
@@ -30,8 +31,10 @@ export function nestedValue(text: string): boolean {
     }
 
     try {
-        const value = compactValue(readingOf(scan, 'json', false));
-        const isObject = text.startsWith('{');
+        const reading = readingOf(scan, 'json', false);
+        // A template starts with a brace too, and it is a text: only the token says an object.
+        const isObject = plainToken(reading).kind === PAIR_KIND.openBrace;
+        const value = compactValue(reading);
 
         return value.text === text && (isObject ? text !== '{}' : value.nested);
     } catch {

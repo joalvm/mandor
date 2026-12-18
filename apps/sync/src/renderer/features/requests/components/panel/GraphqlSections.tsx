@@ -61,6 +61,7 @@ export function GraphqlSections({
         <Tabs onValueChange={setSection} value={section}>
             <RequestSectionStrip
                 request={request}
+                resource={resource}
                 sections={sectionsOf(request)}
                 verdicts={{ scripts: scriptsBroke }}
             />

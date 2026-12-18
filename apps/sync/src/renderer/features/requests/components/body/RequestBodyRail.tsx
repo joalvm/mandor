@@ -8,7 +8,7 @@ import {
     EditorRailRule,
     type CodeEditorHandle,
 } from '@mandor/ui';
-import type { RefObject } from 'react';
+import type { ComponentType, RefObject } from 'react';
 
 import {
     BEAUTIFIES,
@@ -18,10 +18,13 @@ import {
     bodyTypeOf,
     writesText,
 } from './body-kinds.js';
+import { UrlencodedRailActions } from './UrlencodedBody.js';
 
 type RequestBodyRailProps = {
     /** The editor of the text of the body, which lays it out when its kind has a layout. */
     editor: RefObject<CodeEditorHandle | null>;
+    /** The request the body belongs to: what a kind keeps with it while the request stays open. */
+    modelKey: string;
     /** The body the schema asks for, or nothing while there is no schema to generate from. */
     onGenerate?: (() => void) | undefined;
     onTypeChange: (type: RequestBodyType) => void;
@@ -87,12 +90,33 @@ function BodyGenerate({ label, onGenerate }: BodyGenerateProps) {
     return <EditorRailButton icon="generate" label={label} onClick={onGenerate} />;
 }
 
+/** The buttons a kind adds under its own kind, which only some have: the others end the rail there. */
+const KIND_ACTIONS: Partial<Record<RequestBodyType, ComponentType<{ modelKey: string }>>> = {
+    urlencoded: UrlencodedRailActions,
+};
+
+function KindActions({ modelKey, type }: Pick<RequestBodyRailProps, 'modelKey' | 'type'>) {
+    const Actions = KIND_ACTIONS[type];
+
+    if (Actions === undefined) {
+        return null;
+    }
+
+    return <Actions modelKey={modelKey} />;
+}
+
 /**
  * The rail beside the body of a request: the kind it is, picked from one list grouped by family,
  * and under it what can be done to its text. The button shows the kind chosen, and its tooltip
  * names it.
  */
-export function RequestBodyRail({ editor, onGenerate, onTypeChange, type }: RequestBodyRailProps) {
+export function RequestBodyRail({
+    editor,
+    modelKey,
+    onGenerate,
+    onTypeChange,
+    type,
+}: RequestBodyRailProps) {
     const labels = useMessages('requests');
     const words = useMessages('editor');
 
@@ -120,6 +144,7 @@ export function RequestBodyRail({ editor, onGenerate, onTypeChange, type }: Requ
                 value={type}
             />
             <BodyTools editor={editor} onGenerate={onGenerate} type={type} />
+            <KindActions modelKey={modelKey} type={type} />
         </EditorRail>
     );
 }

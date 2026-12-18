@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { pairsOfJson } from '../../src/index.js';
+import { nestingOfPairs, pairsOfJson } from '../../src/index.js';
 import type { WrittenPair } from '../../src/pairs-json/json-pair.js';
 import { FUZZ } from '../support/fuzz.js';
 import { expectedPair, NESTINGS, tableArbitrary } from '../support/pair-arbitraries.js';
@@ -22,6 +22,26 @@ describe.each(NESTINGS)('G1: the rows written and read again, in the style %s', 
                 const back = pairsOfJson(written(rows, nesting, indent), nesting);
 
                 expect(back?.pairs).toEqual(shown(rows).map(expectedPair));
+            }),
+            FUZZ,
+        );
+    });
+});
+
+describe('G1: the rows written in the style they ask for', () => {
+    it('come back the same, and no template is written as an object', async () => {
+        await fc.assert(
+            fc.property(tableArbitrary, (rows) => {
+                const nesting = nestingOfPairs(rows);
+                const text = written(rows, nesting);
+
+                expect(pairsOfJson(text, nesting)?.pairs).toEqual(shown(rows).map(expectedPair));
+
+                if (
+                    rows.every((row) => !row.value.startsWith('{"') && !row.value.startsWith('['))
+                ) {
+                    expect(nesting).not.toBe('json');
+                }
             }),
             FUZZ,
         );

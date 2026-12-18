@@ -1,11 +1,11 @@
-import { MessagesProvider } from '@mandor/i18n';
-import { TooltipProvider, type CodeEditorHandle } from '@mandor/ui';
+import type { CodeEditorHandle } from '@mandor/ui';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RequestBodyRail } from '../../../../src/renderer/features/requests/components/body/RequestBodyRail.js';
 import type { RequestBodyType } from '@mandor/schema';
+import { AppProviders } from '../../support/app-providers.js';
 
 afterEach(cleanup);
 
@@ -16,16 +16,14 @@ function draw(
     const editor = createRef<CodeEditorHandle>();
 
     render(
-        <MessagesProvider preferences={{ language: 'en' }}>
-            <TooltipProvider>
-                <RequestBodyRail
-                    editor={editor}
-                    onGenerate={props.onGenerate}
-                    onTypeChange={props.onTypeChange ?? (() => undefined)}
-                    type={type}
-                />
-            </TooltipProvider>
-        </MessagesProvider>,
+        <RequestBodyRail
+            editor={editor}
+            modelKey="mandor://local/events/item/one"
+            onGenerate={props.onGenerate}
+            onTypeChange={props.onTypeChange ?? (() => undefined)}
+            type={type}
+        />,
+        { wrapper: AppProviders },
     );
 
     return editor;

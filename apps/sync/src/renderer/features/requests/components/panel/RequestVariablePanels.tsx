@@ -7,6 +7,7 @@ import type { HeaderAutoSection } from '../../lib/header-auto-row.js';
 import { RequestAuth } from '../auth/RequestAuth.js';
 import { RequestHeaders } from '../headers/RequestHeaders.js';
 import { RequestPairs } from '../pairs/RequestPairs.js';
+import { RequestParams } from '../pairs/RequestParams.js';
 import { RequestSectionBody } from './RequestSectionBody.js';
 
 type RequestVariablePanelsProps = {
@@ -39,17 +40,16 @@ export function RequestVariablePanels({
     return (
         <>
             <TabsPanel value="params">
-                <RequestSectionBody>
-                    <RequestPairs
-                        environment={environment}
-                        lines={request.query}
-                        onChange={(query) => {
-                            onChange({ query });
-                        }}
-                        onVariablesChange={onVariablesChange}
-                        title={labels('params')}
-                    />
-                </RequestSectionBody>
+                <RequestParams
+                    environment={environment}
+                    lines={request.query}
+                    onChange={(query) => {
+                        onChange({ query });
+                    }}
+                    onVariablesChange={onVariablesChange}
+                    resource={resource}
+                    title={labels('params')}
+                />
             </TabsPanel>
             <TabsPanel value="path">
                 <RequestSectionBody>

@@ -212,6 +212,68 @@ activo › colección › globales del origen › dinámicas`. No hay variables 
   carpeta o colección en Request). OAuth con PKCE por loopback y client credentials, por la misma
   red que los envíos.
 
+## Params como JSON
+
+Una tabla de pares se lee también como un objeto JSON con comentarios. Request lo ofrece en
+**Params** y en el **body urlencoded**; cada tabla elige su vista con un botón de la barra de la
+tabla (a la derecha, con los otros) o de la barra al lado del texto, y la app recuerda la elegida
+mientras el request está abierto. El ajuste `editor.paramsView` solo dice con cuál empieza cada
+tabla; una palabra que no es vista abre la tabla. Las filas son la verdad y el texto se escribe
+desde ellas: escribir en el JSON mueve la URL al momento, y escribir en la URL mueve el JSON. La
+vista es lectura, nunca llega al archivo. Lee y escribe `@mandor/validate`; la vista es
+`KeyValueJson` de `@mandor/env`, y cada app la monta en su panel.
+
+**Valores**
+
+- **E1.** Un `true`, un `false` o un número JSON exacto sale sin comillas; con tipo `string` en la
+  fila, con comillas. Todo lo demás sale con comillas (`0123`, `null`, una plantilla).
+- **E2.** Al leer, un número o un booleano se copia como está escrito, nunca pasa por `Number`:
+  `1.0` sigue siendo `1.0` y un id de 20 dígitos no se redondea. `null` es una clave sin valor.
+
+**Listas y objetos**
+
+- **E3.** Solo se agrupan filas seguidas: el orden de la URL no cambia nunca. Se camina el árbol
+  del texto en orden y jamás se arma un objeto de JavaScript, para no perder una clave repetida ni
+  `__proto__`.
+- **E4.** Filas seguidas con la misma clave son una lista si hay dos encendidas o más.
+- **E5.** Un objeto dentro de una clave se escribe en las filas según el estilo: corchetes
+  (`a[b]=1`, el normal), puntos (`a.b=1`) o JSON (`a={"b":1}`). Una clave que no casa con el estilo,
+  o que lleva `{{`, se muestra entera. Mandor nunca adivina `dots`.
+- **E6.** En una lista, lo simple repite la clave (`a=1&a=2`) y lo anidado lleva su posición
+  (`a[0][b]=1`), que cuenta también lo comentado.
+
+**Comentarios**
+
+- **E7.** Una fila desactivada es su línea comentada con `//`. `Ctrl+/` enciende y apaga sin tocar
+  comas, y una coma sobrante no es un error.
+- **E8.** Un bloque de líneas `//` que empieza como fila se intenta leer como filas desactivadas.
+- **E9.** Todo lo demás es descripción de la fila que viene; `/* … */` es siempre descripción
+  (**E10**), y los saltos de línea de una descripción se escriben `\n` (**E11**).
+
+**Documento**
+
+- **E12.** Vacío es «sin params». Si no es un objeto o algo no se puede leer, se rechaza entero:
+  nunca se lee la mitad. Mientras el texto no se lee, las filas son las de la última versión
+  legible, el pie dice «El JSON está incompleto» y el texto sigue ahí al ir a otra sección y
+  volver. La pestaña de la sección lleva un punto con ese nombre; no hay modal ni bloqueo, y el
+  envío sale con lo último legible.
+- **E13.** Una fila sin clave, sin valor y sin descripción es la que la tabla tiene a medio
+  escribir: no se muestra.
+
+| Caso                                          | Qué pasa                                                            |
+| --------------------------------------------- | ------------------------------------------------------------------- |
+| Comentario en un documento sin ninguna fila   | Vive en el texto mientras la pestaña está abierta                   |
+| `{}` y `[]` vacíos                            | Igual: no hay fila que los guarde                                   |
+| Comentario dentro de un objeto en estilo JSON | Pasa a la descripción de la fila: el valor viaja sin comentarios    |
+| Editar la tabla o la URL con un texto propio  | El texto se rearma con el formato de Mandor, en un paso de deshacer |
+| Cerrar la app con el JSON a medias            | Vuelven las filas de la última versión legible                      |
+| Deshacer                                      | No cruza de una vista a otra                                        |
+
+En Request la llevan `RequestParams` (Params, en todo request, GraphQL incluido, y en los
+ejemplos) y `UrlencodedBody` (body urlencoded). Path, cabeceras y form-data no la tienen: sus
+tablas no son una lista de params. Con el body en JSON el marco lleva una sola barra, la de tipo,
+con los botones de la vista.
+
 ## Orígenes
 
 Origen = repo git que el usuario no ve. Sincronizar trae, fusiona en tres vías por valor

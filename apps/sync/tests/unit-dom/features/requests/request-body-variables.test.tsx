@@ -1,10 +1,9 @@
-import { MessagesProvider } from '@mandor/i18n';
 import { createEnvironment, type Environment, type RequestBody } from '@mandor/schema';
-import { TooltipProvider } from '@mandor/ui';
 import { editorAt } from '@mandor/ui/testing/editors-in';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { AppProviders } from '../../support/app-providers.js';
 import { restOn, settled } from '../../support/undeclared-variables.js';
 import { RequestBodyEditor } from '../../../../src/renderer/features/requests/components/body/RequestBodyEditor.js';
 
@@ -28,17 +27,14 @@ function draw(
     onVariablesChange = vi.fn(),
 ): void {
     render(
-        <MessagesProvider preferences={{ language: 'en' }}>
-            <TooltipProvider>
-                <RequestBodyEditor
-                    body={body}
-                    environment={environment}
-                    modelKey="r1"
-                    onChange={() => undefined}
-                    onVariablesChange={onVariablesChange}
-                />
-            </TooltipProvider>
-        </MessagesProvider>,
+        <RequestBodyEditor
+            body={body}
+            environment={environment}
+            modelKey="r1"
+            onChange={() => undefined}
+            onVariablesChange={onVariablesChange}
+        />,
+        { wrapper: AppProviders },
     );
 }
 

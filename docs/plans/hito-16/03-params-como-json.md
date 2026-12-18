@@ -489,7 +489,7 @@ contains packages/env/README.md "KeyValueJson"
 **Cierre.** `npm run ci:check -- packages/env packages/ui packages/icons packages/i18n tools/ui-lab`. En el
 ui-lab, claro y oscuro: el cursor no salta al escribir, ni al completar un JSON a medias.
 
-### [ ] Fase 4: Request edita Params y el body urlencoded como JSON
+### [x] Fase 4: Request edita Params y el body urlencoded como JSON
 
 **Objetivo.** En Request, escribir en el JSON mueve la URL al momento, y escribir en la URL mueve el JSON.
 

@@ -8,13 +8,14 @@ import {
     type Variable,
 } from '@mandor/schema';
 import { EditorRailFrame, schemaLintOf, type CodeEditorHandle } from '@mandor/ui';
-import { useMemo, useRef, useState, type PropsWithChildren } from 'react';
+import { useMemo, useRef, useState, type ComponentType, type PropsWithChildren } from 'react';
 
 import { bodyFileOf } from '../../lib/body-file.js';
 import { bodyAfterKindChange } from './body-kinds.js';
 import { RequestBodyChoices } from './RequestBodyChoices.js';
 import { RequestBodyRail } from './RequestBodyRail.js';
-import { RequestBodyView } from './RequestBodyView.js';
+import { RequestBodyView, type BodyViewProps } from './RequestBodyView.js';
+import { UrlencodedScope } from './UrlencodedBody.js';
 
 type RequestBodyEditorProps = {
     body: RequestBody;
@@ -87,26 +88,36 @@ export function RequestBodyEditor({
 
     return (
         <div className="h-full min-h-0" data-part="request-body-editor">
-            <RequestBodyFrame onTypeChange={onTypeChange} type={body.type}>
-                <RequestBodyView
-                    body={body}
-                    editor={editor}
-                    environment={environment}
-                    file={file}
-                    modelKey={modelKey}
-                    onChange={onChange}
-                    onFileChange={onFileChange}
-                    onVariablesChange={onVariablesChange}
-                    options={options}
-                    type={body.type}
-                />
-                <RequestBodyRail
-                    editor={editor}
-                    onGenerate={onGenerate}
-                    onTypeChange={onTypeChange}
-                    type={body.type}
-                />
-            </RequestBodyFrame>
+            <RequestBodyScope
+                body={body}
+                environment={environment}
+                modelKey={modelKey}
+                onChange={onChange}
+                onVariablesChange={onVariablesChange}
+                type={body.type}
+            >
+                <RequestBodyFrame onTypeChange={onTypeChange} type={body.type}>
+                    <RequestBodyView
+                        body={body}
+                        editor={editor}
+                        environment={environment}
+                        file={file}
+                        modelKey={modelKey}
+                        onChange={onChange}
+                        onFileChange={onFileChange}
+                        onVariablesChange={onVariablesChange}
+                        options={options}
+                        type={body.type}
+                    />
+                    <RequestBodyRail
+                        editor={editor}
+                        modelKey={modelKey}
+                        onGenerate={onGenerate}
+                        onTypeChange={onTypeChange}
+                        type={body.type}
+                    />
+                </RequestBodyFrame>
+            </RequestBodyScope>
             {variables.popover}
         </div>
     );
@@ -127,4 +138,31 @@ function RequestBodyFrame({ children, onTypeChange, type }: RequestBodyFrameProp
     }
 
     return <EditorRailFrame>{children}</EditorRailFrame>;
+}
+
+/** What a kind of body shares between its view and its rail, which sit side by side in the frame. */
+type BodyScopeProps<T extends RequestBodyType> = PropsWithChildren<
+    Pick<BodyViewProps<T>, 'body' | 'environment' | 'modelKey' | 'onChange' | 'onVariablesChange'>
+>;
+
+/** Most kinds share nothing: the view and the rail stand as they are. */
+function NoScope({ children }: PropsWithChildren) {
+    return children;
+}
+
+const BODY_SCOPES: { readonly [T in RequestBodyType]: ComponentType<BodyScopeProps<T>> } = {
+    binary: NoScope,
+    form: NoScope,
+    json: NoScope,
+    none: NoScope,
+    text: NoScope,
+    urlencoded: UrlencodedScope,
+    xml: NoScope,
+};
+
+/** The scope of the kind the body is, around the frame that holds its view and its rail. */
+function RequestBodyScope<T extends RequestBodyType>(props: BodyScopeProps<T> & { type: T }) {
+    const Scope: ComponentType<BodyScopeProps<T>> = BODY_SCOPES[props.type];
+
+    return <Scope {...props} />;
 }

@@ -6,6 +6,8 @@ type RequestPairsProps = {
     environment: Environment | undefined;
     lines: RequestLine[];
     onChange: (lines: RequestLine[]) => void;
+    /** Opens the JSON view of the same rows; without it the table has no way to it. */
+    onOpenJson?: (() => void) | undefined;
     /** The variables the pairs name and nobody declared, handed over to be declared. */
     onVariablesChange: (variables: readonly Variable[]) => void;
     /** What the table is a table of. */
@@ -26,6 +28,7 @@ export function RequestPairs({
     environment,
     lines,
     onChange,
+    onOpenJson,
     onVariablesChange,
     title,
 }: RequestPairsProps) {
@@ -40,6 +43,7 @@ export function RequestPairs({
             onLinesChange={(next) => {
                 onChange(requestLinesOf(next, lines));
             }}
+            onOpenJson={onOpenJson}
             onVariablesChange={onVariablesChange}
             title={title}
             typed

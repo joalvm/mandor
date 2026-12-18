@@ -1,26 +1,23 @@
-import { MessagesProvider } from '@mandor/i18n';
-import { TooltipProvider } from '@mandor/ui';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RequestBodyEditor } from '../../../../src/renderer/features/requests/components/body/RequestBodyEditor.js';
 import type { RequestBody } from '@mandor/schema';
+import { AppProviders } from '../../support/app-providers.js';
 
 afterEach(cleanup);
 
 function tree(body: RequestBody, onChange: (body: RequestBody) => void): React.ReactElement {
     return (
-        <MessagesProvider preferences={{ language: 'en' }}>
-            <TooltipProvider>
-                <RequestBodyEditor
-                    body={body}
-                    environment={undefined}
-                    modelKey="r1"
-                    onChange={onChange}
-                    onVariablesChange={() => undefined}
-                />
-            </TooltipProvider>
-        </MessagesProvider>
+        <AppProviders>
+            <RequestBodyEditor
+                body={body}
+                environment={undefined}
+                modelKey="r1"
+                onChange={onChange}
+                onVariablesChange={() => undefined}
+            />
+        </AppProviders>
     );
 }
 

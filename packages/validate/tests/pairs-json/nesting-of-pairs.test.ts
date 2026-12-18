@@ -14,6 +14,11 @@ describe('the style that shows some rows as they are', () => {
         expect(nestingOfPairs([pair('a', '1'), pair('b', '[{"c":1}]')])).toBe('json');
     });
 
+    it('is brackets for a template, which stands as a text and not as an object', () => {
+        expect(nestingOfPairs([pair('limit', '{{limit}}')])).toBe('brackets');
+        expect(nestingOfPairs([pair('a', '{{x}}{{y}}'), pair('b', '[{{x}}]')])).toBe('brackets');
+    });
+
     it('is brackets when nothing nests, and never dots', () => {
         expect(nestingOfPairs([])).toBe('brackets');
         expect(nestingOfPairs([pair('a.b', '1'), pair('a.c', '2')])).toBe('brackets');
