@@ -197,4 +197,16 @@ describe('a request copied as curl for cmd', () => {
 
         expect(code).toContain('--data-raw ^"^%^PATH^%^&^\n\nx^"');
     });
+
+    it('names a QUERY with -X, keeps its body, and is read back as the same request', () => {
+        const code = curlCommandOf({ ...postJson, method: 'QUERY' }, 'bash', PLAIN);
+        const { request } = parsedOf(code);
+
+        expect(code).toContain("-X 'QUERY'");
+        expect(code).toContain(`--data-raw '${JSON_TEXT}'`);
+        expect(request).toMatchObject({
+            method: 'QUERY',
+            body: { type: 'json', content: JSON_TEXT },
+        });
+    });
 });

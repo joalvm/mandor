@@ -11,14 +11,14 @@ Un formato publica su `InteropFormat` (`id`, `label`, `reads`, `writes`, `scopes
 solo cuando un import o un export lo pide. El parser o el SDK, que traen muchas dependencias,
 quedan fuera del arranque de quien importa el paquete.
 
-| Formato    | Lee                                         | Escribe                | Parser o SDK                                                            |
-| ---------- | ------------------------------------------- | ---------------------- | ----------------------------------------------------------------------- |
-| `openapi`  | OpenAPI 3.0, 3.1 y Swagger 2.0 (yaml, json) | OpenAPI 3.1 en YAML    | `@readme/openapi-parser`, `@scalar/openapi-upgrader`, `openapi-sampler` |
-| `asyncapi` | AsyncAPI 2 y 3 (yaml, json)                 | AsyncAPI 3.0.0 en YAML | `@asyncapi/parser`                                                      |
-| `postman`  | colección v2.1, entorno y globals (json)    | colección v2.1 en JSON | `zod`                                                                   |
-| `insomnia` | export v4 (json) y v5 (yaml, json)          | colección v5 en YAML   | `yaml`, `zod`                                                           |
-| `bruno`    | carpeta OpenCollection (yml) o `.bru`       | carpeta OpenCollection | `yaml`, `zod`, `@usebruno/lang`                                         |
-| `har`      | HAR 1.2 (har, json)                         | nada                   | `zod`                                                                   |
+| Formato    | Lee                                          | Escribe                | Parser o SDK                                                            |
+| ---------- | -------------------------------------------- | ---------------------- | ----------------------------------------------------------------------- |
+| `openapi`  | OpenAPI 3.0 a 3.2 y Swagger 2.0 (yaml, json) | OpenAPI 3.1 o 3.2 YAML | `@readme/openapi-parser`, `@scalar/openapi-upgrader`, `openapi-sampler` |
+| `asyncapi` | AsyncAPI 2 y 3 (yaml, json)                  | AsyncAPI 3.0.0 en YAML | `@asyncapi/parser`                                                      |
+| `postman`  | colección v2.1, entorno y globals (json)     | colección v2.1 en JSON | `zod`                                                                   |
+| `insomnia` | export v4 (json) y v5 (yaml, json)           | colección v5 en YAML   | `yaml`, `zod`                                                           |
+| `bruno`    | carpeta OpenCollection (yml) o `.bru`        | carpeta OpenCollection | `yaml`, `zod`, `@usebruno/lang`                                         |
+| `har`      | HAR 1.2 (har, json)                          | nada                   | `zod`                                                                   |
 
 Cada carpeta `src/<formato>/` tiene la misma forma:
 
@@ -50,7 +50,8 @@ repetido, un parámetro de ruta sin declarar) se lee y se dice en las notas.
 `import/` traduce servidores, seguridad, rutas, parámetros, cuerpo y respuestas. Los ejemplos pasan a
 texto; si no hay ejemplo, el cuerpo y el valor del parámetro salen del esquema con `openapi-sampler`.
 Lo que no tiene sitio en el modelo se conserva en `extras` y se dice en `notes`. `export/` arma el
-documento 3.1 del workspace.
+documento del workspace: exporta OpenAPI 3.1, o 3.2 si hay requests QUERY (la 3.1 no tiene cómo
+decirlos).
 
 ### AsyncAPI
 

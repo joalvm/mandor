@@ -20,6 +20,7 @@ const METHOD_TONES: Readonly<Record<string, string>> = {
     PATCH: 'text-text-method-patch',
     POST: 'text-text-method-post',
     PUT: 'text-text-method-put',
+    QUERY: 'text-text-method-query',
 };
 
 /** The mark of a request that has no verb: a GraphQL one always leaves as the same POST. */

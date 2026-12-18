@@ -140,4 +140,17 @@ describe('the PowerShell a request is copied as', () => {
     it('sends a method PowerShell does not list with -CustomMethod', () => {
         expect(powershellCommandOf({ ...get, method: 'PURGE' })).toContain("-CustomMethod 'PURGE'");
     });
+
+    it('sends a QUERY by -CustomMethod, with the body and the type the request carries', () => {
+        const code = powershellCommandOf({
+            ...get,
+            method: 'QUERY',
+            headers: [],
+            body: { type: 'text', contentType: 'application/json', text: '{"a":1}' },
+        });
+
+        expect(code).toBe(
+            "$response = Invoke-WebRequest -Uri 'https://h.example.test/s?q=a%20b' -CustomMethod 'QUERY' -ContentType 'application/json' -Body '{\"a\":1}'",
+        );
+    });
 });

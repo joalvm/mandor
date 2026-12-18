@@ -5,7 +5,7 @@ import { useState } from 'react';
 
 import { ENTORNO } from './entorno.js';
 
-const METODOS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const;
+const METODOS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'QUERY'] as const;
 
 /**
  * La barra de una petición: el verbo y la dirección son un solo control, con «ver como código»

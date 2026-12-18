@@ -14,6 +14,7 @@ describe('the channels of an OpenAPI document', () => {
                     get: { responses: {} },
                 },
                 '/files': { post: { responses: {} } },
+                '/search': { query: { responses: {} } },
             },
         });
 
@@ -25,6 +26,7 @@ describe('the channels of an OpenAPI document', () => {
                 extras: { summary: 'Orders', 'x-team': 'shop' },
             },
             { name: '/files', address: '/files', description: undefined, extras: {} },
+            { name: '/search', address: '/search', description: undefined, extras: {} },
         ]);
     });
 });

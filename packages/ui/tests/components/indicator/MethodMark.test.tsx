@@ -13,6 +13,15 @@ describe('the verb of a request (MethodMark)', () => {
         expect(mark).toHaveClass('text-text-method-post');
     });
 
+    it('gives QUERY its own hue, apart from GET and OPTIONS', () => {
+        render(<MethodMark method="QUERY" />);
+
+        const mark = screen.getByText('QUERY');
+
+        expect(mark).toHaveClass('text-text-method-query');
+        expect(mark).not.toHaveClass('text-text-method-get', 'text-text-method-options');
+    });
+
     it('reads a verb the list does not know as plain text', () => {
         render(<MethodMark method="PURGE" />);
 

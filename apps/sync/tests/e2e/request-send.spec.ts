@@ -146,3 +146,24 @@ test('a redirect shows its hop in the network of the summary', async () => {
     await expect(page.locator('[data-part="redirect-hop"]')).toHaveCount(1);
     await expect(page.locator('[data-part="redirect-hop"]')).toContainText('302 →');
 });
+
+test('a QUERY says it is new, travels with its JSON body and comes back named by its method', async () => {
+    await openSection(page, 'Body');
+    await editorLines(page, 'request-body-editor').filter({ visible: true }).click();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.press('Delete');
+    await page.keyboard.insertText('{"filter":"cats"}');
+    await aim(page, 'QUERY', '/echo');
+
+    // The notice stands apart from the request: it does not hold the send back.
+    await expect(page.getByText('QUERY is a new method', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Send' }).click();
+
+    const response = responseOf(page);
+
+    await expect(response.locator('[data-part="response-status"]')).toHaveText('200');
+    await expect(response.locator('[data-part="code-editor"] .view-lines')).toContainText('QUERY');
+    await openSection(response, 'Headers');
+    await expect(response.getByRole('row', { name: /x-echo/i })).toContainText('QUERY');
+    expect(server.echoes.at(-1)?.body).toBe('{"filter":"cats"}');
+});

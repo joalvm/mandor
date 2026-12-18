@@ -78,7 +78,7 @@ Realtime queda fuera por la fila «Item de colección» de la tabla de diferenci
 
 Ningún paquete, capa ni dependencia nueva.
 
-### [ ] Fase 1: QUERY se elige de la lista, tiene su color y cuenta como lectura
+### [x] Fase 1: QUERY se elige de la lista, tiene su color y cuenta como lectura
 
 **Objetivo.** Elegir QUERY es un clic, se reconoce en el árbol, la pestaña y la barra, y un envío
 cortado no dice que pudo cambiar algo.
@@ -116,7 +116,7 @@ contains docs/specs/mandor.md "GET, HEAD, OPTIONS y QUERY"
 **Cierre.** `npm run ci:check -- packages/schema packages/ui packages/runner packages/transport-sync`.
 Con Request abierto, claro y oscuro: QUERY se distingue de GET y de OPTIONS en el árbol.
 
-### [ ] Fase 2: Al elegir QUERY, un aviso dice que muchos servidores aún no lo atienden
+### [x] Fase 2: Al elegir QUERY, un aviso dice que muchos servidores aún no lo atienden
 
 **Objetivo.** Quien elige QUERY sabe, antes de enviar, por qué podría recibir un 405.
 
@@ -154,7 +154,7 @@ respuesta: el 405 ya se lee solo.
 **Cierre.** `npm run ci:test -- apps/sync/tests/unit-dom/features/requests/request-method.test.tsx` y
 `npm run ci:check -- apps/sync packages/i18n`.
 
-### [ ] Fase 3: Un documento OpenAPI con QUERY entra y sale entero
+### [x] Fase 3: Un documento OpenAPI con QUERY entra y sale entero
 
 **Objetivo.** Importar un OpenAPI 3.2 con operaciones `query` crea requests QUERY con su body, y
 exportar una colección que los tiene escribe un documento 3.2.0 válido.
@@ -185,7 +185,7 @@ contains apps/sync/README.md "3.2"
 
 **Cierre.** `npm run ci:check -- packages/interop-formats`. Es paquete puro: cobertura al 100 %.
 
-### [ ] Fase 4: El recorrido completo, de curl a la CLI, queda probado
+### [x] Fase 4: El recorrido completo, de curl a la CLI, queda probado
 
 **Objetivo.** QUERY sobrevive a todo lo que un request recorre, y hay una prueba que lo dice en cada
 paso.

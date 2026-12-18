@@ -238,4 +238,16 @@ describe('the Java a request is copied as', () => {
             '  .addHeader("Accept", "text/html")\n  .addHeader("accept", "application/json")\n',
         );
     });
+
+    it('sends a QUERY by name, with the body the request carries', () => {
+        const code = javaCommandOf({
+            ...get,
+            method: 'QUERY',
+            headers: [],
+            body: { type: 'text', contentType: 'application/json', text: '{"a":1}' },
+        });
+
+        expect(code).toContain('RequestBody body = RequestBody.create("{\\"a\\":1}"');
+        expect(code).toContain('  .method("QUERY", body)\n');
+    });
 });

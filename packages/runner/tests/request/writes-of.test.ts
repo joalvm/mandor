@@ -13,9 +13,12 @@ function graphql(query: string, operationName?: string): HttpSend {
 }
 
 describe('whether a request writes what the server keeps', () => {
-    it.each(['GET', 'HEAD', 'OPTIONS', 'get', 'Options'])('reads when it is a %s', (method) => {
-        expect(writesOf(send(method))).toBe(false);
-    });
+    it.each(['GET', 'HEAD', 'OPTIONS', 'QUERY', 'get', 'Options', 'query'])(
+        'reads when it is a %s',
+        (method) => {
+            expect(writesOf(send(method))).toBe(false);
+        },
+    );
 
     it.each(['POST', 'PUT', 'PATCH', 'DELETE', 'post', 'PROPFIND'])(
         'writes when it is a %s',

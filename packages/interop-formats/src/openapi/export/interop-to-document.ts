@@ -1,5 +1,6 @@
 import type { InteropDocument } from '@mandor/interop-core';
 
+import { METHODS_SINCE_3_2 } from '../http-methods.js';
 import { pathsOfDocument } from './document-paths.js';
 import { securityOfDocument } from './document-security.js';
 import { serversOfDocument } from './document-servers.js';
@@ -7,11 +8,18 @@ import { serversOfDocument } from './document-servers.js';
 /** The version the document declares. The workspace keeps none, and the format asks for one. */
 const DOCUMENT_VERSION = '1.0.0';
 
+/** The version a document speaks when nothing in it needs a newer one. */
+const BASE_VERSION = '3.1.0';
+
+/** The version of a document that writes an operation 3.1 has no key for. */
+const NEWEST_VERSION = '3.2.0';
+
 /**
- * The intermediate model as the OpenAPI 3.1 document it describes — the road in, travelled the
- * other way. Only 3.1 comes out: importing reads the older formats, exporting keeps one. What
- * the workspace never held is not invented: the sections it cannot name are simply not written,
- * and the paths are there even when they hold nothing — the one section 3.1 asks for.
+ * The intermediate model as the OpenAPI document it describes — the road in, travelled the other
+ * way. It comes out as 3.1, and as 3.2 only when an operation it writes needs it (QUERY): changing
+ * the version of every document would break whoever reads them with tools that stop at 3.1.
+ * What the workspace never held is not invented: the sections it cannot name are simply not
+ * written, and the paths are there even when they hold nothing — the one section 3.1 asks for.
  */
 export function irToDocument(ir: InteropDocument): Record<string, unknown> {
     const security = securityOfDocument(ir);
@@ -19,9 +27,10 @@ export function irToDocument(ir: InteropDocument): Record<string, unknown> {
         security.securitySchemes === undefined ? {} : { securitySchemes: security.securitySchemes };
     const servers = serversOfDocument(ir.servers);
     const tags = tagsOf(ir);
+    const paths = pathsOfDocument(ir);
 
     return {
-        openapi: '3.1.0',
+        openapi: versionOf(paths),
         info: {
             title: ir.name,
             ...(ir.description === undefined ? {} : { description: ir.description }),
@@ -30,10 +39,22 @@ export function irToDocument(ir: InteropDocument): Record<string, unknown> {
         ...(tags.length === 0 ? {} : { tags }),
         ...(servers.length === 0 ? {} : { servers }),
         ...(security.security === undefined ? {} : { security: security.security }),
-        paths: pathsOfDocument(ir),
+        paths,
         ...emptyAside(components, 'components'),
         ...ir.extras,
     };
+}
+
+/**
+ * The version the paths ask for, judged on what was written and not on what was requested: an
+ * operation the document left out does not change it.
+ */
+function versionOf(paths: Record<string, Record<string, unknown>>): string {
+    const needsNewest = Object.values(paths).some((item) =>
+        METHODS_SINCE_3_2.some((method) => method in item),
+    );
+
+    return needsNewest ? NEWEST_VERSION : BASE_VERSION;
 }
 
 /**

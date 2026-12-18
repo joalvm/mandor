@@ -2,7 +2,7 @@ import { runOperationKind, type OperationKind } from '@mandor/graphql';
 import type { HttpSend } from '@mandor/schema';
 
 /** The methods that only read what the server keeps: any other may change it. */
-const READING_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
+const READING_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS', 'QUERY']);
 
 /**
  * What the operation a GraphQL request runs does to what the server keeps. A subscription never

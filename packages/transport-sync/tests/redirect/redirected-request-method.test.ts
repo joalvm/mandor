@@ -5,6 +5,10 @@ import type { SyncRequest } from '../../src/request/sync-request.js';
 
 const ABC = new TextEncoder().encode('abc');
 
+function query(): SyncRequest {
+    return { ...post([['content-type', 'application/json']]), method: 'QUERY' };
+}
+
 function post(headers: SyncRequest['headers'], keepMethod?: boolean): SyncRequest {
     return {
         body: ABC,
@@ -44,5 +48,24 @@ describe('the method and body a redirect carries on', () => {
 
     it('turns a 303 into a GET even when the request keeps its method', () => {
         expect(redirectedRequest(post([], true), 303, '/next').request.method).toBe('GET');
+    });
+
+    it.each([301, 302, 307, 308])(
+        'keeps a QUERY and its body through a %s: only a POST is rewritten by the classic statuses',
+        (status) => {
+            const { request: next } = redirectedRequest(query(), status, '/next');
+
+            expect(next.method).toBe('QUERY');
+            expect(next.body).toEqual(ABC);
+            expect(next.headers).toEqual([['content-type', 'application/json']]);
+        },
+    );
+
+    it('turns a 303 of a QUERY into a bodyless GET, as the RFC asks', () => {
+        const { request: next } = redirectedRequest(query(), 303, '/next');
+
+        expect(next.method).toBe('GET');
+        expect(next.body).toBeUndefined();
+        expect(next.headers).toEqual([]);
     });
 });

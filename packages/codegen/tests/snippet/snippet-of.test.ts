@@ -159,4 +159,12 @@ describe('the code a request is copied as', () => {
             expect(code).not.toMatch(/[^\\]"\); evil\("/);
         },
     );
+
+    /** A QUERY reads like a GET and carries a body like a POST: no language may drop either. */
+    it.each(SNIPPET_TARGETS)('writes %s with the QUERY method and its body', (target) => {
+        const code = snippetOf({ ...postJson, method: 'QUERY' }, target, PLAIN);
+
+        expect(code).toContain('QUERY');
+        expect(code).toContain('hello');
+    });
 });

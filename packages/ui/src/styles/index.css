@@ -99,6 +99,7 @@
     --color-text-method-delete: var(--text-method-delete);
     --color-text-method-head: var(--text-method-head);
     --color-text-method-options: var(--text-method-options);
+    --color-text-method-query: var(--text-method-query);
     --color-text-method-graphql: var(--text-method-graphql);
     --color-text-on-solid-accent: var(--text-on-solid-accent);
     --color-text-on-solid-status: var(--text-on-solid-status);
