@@ -152,7 +152,7 @@
                 "name": "produccion",
                 "url": "wss://pasarela.ejemplo.com:443/v1",
                 "transport": "websocket",
-                "headers": {},
+                "headers": [],
                 "bindings": {
                     "ws": {
                         "bindingVersion": "0.1.0",
@@ -165,7 +165,7 @@
             "origin": {
                 "kind": "asyncapi",
                 "sourceId": "1326b5c00a4cb75b07fc8e8f09ca381876a327fdd1aa29fdc8ce711c22bfca07",
-                "fingerprint": "ae48d1bb792de49d"
+                "fingerprint": "7bb7658015a7fc5d"
             },
             "degradations": [],
             "itemKind": null

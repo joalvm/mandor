@@ -1,7 +1,7 @@
 import {
     degradation,
     type Degradation,
-    fingerprintOf,
+    connectionClaimFingerprint,
     type ImportResource,
     type InteropServer,
     isRecord,
@@ -30,7 +30,7 @@ export function connectionResourceOf(server: InteropServer, sourceId: string): I
         route: slugify(server.name),
         name: server.name,
         fields: { ...owned, ...server.extras },
-        origin: { kind: 'asyncapi', sourceId, fingerprint: fingerprintOf(owned) },
+        origin: { kind: 'asyncapi', sourceId, fingerprint: connectionClaimFingerprint(owned) },
         degradations: degradationsOf(server, socketio),
     };
 }

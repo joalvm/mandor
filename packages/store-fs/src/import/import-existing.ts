@@ -1,12 +1,14 @@
 import {
     chooseByKey,
+    connectionClaimFingerprint,
+    connectionWrittenFingerprint,
     environmentFingerprint,
     fingerprintOf,
     type ExistingResource,
     type KeyHandlers,
     workspaceFingerprint,
 } from '@mandor/interop-core';
-import type { CollectionNode, Environment, Workspace } from '@mandor/schema';
+import type { CollectionNode, Connection, Environment, Workspace } from '@mandor/schema';
 
 import { MAX_FILE_BYTES } from '../disk/read-file-text.js';
 
@@ -43,22 +45,28 @@ export async function existingResourcesOf(
     return [
         ...(workspace.ok ? workspaceOf(workspace.value) : []),
         ...environments.environments.map(environmentOf),
-        ...listed.connections.map((connection) => ({
-            place: 'connection' as const,
-            route: connection.id,
-            name: connection.name,
-            origin: connection.origin,
-            fingerprint: fingerprintOf({
-                name: connection.name,
-                url: connection.url,
-                transport: connection.transport,
-                headers: connection.headers,
-            }),
-        })),
+        ...listed.connections.map(connectionOf),
         ...docs.map(({ name, title }) => ({ place: 'doc' as const, route: name, name: title })),
         ...schemas,
         ...(await nodesOf(root, workspaceId, tree.nodes)),
     ];
+}
+
+/**
+ * A connection as the plan sees it: what the mapper hashed when it wrote it (the name, the address,
+ * the transport and the headers), and next to it everything an import writes into the file as one
+ * hash, which is what tells an update that would write what is already there. The first is what
+ * says a person edited it; the second is what says the rest of the file is the document's too.
+ */
+function connectionOf(connection: Connection): ExistingResource {
+    return {
+        place: 'connection',
+        route: connection.id,
+        name: connection.name,
+        origin: connection.origin,
+        fingerprint: connectionClaimFingerprint(connection),
+        written: connectionWrittenFingerprint(connection.name, connection),
+    };
 }
 
 async function nodesOf(

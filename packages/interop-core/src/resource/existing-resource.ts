@@ -27,4 +27,11 @@ export type ExistingResource = {
      * kind, so an update tells nothing is left to write only when the kind is the same too.
      */
     itemKind?: string | undefined;
+    /**
+     * What the file of a connection holds of everything an import writes there, as one hash. The
+     * fingerprint reads the four parts a mapper names; the file keeps more (query, notes, auth,
+     * settings, scripts, the environment), and an update over it writes all of them. Absent
+     * where the workspace cannot tell: no update of it is told to change nothing.
+     */
+    written?: string | undefined;
 };

@@ -56,30 +56,26 @@ describe('telling that a folder, and what is never compared, hold what an import
     });
 
     describe('what cannot be compared reliably', () => {
-        // A connection file holds more than its fingerprint hashes, a note carries no claim, and
-        // globals are merged into what is there.
-        it.each(['connection', 'doc', 'globals'] as const)(
-            'never calls a %s unchanged',
-            (place) => {
-                const fields = { name: 'x' };
-                const fingerprint = fingerprintOf(fields);
-                const resource: ImportResource = {
-                    place,
-                    itemKind: null,
-                    route: 'x',
-                    name: 'x',
-                    fields,
-                    origin: { ...SOURCE, fingerprint },
-                    degradations: [],
-                };
+        // A note carries no claim, and globals are merged into what is there.
+        it.each(['doc', 'globals'] as const)('never calls a %s unchanged', (place) => {
+            const fields = { name: 'x' };
+            const fingerprint = fingerprintOf(fields);
+            const resource: ImportResource = {
+                place,
+                itemKind: null,
+                route: 'x',
+                name: 'x',
+                fields,
+                origin: { ...SOURCE, fingerprint },
+                degradations: [],
+            };
 
-                expect(
-                    isUnchanged(
-                        { place, route: 'x', name: 'x', origin: resource.origin, fingerprint },
-                        resource,
-                    ),
-                ).toBe(false);
-            },
-        );
+            expect(
+                isUnchanged(
+                    { place, route: 'x', name: 'x', origin: resource.origin, fingerprint },
+                    resource,
+                ),
+            ).toBe(false);
+        });
     });
 });

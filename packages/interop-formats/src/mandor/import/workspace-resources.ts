@@ -1,4 +1,5 @@
 import {
+    connectionClaimFingerprint,
     degradation,
     environmentFingerprint,
     fingerprintOf,
@@ -65,13 +66,6 @@ function environmentOf(environment: Environment, sourceId: string): ImportResour
 }
 
 function connectionOf(connection: Connection, sourceId: string): ImportResource {
-    const owned = {
-        name: connection.name,
-        url: connection.url,
-        transport: connection.transport,
-        headers: connection.headers,
-    };
-
     return {
         place: 'connection',
         itemKind: null,
@@ -79,7 +73,7 @@ function connectionOf(connection: Connection, sourceId: string): ImportResource 
         name: connection.name,
         // The origin of a file is not the connection's own: this import is the one that claims it.
         fields: Object.fromEntries(Object.entries(connection).filter(([key]) => key !== 'origin')),
-        origin: mandorOrigin(sourceId, fingerprintOf(owned)),
+        origin: mandorOrigin(sourceId, connectionClaimFingerprint(connection)),
         degradations: [],
     };
 }
