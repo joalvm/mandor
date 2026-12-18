@@ -51,6 +51,7 @@ Acotados, ninguno crece sin tope. Los **decidir** se preguntan antes de tocar.
 | `folded` / `examplesClosed` no se podan al borrar una carpeta                                                                                                                                               | bajo  |
 | El visor de body decodifica todo por cada ventana pedida al hacer scroll (O(n)); pide decodificar en streaming                                                                                              | bajo  |
 | dockview retiene el árbol de una pestaña cerrada hasta 500 ms ([dockview#1755](https://github.com/dockview/dockview/issues/1755)); subir cuando salga el arreglo                                            | bajo  |
+| Realtime: el valor de una variable cambia con la misma plantilla en la URL: la barra no lo detecta, solo compara plantillas                                                                                 | bajo  |
 | TypeScript 7 retenido en `dependabot.yml` hasta que typescript-eslint lo acepte                                                                                                                             | bajo  |
 
 ## 4. Documentación pública atrasada

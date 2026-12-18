@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { activityStore } from '../../../../../src/renderer/activity/activity-store.js';
 import { connectionsStore } from '../../../../../src/renderer/features/connections/connections-store.js';
+import { dialedTargetOf } from '../../../../../src/renderer/features/connections/lib/dialed-target.js';
 import { useConnectionPanelState } from '../../../../../src/renderer/features/connections/hooks/useConnectionPanelState.js';
 
 import { fakeConnection } from '../support/fake-connections.js';
@@ -87,5 +88,34 @@ describe('what a connection panel reads of the window', () => {
         });
 
         expect(result.current.entries).toEqual([]);
+    });
+
+    it('names what the socket was dialed with only while a live socket was dialed at another than the written one', () => {
+        const connection = fakeConnection('echo', 'Echo');
+
+        connectionsStore.getState().upsertConnection(connection);
+        connectionsStore.getState().setDialed('echo', dialedTargetOf(connection));
+
+        const { result } = renderHook(() => useConnectionPanelState('echo', RESOURCE));
+
+        expect(result.current.dialedElsewhere).toBeUndefined();
+
+        act(() => {
+            connectionsStore.getState().setConnectionState('echo', 'open');
+            connectionsStore
+                .getState()
+                .upsertConnection({ ...connection, url: 'wss://other.test' });
+        });
+
+        expect(result.current.dialedElsewhere).toEqual({
+            changes: ['address'],
+            url: connection.url,
+        });
+
+        act(() => {
+            connectionsStore.getState().setConnectionState('echo', 'closed');
+        });
+
+        expect(result.current.dialedElsewhere).toBeUndefined();
     });
 });

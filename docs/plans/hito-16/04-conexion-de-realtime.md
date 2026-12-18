@@ -283,12 +283,19 @@ contains apps/async/src/renderer/features/connections/lib/open-socket.ts "setDia
 
 - `lib/dialed-target.ts` (nuevo):
     - `type DialedTarget = { url: string; params: string; environmentId: string | null;
-transport: ConnectionTransport; namespace: string; path: string }`.
+transport: ConnectionTransport; namespace: string; path: string; headers: string; auth: string;
+options: string }`.
     - `dialedTargetOf(connection: Connection): DialedTarget`. `params` es
       `JSON.stringify(paramsOf(connection.params ?? []))`, con el mismo `paramsOf` que usa
       `lib/open-socket.ts` (solo las filas encendidas, en su orden). `namespace` y `path` salen de
-      `connection.socketio`, cadena vacía si no hay.
-    - `sameTarget(left: DialedTarget, right: DialedTarget): boolean`, campo a campo.
+      `connection.socketio`, cadena vacía si no hay. `headers` son las filas encendidas con
+      nombre, en su orden; `auth` junta el `auth` de la conexión y el de Socket.IO; `options` lo
+      que elige el protocolo o el apretón (GraphQL: protocolo, saludo y espera; Socket.IO:
+      transporte del motor y versión; subprotocolos). Los tres grupos van en forma canónica, con
+      las claves en orden, y siempre son plantillas.
+    - `elsewhereOf(dialed, connection)`: qué grupos difieren, por campo: `address` (url, params,
+      entorno, transporte, namespace y ruta), `headers`, `auth` y `options`. Nada si no hay
+      diferencia.
 - `connections.slice.ts`: `dialed: Record<string, DialedTarget>`, vacío al inicio, con su
   comentario: con qué se marcó cada conexión viva.
 - `connections-store.ts`: acción `setDialed(connectionId, target | undefined)`.
@@ -307,7 +314,7 @@ socket no sobrevive a la ventana.
 
 **Cierre.** `npm run ci:test -- apps/async/tests/unit-dom/features/connections`.
 
-### [ ] Fase 6: La barra dice a qué dirección está conectada y ofrece reconectar
+### [x] Fase 6: La barra dice a qué dirección está conectada y ofrece reconectar
 
 **Objetivo.** Con el socket abierto y la dirección editada, la barra lo dice y un botón reconecta
 con lo que hoy dice el documento.
@@ -316,7 +323,7 @@ con lo que hoy dice el documento.
 file apps/async/src/renderer/features/connections/lib/reconnect-connection.ts
 tested apps/async/src/renderer/features/connections/lib/reconnect-connection.ts
 file apps/async/tests/e2e/dialed-address.spec.ts
-contains apps/async/src/renderer/features/connections/components/panel/ConnectionToolbar.tsx "dialedUrl"
+contains apps/async/src/renderer/features/connections/components/panel/ConnectionToolbar.tsx "dialedElsewhere"
 contains packages/i18n/src/lang/es/connections.json "stateConnectedElsewhere"
 ```
 
@@ -326,22 +333,30 @@ contains packages/i18n/src/lang/es/connections.json "stateConnectedElsewhere"
   `asyncBridge.ws.close({ connectionId })` y, si contestó bien, abre con `openSocket(connection,
 scope)`. Un fallo del cierre va a `setConnectionError`, como en `toggle-connection.ts`.
 - `lib/connection-actions.ts`: devuelve también `onReconnect`.
-- `components/panel/ConnectionPanel.tsx`: lee `dialed` del store; el destino está cambiado cuando
-  hay entrada, `isLive(wsState)` y `!sameTarget(dialed, dialedTargetOf(connection))`. Pasa a la
-  barra `dialedUrl` (la plantilla marcada, o `undefined`) y `onReconnect`.
+- `hooks/useConnectionPanelState.ts`: lee `dialed` del store y devuelve `dialedElsewhere`
+  (`elsewhereOf`) cuando hay entrada e `isLive(wsState)`. `ConnectionPanel.tsx` se lo pasa a la
+  barra, con `onReconnect`.
 - `components/panel/ConnectionToolbar.tsx`:
-    - Props `dialedUrl?: string | undefined` y `onReconnect: () => void`.
-    - `ConnectionStatePill`: con `dialedUrl`, el texto es `messages('stateConnectedElsewhere')`,
-      sin el tiempo transcurrido (la barra no envuelve), con tono `warning`, dentro de un
-      `Tooltip` de `@mandor/ui` con `messages('dialedAddress', { url: dialedUrl })`.
-    - Componente satélite `ReconnectButton` en el mismo archivo, sin exportar, con retorno
-      temprano cuando no hay `dialedUrl`: un `IconButton` con `RefreshIcon` y nombre
-      `messages('reconnectToAddress')`, dentro de `AddressEnd`, después de la píldora.
+    - Props `dialedElsewhere?: DialedElsewhere | undefined` y `onReconnect: () => void`.
+    - `ConnectionStatePill`: con `dialedElsewhere` y el socket abierto, la píldora es la de
+      `components/panel/ConnectedElsewhere.tsx`, sin el tiempo transcurrido (la barra no
+      envuelve), con tono `warning`, dentro de un `Tooltip` de `@mandor/ui`. Si difiere la
+      dirección dice `stateConnectedElsewhere` y el tooltip `dialedAddress`; si solo difieren
+      los ajustes, `stateConnectedPreviousSettings` y `dialedSettings`, que nombra los grupos
+      (headers, auth, opciones), nunca sus valores.
+    - `ReconnectButton`, en `ConnectedElsewhere.tsx`, con retorno temprano cuando no hay
+      `dialedElsewhere`: un `IconButton` con `RefreshIcon` y nombre `reconnectToAddress` o
+      `reconnectWithSettings`, dentro de `AddressEnd`, después de la píldora. Con el socket
+      conectando o reconectando el botón se ofrece igual: la píldora dice el estado real del
+      socket y el botón ofrece el cambio.
 - `packages/i18n/src/lang/{en,es}/connections.json` y `npm run i18n`:
     - `stateConnectedElsewhere`: «Connected · previous address» / «Conectado · dirección anterior».
     - `dialedAddress`: «Connected to {{url}}. What you send goes there until you reconnect.» /
       «Conectado a {{url}}. Lo que envíes sale ahí hasta que reconectes.»
     - `reconnectToAddress`: «Reconnect to the new address» / «Reconectar a la dirección nueva».
+    - `stateConnectedPreviousSettings`: «Connected · previous settings» / «Conectado ·
+      configuración anterior»; `dialedSettings`, `reconnectWithSettings`, `changeHeaders`,
+      `changeAuth` y `changeOptions`.
 - Tests:
     - jsdom, `apps/async/tests/unit-dom/features/connections/connection-dialed-address.test.tsx`:
       editar la URL con el socket abierto cambia la píldora y dibuja el botón; devolver la URL a
@@ -363,7 +378,4 @@ la barra a 900 px de ancho: una sola línea, claro y oscuro, foco de teclado en 
 
 ## Deudas
 
-- Un Cerrar y, después, una apertura nueva mientras el script de la vieja aún corre: la vieja,
-  al soltarse, empuja `closed` sobre el estado de la nueva, porque `run.replaced` solo cubre el
-  reemplazo y no un cierre previo (`open-socket.ts`, final de `openSocket`). Ya ocurría antes;
-  arreglarlo pide un test con el motor de scripts real.
+Ninguna.
