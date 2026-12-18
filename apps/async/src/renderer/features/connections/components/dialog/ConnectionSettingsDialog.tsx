@@ -23,6 +23,7 @@ import { SettingsKeepaliveSection } from './SettingsKeepaliveSection.js';
 import { SettingsParamsSection } from './SettingsParamsSection.js';
 import { SettingsRetrySection } from './SettingsRetrySection.js';
 import { SettingsScriptsSection } from './SettingsScriptsSection.js';
+import { SettingsSectionMark } from './SettingsSectionMarks.js';
 
 type SettingsSection =
     | 'auth'
@@ -186,7 +187,13 @@ export function ConnectionSettingsDialog({
                                 setSection(entry.id);
                             }}
                             selected={section === entry.id}
-                        />
+                        >
+                            <SettingsSectionMark
+                                connection={connection}
+                                section={entry.id}
+                                workspaceId={scope.workspaceId}
+                            />
+                        </DialogNavItem>
                     ))}
                 </DialogNavList>
             </DialogNav>

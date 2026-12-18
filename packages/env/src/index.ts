@@ -11,6 +11,7 @@ export { EntryLineRow } from './components/entry/EntryLineRow.js';
 export { KeyValueTable } from './components/key-value/KeyValueTable.js';
 export { KeyValueJson } from './components/key-value-json/KeyValueJson.js';
 export { KeyValueJsonActions } from './components/key-value-json/KeyValueJsonActions.js';
+export { KeyValueJsonFrame } from './components/key-value-json/KeyValueJsonFrame.js';
 export { KeyValueJsonText } from './components/key-value-json/KeyValueJsonText.js';
 export { useJsonDraftUnread } from './hooks/useJsonDraftUnread.js';
 export { usePairsView, type PairsView } from './hooks/usePairsView.js';

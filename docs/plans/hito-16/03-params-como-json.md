@@ -542,7 +542,7 @@ contains docs/specs/mandor.md "Params como JSON"
 **Cierre.** `npm run ci:test` sobre los tests tocados, con el e2e, y `npm run ci:check -- apps/sync packages/schema packages/i18n`.
 Con Request abierto y un panel de 300 px: la barra de botones mide 28, el JSON se lee y el pie no envuelve.
 
-### [ ] Fase 5: Realtime edita los params de su conexión como JSON
+### [x] Fase 5: Realtime edita los params de su conexión como JSON
 
 **Objetivo.** Los params con los que se abre una conexión se escriben como JSON en sus ajustes, con la misma
 vista y las mismas reglas, y llegan enteros al servidor también por Socket.IO.

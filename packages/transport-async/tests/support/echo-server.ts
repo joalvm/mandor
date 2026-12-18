@@ -9,6 +9,8 @@ export type EchoServer = {
     lastHeaders(): Record<string, string | string[] | undefined>;
     /** Subprotocol negotiated with the last connected client. Empty when none was offered. */
     lastProtocol(): string;
+    /** The path and query of the last upgrade request, exactly as they travelled. */
+    lastUrl(): string;
     /** How many pings the clients have sent, so a test can watch a keepalive beat. */
     pingCount(): number;
     /** Clients still connected, so a test can watch a socket die. */
@@ -48,12 +50,14 @@ export async function startEchoServer(port = 0): Promise<EchoServer> {
     let headers: Record<string, string | string[] | undefined> = {};
     let protocol = '';
     let pings = 0;
+    let requested = '';
 
     server.on('connection', (socket, request) => {
         clients.add(socket);
         tally.enter(socket);
         headers = request.headers;
         protocol = socket.protocol;
+        requested = request.url ?? '';
         socket.on('ping', () => {
             pings += 1;
         });
@@ -81,6 +85,7 @@ export async function startEchoServer(port = 0): Promise<EchoServer> {
         url: `ws://127.0.0.1:${String(address.port)}`,
         lastHeaders: () => headers,
         lastProtocol: () => protocol,
+        lastUrl: () => requested,
         pingCount: () => pings,
         clientCount: () => clients.size,
         live: tally.live,

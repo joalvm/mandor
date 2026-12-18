@@ -1,4 +1,5 @@
 import { MessagesProvider } from '@mandor/i18n';
+import { PreferencesProvider } from '@mandor/prefs';
 import { parseConnection, type Connection, type Environment } from '@mandor/schema';
 import { TooltipProvider } from '@mandor/ui';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -26,7 +27,9 @@ function connectionOf(changes: Record<string, unknown>): Connection {
 function draw(ui: React.ReactElement): void {
     render(
         <MessagesProvider preferences={{ language: 'es' }}>
-            <TooltipProvider>{ui}</TooltipProvider>
+            <TooltipProvider>
+                <PreferencesProvider>{ui}</PreferencesProvider>
+            </TooltipProvider>
         </MessagesProvider>,
     );
 }
@@ -53,6 +56,7 @@ function drawParams(
             environment={environment}
             onConnectionChange={onChange}
             onVariablesChange={() => undefined}
+            workspaceId="events"
         />,
     );
 }

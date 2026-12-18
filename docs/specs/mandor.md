@@ -215,13 +215,13 @@ activo › colección › globales del origen › dinámicas`. No hay variables 
 ## Params como JSON
 
 Una tabla de pares se lee también como un objeto JSON con comentarios. Request lo ofrece en
-**Params** y en el **body urlencoded**; cada tabla elige su vista con un botón de la barra de la
-tabla (a la derecha, con los otros) o de la barra al lado del texto, y la app recuerda la elegida
-mientras el request está abierto. El ajuste `editor.paramsView` solo dice con cuál empieza cada
+**Params** y en el **body urlencoded**, y Realtime en los **params de la conexión**; cada tabla
+elige su vista con un botón de la barra de la tabla (a la derecha, con los otros) o de la barra al
+lado del texto, y la app recuerda la elegida mientras el request o la conexión está abierto. El ajuste `editor.paramsView` solo dice con cuál empieza cada
 tabla; una palabra que no es vista abre la tabla. Las filas son la verdad y el texto se escribe
 desde ellas: escribir en el JSON mueve la URL al momento, y escribir en la URL mueve el JSON. La
 vista es lectura, nunca llega al archivo. Lee y escribe `@mandor/validate`; la vista es
-`KeyValueJson` de `@mandor/env`, y cada app la monta en su panel.
+`KeyValueJson` de `@mandor/env` con su marco `KeyValueJsonFrame` (texto y barra al lado), y cada app la monta en su panel.
 
 **Valores**
 
@@ -273,6 +273,16 @@ En Request la llevan `RequestParams` (Params, en todo request, GraphQL incluido,
 ejemplos) y `UrlencodedBody` (body urlencoded). Path, cabeceras y form-data no la tienen: sus
 tablas no son una lista de params. Con el body en JSON el marco lleva una sola barra, la de tipo,
 con los botones de la vista.
+
+Los **params de la conexión como JSON** viven en el apartado Params de los ajustes de Realtime
+(`SettingsParamsSection`): la misma vista, la misma barra y las mismas reglas, en una caja de
+`h-64` bajo la URL efectiva, que se mueve al escribir. El diálogo se abre desde el lateral sin
+pestaña, y la vista, el texto y el punto de aviso del apartado (en su entrada de la columna,
+`SettingsSectionMark`) siguen ahí al cerrarlo y volver a abrirlo mientras la ventana tenga la
+conexión abierta. El aviso «se aplica al conectar» no cambia: una conexión viva sigue con la URL
+con que marcó. Socket.IO, en v2 y en v4, manda la query tal como se escribió, en su orden y una
+sola vez, en el saludo, en cada sondeo y en la subida a WebSocket (`query-agent-of`); no se mira
+`handshake.query`, porque el servidor oficial se queda con la última de una clave repetida.
 
 ## Orígenes
 

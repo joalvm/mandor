@@ -1,7 +1,5 @@
-import { KeyValueJson, KeyValueJsonActions, KeyValueJsonText, type PairsView } from '@mandor/env';
-import { useMessages } from '@mandor/i18n';
+import { KeyValueJson, KeyValueJsonFrame, type PairsView } from '@mandor/env';
 import type { Environment, RequestLine, Variable } from '@mandor/schema';
-import { EditorRail, EditorRailFrame } from '@mandor/ui';
 import type { ComponentType } from 'react';
 
 import { PARAMS_TABLE } from '../../lib/json-table-of.js';
@@ -59,8 +57,6 @@ function ParamsJson({
     resource,
     title,
 }: ParamsViewProps) {
-    const words = useMessages('editor');
-
     return (
         <div className="h-full min-h-0" data-part="request-params-json">
             <KeyValueJson
@@ -77,12 +73,7 @@ function ParamsJson({
                 table={PARAMS_TABLE}
                 title={title}
             >
-                <EditorRailFrame>
-                    <KeyValueJsonText />
-                    <EditorRail label={words('rail')}>
-                        <KeyValueJsonActions />
-                    </EditorRail>
-                </EditorRailFrame>
+                <KeyValueJsonFrame />
             </KeyValueJson>
         </div>
     );

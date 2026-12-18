@@ -24,3 +24,6 @@ export function connectionIdOf(resource: ResourceUri): string {
 
     return parts.scope === 'workspace' && parts.kind === 'connection' ? parts.path : '';
 }
+
+/** The name the params of a connection go by among the tables of pairs a resource holds as JSON. */
+export const CONNECTION_PARAMS_TABLE = 'params';
