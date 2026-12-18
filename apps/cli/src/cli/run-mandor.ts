@@ -1,5 +1,6 @@
 import { redactedText } from '@mandor/runner';
 
+import { exportCommand } from '../export/export-command.js';
 import { importCommand } from '../import/import-command.js';
 import { listCommand } from '../list/list-command.js';
 import { mcpCommand } from '../mcp/mcp-command.js';
@@ -29,6 +30,7 @@ const COMMANDS = new Map<string, Command>([
     ['run', runCommand],
     ['ls', listCommand],
     ['import', importCommand],
+    ['export', exportCommand],
     ['mcp', mcpCommand],
     ['validate', validateCommand],
     ['schema', schemaCommand],

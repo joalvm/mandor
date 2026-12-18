@@ -2,15 +2,14 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import {
-    createCollectionFolder,
-    createCollectionItem,
-    createWorkspace,
-    writeRepoTree,
-} from '@mandor/store-fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { createCollectionFolder } from '../../src/collection/create-collection-folder.js';
+import { createCollectionItem } from '../../src/collection/create-collection-item.js';
 import { workspaceDataOf } from '../../src/export/workspace-data-of.js';
+import { writeRepoTree } from '../../src/repo/write-repo-tree.js';
+import { createWorkspace } from '../../src/workspace/create-workspace.js';
+import { WHOLE } from './support/ask.js';
 
 let dir: string;
 
@@ -38,7 +37,7 @@ describe('workspaceDataOf: the arrangement of a level', () => {
         await addItem('primera');
         await addFolder('carpeta');
 
-        const data = await workspaceDataOf(dir, 'tienda');
+        const data = await workspaceDataOf(dir, 'tienda', WHOLE);
 
         expect(data.collections[0]?.sequence).toEqual(['item', 'folder']);
     });
@@ -47,7 +46,7 @@ describe('workspaceDataOf: the arrangement of a level', () => {
         await addFolder('carpeta');
         await addItem('primera');
 
-        const data = await workspaceDataOf(dir, 'tienda');
+        const data = await workspaceDataOf(dir, 'tienda', WHOLE);
 
         expect(data.collections[0]).not.toHaveProperty('sequence');
     });
@@ -55,7 +54,7 @@ describe('workspaceDataOf: the arrangement of a level', () => {
     it('says nothing of a level with only folders', async () => {
         await addFolder('carpeta');
 
-        const data = await workspaceDataOf(dir, 'tienda');
+        const data = await workspaceDataOf(dir, 'tienda', WHOLE);
 
         expect(data.collections[0]).not.toHaveProperty('sequence');
     });

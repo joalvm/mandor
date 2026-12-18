@@ -54,6 +54,15 @@ describe('writing the document the workspace describes', () => {
         expect(irToDocument(workspaceToIr(workspace()))['info']).not.toHaveProperty('description');
     });
 
+    it('writes the version the workspace gives, and 1.0.0 when it gives none', () => {
+        expect(irToDocument(workspaceToIr(workspace({ version: '2.4.0' })))).toMatchObject({
+            info: { title: 'Pasarela', version: '2.4.0' },
+        });
+        expect(irToDocument(workspaceToIr(workspace()))).toMatchObject({
+            info: { version: '1.0.0' },
+        });
+    });
+
     it('flips the arrow back to the voice of the application described', () => {
         const ir = workspaceToIr(
             workspace({

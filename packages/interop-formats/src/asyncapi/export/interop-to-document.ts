@@ -4,7 +4,7 @@ import { groupTagOf } from '../document/group-tag.js';
 import { trafficOfDocument } from './document-operations.js';
 import { serversOfDocument } from './document-servers.js';
 
-/** The version the document declares. The workspace keeps none, and the format asks for one. */
+/** The version the document declares when the workspace says none: the format asks for one. */
 const DOCUMENT_VERSION = '1.0.0';
 
 /**
@@ -23,7 +23,7 @@ export function irToDocument(ir: InteropDocument): Record<string, unknown> {
         info: {
             title: ir.name,
             ...(ir.description === undefined ? {} : { description: ir.description }),
-            version: DOCUMENT_VERSION,
+            version: ir.version ?? DOCUMENT_VERSION,
             ...(tags.length === 0 ? {} : { tags }),
         },
         ...emptyAside(serversOfDocument(ir.servers), 'servers'),

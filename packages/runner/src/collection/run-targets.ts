@@ -47,7 +47,7 @@ export function underTarget(path: string, target: string): boolean {
 }
 
 /** Whether a request with `tags` is one the filter keeps. */
-function keptBy(filter: TagFilter, tags: readonly string[]): boolean {
+export function keptBy(filter: TagFilter, tags: readonly string[]): boolean {
     const asked = filter.include.length === 0 || filter.include.some((tag) => tags.includes(tag));
 
     return asked && !filter.exclude.some((tag) => tags.includes(tag));

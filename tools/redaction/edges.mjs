@@ -28,6 +28,8 @@ export const REDACTED_EDGES = {
         'the exported activity of a connection, where the user chose',
     'apps/cli/src/mandor.ts':
         'everything the CLI prints, to a terminal or to the log of a CI job that others read',
+    'apps/cli/src/export/write-export.ts':
+        'the exported files of a workspace, where a CI job or a person chose, for others to download',
     'apps/cli/src/report/write-reports.ts':
         'the JSON and JUnit reports of a run, files a CI job keeps for others to download',
 };

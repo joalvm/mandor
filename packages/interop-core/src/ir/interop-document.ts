@@ -18,6 +18,8 @@ import type {
 export type InteropDocument = {
     /** What the service calls itself, as the import will want to name what it creates. */
     name: string;
+    /** The version the document declares of itself. Absent: the format writes the one it always did. */
+    version?: string | undefined;
     /** What the document says of itself. Absent: it says nothing, or the format has no such thing. */
     description?: string | undefined;
     /** Stable for the same source document across imports; it is what makes a re-import an update. */

@@ -80,7 +80,7 @@ La ventana de exportar de las apps no cambia.
 `workspaceDataOf` pasa a `store-fs` porque gana un segundo consumidor real, la CLI, que no puede
 cargar `host`. Lo demás nace en `apps/cli`, su único consumidor.
 
-### [ ] Fase 1: El lector del workspace sale de `host` y sabe recortar
+### [x] Fase 1: El lector del workspace sale de `host` y sabe recortar
 
 **Objetivo.** La CLI puede leer un workspace como lo lee la app al exportar, y quedarse solo con
 los items que cumplen una condición.
@@ -123,7 +123,7 @@ un valor por defecto: `store-fs` no conoce el tope de GraphQL.
 **Cierre.** `npm run ci:test -- packages/store-fs/tests/export packages/host/tests/export` y
 `npm run ci:check -- packages/store-fs/src/export packages/host/src/export`.
 
-### [ ] Fase 2: `mandor export` escribe un documento desde una dirección
+### [x] Fase 2: `mandor export` escribe un documento desde una dirección
 
 **Objetivo.** `mandor export "Payments/Orders" --format openapi --out openapi.yaml` deja el
 archivo, y sin `--out` lo imprime.
@@ -136,7 +136,7 @@ tested apps/cli/src/export/export-files.ts
 tested apps/cli/src/export/write-export.ts
 tested apps/cli/src/address/asked-address.ts
 contains apps/cli/src/cli/run-mandor.ts "exportCommand"
-contains apps/cli/src/cli/usage.ts "EXPORT_USAGE"
+contains apps/cli/src/export/export-usage.ts "EXPORT_USAGE"
 exports @mandor/runner keptBy
 ```
 
@@ -179,8 +179,9 @@ codec.textOf(redactedDocument(document)) }))`. Ningún documento: `UsageError` (
   `oneTarget(await addressTargets(found, address), address.text)`, llama a `exportFiles` y a
   `writeExport`, y sale con `EXIT_CODE.passed`.
 - `apps/cli/src/cli/run-mandor.ts`: `export: exportCommand` en `COMMANDS`.
-- `apps/cli/src/cli/usage.ts`: `EXPORT_USAGE` (forma, opciones, formatos por app, dos ejemplos) y
-  la línea de `export` en `MAIN_USAGE`.
+- `apps/cli/src/export/export-usage.ts` (nuevo): `EXPORT_USAGE` (forma, opciones, formatos por
+  app, dos ejemplos), aparte porque `usage.ts` ya topa con el máximo de líneas; y la línea de
+  `export` en `MAIN_USAGE`, en `usage.ts`.
 - `apps/cli/package.json`: `@mandor/graphql` en `devDependencies`.
 - `apps/cli/README.md`, sección «Commands»: `mandor export`.
 - Tests en `apps/cli/tests/unit-node/export/`, uno por archivo nuevo, y
@@ -195,7 +196,7 @@ codec.textOf(redactedDocument(document)) }))`. Ningún documento: `UsageError` (
 **Cierre.** `npm run ci:test -- apps/cli/tests/unit-node packages/runner/tests/collection` y, en
 el host, `node apps/cli/dist/mandor.js export --help` tras el build de verify.
 
-### [ ] Fase 3: La entrega se ajusta: portada, servidores y partes que no salen
+### [x] Fase 3: La entrega se ajusta: portada, servidores y partes que no salen
 
 **Objetivo.** El mismo comando entrega a un tercero un documento con su título y versión, solo
 con el servidor de producción y sin scripts ni notas.
@@ -248,7 +249,7 @@ nadie pidió (auth, headers). No hacer de `--without` una lista de rutas.
 
 **Cierre.** `npm run ci:test -- apps/cli/tests/unit-node/export packages/interop-formats/tests/openapi/export packages/interop-formats/tests/asyncapi/export packages/interop-core/tests/workspace`.
 
-### [ ] Fase 4: `--check` falla en CI si el contrato quedó atrás, y el README trae las dos recetas
+### [x] Fase 4: `--check` falla en CI si el contrato quedó atrás, y el README trae las dos recetas
 
 **Objetivo.** Un pipeline falla cuando el archivo publicado ya no es lo que el workspace genera,
 y el README enseña los dos usos completos.

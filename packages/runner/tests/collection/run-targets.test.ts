@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { CollectionItemNode, CollectionNode } from '@mandor/schema';
 
-import { runTargets, underTarget } from '../../src/collection/run-targets.js';
+import { keptBy, runTargets, underTarget } from '../../src/collection/run-targets.js';
 
 function item(path: string, name: string, itemKind = 'request'): CollectionItemNode {
     return { kind: 'item', path, name, itemKind, tags: [] };
@@ -121,5 +121,18 @@ describe('a path under a target', () => {
         expect(underTarget('orders', 'orders')).toBe(true);
         expect(underTarget('orders/list', 'orders')).toBe(true);
         expect(underTarget('orders-old/list', 'orders')).toBe(false);
+    });
+});
+
+describe('a request the tags keep', () => {
+    it('is kept when no tag is asked, or when it wears one of the asked', () => {
+        expect(keptBy({ include: [], exclude: [] }, [])).toBe(true);
+        expect(keptBy({ include: ['smoke', 'fast'], exclude: [] }, ['fast'])).toBe(true);
+        expect(keptBy({ include: ['smoke'], exclude: [] }, ['slow'])).toBe(false);
+    });
+
+    it('is left out when it wears a tag that is excluded, even one that is asked', () => {
+        expect(keptBy({ include: ['smoke'], exclude: ['slow'] }, ['smoke', 'slow'])).toBe(false);
+        expect(keptBy({ include: [], exclude: ['slow'] }, ['smoke'])).toBe(true);
     });
 });

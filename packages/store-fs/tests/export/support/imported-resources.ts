@@ -1,13 +1,12 @@
 import type { ImportResource } from '@mandor/interop-core';
-import {
-    createCollection,
-    createCollectionFolder,
-    createCollectionItem,
-    createConnection,
-    writeEnvironment,
-    writeImportedWorkspace,
-    writeItem,
-} from '@mandor/store-fs';
+
+import { createCollectionFolder } from '../../../src/collection/create-collection-folder.js';
+import { createCollectionItem } from '../../../src/collection/create-collection-item.js';
+import { createCollection } from '../../../src/collection/create-collection.js';
+import { writeItem } from '../../../src/collection/write-item.js';
+import { createConnection } from '../../../src/connection/create-connection.js';
+import { writeEnvironment } from '../../../src/environment/write-environment.js';
+import { writeImportedWorkspace } from '../../../src/workspace/write-imported-workspace.js';
 
 /** The route the resource files under: everything above its last segment. */
 function parentOf(route: string): string {

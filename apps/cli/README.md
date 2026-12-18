@@ -32,6 +32,14 @@ work syncs to with `--repo <dir>`.
   wrote; what you edited since, and what the document no longer has, stay as they are.
   `--prune` removes what the document dropped, unless you edited it since: what a person edited is
   never pruned. `--dry-run` tells what it would do, `--json` prints it for a program.
+- `mandor export <address> --format <format>` writes what the app exports: a workspace, a
+  collection, a folder or a request, as OpenAPI, AsyncAPI, Postman, Insomnia, Bruno or the
+  Mandor file. The address is the one `run` takes, and so are `--id`, `--tags` and
+  `--exclude-tags`. The document goes to stdout, or to the file or folder `--out` names, and what
+  it tells goes to stderr. `--title`, `--doc-version`, `--env` and `--without` tailor it for
+  someone else: its title and version, only the environments you name, and none of the scripts,
+  examples, docs, environments or variables. The value of a secret is never in it, with any
+  of them.
 - `mandor validate <file>` tells whether a workspace file (`.mandor.yaml`) meets the format, as the
   apps read it, with the line and the column of each problem. It reads that one file and nothing
   else. A key the format does not list is a warning, and an error with `--strict`; `--json` prints
@@ -130,6 +138,72 @@ report prints it. Without one, `{{name}}` is sent as written.
       name: mandor-reports
       path: reports # mandor-results.json and mandor-junit.xml
 ```
+
+## Keeping a contract in step
+
+`mandor export` writes the same bytes every time for the same workspace, so a file committed from
+it can be checked. On a pull request, `--check` writes nothing: it compares the file with what the
+workspace exports now and exits `1` naming the file when they differ.
+
+```yaml
+# on a pull request
+- uses: actions/checkout@v7
+- uses: actions/checkout@v7
+  with:
+      repository: acme/api-collections # where your Mandor work syncs
+      path: collections
+      token: ${{ secrets.COLLECTIONS_TOKEN }}
+- uses: actions/setup-node@v7
+  with:
+      node-version: 22
+- run: npx @usemandor/cli export "Payments" --format openapi --repo collections --out contracts/payments.yaml --check
+```
+
+On the main branch, the same command without `--check` writes the file, and a last step publishes
+`contracts/`:
+
+```yaml
+# on the main branch, after the same three steps
+- run: npx @usemandor/cli export "Payments" --format openapi --repo collections --out contracts/payments.yaml
+- run: |
+      git config user.name "contracts"
+      git config user.email "contracts@users.noreply.github.com"
+      git add contracts
+      if ! git diff --cached --quiet; then
+        git commit -m "docs: update the Payments contract"
+        git push
+      fi
+```
+
+## Handing a collection to someone else
+
+After a deploy, export only what a partner may see: one folder, the requests tagged `partner`,
+the production server as the only server, your own title and version, and none of the scripts or
+notes. A secret never leaves, with or without these options.
+
+```yaml
+- uses: actions/checkout@v7
+  with:
+      repository: acme/api-collections
+      path: collections
+      token: ${{ secrets.COLLECTIONS_TOKEN }}
+- uses: actions/setup-node@v7
+  with:
+      node-version: 22
+- run: >
+      npx @usemandor/cli export "Payments/Public" --tags partner --format openapi
+      --title "Payments API" --doc-version "$VERSION" --env Production
+      --without scripts,docs --repo collections --out dist/payments.yaml
+  env:
+      VERSION: ${{ github.ref_name }}
+- uses: actions/upload-artifact@v7
+  with:
+      name: payments-api
+      path: dist/payments.yaml
+```
+
+For a partner who works in Postman, use `--format postman` instead; a Postman collection has no
+place for `--doc-version`, so leave that option out.
 
 ## Exit codes
 

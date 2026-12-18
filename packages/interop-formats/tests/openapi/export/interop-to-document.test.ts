@@ -13,6 +13,13 @@ describe('the model as the OpenAPI 3.1 document it describes', () => {
         });
     });
 
+    it('writes the version the model gives, and 1.0.0 when it gives none', () => {
+        expect(irToDocument(documentOf({ version: '2.4.0' }))).toMatchObject({
+            info: { title: 'Pasarela', version: '2.4.0' },
+        });
+        expect(irToDocument(documentOf())).toMatchObject({ info: { version: '1.0.0' } });
+    });
+
     it('says what the document says of itself, between the title and the version', () => {
         expect(irToDocument(documentOf({ description: 'Todo lo de la tienda.' }))).toMatchObject({
             info: { title: 'Pasarela', description: 'Todo lo de la tienda.', version: '1.0.0' },

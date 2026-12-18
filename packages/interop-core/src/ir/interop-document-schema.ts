@@ -95,6 +95,7 @@ const interopPayloadSchemaEntrySchema = z
 const interopDocumentBody = z
     .object({
         name: line,
+        version: z.string().optional(),
         description: z.string().optional(),
         sourceId: line,
         servers: z.array(interopServerSchema),

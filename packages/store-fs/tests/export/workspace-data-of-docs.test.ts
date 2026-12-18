@@ -2,10 +2,14 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { createWorkspace, writeDoc, writeGlobals, writeRepoTree } from '@mandor/store-fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { writeDoc } from '../../src/doc/write-doc.js';
 import { workspaceDataOf } from '../../src/export/workspace-data-of.js';
+import { writeGlobals } from '../../src/globals/write-globals.js';
+import { writeRepoTree } from '../../src/repo/write-repo-tree.js';
+import { createWorkspace } from '../../src/workspace/create-workspace.js';
+import { WHOLE } from './support/ask.js';
 
 let dir: string;
 
@@ -26,7 +30,7 @@ describe('the docs and variables of a workspace as the codec receives them', () 
         await writeDoc(dir, 'tienda', 'k3m9x2q7a4bd.md', guia);
         await writeDoc(dir, 'tienda', 'alta.md', 'Alta de clientes\n');
 
-        const data = await workspaceDataOf(dir, 'tienda');
+        const data = await workspaceDataOf(dir, 'tienda', WHOLE);
 
         expect(data.docs).toEqual([
             { name: 'alta.md', title: 'alta', text: 'Alta de clientes\n' },
@@ -35,7 +39,7 @@ describe('the docs and variables of a workspace as the codec receives them', () 
     });
 
     it('has no docs for a workspace that never wrote one', async () => {
-        const data = await workspaceDataOf(dir, 'tienda');
+        const data = await workspaceDataOf(dir, 'tienda', WHOLE);
 
         expect(data.docs).toEqual([]);
     });
@@ -52,13 +56,13 @@ describe('the docs and variables of a workspace as the codec receives them', () 
 
         await writeGlobals(dir, { variables: [variable, token] });
 
-        const data = await workspaceDataOf(dir, 'tienda');
+        const data = await workspaceDataOf(dir, 'tienda', WHOLE);
 
         expect(data.globals).toEqual([variable, { ...token, value: '' }]);
     });
 
     it('has no globals for an origin that never saved them', async () => {
-        const data = await workspaceDataOf(dir, 'tienda');
+        const data = await workspaceDataOf(dir, 'tienda', WHOLE);
 
         expect(data.globals).toEqual([]);
     });

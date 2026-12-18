@@ -5,7 +5,7 @@ import { pathsOfDocument } from './document-paths.js';
 import { securityOfDocument } from './document-security.js';
 import { serversOfDocument } from './document-servers.js';
 
-/** The version the document declares. The workspace keeps none, and the format asks for one. */
+/** The version the document declares when the workspace says none: the format asks for one. */
 const DOCUMENT_VERSION = '1.0.0';
 
 /** The version a document speaks when nothing in it needs a newer one. */
@@ -34,7 +34,7 @@ export function irToDocument(ir: InteropDocument): Record<string, unknown> {
         info: {
             title: ir.name,
             ...(ir.description === undefined ? {} : { description: ir.description }),
-            version: DOCUMENT_VERSION,
+            version: ir.version ?? DOCUMENT_VERSION,
         },
         ...(tags.length === 0 ? {} : { tags }),
         ...(servers.length === 0 ? {} : { servers }),

@@ -327,6 +327,19 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
   `--prune` quita lo último, salvo lo que una persona editó desde que se importó: eso nunca se
   poda y el reporte lo dice como `edited`; `--dry-run` cuenta sin escribir; `--json`, un documento. Un
   secreto importado queda con nombre y sin valor. Sale 1 si una entrada no se escribió.
+- **`export <dirección> --format <formato>`**: lo que la app exporta, sacado de un workspace de
+  la máquina (`workspaceDataOf` de `store-fs` y los códecs de `interop-formats`), con la misma
+  dirección que `run` (`--id`, `--tags`, `--exclude-tags`) y cada documento redactado antes de
+  escribirse: un secreto nunca sale. El formato lo escribe la app del workspace (Request:
+  openapi, postman, insomnia, bruno, mandor; Realtime: asyncapi, insomnia, bruno, mandor); otro
+  sale 2 con los que sí escribe. Sin `--out` el documento va a stdout y lo que se cuenta, a
+  stderr; `--out` es un archivo, o una carpeta (si existe o el formato escribe varios archivos).
+  Se ajusta con `--title`, `--doc-version` (solo openapi y asyncapi), `--env` (repetible) y
+  `--without` (`scripts`, `examples`, `docs`, `environments`, `variables`). **Salida estable**:
+  el mismo workspace da los mismos bytes cada vez, sin fecha ni id sorteado; `--check` se apoya
+  en eso: no escribe, compara bytes con lo que hay en `--out` y sale 1 nombrando cada archivo que
+  falta o difiere. Sale 2 si falta `--out` con `--check`, el formato no es el de la app o no hay
+  nada que exportar.
 - **`validate <archivo>`**: dice si un archivo de workspace (`.mandor.yaml`) cumple el formato,
   leído como lo leen las apps (`parseMandorDocument`): lo que pasa aquí se importa. Lee ese
   archivo y nada más, con el tope de tamaño del import: ni red, ni orígenes, ni secretos, y no
