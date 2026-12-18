@@ -83,6 +83,12 @@ correrá la cola; se lee al empezar la corrida, así que se pone y se relanza el
   trae una tabla con lo que tardó cada gate (`tools/verify.mjs`) y `tests`, los 15 archivos
   de prueba más lentos y el total por corrida de Vitest (`tools/ci/test-timings.mjs`, sobre los
   JSON de cada parte de las pruebas). Un archivo que crece se ve en el PR que lo hizo crecer.
+- `checks` acorta dos gates: `npm run lint` lanza un ESLint por workspace con un techo de procesos
+  a la vez (los núcleos y la memoria que dé a cada uno su heap de 4 GiB, en
+  `tools/workspace/worker-pool.mjs`; `typecheck` usa el mismo), e imprime la salida de cada uno
+  entera y en orden; y Prettier recuerda lo que ya vio formateado (`--cache-strategy content`),
+  con su caché restaurada entre corridas. ESLint no lleva caché: una regla con tipos daría un
+  verde viejo.
 - Todo job lleva `timeout-minutes`. En CI, Playwright reintenta una vez y para a los tres fallos.
 - `installers` arranca solo si el PR toca un `electron-builder.yml`, `tools/ci/Dockerfile` o su
   workflow. `update-e2e` (beta → estable sobre instalación real, Linux y Windows, ~42 minutos

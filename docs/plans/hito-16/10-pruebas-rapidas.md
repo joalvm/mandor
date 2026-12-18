@@ -282,7 +282,7 @@ file packages/interop-formats/tests/conformance/broken-input-mandor.test.ts
 - `npm run ci:verify`.
 - En el PR, la tabla de la fase 1 no muestra ningún archivo de 10 s o más en Linux.
 
-### [ ] Fase 5: El lint corre en paralelo y el formato solo relee lo que cambió
+### [x] Fase 5: El lint corre en paralelo y el formato solo relee lo que cambió
 
 **Objetivo.** El job `checks (ubuntu-latest)` baja de 7,3 min a menos de 4.
 

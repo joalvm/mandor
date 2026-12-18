@@ -20,7 +20,7 @@ citadas son del corte en que se escribió.
 | [07](07-importacion-sin-perdidas.md) | Importar no pierde nada: ids repetidos se rechazan, lo editado no se poda y un rename no duplica   | ninguno       | hecho     |
 | [08](08-export-en-cli.md)            | `mandor export` saca del workspace el contrato o la colección que un pipeline necesita, a medida   | ninguno       | hecho     |
 | [09](09-cola-de-fusion.md)           | Main recibe solo lo que la cola de GitHub ya probó, y ningún workflow confía en un tag             | ninguno       | hecho     |
-| [10](10-pruebas-rapidas.md)          | El PR responde en menos de diez minutos sin quitar ni un caso de prueba                            | 09 (fase 2)   | en curso  |
+| [10](10-pruebas-rapidas.md)          | El PR responde en menos de diez minutos sin quitar ni un caso de prueba                            | 09 (fase 2)   | hecho     |
 
 ## Recorrido
 
