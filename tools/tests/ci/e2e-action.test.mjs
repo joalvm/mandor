@@ -29,9 +29,7 @@ describe('the app and the part selected by the shared e2e action', () => {
             for (const linux of [true, false]) {
                 const prefix = linux ? 'xvfb-run -a ' : '';
                 const step = steps.find(
-                    (each) =>
-                        each.run ===
-                        `${prefix}npm run e2e -w apps/${app} -- --shard="$MANDOR_E2E_SHARD"`,
+                    (each) => each.run === `${prefix}npm run e2e -w apps/${app}`,
                 );
                 const operator = linux ? '==' : '!=';
 
@@ -42,6 +40,11 @@ describe('the app and the part selected by the shared e2e action', () => {
         }
 
         expect(steps.filter((step) => step.run?.includes('npm run e2e -w'))).toHaveLength(4);
+    });
+
+    /** The part is the files `e2e-parts.mjs` deals to it: Playwright's own cut by tests would cut it again. */
+    it('does not cut the part again with the --shard of Playwright', () => {
+        expect(runs).not.toContain('--shard');
     });
 
     /** Invalid selection must fail before it can skip every test and leave a green action. */

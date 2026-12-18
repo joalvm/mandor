@@ -53,8 +53,10 @@ Fuentes:
 - **Ningún caso se quita, se salta ni se abrevia.** Se gana con paralelismo, montajes compartidos y
   menos trabajo repetido. Un archivo partido conserva todos sus casos: `Tests  N passed` da el mismo N
   antes y después.
-- **Las máquinas se reparten el trabajo** con `--shard` de Vitest y de Playwright, que es la vía que
-  documentan los dos. Cada parte paga su `npm ci` (~1 min) y gana más de lo que paga.
+- **Las máquinas se reparten el trabajo** con `--shard` de Vitest y, en los e2e, con un reparto
+  propio por segundos (`tools/workspace/e2e-parts.mjs`): el `--shard` de Playwright corta por número
+  de tests y dejaba los specs de memoria, pocos tests de minutos, en una sola máquina. Cada parte
+  paga su `npm ci` (~1 min) y gana más de lo que paga.
 - **El build va en su propio job, el primero.** Los e2e arrancan en cuanto hay build, sin esperar
   las pruebas unitarias.
 - **El entorno DOM se elige por medida.** `vitest doctor` compara las configuraciones sobre la
@@ -78,7 +80,7 @@ Fuentes:
 | Pieza              | Candidata                                                                     | Decisión                                                                                                                                                |
 | ------------------ | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Repartir unitarias | `vitest --shard` (vitest 5.1.2, MIT, ya instalado)                            | Entra.                                                                                                                                                  |
-| Repartir e2e       | `playwright test --shard` (@playwright/test 1.66.0, Apache-2.0, ya instalado) | Entra.                                                                                                                                                  |
+| Repartir e2e       | `playwright test --shard` (@playwright/test 1.66.0, Apache-2.0, ya instalado) | Entra solo en la idea: el reparto es por segundos, porque su `--shard` corta por número de tests.                                                       |
 | Elegir entorno DOM | `vitest doctor` (vitest 5.1.2)                                                | Entra, como medida. `happy-dom` solo entra si `doctor` lo elige: se lee su versión del registro en esa fase.                                            |
 | Lint en paralelo   | `eslint --concurrency` (ESLint 10.17.0)                                       | No entra: reparte archivos de un solo workspace, y aquí son ~40 workspaces. Repartir workspaces entre procesos es lo que ya hace `tools/typecheck.mjs`. |
 | Caché de formato   | `prettier --cache --cache-strategy content` (prettier 3.10.2)                 | Entra.                                                                                                                                                  |
@@ -142,7 +144,8 @@ sistemas, y el job de e2e más largo de Linux baja de 6 min.
 ```check
 contains .github/workflows/ci.yml "name: build (ubuntu-latest)"
 absent .github/workflows/ci.yml "Both apps run back to back"
-contains .github/actions/e2e/action.yml "--shard"
+contains .github/actions/e2e/action.yml "MANDOR_E2E_SHARD"
+file tools/workspace/e2e-parts.mjs
 contains .github/actions/e2e/action.yml "electron_config_cache"
 contains tools/ci/changed-scope.mjs "shard"
 ```
@@ -168,8 +171,11 @@ contains tools/ci/changed-scope.mjs "shard"
       aparece en su lista.
     - Sus casos van en `tools/tests/ci/changed-scope.test.mjs`.
 - `.github/actions/e2e/action.yml`:
-    - Nace la entrada `shard` (por defecto `1/1`), que llega como `-- --shard=<shard>` a
-      `npm run e2e -w apps/<app>`.
+    - Nace la entrada `shard` (por defecto `1/1`), que llega en `MANDOR_E2E_SHARD` a
+      `npm run e2e -w apps/<app>`. El `playwright.config.ts` de la app lo lee (`e2eConfigOf`) y
+      corre los archivos que `tools/workspace/e2e-parts.mjs` da a esa parte: el `--shard` de
+      Playwright corta por número de tests, y los specs de memoria, pocos tests de minutos, caían
+      todos en la segunda mitad (Request 2/2: 443 s contra 175 s de la primera).
     - `electron_config_cache: ${{ runner.temp }}/electron`, con `actions/cache` sobre esa ruta. La
       clave es `electron-${{ runner.os }}-` más el hash de `package-lock.json`.
     - Se quita la entrada `app: both`: cada job lleva una sola app.

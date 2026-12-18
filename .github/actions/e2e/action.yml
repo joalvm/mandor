@@ -8,7 +8,7 @@ inputs:
         description: Which app to open; async or sync.
         required: true
     shard:
-        description: Which part of the app to run, as Playwright names it; 1/2 is the first of two.
+        description: Which part of the app to run, as `1/2` for the first of two; the spec files each part holds are dealt by `tools/workspace/e2e-parts.mjs`.
         default: 1/1
 
 runs:
@@ -54,27 +54,29 @@ runs:
           with:
               name: build
               path: apps
-        # Each command is literal: the app picks the step and the part travels in the environment.
+        # Each command is literal: the app picks the step and the part travels in the environment,
+        # where the Playwright config of the app reads it (`e2eConfigOf`) and keeps the spec files
+        # of that part: Playwright's own `--shard` cuts by number of tests, not by time.
         - if: runner.os == 'Linux' && inputs.app == 'async'
           shell: bash
           env:
               MANDOR_E2E_SHARD: ${{ inputs.shard }}
-          run: xvfb-run -a npm run e2e -w apps/async -- --shard="$MANDOR_E2E_SHARD"
+          run: xvfb-run -a npm run e2e -w apps/async
         - if: runner.os == 'Linux' && inputs.app == 'sync'
           shell: bash
           env:
               MANDOR_E2E_SHARD: ${{ inputs.shard }}
-          run: xvfb-run -a npm run e2e -w apps/sync -- --shard="$MANDOR_E2E_SHARD"
+          run: xvfb-run -a npm run e2e -w apps/sync
         - if: runner.os != 'Linux' && inputs.app == 'async'
           shell: bash
           env:
               MANDOR_E2E_SHARD: ${{ inputs.shard }}
-          run: npm run e2e -w apps/async -- --shard="$MANDOR_E2E_SHARD"
+          run: npm run e2e -w apps/async
         - if: runner.os != 'Linux' && inputs.app == 'sync'
           shell: bash
           env:
               MANDOR_E2E_SHARD: ${{ inputs.shard }}
-          run: npm run e2e -w apps/sync -- --shard="$MANDOR_E2E_SHARD"
+          run: npm run e2e -w apps/sync
         # A run that fails on one operating system and passes on the others is only diagnosable
         # from the page Playwright saved beside the failure. It goes to the log, where the failing
         # job already is, and not to an artifact someone has to download.

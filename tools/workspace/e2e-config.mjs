@@ -1,3 +1,7 @@
+import { readdirSync } from 'node:fs';
+
+import { partNamed, partsOf, SECONDS } from './e2e-parts.mjs';
+
 /**
  * Two budgets, and only one of them is an assertion. Each `expect` waits ten seconds, which is
  * what catches a control that never appears. The per-test budget covers a whole flow instead:
@@ -18,8 +22,9 @@ export const E2E_CONFIG = {
     maxFailures: process.env['CI'] === undefined ? 0 : 3,
     reporter: 'line',
     // The run ends naming the slowest files, so where the minutes of a runner go is read from
-    // the log of any run instead of guessed. The default only names a file past five minutes.
-    reportSlowTests: { max: 10, threshold: 15_000 },
+    // the log of any run instead of guessed. The default only names a file past five minutes; ten
+    // seconds is what `e2e-parts.mjs` keeps a table of, to deal the files out by what they cost.
+    reportSlowTests: { max: 30, threshold: 10_000 },
     testDir: 'tests/e2e',
     timeout: 90_000,
     use: {
@@ -28,3 +33,25 @@ export const E2E_CONFIG = {
     },
     workers: 1,
 };
+
+/**
+ * The run of one app: all of it, or the part of it that `MANDOR_E2E_SHARD` names (`1/2`, the first
+ * of two machines). A part is the spec files `e2e-parts.mjs` deals to it, and not Playwright's
+ * `--shard`, which cuts by number of tests: see there.
+ *
+ * @param {'async' | 'sync'} app
+ * @param {NodeJS.ProcessEnv} [env]
+ * @param {string | URL} [testDir] where the spec files are read from: relative to where Playwright runs
+ */
+export function e2eConfigOf(app, env = process.env, testDir = E2E_CONFIG.testDir) {
+    const part = env['MANDOR_E2E_SHARD'];
+
+    if (part === undefined) {
+        return E2E_CONFIG;
+    }
+
+    const { current, total } = partNamed(part);
+    const files = readdirSync(testDir).filter((name) => name.endsWith('.spec.ts'));
+
+    return { ...E2E_CONFIG, testMatch: partsOf(files, SECONDS[app], total)[current - 1] };
+}

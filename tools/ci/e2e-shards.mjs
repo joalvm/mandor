@@ -1,8 +1,9 @@
 /**
  * The parts each app of the end-to-end runs is split into, and the name each part reports under.
  *
- * Playwright shards by spec file (`--shard=1/2`), and the apps run one window at a time, so a
- * suite split in two takes half as long on two machines without two windows sharing a desktop. The
+ * Each app is split by spec file (`e2e-parts.mjs` deals them by the seconds they take), and the
+ * apps run one window at a time, so a suite split in two takes half as long on two machines
+ * without two windows sharing a desktop. The
  * scope of a change lists the parts it runs (`changed-scope.mjs`) and the reuse of an earlier proof
  * reads them back by name (`reused-checks.mjs`): both ask here, so the two cannot disagree on what
  * a part is called.

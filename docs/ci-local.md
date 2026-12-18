@@ -60,10 +60,13 @@ correrá la cola; se lee al empezar la corrida, así que se pone y se relanza el
   tiempos; `unit-shards.test.mjs` exige que las partes sumen lo que corre `npm test`, así que un
   proyecto nuevo entra en las dos a la vez.
 - Los e2e no esperan a las pruebas unitarias en Linux: piden el build y nada más. Cada app se parte
-  en dos con `playwright test --shard=n/2` (por archivo de spec, una ventana a la vez) y cada parte
-  corre en su máquina; `changed-scope.mjs` publica por sistema la lista de `{ app, shard }` que abre
-  y el job la lee como matriz (`e2e-shards.mjs` fija las apps y el número de partes). Una lista
-  vacía salta el job. Una app se reutiliza de una corrida anterior solo con todas sus partes en
+  en dos, por archivo de spec y una ventana a la vez, y cada parte corre en su máquina. El reparto
+  es por tiempo y no el `--shard` de Playwright, que corta por número de tests y dejaba en una
+  sola máquina los specs de memoria, pocos tests de minutos: `e2e-parts.mjs` lleva los segundos de
+  los archivos que pasan de diez, da a cada uno de los demás cinco y reparte el más pesado primero
+  a la parte con menos; el `playwright.config.ts` de la app lo lee de `MANDOR_E2E_SHARD`.
+  `changed-scope.mjs` publica por sistema la lista de `{ app, shard }` que abre y el job la lee
+  como matriz (`e2e-shards.mjs` fija las apps y el número de partes). Una lista vacía salta el job. Una app se reutiliza de una corrida anterior solo con todas sus partes en
   verde. `ci:local` sigue corriendo las dos apps completas, sin partir.
 - El job `e2e` instala Electron una vez por sistema y por lockfile: `actions/cache` guarda la
   carpeta que nombra `electron_config_cache`.

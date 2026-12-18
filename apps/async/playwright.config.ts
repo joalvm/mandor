@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
 
-import { E2E_CONFIG } from '../../tools/workspace/e2e-config.mjs';
+import { e2eConfigOf } from '../../tools/workspace/e2e-config.mjs';
 
-export default defineConfig(E2E_CONFIG);
+export default defineConfig(e2eConfigOf('async'));
