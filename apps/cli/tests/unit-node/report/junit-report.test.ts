@@ -129,6 +129,11 @@ describe('the junit report of what no test checked', () => {
             step: { ...STRICT_FAILED, status: 200, failure: 'graphql-errors' as const },
             tag: '      <failure type="graphql-errors" message="GraphQL errors, no test checked it">GraphQL errors, no test checked it</failure>\n',
         },
+        {
+            what: 'a GraphQL answer too large to check for errors',
+            step: { ...STRICT_FAILED, status: 200, failure: 'graphql-unread' as const },
+            tag: '      <failure type="graphql-unread" message="GraphQL answer too large to check for errors, no test checked it">GraphQL answer too large to check for errors, no test checked it</failure>\n',
+        },
     ])(
         'tells a strict run failed a request no test checked for $what, counted in its suite',
         ({ step, tag }) => {

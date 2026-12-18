@@ -36,7 +36,7 @@ function syncResponse(overrides: Partial<SyncResponse> = {}): SyncResponse {
 
 describe('the response that crosses the bridge', () => {
     it('keeps what the transport measured and sent, and passes the schema', () => {
-        const response = httpResponseOf(syncResponse(), NOW, 'none', URL_ASKED);
+        const response = httpResponseOf(syncResponse(), NOW, URL_ASKED);
 
         expect(httpResponseSchema.safeParse(response).success).toBe(true);
         expect(response).toMatchObject({ status: 200, statusText: 'OK', httpVersion: '1.1' });
@@ -46,14 +46,12 @@ describe('the response that crosses the bridge', () => {
     it('keeps the connection the transport saw only when it saw one', () => {
         const network = { localAddress: '::1', localPort: 1, remoteAddress: '::1', remotePort: 2 };
 
-        expect(httpResponseOf(syncResponse(), NOW, 'none', URL_ASKED).network).toBeUndefined();
-        expect(httpResponseOf(syncResponse({ network }), NOW, 'none', URL_ASKED).network).toEqual(
-            network,
-        );
+        expect(httpResponseOf(syncResponse(), NOW, URL_ASKED).network).toBeUndefined();
+        expect(httpResponseOf(syncResponse({ network }), NOW, URL_ASKED).network).toEqual(network);
     });
 
     it('carries a body that is text as text', () => {
-        expect(httpResponseOf(syncResponse(), NOW, 'none', URL_ASKED).body).toEqual({
+        expect(httpResponseOf(syncResponse(), NOW, URL_ASKED).body).toEqual({
             kind: 'inline',
             encoding: 'utf8',
             text: '{"ok":true}',
@@ -69,7 +67,6 @@ describe('the response that crosses the bridge', () => {
                 sizes: sizesOf(4),
             }),
             NOW,
-            'none',
             URL_ASKED,
         );
 
@@ -87,7 +84,6 @@ describe('the response that crosses the bridge', () => {
                 sizes: sizesOf(0),
             }),
             NOW,
-            'none',
             URL_ASKED,
         );
 
@@ -102,7 +98,6 @@ describe('the response that crosses the bridge', () => {
                 sizes: sizesOf(3_000_000),
             }),
             NOW,
-            'none',
             URL_ASKED,
         );
 
@@ -123,7 +118,6 @@ describe('the response that crosses the bridge', () => {
                 sizes: sizesOf(9),
             }),
             NOW,
-            'none',
             URL_ASKED,
         );
 
@@ -143,7 +137,6 @@ describe('the response that crosses the bridge', () => {
                 ],
             }),
             NOW,
-            'none',
             URL_ASKED,
         );
 
@@ -184,7 +177,6 @@ describe('the response that crosses the bridge', () => {
                 ],
             }),
             NOW,
-            'none',
             URL_ASKED,
         );
 
@@ -204,7 +196,6 @@ describe('the response that crosses the bridge', () => {
         const response = httpResponseOf(
             syncResponse({ headers: [['set-cookie', 'sid=1']] }),
             NOW,
-            'none',
             'not a url',
         );
 

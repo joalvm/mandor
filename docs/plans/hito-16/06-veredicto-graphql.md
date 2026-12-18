@@ -63,7 +63,7 @@ Realtime no envía por HTTP: fila «Lado derecho» de la tabla de diferencias de
 Un archivo nuevo, `graphql-verdict.ts`, dentro de `runner`, con tres consumidores desde el primer
 día. Ningún paquete ni dependencia nueva.
 
-### [ ] Fase 1: Un cuerpo guardado también se revisa
+### [x] Fase 1: Un cuerpo guardado también se revisa
 
 **Objetivo.** Una respuesta GraphQL de más de 1 MiB lleva sus `graphqlErrors`, o dice que no se
 revisó.
@@ -108,7 +108,7 @@ contains packages/runner/src/request/send-item.ts "graphqlVerdictOf("
 **Cierre.** `npm run ci:test -- packages/runner/tests/request packages/schema/tests` y
 `npm run ci:check -- packages/runner/src/request packages/schema/src/response`.
 
-### [ ] Fase 2: Una corrida estricta no deja pasar lo que no pudo revisar
+### [x] Fase 2: Una corrida estricta no deja pasar lo que no pudo revisar
 
 **Objetivo.** `mandor run --strict` falla un paso GraphQL sin tests cuya respuesta no se revisó, y
 lo dice igual en terminal, JSON, JUnit y MCP.
@@ -144,7 +144,7 @@ contains apps/cli/src/cli/usage.ts "too large to check"
 
 **Cierre.** `npm run ci:test -- packages/runner/tests/collection apps/cli/tests/unit-node/report apps/cli/tests/unit-node/mcp`.
 
-### [ ] Fase 3: Request lo dice junto a la respuesta
+### [x] Fase 3: Request lo dice junto a la respuesta
 
 **Objetivo.** En Request, una respuesta GraphQL grande muestra sus errores como una pequeña, y la
 que no se revisó lo dice.

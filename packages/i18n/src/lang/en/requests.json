@@ -131,6 +131,8 @@
     "graphqlErrorsBadge": "GraphQL errors: {{count, number}}",
     "graphqlErrorsMore_one": "{{count, number}} more not shown",
     "graphqlErrorsMore_other": "{{count, number}} more not shown",
+    "graphqlUninspected": "Errors not checked",
+    "graphqlUninspectedHelp": "The answer is over 16 MB: Mandor did not read it to look for errors.",
     "headers": "Headers",
     "consoleRequestHeaders": "Request headers",
     "consoleRequestBody": "Request body",

@@ -63,6 +63,17 @@ describe('httpResponseSchema', () => {
         expect(httpResponseSchema.parse(response).graphqlErrors).toBeUndefined();
     });
 
+    /** Only `true` says anything: an answer that was checked carries no field at all. */
+    it('keeps the mark of a graphql answer nobody read for errors, and refuses a false one', () => {
+        expect(
+            httpResponseSchema.parse({ ...response, graphqlUninspected: true }).graphqlUninspected,
+        ).toBe(true);
+        expect(httpResponseSchema.parse(response).graphqlUninspected).toBeUndefined();
+        expect(
+            httpResponseSchema.safeParse({ ...response, graphqlUninspected: false }).success,
+        ).toBe(false);
+    });
+
     it('takes a response with no body', () => {
         expect(httpResponseSchema.parse({ ...response, body: null }).body).toBeNull();
     });

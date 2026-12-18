@@ -7,6 +7,7 @@ import type { EnvironmentPlace } from '../environment/environment-scope.js';
 import { bodyHold, type BodyHold } from './body-holds.js';
 import { dispatchItem } from './dispatch-item.js';
 import { failureOfSend } from './failure-of-send.js';
+import { graphqlVerdictOf } from './graphql-verdict.js';
 import type { HttpSendRequest } from './http-send.js';
 import type { SendGuard } from './guarded-resolution.js';
 import { scriptsBeforeSend, type SendScripts } from './request-scripts.js';
@@ -101,8 +102,13 @@ async function dispatch(
         trace.heldAt = dispatched.value.response.heldAt;
 
         const { bodyType, response, url } = dispatched.value;
+        const answer = httpResponseOf(response, new Date(), url);
 
-        return success(httpResponseOf(response, new Date(), bodyType, url));
+        // Read here, while the send still holds the file of a body it spilled.
+        return success({
+            ...answer,
+            ...(await graphqlVerdictOf(trace.bodies, answer.body, bodyType)),
+        });
     } finally {
         // What a 3xx or a failed send set before it died is the jar's all the same. A jar that
         // cannot be kept costs the next send its cookies, never this one the answer that came.

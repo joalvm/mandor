@@ -7,11 +7,22 @@ import { AppProviders } from '../support/app-providers.js';
 
 afterEach(cleanup);
 
-function responseOf(
-    status: number,
-    version: '1.1' | '2' = '2',
-    graphqlErrors?: { count: number; messages: string[] },
-) {
+/** A body the answer spilled to disk, past what is kept in memory. */
+const STORED_BODY = {
+    kind: 'stored',
+    ref: 'a'.repeat(64),
+    bytes: 2 * 1_048_576,
+    contentType: 'application/json',
+} as const;
+
+/** What an answer sent as GraphQL says besides its status: the errors it carried, or that nobody read it. */
+type GraphqlSaid = {
+    body?: typeof STORED_BODY;
+    graphqlErrors?: { count: number; messages: string[] };
+    graphqlUninspected?: true;
+};
+
+function responseOf(status: number, version: '1.1' | '2' = '2', said: GraphqlSaid = {}) {
     return httpResponseSchema.parse({
         status,
         statusText: '',
@@ -29,7 +40,7 @@ function responseOf(
         },
         redirects: [],
         cookies: [],
-        ...(graphqlErrors === undefined ? {} : { graphqlErrors }),
+        ...said,
     });
 }
 
@@ -111,7 +122,9 @@ describe('the summary of a response', () => {
     it('names the graphql errors of a 200 and colours the line as a failure', () => {
         render(
             <ResponseSummary
-                response={responseOf(200, '2', { count: 2, messages: ['no such user', 'denied'] })}
+                response={responseOf(200, '2', {
+                    graphqlErrors: { count: 2, messages: ['no such user', 'denied'] },
+                })}
             />,
             { wrapper: AppProviders },
         );
@@ -123,9 +136,61 @@ describe('the summary of a response', () => {
         );
     });
 
+    it('names the graphql errors of an answer whose body is stored, as one that is not', () => {
+        render(
+            <ResponseSummary
+                response={responseOf(200, '2', {
+                    body: STORED_BODY,
+                    graphqlErrors: { count: 1, messages: ['no such hero'] },
+                })}
+            />,
+            { wrapper: AppProviders },
+        );
+
+        expect(screen.getByText('GraphQL errors: 1')).toBeVisible();
+        expect(screen.queryByText('Errors not checked')).toBeNull();
+    });
+
+    it('says an answer was too large to look for errors in, apart from a failure', () => {
+        render(
+            <ResponseSummary
+                response={responseOf(200, '2', { body: STORED_BODY, graphqlUninspected: true })}
+            />,
+            { wrapper: AppProviders },
+        );
+
+        const badge = screen.getByText('Errors not checked');
+
+        expect(badge).toBeVisible();
+        expect(badge).toHaveAttribute('data-tone', 'neutral');
+        expect(screen.queryByText(/GraphQL errors/)).toBeNull();
+        expect(document.querySelector('[data-part="response-summary"]')).toHaveAttribute(
+            'data-fault',
+            'false',
+        );
+    });
+
+    it('explains, where it rests, that it did not read that answer for errors', async () => {
+        render(
+            <ResponseSummary
+                response={responseOf(200, '2', { body: STORED_BODY, graphqlUninspected: true })}
+            />,
+            { wrapper: AppProviders },
+        );
+
+        expect(screen.queryByRole('tooltip')).toBeNull();
+
+        fireEvent.focus(screen.getByText('Errors not checked'));
+
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(
+            'The answer is over 16 MB: Mandor did not read it to look for errors.',
+        );
+    });
+
     it('says nothing of graphql when the answer carried no errors', () => {
         render(<ResponseSummary response={responseOf(200)} />, { wrapper: AppProviders });
 
         expect(screen.queryByText(/GraphQL errors/)).toBeNull();
+        expect(screen.queryByText('Errors not checked')).toBeNull();
     });
 });

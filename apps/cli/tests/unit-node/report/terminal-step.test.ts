@@ -62,6 +62,12 @@ describe('what the terminal tells of a request as it ends', () => {
             line: 'GraphQL errors, no test checked it',
             head: '✗ DELETE  Orders › Delete  200 OK  9 ms\n',
         },
+        {
+            what: 'a GraphQL answer too large to check for errors',
+            step: { ...STRICT_FAILED, status: 200, failure: 'graphql-unread' as const },
+            line: 'GraphQL answer too large to check for errors, no test checked it',
+            head: '✗ DELETE  Orders › Delete  200 OK  9 ms\n',
+        },
     ])('tells a strict run failed a request no test checked for $what', ({ step, line, head }) => {
         const out = captured();
 

@@ -41,17 +41,17 @@ work syncs to with `--repo <dir>`.
 
 The main options of `run`:
 
-| Option                                   | What it does                                                                       |
-| ---------------------------------------- | ---------------------------------------------------------------------------------- |
-| `--env <name>`                           | Resolve against this environment, by name or id                                    |
-| `--var <name=value>`                     | Set a variable for the run, above what the files give; repeatable                  |
-| `--tags <list>`, `--exclude-tags <list>` | Run only, or leave out, the requests with these tags                               |
-| `--bail`                                 | Stop at the first request that does not pass                                       |
-| `--strict`                               | Fail a request no test checked when it answers 400 or more, or with GraphQL errors |
-| `--no-scripts`                           | Send the requests without running their scripts, so no test runs                   |
-| `--cacert <file>`, `--insecure`          | Trust another authority, or skip verifying certificates, in every send             |
-| `--json`                                 | Print the run as one JSON document, for a program                                  |
-| `--out <dir>`, `--reporter <json,junit>` | Write `mandor-results.json` and `mandor-junit.xml` for CI                          |
+| Option                                   | What it does                                                                                                                               |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--env <name>`                           | Resolve against this environment, by name or id                                                                                            |
+| `--var <name=value>`                     | Set a variable for the run, above what the files give; repeatable                                                                          |
+| `--tags <list>`, `--exclude-tags <list>` | Run only, or leave out, the requests with these tags                                                                                       |
+| `--bail`                                 | Stop at the first request that does not pass                                                                                               |
+| `--strict`                               | Fail a request no test checked when it answers 400 or more, with GraphQL errors, or with a GraphQL answer too large to check (over 16 MiB) |
+| `--no-scripts`                           | Send the requests without running their scripts, so no test runs                                                                           |
+| `--cacert <file>`, `--insecure`          | Trust another authority, or skip verifying certificates, in every send                                                                     |
+| `--json`                                 | Print the run as one JSON document, for a program                                                                                          |
+| `--out <dir>`, `--reporter <json,junit>` | Write `mandor-results.json` and `mandor-junit.xml` for CI                                                                                  |
 
 `mandor run --help`, `mandor ls --help`, `mandor import --help`, `mandor validate --help` and
 `mandor schema --help` list every option.
@@ -133,12 +133,12 @@ report prints it. Without one, `{{name}}` is sent as written.
 
 ## Exit codes
 
-| Code  | Meaning                                                                                                                                                                                                                                                                          |
-| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`   | No request or test failed; a request no test checked passes, and the report counts it as not verified                                                                                                                                                                            |
-| `1`   | A request or a test failed, a file under the address could not be read, an import could not write an entry, or a workspace file has an error; with `--strict`, also a request no test checked that answered 400 or more, or a key `validate` finds that the format does not list |
-| `2`   | The command is written wrong, the address matches nothing, more than one or no request, the app does not import the document, or a file to import or validate cannot be read                                                                                                     |
-| `130` | Ctrl+C, a SIGTERM or a closed terminal cut the run, the import or the check                                                                                                                                                                                                      |
+| Code  | Meaning                                                                                                                                                                                                                                                                                                                                                                    |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`   | No request or test failed; a request no test checked passes, and the report counts it as not verified                                                                                                                                                                                                                                                                      |
+| `1`   | A request or a test failed, a file under the address could not be read, an import could not write an entry, or a workspace file has an error; with `--strict`, also a request no test checked that answered 400 or more, with GraphQL errors or with a GraphQL answer too large to check for errors (over 16 MiB), or a key `validate` finds that the format does not list |
+| `2`   | The command is written wrong, the address matches nothing, more than one or no request, the app does not import the document, or a file to import or validate cannot be read                                                                                                                                                                                               |
+| `130` | Ctrl+C, a SIGTERM or a closed terminal cut the run, the import or the check                                                                                                                                                                                                                                                                                                |
 
 ## License
 

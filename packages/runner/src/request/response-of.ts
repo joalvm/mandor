@@ -1,5 +1,4 @@
-import { graphqlErrorsOf } from '@mandor/graphql';
-import type { HttpResponse, ResponseBody, ResponseCookie, SendableBody } from '@mandor/schema';
+import type { HttpResponse, ResponseBody, ResponseCookie } from '@mandor/schema';
 import type { SyncBody, SyncResponse } from '@mandor/transport-sync';
 import { Cookie, defaultPath } from 'tough-cookie';
 
@@ -104,32 +103,11 @@ function cookieOf(line: string, now: Date, at: AnsweredAt | null): ResponseCooki
 }
 
 /**
- * A GraphQL server answers a failed operation with a 200, so the status cannot tell: the
- * `errors` of a body that was sent as GraphQL and came back as text can.
- */
-function graphqlErrorsOfBody(
-    body: ResponseBody | null,
-    sent: SendableBody['type'],
-): HttpResponse['graphqlErrors'] {
-    if (sent !== 'graphql' || body?.kind !== 'inline' || body.encoding !== 'utf8') {
-        return undefined;
-    }
-
-    return graphqlErrorsOf(body.text) ?? undefined;
-}
-
-/**
  * The response of the transport as it crosses the bridge: bytes never travel raw, because the
  * bridge redacts an answer by walking it. `now` anchors a cookie that expires in so many seconds;
- * `sent` is the kind of body the request carried, which says what the answer is read as; `url`
- * is the one asked, which places a cookie that does not say where it belongs.
+ * `url` is the one asked, which places a cookie that does not say where it belongs.
  */
-export function httpResponseOf(
-    response: SyncResponse,
-    now: Date,
-    sent: SendableBody['type'],
-    url: string,
-): HttpResponse {
+export function httpResponseOf(response: SyncResponse, now: Date, url: string): HttpResponse {
     const at = answeredAtOf(response, url);
     const cookies = response.headers
         .filter(([name]) => name.toLowerCase() === 'set-cookie')
@@ -137,7 +115,6 @@ export function httpResponseOf(
         .filter((cookie): cookie is ResponseCookie => cookie !== null);
 
     const body = bodyOf(response.body, response.headers, response.sizes.bodyBytes);
-    const graphqlErrors = graphqlErrorsOfBody(body, sent);
 
     return {
         status: response.status,
@@ -150,6 +127,5 @@ export function httpResponseOf(
         redirects: response.redirects,
         cookies,
         ...(response.network === undefined ? {} : { network: response.network }),
-        ...(graphqlErrors === undefined ? {} : { graphqlErrors }),
     };
 }

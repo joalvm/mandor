@@ -292,12 +292,16 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
   responda 500: nadie lo comprobó, y el informe lo cuenta como no comprobado (`verified` falso en
   su paso, `totals.unverified`). `--strict` falla el request que ningún test comprobó si
   responde 400 o más (`failure: status`) o con errores de GraphQL dentro de su 200
-  (`failure: graphql-errors`); con tests mandan los tests. `--strict` con `--no-scripts` sale 2
+  (`failure: graphql-errors`); con tests mandan los tests. Un 200 de GraphQL cuyo cuerpo se
+  guardó en disco (más de 1 MiB) se lee igual para buscar `errors`, hasta 16 MiB; por encima no se
+  lee y la respuesta lleva `graphqlUninspected`: «sin revisar» no es «sin errores», así que
+  `--strict` falla ese paso si ningún test lo comprobó (`failure: graphql-unread`). `--strict` con `--no-scripts` sale 2
   antes de enviar nada: sin scripts no corre ningún test y todo request sin comprobar fallaría. Un
   paso de GraphQL lleva el `operationName` que se envió.
 - **Código de salida**: 0 nada falló (un request sin tests pasa, y la corrida dice cuántos); 1 un
   request o un test falló, o un archivo no se leyó, y con `--strict` también un request sin tests
-  con estado de 400 o más o con errores de GraphQL; 2
+  con estado de 400 o más, con errores de GraphQL o con una respuesta de GraphQL demasiado grande
+  para revisar; 2
   comando mal escrito, o dirección que no coincide o no llega a ningún request; 130 Ctrl+C,
   SIGTERM o SIGHUP (la terminal se cerró): la corrida dice lo que corrió, y otro comando cortado antes de escribir no escribió
   nada. Un segundo Ctrl+C sale en el acto. Si quien lee la salida cierra la tubería, el código
@@ -366,7 +370,8 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
       corre colección, carpeta o request, con tags, bail y `strict`, y responde cada paso sin
       body, con `verified`, `failure` y `operationName`, y `totals.unverified`: suelta cada
       respuesta al contarla, y de un script saltado guarda nombre, nivel, evento y tamaño, no su
-      código. `send_request` añade `verified` y los `graphqlErrors` si los hay; cada descripción
+      código. `send_request` añade `verified`, los `graphqlErrors` si los hay y `graphqlUninspected` si la
+      respuesta de GraphQL era demasiado grande para revisar; cada descripción
       dice qué es `passed`. Sin `--allow-scripts` no corre ningún test y todo request queda sin
       comprobar. El destino es el que el item tiene escrito. Realtime no ejecuta. Un
       token de OAuth se pide una vez por servidor, no en cada llamada. `variables` del agente
@@ -422,6 +427,7 @@ Decididos por el usuario. No se reabren; lo que choque con uno se pregunta.
 | Socket.IO por polling                   | 16 MiB                                                                                                             |
 | Keepalive de Realtime                   | encendido por defecto: ping cada 30 s, caída si no hay pong en 10 s                                                |
 | Esquemas GraphQL guardados              | 256 MiB por workspace; al pasarse se borran los menos usados y se vuelven a pedir                                  |
+| `errors` de una respuesta GraphQL       | se buscan en un body de hasta 16 MiB, guardado o no; más grande, la respuesta dice que no se leyó                  |
 | Reconexión                              | 500 ms a 8 s, 5 intentos, cuenta a cero tras 5 s abierta; agotados, la conexión se abre otra vez al volver la red  |
 | `content-encoding` apilados             | 5                                                                                                                  |
 | Respuesta de token OAuth                | 1 MiB                                                                                                              |
