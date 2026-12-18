@@ -47,7 +47,11 @@ async function emitAndExpectAckPair(page: Page, message: string): Promise<void> 
  */
 async function emitJsonTo(page: Page, event: string, payload: string): Promise<void> {
     await page.getByRole('textbox', { exact: true, name: 'Event' }).fill(event);
-    await page.getByRole('checkbox', { name: 'Wait for ack' }).check();
+
+    const ack = page.getByRole('button', { name: 'Wait for ack' });
+
+    await ack.click();
+    await expect(ack).toHaveAttribute('aria-pressed', 'true');
     await editorLines(
         page.getByRole('group', { name: 'Message composer' }),
         'schema-pane-editor',
