@@ -5,34 +5,31 @@ import {
     CodeEditor,
     Collapsible,
     CollapsibleHeader,
-    EditorRailFrame,
     SplitHalf,
     SplitPane,
     type EditorVariables,
 } from '@mandor/ui';
-import { useMemo, useState, type PropsWithChildren } from 'react';
+import { useMemo, useState } from 'react';
 
 import { useGraphqlEditor } from '../../hooks/useGraphqlEditor.js';
 import { followCaret } from '../../lib/follow-caret.js';
 import { withGraphqlQuery } from '../../lib/with-graphql-query.js';
-import { GraphqlRail } from './GraphqlRail.js';
 import { GraphqlVariablesHalf } from './GraphqlVariablesHalf.js';
 
 /** A query is longer than its variables. */
 const GRAPHQL_SPLIT = 65;
 
-/** What is written inside leads the buttons beside the query: the send, where there is one. */
-type GraphqlQueryEditorsProps = PropsWithChildren<{
+type GraphqlQueryEditorsProps = {
     /** What the editor of the variables reads of the `{{var}}` written in it. */
     variables: EditorVariables;
-}>;
+};
 
 /**
  * The query over its variables, as Postman and GraphiQL lay them out: the variables fold into a
  * band under the query while nothing is written in them, and open where values were written. The
- * query has its buttons beside it, in the rail of every editor.
+ * buttons are not here: the rail of the operation stands beside all of it.
  */
-export function GraphqlQueryEditors({ children, variables }: GraphqlQueryEditorsProps) {
+export function GraphqlQueryEditors({ variables }: GraphqlQueryEditorsProps) {
     const labels = useMessages('graphql');
     const { block } = useGraphqlEditor();
     const [split, setSplit] = useSplit('graphql', GRAPHQL_SPLIT);
@@ -51,12 +48,9 @@ export function GraphqlQueryEditors({ children, variables }: GraphqlQueryEditors
                 value={split}
             >
                 <SplitHalf>
-                    <EditorRailFrame>
-                        <div className="h-full min-h-0 min-w-0" data-part="graphql-query-text">
-                            <QueryEditor />
-                        </div>
-                        <GraphqlRail>{children}</GraphqlRail>
-                    </EditorRailFrame>
+                    <div className="h-full min-h-0 min-w-0" data-part="graphql-query-text">
+                        <QueryEditor />
+                    </div>
                 </SplitHalf>
                 <GraphqlVariablesHalf onOpenChange={setOpen} open={open} variables={variables} />
             </SplitPane>

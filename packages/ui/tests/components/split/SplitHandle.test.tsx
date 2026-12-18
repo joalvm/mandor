@@ -134,6 +134,48 @@ describe('the divider of a split', () => {
         expect(onValueChange).toHaveBeenLastCalledWith(70);
     });
 
+    /**
+     * With the first half at the end its share is counted from the right edge: the pointer going
+     * left makes it larger, the opposite of a first half that starts the pane.
+     */
+    it('makes the half at the end larger as the pointer goes left', () => {
+        cleanup();
+
+        const onValueChange = vi.fn();
+
+        render(
+            <SplitPane lead="end" value={40} onValueChange={onValueChange} label="Resize panels">
+                <SplitHalf>first half</SplitHalf>
+                <SplitHalf>second half</SplitHalf>
+            </SplitPane>,
+        );
+
+        const handle = screen.getByRole('separator', { name: 'Resize panels' });
+
+        teachPointerCapture(handle);
+
+        const pane = handle.parentElement;
+
+        if (pane === null) {
+            throw new Error('the handle never hung from a pane');
+        }
+
+        pane.getBoundingClientRect = () => ({ left: 0, right: 200, width: 200 }) as DOMRect;
+
+        fireEvent.pointerDown(handle, { pointerId: 1 });
+        fireEvent.pointerMove(handle, { clientX: 140 });
+        expect(onValueChange).toHaveBeenLastCalledWith(30);
+
+        fireEvent.pointerMove(handle, { clientX: 100 });
+        expect(onValueChange).toHaveBeenLastCalledWith(50);
+
+        fireEvent.pointerMove(handle, { clientX: 80 });
+        expect(onValueChange).toHaveBeenLastCalledWith(60);
+
+        fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+        expect(onValueChange).toHaveBeenLastCalledWith(44);
+    });
+
     it('ignores the pointer while nobody is holding the line down', () => {
         const onValueChange = vi.fn();
         const handle = handleOf(onValueChange);

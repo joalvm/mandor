@@ -1,15 +1,21 @@
 import { MessagesProvider } from '@mandor/i18n';
 import type { GraphqlBlock, GraphqlSchemaCache } from '@mandor/schema';
-import { SplitHalf, TooltipProvider, type EditorVariables } from '@mandor/ui';
+import {
+    EditorRailProvider,
+    SplitHalf,
+    TooltipProvider,
+    type EditorVariables,
+    type RailSide,
+} from '@mandor/ui';
 import { render } from '@testing-library/react';
 import { useState, type ReactNode } from 'react';
 
 import { SchemaDocs } from '../../src/components/docs/SchemaDocs.js';
-import { SchemaDocsRail } from '../../src/components/docs/SchemaDocsRail.js';
 import { GraphqlDocsHalf } from '../../src/components/editor/GraphqlDocsHalf.js';
 import { GraphqlDocsSplit } from '../../src/components/editor/GraphqlDocsSplit.js';
 import { GraphqlEditor } from '../../src/components/editor/GraphqlEditor.js';
 import { GraphqlQueryEditors } from '../../src/components/editor/GraphqlQueryEditors.js';
+import { GraphqlRail } from '../../src/components/editor/GraphqlRail.js';
 import type { GraphqlSchemaFacts } from '../../src/lib/graphql-schema-view.js';
 
 /** Nothing kept and nothing asked: a server that was never looked at. */
@@ -39,7 +45,11 @@ type DrawOptions = {
     lead?: ReactNode;
     onChange?: (block: GraphqlBlock) => void;
     refresh?: () => void;
+    /** The edge the rail starts on; its menu moves it, as the window's setting would. */
+    side?: RailSide;
 };
+
+const RAIL_LABELS = { moveLeft: 'Move left', moveRight: 'Move right', settings: 'Editor settings' };
 
 /** The editor with every part, written the way an app writes it. */
 export function drawGraphqlEditor(block: GraphqlBlock, options: DrawOptions = {}): void {
@@ -59,28 +69,37 @@ function LiveEditor({ block, options }: { block: GraphqlBlock; options: DrawOpti
         lead,
         onChange = () => undefined,
         refresh = () => undefined,
+        side: startSide = 'right',
     } = options;
     const [shown, setShown] = useState(block);
+    const [side, setSide] = useState(startSide);
 
     return (
-        <GraphqlEditor
-            block={shown}
-            modelKey="r1"
-            onChange={(next) => {
-                setShown(next);
-                onChange(next);
-            }}
-            schema={{ facts, refresh }}
+        <EditorRailProvider
+            labels={RAIL_LABELS}
+            onMove={setSide}
+            onSettings={() => undefined}
+            side={side}
         >
-            <SchemaDocsRail />
-            <GraphqlDocsSplit>
-                <GraphqlDocsHalf>
-                    <SchemaDocs />
-                </GraphqlDocsHalf>
-                <SplitHalf>
-                    <GraphqlQueryEditors variables={NO_VARIABLES}>{lead}</GraphqlQueryEditors>
-                </SplitHalf>
-            </GraphqlDocsSplit>
-        </GraphqlEditor>
+            <GraphqlEditor
+                block={shown}
+                modelKey="r1"
+                onChange={(next) => {
+                    setShown(next);
+                    onChange(next);
+                }}
+                schema={{ facts, refresh }}
+            >
+                <GraphqlDocsSplit>
+                    <GraphqlDocsHalf>
+                        <SchemaDocs />
+                    </GraphqlDocsHalf>
+                    <SplitHalf>
+                        <GraphqlQueryEditors variables={NO_VARIABLES} />
+                    </SplitHalf>
+                </GraphqlDocsSplit>
+                <GraphqlRail>{lead}</GraphqlRail>
+            </GraphqlEditor>
+        </EditorRailProvider>
     );
 }

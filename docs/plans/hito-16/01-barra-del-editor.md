@@ -422,7 +422,7 @@ contains docs/specs/mandor.md "Botón de enviar"
 Realtime abierto y un servidor Socket.IO: enviar con clic y con `Ctrl+Enter` desde las tres secciones;
 renombrar el evento en la miga y enviarlo; con WebSocket no aparece el ack ni el campo.
 
-### [ ] Fase 6: La documentación de GraphQL es un botón de la barra y se abre del lado contrario
+### [x] Fase 6: La documentación de GraphQL es un botón de la barra y se abre del lado contrario
 
 **Objetivo.** GraphQL tiene una sola barra, de alto completo junto a la query y las variables, y la
 documentación aparece enfrente de ella esté donde esté.

@@ -4,8 +4,8 @@ import {
     GraphqlDocsSplit,
     GraphqlEditor,
     GraphqlQueryEditors,
+    GraphqlRail,
     SchemaDocs,
-    SchemaDocsRail,
     SchemaImportButton,
     SchemaSourcePicker,
     type GraphqlSchemaAsk,
@@ -65,7 +65,7 @@ export function GraphqlSections({
                 verdicts={{ scripts: scriptsBroke }}
             />
             <TabsPanel value="query">
-                <RequestSectionBody>
+                <div className="flex h-full min-h-0 flex-col" data-part="request-query">
                     <GraphqlEditor
                         block={request.graphql}
                         modelKey={resource}
@@ -74,7 +74,6 @@ export function GraphqlSections({
                         }}
                         schema={schema}
                     >
-                        <SchemaDocsRail />
                         <GraphqlDocsSplit>
                             <GraphqlDocsHalf>
                                 <SchemaDocs>
@@ -88,9 +87,10 @@ export function GraphqlSections({
                                 <GraphqlQueryEditors variables={variables.editor} />
                             </SplitHalf>
                         </GraphqlDocsSplit>
+                        <GraphqlRail />
                     </GraphqlEditor>
                     {variables.popover}
-                </RequestSectionBody>
+                </div>
             </TabsPanel>
             <RequestVariablePanels
                 environment={environment}

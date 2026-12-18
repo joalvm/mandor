@@ -60,10 +60,14 @@ describe('the operation of a GraphQL request', () => {
 
         expect(within(docs).getByRole('button', { name: 'Fetch schema' })).toBeVisible();
 
-        fireEvent.click(within(docs).getByRole('button', { name: 'Hide documentation' }));
+        const button = screen.getByRole('button', { name: 'Documentation' });
+
+        expect(button).toHaveAttribute('aria-pressed', 'true');
+
+        fireEvent.click(button);
 
         expect(screen.queryByRole('region', { name: 'Documentation' })).toBeNull();
-        expect(screen.getByRole('button', { name: 'Documentation' })).toBeVisible();
+        expect(button).toHaveAttribute('aria-pressed', 'false');
     });
 
     it('puts what its owner brings first in the buttons beside the query', () => {

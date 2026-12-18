@@ -7,15 +7,16 @@ import { useGraphqlEditor } from '../../hooks/useGraphqlEditor.js';
 import { withGraphqlQuery } from '../../lib/with-graphql-query.js';
 
 /**
- * The buttons beside the query: what its owner writes inside goes first, the way the send of an
- * operation of Realtime does, and then the one tool every operation has, which lays the query out
- * the way GraphiQL's prettify does. A query that does not parse is left alone, since the editor
- * already marks where it breaks.
+ * The buttons of the operation, in one rail the height of the query and its variables: what its
+ * owner writes inside goes first, the way the send of an operation of Realtime does; then the
+ * tool that lays the query out the way GraphiQL's prettify does, which leaves alone a query that
+ * does not parse, since the editor already marks where it breaks; and last the documentation of
+ * the schema, which is lit while it is open and opens on the edge opposite to the rail.
  */
 export function GraphqlRail({ children }: PropsWithChildren) {
     const labels = useMessages('graphql');
     const editorWords = useMessages('editor');
-    const { block, onChange } = useGraphqlEditor();
+    const { block, docs, onChange } = useGraphqlEditor();
 
     return (
         <EditorRail label={editorWords('rail')}>
@@ -30,6 +31,12 @@ export function GraphqlRail({ children }: PropsWithChildren) {
                         onChange(withGraphqlQuery(block, pretty));
                     }
                 }}
+            />
+            <EditorRailButton
+                active={docs.open}
+                icon="docs"
+                label={labels('docs')}
+                onClick={docs.toggle}
             />
         </EditorRail>
     );
