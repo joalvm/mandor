@@ -175,14 +175,14 @@ grabaciones ya existen. No añadir editor de argumentos.
 
 **Cierre.** `npm run ci:test -- packages/transport-async/tests packages/ipc/tests apps/async/tests/unit-dom/activity`.
 
-### [ ] Fase 3: Un ACK vacío confirma, y uno tardío se enlaza con su envío
+### [x] Fase 3: Un ACK vacío confirma, y uno tardío se enlaza con su envío
 
 **Objetivo.** La actividad dice «agotado» solo cuando el servidor no llamó al callback a tiempo,
 y si lo llama después lo enlaza y lo marca.
 
 ```check
 contains packages/transport-async/src/manager/ack-waiting.ts "expiredAcks"
-contains packages/transport-async/src/activity/activity-record.ts "late?: boolean"
+contains packages/transport-async/src/activity/activity-record.ts "lateReply?: boolean"
 contains packages/i18n/src/lang/es/connections.json "ackLate"
 contains packages/transport-async/tests/manager/connection-manager-acks.test.ts "an empty answer settles the wait"
 ```

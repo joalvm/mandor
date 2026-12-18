@@ -130,6 +130,7 @@ function FrameRow({ entry }: ConnectionMessageRowProps) {
                     {messagePreview(record)}
                 </span>
             </span>
+            <FrameLateReply lateReply={record.lateReply} />
             <FrameElapsed elapsedMs={record.elapsedMs} />
             <time
                 className="w-16 shrink-0 text-text-secondary"
@@ -201,6 +202,24 @@ function FrameArguments({ args }: { args: ActivityRecord['args'] }) {
     return (
         <span className="shrink-0 text-text-secondary" data-part="activity-args">
             {label}
+        </span>
+    );
+}
+
+/**
+ * The mark of an answer that came after the wait for it ran out. The row of the wait that ran
+ * out stays as it was: it was true when it was written.
+ */
+function FrameLateReply({ lateReply }: { lateReply: ActivityRecord['lateReply'] }) {
+    const messages = useMessages('connections');
+
+    if (lateReply !== true) {
+        return null;
+    }
+
+    return (
+        <span className="shrink-0 text-text-secondary" data-part="activity-ack-late">
+            {messages('ackLate')}
         </span>
     );
 }

@@ -56,6 +56,8 @@ export type ActivityRecord = {
      * frame with one says nothing here, and neither does a transport without events.
      */
     args?: number | undefined;
+    /** Whether this answer came after the wait for it had run out. */
+    lateReply?: boolean | undefined;
     /**
      * What a GraphQL socket made of the frame: its kind, and the operation it belongs to. The
      * frames of the socket itself — the greeting, a ping — belong to none.
@@ -76,6 +78,7 @@ const activityRecordSchema = z.object({
     schemaUnmet: z.boolean().optional(),
     elapsedMs: z.number().int().nonnegative().optional(),
     args: z.number().int().nonnegative().optional(),
+    lateReply: z.boolean().optional(),
     graphql: z
         .object({
             message: z.enum(GRAPHQL_FRAME_KINDS),

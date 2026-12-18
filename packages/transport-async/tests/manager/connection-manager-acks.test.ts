@@ -1,15 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import {
-    armAck,
-    cancelAcks,
-    emissionOf,
-    recordReply,
-    settleAck,
-    type AckBook,
-} from '../../src/manager/ack-waiting.js';
-import type { SendConnectionRequest } from '../../src/manager/connection-requests.js';
+import { cancelAcks, emissionOf, recordReply, settleAck } from '../../src/manager/ack-waiting.js';
 import { SocketIoSendError } from '../../src/client/socketio-send-error.js';
+import { ackBookOf, armedAck } from '../support/ack-book.js';
 import { startSocketIoServer, type SocketIoServer } from '../support/socketio-server.js';
 import { watchManager } from '../support/manager-watch.js';
 import { waitFor } from '../support/wait-for.js';
@@ -23,30 +16,9 @@ describe('the book of open waits', () => {
         vi.useRealTimers();
     });
 
-    function connectionOf(): { connection: AckBook; recorded: unknown[] } {
-        const recorded: unknown[] = [];
-        const connection: AckBook = {
-            acks: new Map(),
-            batcher: {
-                record: (entry) => {
-                    recorded.push(entry);
-                },
-            },
-            ackSeq: 0,
-            request: { connectionId: 'gateway' },
-        };
-
-        return { connection, recorded };
-    }
-
-    /** An emission named and sent: its wait is open. */
-    function armed(connection: AckBook, request: SendConnectionRequest): void {
-        armAck(connection, emissionOf(connection, request).send);
-    }
-
     /** The record stays the text that was written: only what the client sends learns the mark. */
     it('hands the json mark of an emission to the client, and not to the timeline', () => {
-        const { connection } = connectionOf();
+        const { connection } = ackBookOf();
         const request = { connectionId: 'gateway', data: '{"id":1}', event: 'chat:message' };
         const marked = emissionOf(connection, { ...request, json: true });
         const asked = emissionOf(connection, {
@@ -65,9 +37,9 @@ describe('the book of open waits', () => {
 
     it('closes a wait on its own when the timeout runs out', () => {
         vi.useFakeTimers();
-        const { connection, recorded } = connectionOf();
+        const { connection, recorded } = ackBookOf();
 
-        armed(connection, {
+        armedAck(connection, {
             connectionId: 'gateway',
             data: 'hola',
             event: 'chat:message',
@@ -82,9 +54,9 @@ describe('the book of open waits', () => {
     });
 
     it('records an answer that names no wait it holds, without a time', () => {
-        const { connection, recorded } = connectionOf();
+        const { connection, recorded } = ackBookOf();
 
-        armed(connection, {
+        armedAck(connection, {
             connectionId: 'gateway',
             data: 'hola',
             expectAck: { timeoutMs: 5_000 },
@@ -106,9 +78,9 @@ describe('the book of open waits', () => {
     });
 
     it('answers how long the answer took, and forgets the wait', () => {
-        const { connection } = connectionOf();
+        const { connection } = ackBookOf();
 
-        armed(connection, {
+        armedAck(connection, {
             connectionId: 'gateway',
             data: 'hola',
             event: 'chat:message',
@@ -121,9 +93,9 @@ describe('the book of open waits', () => {
     });
 
     it('forgets every wait when the connection goes away', () => {
-        const { connection } = connectionOf();
+        const { connection } = ackBookOf();
 
-        armed(connection, {
+        armedAck(connection, {
             connectionId: 'gateway',
             data: 'hola',
             expectAck: { timeoutMs: 5_000 },
@@ -178,6 +150,46 @@ describe('a send that waits for an ack', () => {
             expect(reply?.data).toBe('hola');
             expect(typeof reply?.elapsedMs).toBe('number');
             expect(watched.records.some((record) => record.timedOut === true)).toBe(false);
+
+            await watched.manager.close({ connectionId: 'gateway' });
+        },
+    );
+
+    /** The callback ran with nothing in it: the server did answer, and the wait is not a fault. */
+    it(
+        'an empty answer settles the wait, with no data and no fault',
+        { timeout: 45_000 },
+        async () => {
+            server = await startSocketIoServer();
+            const watched = watchManager();
+
+            await watched.manager.open({
+                connectionId: 'gateway',
+                transport: 'socketio',
+                url: server.url,
+            });
+
+            server.ackEmpty('quiet:event');
+            await watched.manager.send({
+                connectionId: 'gateway',
+                data: 'hola',
+                event: 'quiet:event',
+                expectAck: { timeoutMs: 5_000 },
+            });
+
+            await waitFor(() => {
+                expect(watched.records.some((record) => record.replyTo !== undefined)).toBe(true);
+            });
+
+            const emission = watched.records.find(
+                (record) => record.direction === 'out' && record.id !== undefined,
+            );
+            const reply = watched.records.find((record) => record.replyTo !== undefined);
+
+            expect(reply).toMatchObject({ args: 0, data: '', replyTo: emission?.id });
+            expect(typeof reply?.elapsedMs).toBe('number');
+            expect(reply?.timedOut).toBeUndefined();
+            expect(reply?.lateReply).toBeUndefined();
 
             await watched.manager.close({ connectionId: 'gateway' });
         },

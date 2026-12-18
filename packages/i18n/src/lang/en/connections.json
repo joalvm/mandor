@@ -1,4 +1,5 @@
 {
+    "ackLate": "late",
     "ackSetting": "Wait for ack",
     "ackTimeout": "Ack timeout",
     "ackTimeoutHelp": "How long an emit that asked for an answer waits before it is reported as unanswered.",

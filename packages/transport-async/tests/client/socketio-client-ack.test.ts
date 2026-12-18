@@ -16,7 +16,7 @@ describe('the ack reply of a Socket.IO client', () => {
     const clientOf = (events: Partial<AsyncClientEvents>) =>
         watchSocketIoClient(server?.url ?? 'http://127.0.0.1:1', {}, events).client;
 
-    it('reports an ack reply that arrives with no payload as an empty one, linked to its emission', async () => {
+    it('an empty answer settles the wait: it arrives with no data, linked to its emission', async () => {
         server = await startSocketIoServer();
         const seen: unknown[] = [];
         const client = clientOf({

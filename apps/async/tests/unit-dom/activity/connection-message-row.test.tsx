@@ -6,7 +6,7 @@ import { ConnectionMessageRow } from '../../../src/renderer/activity/components/
 import { messageEntryOf } from '../support/activity-entries.js';
 
 type RecordExtra =
-    | { event?: string; replyTo?: string; elapsedMs?: number; args?: number }
+    | { event?: string; replyTo?: string; elapsedMs?: number; args?: number; lateReply?: boolean }
     | { replyTo: string; timedOut: true; event?: string }
     | { binary: true };
 
@@ -167,6 +167,21 @@ describe('one row of the timeline', () => {
 
         expect(row).toHaveAttribute('data-reply', 'true');
         expect(screen.getByText('132 ms')).toBeVisible();
+    });
+
+    /** The server answered after the wait ran out: the answer says so beside the time it took. */
+    it('marks an answer that came after its wait ran out, beside its time', () => {
+        draw('hola', { replyTo: 'ack-1', elapsedMs: 5_400, lateReply: true });
+
+        expect(screen.getByText('tardía')).toHaveAttribute('data-part', 'activity-ack-late');
+        expect(screen.getByText('5400 ms')).toBeVisible();
+    });
+
+    it('says nothing of a late answer on one that came in time, or on the wait that ran out', () => {
+        draw('hola', { replyTo: 'ack-1', elapsedMs: 132 });
+        draw('', { replyTo: 'ack-2', timedOut: true, event: 'chat:message' });
+
+        expect(screen.queryByText('tardía')).toBeNull();
     });
 
     it('wears the fault of the timeline when the wait ran out unanswered', () => {

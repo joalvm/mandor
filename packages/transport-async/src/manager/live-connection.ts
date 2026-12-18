@@ -30,6 +30,11 @@ export type LiveConnection = {
     ackSeq: number;
     /** The waits still open: when the emission left, its name, and the close of the wait. */
     acks: Map<string, { at: number; event: string | undefined; timer: Timer }>;
+    /**
+     * The waits that ran out, by name and with the time the emission left: the last few, so an
+     * answer that comes late can still be linked to what it answers. Oldest first.
+     */
+    expiredAcks: Map<string, number>;
     /** The operations alive on a GraphQL socket, by the name the server knows them by. */
     operations: OperationBook;
 };
@@ -81,6 +86,7 @@ export function buildLiveConnection(
         lastError: undefined,
         ackSeq: 0,
         acks: new Map(),
+        expiredAcks: new Map(),
         operations: new Map(),
     };
 

@@ -1,4 +1,5 @@
 {
+    "ackLate": "tardía",
     "ackSetting": "Esperar ack",
     "ackTimeout": "Tiempo de ack",
     "ackTimeoutHelp": "Cuánto espera una emisión que pidió respuesta antes de darse por sin respuesta.",
