@@ -240,7 +240,7 @@ contains .github/workflows/ci.yml "--shard=${{ matrix.shard }}/2"
 - `npm run ci:verify` completo, porque cambia `vitest.config.ts` si `doctor` lo eligió.
 - En el PR, la parte más lenta de `tests` baja de 4 min y `coverage` de 3 min.
 
-### [ ] Fase 4: Ningún archivo de prueba pasa de 10 s, con los mismos casos
+### [x] Fase 4: Ningún archivo de prueba pasa de 10 s, con los mismos casos
 
 **Objetivo.** El archivo más lento ya no marca el final de su corrida. Los de la lista del contexto
 bajan de 10 s en Linux y los MCP dejan de rozar el `hookTimeout` en Windows.
