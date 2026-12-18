@@ -4,7 +4,11 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { collectionFingerprint, fingerprintOf } from '@mandor/interop-core';
+import {
+    collectionFingerprint,
+    connectionWrittenFingerprint,
+    fingerprintOf,
+} from '@mandor/interop-core';
 
 import {
     writeRepoTree,
@@ -81,6 +85,9 @@ describe('existingResourcesOf', () => {
                     url: 'wss://pasarela.example/v1',
                     transport: 'websocket',
                     headers: [],
+                }),
+                written: connectionWrittenFingerprint('produccion', {
+                    url: 'wss://pasarela.example/v1',
                 }),
             },
             {
