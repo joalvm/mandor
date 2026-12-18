@@ -94,15 +94,25 @@ describe('the servers the written addresses of the requests say', () => {
 });
 
 describe('the servers of a workspace', () => {
-    it('are the environments, then the hosts the requests write out and no environment says', () => {
+    const REQUESTS = [
+        request('{{baseUrl}}/orders'),
+        request('https://api.example.com/refunds'),
+        request('https://partners.example.com/v1/feed'),
+    ];
+
+    it('are its environments when one says a server, and never the addresses written out', () => {
+        expect(serversOfWorkspace(WORKSPACE, REQUESTS).map(({ name, url }) => [name, url])).toEqual(
+            [['Production', 'https://api.example.com']],
+        );
+    });
+
+    it('are the hosts the requests write out when no environment says one', () => {
         expect(
-            serversOfWorkspace(WORKSPACE, [
-                request('{{baseUrl}}/orders'),
-                request('https://api.example.com/refunds'),
-                request('https://partners.example.com/v1/feed'),
-            ]).map(({ name, url }) => [name, url]),
+            serversOfWorkspace({ ...WORKSPACE, environments: [] }, REQUESTS).map(
+                ({ name, url }) => [name, url],
+            ),
         ).toEqual([
-            ['Production', 'https://api.example.com'],
+            ['api.example.com', 'https://api.example.com'],
             ['partners.example.com', 'https://partners.example.com'],
         ]);
     });

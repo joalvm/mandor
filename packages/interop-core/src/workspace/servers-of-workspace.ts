@@ -11,24 +11,36 @@ const ORIGIN = /^[a-z][a-z0-9+.-]*:\/\/[^/?#]+/iu;
 
 /**
  * The servers a document of the workspace offers: its connections, and, when requests speak HTTP,
- * the environments and the addresses the requests write out in full.
+ * its environments. When no environment says a server, the addresses the requests write out in
+ * full say it instead: a collection imported on its own carries the address of the document's
+ * first server in each request, and a document with no server at all would come back in with
+ * routes and no host. An environment that says one keeps the word, as it always did: its server
+ * is the first one a document lists, and the one a collection imported from it sends to.
  */
 export function serversOfWorkspace(
     workspace: WorkspaceData,
     requests: readonly CollectionItem[],
 ): InteropServer[] {
-    const declared = [
-        ...workspace.connections.map(serverOfConnection),
-        ...(requests.length === 0
-            ? []
-            : serversOfEnvironments(workspace.environments, workspace.serverEnvironments)),
-    ];
+    const connections = workspace.connections.map(serverOfConnection);
+
+    if (requests.length === 0) {
+        return connections;
+    }
+
+    const environments = serversOfEnvironments(
+        workspace.environments,
+        workspace.serverEnvironments,
+    );
+
+    if (environments.length > 0) {
+        return [...connections, ...environments];
+    }
 
     return [
-        ...declared,
+        ...connections,
         ...serversOfLiteralUrls(
             requests.map((request) => parseHttpSend(request).url),
-            declared,
+            connections,
         ),
     ];
 }
