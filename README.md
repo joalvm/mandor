@@ -14,8 +14,8 @@ No account. No cloud of ours. No telemetry. Free and open source.
 </div>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="site/shots/request-dark-1920.webp" />
-  <img src="site/shots/request-light-1920.webp" width="100%" alt="Mandor Request after sending POST {{baseUrl}}/v1/orders: the JSON body of the order on the left, the 201 Created response in 16 ms on the right." />
+  <source media="(prefers-color-scheme: dark)" srcset="site/shots/request-dark-2560.webp" />
+  <img src="site/shots/request-light-2560.webp" width="100%" alt="Mandor Request after sending POST {{baseUrl}}/v1/orders: the JSON body of the order on the left, the 201 Created response in 16 ms on the right." />
 </picture>
 
 ## Open it and send
@@ -61,8 +61,8 @@ environments, docs and sync.
 ### Mandor Realtime: for everything that keeps talking
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="site/shots/realtime-dark-1920.webp" />
-  <img src="site/shots/realtime-light-1920.webp" width="100%" alt="Mandor Realtime connected to a Socket.IO server: the order:update message in the composer, and the Activity log with each event sent and its acknowledgement." />
+  <source media="(prefers-color-scheme: dark)" srcset="site/shots/realtime-dark-2560.webp" />
+  <img src="site/shots/realtime-light-2560.webp" width="100%" alt="Mandor Realtime connected to a Socket.IO server: the order:update message in the composer, and the Activity log with each event sent and its acknowledgement." />
 </picture>
 
 - **WebSocket, Socket.IO (v2 to v4) and GraphQL over WebSocket**, each connection saved with its
@@ -75,6 +75,22 @@ environments, docs and sync.
 - **Per-message schemas** that check what you send.
 - **AsyncAPI in and out.** Import a document as ready-to-use connections and messages, or export
   your workspace as one.
+
+## Docs and requests, side by side
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/shots/docs-dark-2560.webp" />
+  <img src="site/shots/docs-light-2560.webp" width="100%" alt="Mandor Request split in two: the Orders API doc on the left, with its table of states and a sequence diagram, and the Create order request with its 201 response on the right." />
+</picture>
+
+**Your team's knowledge lives with the calls.** Getting started, authentication, error codes,
+webhooks, a changelog: write them as Markdown pages in the workspace, with tables, code and Mermaid
+diagrams drawn in place. They sync with everything else, so the next person who opens the
+workspace finds the guide next to the request it explains, not in a wiki nobody updates.
+
+**As many tabs as you need, in one window.** Open requests, docs and connections side by side:
+split the view, drag a tab from one group to another, and read the doc while you send the request
+it describes.
 
 ## What both apps share
 
@@ -93,14 +109,11 @@ the other end.
 in an isolated sandbox with no file system, no modules and no access to the app, and a script that
 came from someone else waits for your approval. [SCRIPTS.md](SCRIPTS.md) has the details.
 
-**Docs beside the calls.** Markdown pages, Mermaid diagrams included, live in the workspace next to
-the requests they explain.
-
 **Move in, move out.** Export a workspace, a collection or a folder as OpenAPI, AsyncAPI, Postman,
 Insomnia, Bruno or a Mandor file. Nothing keeps you here but the app itself.
 
-**A real desktop tool.** Tabs, split panes, a command palette, keyboard-first navigation, light and
-dark themes, English and Spanish.
+**A real desktop tool.** A command palette, keyboard-first navigation, light and dark themes,
+English and Spanish.
 
 ## Your data, in the open
 
