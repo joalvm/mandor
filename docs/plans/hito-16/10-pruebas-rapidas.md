@@ -193,7 +193,7 @@ contains tools/ci/changed-scope.mjs "shard"
   Linux por debajo de 6 min.
 - En `ci:local`, `npm run ci:e2e` sigue corriendo las dos apps completas.
 
-### [ ] Fase 3: Las unitarias se reparten entre máquinas y el entorno DOM cuesta menos
+### [x] Fase 3: Las unitarias se reparten entre máquinas y el entorno DOM cuesta menos
 
 **Objetivo.** Las unitarias de Linux terminan en menos de 4 min de punta a punta. La cobertura corre
 aparte. `verify (windows-latest)` reparte sus pruebas de node en dos máquinas.

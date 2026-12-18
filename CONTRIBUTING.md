@@ -67,12 +67,14 @@ tree, uncommitted changes included.
   (`tools/workspace/coverage-node-flags.mjs`). That run is slower, so a test that compares its
   own elapsed time with a number passes the number through `timeBudget`, which stretches it in
   that run only (`tools/workspace/coverage-clock.mjs`). Runtime integration tests cannot supply
-  coverage missing from a pure package. `npm run test:node` still runs every Node project on Windows.
+  coverage missing from a pure package. `npm run test:node` still runs every Node project; Windows runs them in two parts.
 - Touching a `package.json` or the lockfile reinstalls inside the image: minutes. Group edits.
 - A pull request to `main` runs the quick half of the gates in GitHub Actions, on Linux:
-  `verify:checks`, `test:ci` and the build on separate runners, and the end-to-end of both apps,
-  each in two parts on machines of their own, on the build as soon as it is made. `test:ci` is
-  `test` with a JSON report of each run (`.vitest/`, ignored). The summary of each run shows the time of every gate and the fifteen
+  `verify:checks`, the unit tests in three parts, the coverage run and the build on separate
+  runners, and the end-to-end of both apps, each in two parts on machines of their own, on the
+  build as soon as it is made. The unit parts are the first half of `npm test` with `--shard`; the
+  coverage run is its second half, whole, because its thresholds are the pure packages' as a set.
+  Each writes a JSON report (`.vitest/`, ignored). The summary of each run shows the time of every gate and the fifteen
   slowest test files, so a file that grows is seen in the pull request that grew it. Local
   `verify` keeps the complete gate in order on one machine.
 - A pull request is merged with "Merge when ready", which puts it in the merge queue. From the

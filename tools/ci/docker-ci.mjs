@@ -12,6 +12,8 @@ const COMMANDS = {
     installers: [],
     qa: [],
     test: ['npx', 'vitest', 'run'],
+    // Measures the suite under the configurations Vitest knows (pool, environment, isolation).
+    doctor: ['npx', 'vitest', 'doctor'],
     check: ['node', 'tools/check.mjs'],
 };
 const mode = process.argv[2] ?? 'ci';

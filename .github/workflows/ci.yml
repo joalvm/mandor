@@ -14,8 +14,8 @@
 # added, renamed or split without touching the ruleset in `.github/rulesets/main.json`.
 #
 # A minute of Windows is billed as two and one of macOS as ten, and most failures fail on every
-# system alike. Linux checks, tests and build run on independent runners, and Windows and macOS
-# start only when all three have passed, each with the part its system can change, on the build
+# system alike. Linux checks, tests, coverage and build run on independent runners, and Windows and macOS
+# start only when all four have passed, each with the part its system can change, on the build
 # Linux made. Linux opens its windows on the build alone: the unit tests answer in parallel and the
 # end-to-end of each app, split in parts, does not wait for them.
 #
@@ -124,10 +124,18 @@ jobs:
                   if-no-files-found: error
                   retention-days: 1
 
+    # The unit tests of the window and of the runtime, in three parts that run on machines of their
+    # own: Vitest hands each part its share of the files, and the three together are the first half
+    # of `npm run test`. The numeric gate of the pure core is the other half, and it lives in the
+    # next job: it is measured on the whole of the core, which no part sees by itself.
     tests-linux:
-        name: tests (ubuntu-latest)
+        name: tests ${{ matrix.shard }}/3 (ubuntu-latest)
         runs-on: ubuntu-latest
-        timeout-minutes: 20
+        timeout-minutes: 10
+        strategy:
+            fail-fast: false
+            matrix:
+                shard: [1, 2, 3]
         env:
             NODE_OPTIONS: --max-old-space-size=4096
         steps:
@@ -142,7 +150,29 @@ jobs:
             - run: npm ci --ignore-scripts
             # The log keeps the default reporter; the JSON beside it is what the tables of timings
             # read, and they are written whether the tests passed or not.
-            - run: npm run test:ci
+            - run: npx vitest run '--project=dom*' --project=node --project=node-isolated --shard=${{ matrix.shard }}/3 --reporter=default --reporter=json --outputFile.json=.vitest/tests.json
+            - if: always()
+              run: node tools/ci/test-timings.mjs .vitest/*.json
+
+    # The second half of `npm run test`: the node tests of the pure core under V8 coverage, held to
+    # the thresholds of `vitest.config.ts`. It runs whole, never in parts: a part measures only the
+    # files it ran, and a threshold of the whole core would fail on each of them.
+    coverage-linux:
+        name: coverage (ubuntu-latest)
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        env:
+            NODE_OPTIONS: --max-old-space-size=4096
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 26
+                  cache: npm
+            - run: npm ci --ignore-scripts
+            - run: node tools/coverage.mjs --reporter=default --reporter=json --outputFile.json=.vitest/coverage.json
             - if: always()
               run: node tools/ci/test-timings.mjs .vitest/*.json
 
@@ -174,17 +204,23 @@ jobs:
 
     # What Windows and macOS add, which the pull request runs only when it asks with `ci:full` and
     # the queue always runs: `github.event_name == 'merge_group'` or the label, on top of what the
-    # scope of the change decided. Each waits for the build and both Linux jobs to pass, and the
+    # scope of the change decided. Each waits for the build and the three Linux checks to pass, and the
     # `success()` a job without a status function carries is what holds it back otherwise.
     #
     # What Windows can change is what touches its disk, its paths and its processes: the node
-    # tests. The static checks, the window tests and coverage answer the same on every system.
+    # tests, in two parts on machines of their own. The static checks, the window tests and coverage
+    # answer the same on every system. The name of a part is what `tools/ci/reused-checks.mjs`
+    # reads back from an earlier run.
     verify-windows:
-        name: verify (windows-latest)
-        needs: [build-linux, checks-linux, tests-linux]
+        name: verify ${{ matrix.shard }}/2 (windows-latest)
+        needs: [build-linux, checks-linux, tests-linux, coverage-linux]
         if: needs.build-linux.outputs.verify-windows == 'true' && (github.event_name == 'merge_group' || needs.build-linux.outputs.full == 'true')
         runs-on: windows-latest
         timeout-minutes: 15
+        strategy:
+            fail-fast: false
+            matrix:
+                shard: [1, 2]
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -195,7 +231,7 @@ jobs:
                   node-version: 26
                   cache: npm
             - run: npm ci --ignore-scripts
-            - run: npm run test:node
+            - run: npx vitest run '--project=node*' --shard=${{ matrix.shard }}/2
 
     # The windows, one job per system and one machine per part of an app: `changed-scope.mjs` lists
     # the `{ app, shard }` each system opens, and an empty list skips the job before its matrix is
@@ -227,7 +263,7 @@ jobs:
 
     e2e-windows:
         name: e2e ${{ matrix.app }} ${{ matrix.shard }}/2 (windows-latest)
-        needs: [build-linux, checks-linux, tests-linux]
+        needs: [build-linux, checks-linux, tests-linux, coverage-linux]
         if: needs.build-linux.outputs.e2e-windows != '[]' && (github.event_name == 'merge_group' || needs.build-linux.outputs.full == 'true')
         runs-on: windows-latest
         timeout-minutes: 20
@@ -251,7 +287,7 @@ jobs:
     # retry cut short takes with it the reason the first try failed.
     e2e-macos:
         name: e2e ${{ matrix.app }} ${{ matrix.shard }}/2 (macos-latest)
-        needs: [build-linux, checks-linux, tests-linux]
+        needs: [build-linux, checks-linux, tests-linux, coverage-linux]
         if: needs.build-linux.outputs.e2e-macos != '[]' && (github.event_name == 'merge_group' || needs.build-linux.outputs.full == 'true')
         runs-on: macos-latest
         timeout-minutes: 20
@@ -279,6 +315,7 @@ jobs:
             - checks-linux
             - build-linux
             - tests-linux
+            - coverage-linux
             - cli-node22
             - verify-windows
             - e2e-linux

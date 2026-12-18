@@ -102,7 +102,12 @@ describe('what each system waits for before it opens its windows', () => {
     /** A matrix with no entry is an error of the workflow: the condition skips the job before it. */
     it('keeps Windows and macOS behind the Linux jobs, and behind the queue or the label', () => {
         for (const id of ['windows', 'macos']) {
-            expect(jobs[`e2e-${id}`].needs).toEqual(['build-linux', 'checks-linux', 'tests-linux']);
+            expect(jobs[`e2e-${id}`].needs).toEqual([
+                'build-linux',
+                'checks-linux',
+                'tests-linux',
+                'coverage-linux',
+            ]);
             expect(jobs[`e2e-${id}`].if).toBe(
                 `needs.build-linux.outputs.e2e-${id} != '[]' && ${ASKED}`,
             );

@@ -18,8 +18,8 @@ const jobs = Object.entries(workflow.jobs).map(([id, job]) => ({ id, ...job }));
 /** The one check `main` requires of this workflow, by the name it reports under. */
 const REQUIRED = ['gate'];
 
-/** The two Linux jobs that check and test, which Windows and macOS wait for beside the build. */
-const LINUX = ['checks-linux', 'tests-linux'];
+/** The Linux jobs that check and test, which Windows and macOS wait for beside the build. */
+const LINUX = ['checks-linux', 'tests-linux', 'coverage-linux'];
 
 /** The job that reads the scope of the change and makes the build every window opens. */
 const BUILD = 'build-linux';
@@ -45,7 +45,7 @@ function listed(output) {
 const CEILINGS = {
     gate: 2,
     'build-linux': 10,
-    'tests-linux': 20,
+    'tests-linux': 10,
     'e2e-windows': 20,
     'e2e-macos': 20,
 };
@@ -116,22 +116,20 @@ describe('the workflow that gates a pull request (ci.yml)', () => {
 
     /**
      * A minute of Windows is billed as two and one of macOS as ten, and most failures fail on
-     * every system alike. Nothing on those systems starts before the build and both Linux jobs
-     * have passed: the jobs name them in `needs` and keep the implicit `success()`, which no
-     * status function in their condition may lift.
+     * every system alike. Nothing on those systems starts before the build and the three Linux
+     * checks have passed: the jobs name them in `needs` and keep the implicit `success()`, which
+     * no status function in their condition may lift.
      */
-    it('starts the other systems only once the build and both Linux jobs have passed', () => {
-        for (const name of [
-            'checks (ubuntu-latest)',
-            'build (ubuntu-latest)',
-            'tests (ubuntu-latest)',
-        ]) {
-            expect(job(name)).not.toHaveProperty('needs');
-            expect(job(name)).not.toHaveProperty('if');
-            expect(job(name)['runs-on']).toBe('ubuntu-latest');
+    it('starts the other systems only once the build and the Linux checks have passed', () => {
+        for (const id of [BUILD, ...LINUX]) {
+            const linux = workflow.jobs[id];
 
-            for (const step of job(name).steps) {
-                expect(step).not.toHaveProperty('continue-on-error');
+            expect(linux, id).not.toHaveProperty('needs');
+            expect(linux, id).not.toHaveProperty('if');
+            expect(linux['runs-on'], id).toBe('ubuntu-latest');
+
+            for (const step of linux.steps) {
+                expect(step, id).not.toHaveProperty('continue-on-error');
             }
         }
 
@@ -249,7 +247,7 @@ describe('the workflow that gates a pull request (ci.yml)', () => {
         expect(workflow.jobs['e2e-linux'].if).toBe("needs.build-linux.outputs.e2e-linux != '[]'");
         expect(workflow.jobs['e2e-windows'].if).toBe(listed('e2e-windows'));
         expect(workflow.jobs['e2e-macos'].if).toBe(listed('e2e-macos'));
-        expect(job('verify (windows-latest)').if).toBe(scoped('verify-windows'));
+        expect(workflow.jobs['verify-windows'].if).toBe(scoped('verify-windows'));
     });
 
     /**
@@ -291,10 +289,13 @@ describe('the workflow that gates a pull request (ci.yml)', () => {
 
     /** Static checks, the window tests and coverage answer the same on every system. */
     it('runs on Windows only what the system can change: the node tests', () => {
-        const windows = job('verify (windows-latest)');
+        const windows = workflow.jobs['verify-windows'];
 
         expect(windows['runs-on']).toBe('windows-latest');
-        expect(commands(windows.steps)).toEqual(['npm ci --ignore-scripts', 'npm run test:node']);
+        expect(commands(windows.steps)).toEqual([
+            'npm ci --ignore-scripts',
+            "npx vitest run '--project=node*' --shard=${{ matrix.shard }}/2",
+        ]);
     });
 
     /** Verification never starts an app, so it never downloads the Electron that installs one. */
@@ -305,11 +306,6 @@ describe('the workflow that gates a pull request (ci.yml)', () => {
         expect(commands(build.steps).slice(1)).toEqual([
             'npm ci --ignore-scripts',
             'npm run build',
-        ]);
-        expect(commands(job('tests (ubuntu-latest)').steps)).toEqual([
-            'npm ci --ignore-scripts',
-            'npm run test:ci',
-            'node tools/ci/test-timings.mjs .vitest/*.json',
         ]);
         expect(commands(job('checks (ubuntu-latest)').steps)).toEqual([
             'npm ci --ignore-scripts',
@@ -322,21 +318,28 @@ describe('the workflow that gates a pull request (ci.yml)', () => {
 
     /** A run that failed is the one whose slow files are wanted most: the tables are written anyway. */
     it('writes the tables of timings after the tests, whether they passed or not', () => {
-        const steps = job('tests (ubuntu-latest)').steps;
-        const tests = steps.findIndex((step) => step.run === 'npm run test:ci');
-        const timings = steps.findIndex((step) => step.run?.includes('test-timings.mjs'));
+        for (const id of ['tests-linux', 'coverage-linux']) {
+            const { steps } = workflow.jobs[id];
+            const timings = steps.findIndex((step) => step.run?.includes('test-timings.mjs'));
 
-        expect(timings).toBe(tests + 1);
-        expect(steps[timings].if).toBe('always()');
+            expect(steps[timings - 1].run, id).toMatch(/^(?:npx vitest|node tools\/coverage)/u);
+            expect(steps[timings].run, id).toBe('node tools/ci/test-timings.mjs .vitest/*.json');
+            expect(steps[timings].if, id).toBe('always()');
+        }
     });
 
     /** The tests need no scope and no history: only the build reads the range of the change. */
     it('leaves the scope and the full history to the build, and the tests with neither', () => {
-        const tests = job('tests (ubuntu-latest)');
+        for (const id of ['tests-linux', 'coverage-linux']) {
+            const tests = workflow.jobs[id];
 
-        expect(tests).not.toHaveProperty('outputs');
-        expect(tests.steps.some((step) => step.id === 'scope')).toBe(false);
-        expect(tests.steps[0].with).not.toHaveProperty('fetch-depth');
+            expect(tests, id).not.toHaveProperty('outputs');
+            expect(
+                tests.steps.some((step) => step.id === 'scope'),
+                id,
+            ).toBe(false);
+            expect(tests.steps[0].with, id).not.toHaveProperty('fetch-depth');
+        }
     });
 
     /**

@@ -15,13 +15,16 @@ import { execFileSync } from 'node:child_process';
 
 import { APPS, groupName, jobNames } from './e2e-shards.mjs';
 
+/** The node tests of Windows run in two parts, one job each, and the check is proven by both. */
+export const WINDOWS_VERIFY = ['verify 1/2 (windows-latest)', 'verify 2/2 (windows-latest)'];
+
 /**
  * The checks billed at a multiple, by the name each one is reused under, and the jobs of a run
  * that prove it. An app is proven by every one of its parts, green in the same run: the half that
  * passed says nothing of the one that did not.
  */
 const COSTLY_CHECKS = {
-    'verify (windows-latest)': ['verify (windows-latest)'],
+    'verify (windows-latest)': WINDOWS_VERIFY,
     ...Object.fromEntries(
         ['windows', 'macos'].flatMap((system) =>
             APPS.map((app) => [groupName(app, system), jobNames(app, system)]),
