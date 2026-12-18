@@ -34,31 +34,40 @@ comandos locales son los del job Linux de `ci.yml`.
 
 ## Gate en GitHub
 
-`ci.yml` más `contribution rules` de `qa.yml`: seis checks requeridos. Se factura por minuto y
-por job: Linux ×1, Windows ×2, macOS ×10.
+`ci.yml` y `qa.yml` corren en el PR y en la cola de fusión. `main` exige dos checks:
+`gate`, que espera a todos los jobs de `ci.yml` (uno saltado por su condición cuenta como
+superado; uno fallido o cancelado lo hace fallar y lo nombra), y `contribution rules`. Se factura
+por minuto y por job: Linux ×1, Windows ×2, macOS ×10.
 
-| Check                     | Qué corre                                   | Cuándo                                         |
-| ------------------------- | ------------------------------------------- | ---------------------------------------------- |
-| `verify (ubuntu-latest)`  | `npm run verify` completo; guarda el build  | siempre, primero                               |
-| `verify (windows-latest)` | `npm run test:node`                         | tras Linux en verde                            |
-| `e2e (ubuntu-latest)`     | e2e de las dos apps sobre el build de Linux | el PR cambia algo más que prosa                |
-| `e2e (windows-latest)`    | lo mismo, cada app en su runner             | igual                                          |
-| `e2e (macos-latest)`      | lo mismo, cada app en su runner             | la app toca el sistema, o etiqueta `e2e:macos` |
+El PR corre Linux. La cola, que prueba la fusión exacta antes de que llegue a `main`, corre
+además Windows y macOS, según el alcance. La etiqueta `ci:full` pide en el PR lo mismo que
+correrá la cola; se lee al empezar la corrida, así que se pone y se relanza el workflow.
+
+| Job                               | Qué corre                                     | Cuándo                                                   |
+| --------------------------------- | --------------------------------------------- | -------------------------------------------------------- |
+| `checks (ubuntu-latest)`          | `npm run verify:checks`                       | siempre                                                  |
+| `tests and build (ubuntu-latest)` | `npm run verify:tests-build`; guarda el build | siempre                                                  |
+| `e2e (ubuntu-latest)`             | e2e de las dos apps sobre el build de Linux   | el cambio toca algo más que prosa, tras Linux en verde   |
+| `verify (windows-latest)`         | `npm run test:node`                           | cola o `ci:full`, tras Linux en verde                    |
+| `e2e <app> (windows-latest)`      | e2e de la app, cada una en su runner          | cola o `ci:full`, y el cambio toca algo más que prosa    |
+| `e2e <app> (macos-latest)`        | lo mismo                                      | cola o `ci:full`, y la app toca el sistema o `e2e:macos` |
 
 - El alcance lo calcula `tools/ci/changed-scope.mjs`. Prosa (`docs/`, `skills/`, `*.md`) no abre
   ninguna ventana, ni el sitio público (`site/`, `tools/site/`, sus tests y `pages.yml`), ni la
   CLI (`apps/cli/`, `tools/cli/`).
-- `cli on node 22`, no requerido: si el PR alcanza lo que la CLI lleva (`apps/cli`, los paquetes
+- `cli on node 22`, que `gate` también espera: si el PR alcanza lo que la CLI lleva (`apps/cli`, los paquetes
   que bundlea, `tools/cli/`, el lockfile, `ci.yml` o el setup de vitest), instala y construye con
   Node 26 y corre sus tests y los de `runner`, más el humo del build
   (`tools/cli/smoke-cli.mjs` sobre `tools/cli/smoke-repo/`), con Node 22.19.0, el piso de su
   `engines`. Sin ensayo local.
-- Un job saltado por su condición cuenta como superado: los checks son jobs fijos, sin matriz.
+- Un job saltado por su condición cuenta como superado: lo decidió su condición. `gate` es el único
+  check del workflow, así que un job se añade, se renombra o se reparte sin tocar el ruleset
+  (`.github/rulesets/main.json`, la fuente de lo que exige `main`).
 - Todo job lleva `timeout-minutes`. En CI, Playwright reintenta una vez y para a los tres fallos.
 - `installers` arranca solo si el PR toca un `electron-builder.yml`, `tools/ci/Dockerfile` o su
   workflow. `update-e2e` (beta → estable sobre instalación real, Linux y Windows, ~42 minutos
   facturados) solo si toca el updater, su prueba o su workflow, y a mano.
-- `tools/tests/ci/ci-workflow.test.mjs` fija todo lo anterior.
+- `tools/tests/ci/ci-workflow.test.mjs` y `merge-ruleset.test.mjs` fijan todo lo anterior.
 - `release` y `feed-rollback` arrancan solo a mano, desde `main`, nunca en un PR, y no tienen
   ensayo local: `tools/tests/ci/release-workflow.test.mjs` y `feed-rollback-workflow.test.mjs`
   fijan su forma.

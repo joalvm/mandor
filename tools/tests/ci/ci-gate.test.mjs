@@ -32,7 +32,12 @@ describe('the check main requires of the workflow that gates a change (gate)', (
     it.each([
         ['everything passed', { a: 'success', b: 'success' }, 0, ''],
         ['a job its condition skipped', { a: 'success', b: 'skipped' }, 0, ''],
-        ['a failed job', { a: 'success', 'e2e-windows': 'failure' }, 1, 'e2e-windows: failure'],
+        [
+            'a failed job',
+            { a: 'success', 'e2e-windows-sync': 'failure' },
+            1,
+            'e2e-windows-sync: failure',
+        ],
         ['a cancelled job', { a: 'cancelled', b: 'success' }, 1, 'a: cancelled'],
     ])(
         'passes the gate for %s only when none failed or was cancelled',
