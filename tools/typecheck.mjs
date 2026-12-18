@@ -16,6 +16,8 @@ import { globSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { promisify } from 'node:util';
 
+import { runPool, valuesOf } from './workspace/worker-pool.mjs';
+
 const run = promisify(execFile);
 
 const TSC = 'node_modules/typescript-native/bin/tsc';
@@ -42,22 +44,12 @@ async function check(project) {
 }
 
 async function checkAll() {
-    const waiting = [...projects];
-    const failures = [];
+    const results = await runPool(
+        projects.map((project) => () => check(project)),
+        availableParallelism(),
+    );
 
-    async function worker() {
-        for (let project = waiting.shift(); project !== undefined; project = waiting.shift()) {
-            const failure = await check(project);
-
-            if (failure !== null) {
-                failures.push(failure);
-            }
-        }
-    }
-
-    await Promise.all(Array.from({ length: availableParallelism() }, worker));
-
-    return failures;
+    return valuesOf(results).filter((failure) => failure !== null);
 }
 
 const failures = await checkAll();

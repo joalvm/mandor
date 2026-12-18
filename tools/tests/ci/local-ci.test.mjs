@@ -12,6 +12,8 @@ async function hosted() {
     const workflow = parse(await read('.github/workflows/ci.yml'));
     const action = parse(await read('.github/actions/e2e/action.yml'));
     const verify = 'npm run verify';
+    // The hosted runs open a part of an app and the rehearsal opens both apps whole: the same
+    // command, the part being named in the environment of the hosted one.
     const e2e = action.runs.steps
         .filter((step) => step.if?.startsWith("runner.os == 'Linux' &&"))
         .map((step) => step.run.trim())
@@ -31,9 +33,7 @@ describe('local Linux CI', () => {
             ),
         ).toBe(true);
         expect(
-            workflow.jobs['tests-linux'].steps.some(
-                (step) => step.run === 'npm run verify:tests-build',
-            ),
+            workflow.jobs['build-linux'].steps.some((step) => step.run === 'npm run build'),
         ).toBe(true);
 
         expect(compose.services.verify.command).toEqual(['sh', '-c', verify]);
@@ -53,6 +53,24 @@ describe('local Linux CI', () => {
             './.local-ci:/artifacts',
             '${MANDOR_CI_INPUT:-./.local-ci/input}:/ci-input:ro',
         ]);
+    });
+
+    /** The tables of timings read the reports the hosted tests write; none of them is committed. */
+    it('keeps the reports of the hosted tests out of the tree', async () => {
+        expect((await read('.gitignore')).split(/\r?\n/u)).toContain('.vitest/');
+    });
+
+    /** The comparison of configurations is measured where the tests are gated, not on a desk. */
+    it('measures the configurations of the suite in the same container as the tests', async () => {
+        const compose = parse(await read('compose.ci.yaml'), { merge: true });
+        const { scripts } = JSON.parse(await read('package.json'));
+        const runner = await read('tools/ci/docker-ci.mjs');
+
+        expect(scripts['ci:doctor']).toBe('node tools/ci/docker-ci.mjs doctor');
+        expect(runner).toContain("doctor: ['npx', 'vitest', 'doctor']");
+        expect(compose.services.doctor.command).toEqual(['npx', 'vitest', 'doctor']);
+        expect(compose.services.doctor.cpus).toBe(compose.services.test.cpus);
+        expect(compose.services.doctor.mem_limit).toBe(compose.services.test.mem_limit);
     });
 
     it('builds the Linux installers with the hosted commands', async () => {

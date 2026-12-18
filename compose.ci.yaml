@@ -55,6 +55,9 @@ services:
     test:
         <<: *ci
         command: [npx, vitest, run]
+    doctor:
+        <<: *ci
+        command: [npx, vitest, doctor]
     check:
         <<: *ci
         command: [node, tools/check.mjs]

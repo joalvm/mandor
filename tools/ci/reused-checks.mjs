@@ -13,14 +13,24 @@
 
 import { execFileSync } from 'node:child_process';
 
-/** The checks billed at a multiple, by the name each one reports under. */
-const COSTLY_CHECKS = [
-    'verify (windows-latest)',
-    'e2e async (windows-latest)',
-    'e2e sync (windows-latest)',
-    'e2e async (macos-latest)',
-    'e2e sync (macos-latest)',
-];
+import { APPS, groupName, jobNames } from './e2e-shards.mjs';
+
+/** The node tests of Windows run in two parts, one job each, and the check is proven by both. */
+export const WINDOWS_VERIFY = ['verify 1/2 (windows-latest)', 'verify 2/2 (windows-latest)'];
+
+/**
+ * The checks billed at a multiple, by the name each one is reused under, and the jobs of a run
+ * that prove it. An app is proven by every one of its parts, green in the same run: the half that
+ * passed says nothing of the one that did not.
+ */
+const COSTLY_CHECKS = {
+    'verify (windows-latest)': WINDOWS_VERIFY,
+    ...Object.fromEntries(
+        ['windows', 'macos'].flatMap((system) =>
+            APPS.map((app) => [groupName(app, system), jobNames(app, system)]),
+        ),
+    ),
+};
 
 const E2E_TESTS = /^apps\/[^/]+\/tests\/e2e\//u;
 
@@ -34,8 +44,8 @@ const RUNS_READ = 10;
  * @returns {Set<string>}
  */
 export function reusedChecks(runs, filesSince) {
-    const reused = COSTLY_CHECKS.filter((check) => {
-        const proof = runs.find(({ green }) => green.includes(check));
+    const reused = Object.entries(COSTLY_CHECKS).filter(([, proofs]) => {
+        const proof = runs.find(({ green }) => proofs.every((job) => green.includes(job)));
 
         return (
             proof !== undefined &&
@@ -43,7 +53,7 @@ export function reusedChecks(runs, filesSince) {
         );
     });
 
-    return new Set(reused);
+    return new Set(reused.map(([check]) => check));
 }
 
 function gh(args) {

@@ -1,12 +1,15 @@
-# The steps of a window: selected apps, opened on the system of the runner, on the build the Linux
-# verification made and kept. Every system runs the same steps, so they are written once.
+# The steps of a window: one app, one part of it, opened on the system of the runner, on the build
+# the Linux job made and kept. Every system runs the same steps, so they are written once.
 name: e2e
-description: Opens the selected apps on the build of the run and drives them end to end.
+description: Opens one part of one app on the build of the run and drives it end to end.
 
 inputs:
     app:
-        description: Which app to open; both, async or sync.
-        default: both
+        description: Which app to open; async or sync.
+        required: true
+    shard:
+        description: Which part of the app to run, as `1/2` for the first of two; the spec files each part holds are dealt by `tools/workspace/e2e-parts.mjs`.
+        default: 1/1
 
 runs:
     using: composite
@@ -16,35 +19,63 @@ runs:
           with:
               node-version: 26
               cache: npm
-        # Validate before installing: an unknown selection must fail, not skip every test.
+        # Validate before installing: an unknown selection must fail, not skip every test. The part
+        # is the last thing Playwright would refuse, so it is refused here, before the install.
         - shell: bash
           env:
               MANDOR_E2E_APP: ${{ inputs.app }}
+              MANDOR_E2E_SHARD: ${{ inputs.shard }}
           run: |
               node -e "
-              if (!['both', 'async', 'sync'].includes(process.env.MANDOR_E2E_APP)) {
+              const whole = (text) => String(Number(text)) === text && Number(text) >= 1;
+              const [current, total, ...rest] = process.env.MANDOR_E2E_SHARD.split('/');
+              if (!['async', 'sync'].includes(process.env.MANDOR_E2E_APP)) {
                   console.error('Unknown e2e app:', process.env.MANDOR_E2E_APP);
                   process.exit(1);
               }
+              if (rest.length > 0 || !whole(current) || !whole(total) || Number(current) > Number(total)) {
+                  console.error('Not a part of a run, as 1/2:', process.env.MANDOR_E2E_SHARD);
+                  process.exit(1);
+              }
               "
+        # Electron is some hundred megabytes, and the install downloads it on every runner. The
+        # install keeps its downloads in the folder `electron_config_cache` names, so that folder is
+        # what is cached, per system and per lockfile; the parts of an app share it.
+        - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+          with:
+              path: ${{ runner.temp }}/electron
+              key: electron-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
         # Both workspaces install the same Electron dist; serialize their lifecycle scripts.
         - shell: bash
+          env:
+              electron_config_cache: ${{ runner.temp }}/electron
           run: npm ci --foreground-scripts
         - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
           with:
               name: build
               path: apps
-        - if: runner.os == 'Linux' && (inputs.app == 'both' || inputs.app == 'async')
+        # Each command is literal: the app picks the step and the part travels in the environment,
+        # where the Playwright config of the app reads it (`e2eConfigOf`) and keeps the spec files
+        # of that part: Playwright's own `--shard` cuts by number of tests, not by time.
+        - if: runner.os == 'Linux' && inputs.app == 'async'
           shell: bash
+          env:
+              MANDOR_E2E_SHARD: ${{ inputs.shard }}
           run: xvfb-run -a npm run e2e -w apps/async
-        - if: runner.os == 'Linux' && (inputs.app == 'both' || inputs.app == 'sync')
+        - if: runner.os == 'Linux' && inputs.app == 'sync'
           shell: bash
+          env:
+              MANDOR_E2E_SHARD: ${{ inputs.shard }}
           run: xvfb-run -a npm run e2e -w apps/sync
-        - if: runner.os != 'Linux' && (inputs.app == 'both' || inputs.app == 'async')
+        - if: runner.os != 'Linux' && inputs.app == 'async'
           shell: bash
+          env:
+              MANDOR_E2E_SHARD: ${{ inputs.shard }}
           run: npm run e2e -w apps/async
-        - if: runner.os != 'Linux' && (inputs.app == 'both' || inputs.app == 'sync')
+        - if: runner.os != 'Linux' && inputs.app == 'sync'
           shell: bash
+          env:
+              MANDOR_E2E_SHARD: ${{ inputs.shard }}
           run: npm run e2e -w apps/sync
         # A run that fails on one operating system and passes on the others is only diagnosable
         # from the page Playwright saved beside the failure. It goes to the log, where the failing

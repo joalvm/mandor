@@ -43,14 +43,33 @@ El PR corre Linux. La cola, que prueba la fusión exacta antes de que llegue a `
 además Windows y macOS, según el alcance. La etiqueta `ci:full` pide en el PR lo mismo que
 correrá la cola; se lee al empezar la corrida, así que se pone y se relanza el workflow.
 
-| Job                               | Qué corre                                     | Cuándo                                                   |
-| --------------------------------- | --------------------------------------------- | -------------------------------------------------------- |
-| `checks (ubuntu-latest)`          | `npm run verify:checks`                       | siempre                                                  |
-| `tests and build (ubuntu-latest)` | `npm run verify:tests-build`; guarda el build | siempre                                                  |
-| `e2e (ubuntu-latest)`             | e2e de las dos apps sobre el build de Linux   | el cambio toca algo más que prosa, tras Linux en verde   |
-| `verify (windows-latest)`         | `npm run test:node`                           | cola o `ci:full`, tras Linux en verde                    |
-| `e2e <app> (windows-latest)`      | e2e de la app, cada una en su runner          | cola o `ci:full`, y el cambio toca algo más que prosa    |
-| `e2e <app> (macos-latest)`        | lo mismo                                      | cola o `ci:full`, y la app toca el sistema o `e2e:macos` |
+| Job                                | Qué corre                                                 | Cuándo                                                        |
+| ---------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------- |
+| `checks (ubuntu-latest)`           | `npm run verify:checks`                                   | siempre                                                       |
+| `build (ubuntu-latest)`            | el alcance del cambio y `npm run build`; guarda el build  | siempre                                                       |
+| `tests <n>/3 (ubuntu-latest)`      | la primera mitad de `npm test`, partida con `--shard`     | siempre                                                       |
+| `coverage (ubuntu-latest)`         | la segunda mitad de `npm test`: `node tools/coverage.mjs` | siempre                                                       |
+| `e2e <app> <n>/2 (ubuntu-latest)`  | una de las dos partes de una app sobre el build de Linux  | el cambio toca algo más que prosa, tras el build              |
+| `verify <n>/2 (windows-latest)`    | `npm run test:node`, partido con `--shard`                | cola o `ci:full`, tras `build`, `checks`, `tests`, `coverage` |
+| `e2e <app> <n>/2 (windows-latest)` | una parte de una app, cada una en su runner               | cola o `ci:full`, y el cambio toca algo más que prosa         |
+| `e2e <app> <n>/2 (macos-latest)`   | lo mismo                                                  | cola o `ci:full`, y la app toca el sistema o `e2e:macos`      |
+
+- Las pruebas unitarias se parten por archivo con `vitest --shard=n/3` (tres máquinas) y la
+  cobertura corre entera en su propio job: sus umbrales son del conjunto de `node-core*`, y un
+  trozo no los cumple. Windows parte los proyectos node en dos. Cada parte publica su tabla de
+  tiempos; `unit-shards.test.mjs` exige que las partes sumen lo que corre `npm test`, así que un
+  proyecto nuevo entra en las dos a la vez.
+- Los e2e no esperan a las pruebas unitarias en Linux: piden el build y nada más. Cada app se parte
+  en dos, por archivo de spec y una ventana a la vez, y cada parte corre en su máquina. El reparto
+  es por tiempo y no el `--shard` de Playwright, que corta por número de tests y dejaba en una
+  sola máquina los specs de memoria, pocos tests de minutos: `e2e-parts.mjs` lleva los segundos de
+  los archivos que pasan de diez, da a cada uno de los demás cinco y reparte el más pesado primero
+  a la parte con menos; el `playwright.config.ts` de la app lo lee de `MANDOR_E2E_SHARD`.
+  `changed-scope.mjs` publica por sistema la lista de `{ app, shard }` que abre y el job la lee
+  como matriz (`e2e-shards.mjs` fija las apps y el número de partes). Una lista vacía salta el job. Una app se reutiliza de una corrida anterior solo con todas sus partes en
+  verde. `ci:local` sigue corriendo las dos apps completas, sin partir.
+- El job `e2e` instala Electron una vez por sistema y por lockfile: `actions/cache` guarda la
+  carpeta que nombra `electron_config_cache`.
 
 - El alcance lo calcula `tools/ci/changed-scope.mjs`. Prosa (`docs/`, `skills/`, `*.md`) no abre
   ninguna ventana, ni el sitio público (`site/`, `tools/site/`, sus tests y `pages.yml`), ni la
@@ -63,6 +82,16 @@ correrá la cola; se lee al empezar la corrida, así que se pone y se relanza el
 - Un job saltado por su condición cuenta como superado: lo decidió su condición. `gate` es el único
   check del workflow, así que un job se añade, se renombra o se reparte sin tocar el ruleset
   (`.github/rulesets/main.json`, la fuente de lo que exige `main`).
+- El resumen de cada corrida (la pestaña `Summary` del run) dice dónde se fue el tiempo: `checks`
+  trae una tabla con lo que tardó cada gate (`tools/verify.mjs`) y `tests`, los 15 archivos
+  de prueba más lentos y el total por corrida de Vitest (`tools/ci/test-timings.mjs`, sobre los
+  JSON de cada parte de las pruebas). Un archivo que crece se ve en el PR que lo hizo crecer.
+- `checks` acorta dos gates: `npm run lint` lanza un ESLint por workspace con un techo de procesos
+  a la vez (los núcleos y la memoria que dé a cada uno su heap de 4 GiB, en
+  `tools/workspace/worker-pool.mjs`; `typecheck` usa el mismo), e imprime la salida de cada uno
+  entera y en orden; y Prettier recuerda lo que ya vio formateado (`--cache-strategy content`),
+  con su caché restaurada entre corridas. ESLint no lleva caché: una regla con tipos daría un
+  verde viejo.
 - Todo job lleva `timeout-minutes`. En CI, Playwright reintenta una vez y para a los tres fallos.
 - `installers` arranca solo si el PR toca un `electron-builder.yml`, `tools/ci/Dockerfile` o su
   workflow. `update-e2e` (beta → estable sobre instalación real, Linux y Windows, ~42 minutos

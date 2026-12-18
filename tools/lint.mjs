@@ -8,15 +8,28 @@
  * sources it imports, and hands the memory back when it ends, so the peak follows the largest
  * workspace instead of the size of the tree.
  *
+ * Several processes run at once, as many as the cores allow and as the memory holds: each one
+ * can grow to the heap `NODE_OPTIONS` gives it. What each said is printed whole and in order once
+ * all have ended, so the output of two never mixes.
+ *
  * Every workspace is linted even after one fails, so a run reports every problem it finds; the
  * exit code says whether any did. Arguments after `--` reach every run (`npm run lint -- --fix`).
  */
 
-import { spawnSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { globSync } from 'node:fs';
+import { availableParallelism, totalmem } from 'node:os';
 import { dirname } from 'node:path';
+import { promisify } from 'node:util';
+
+import { poolSize, runPool, valuesOf } from './workspace/worker-pool.mjs';
+
+const run = promisify(execFile);
 
 const ESLINT = 'node_modules/eslint/bin/eslint.js';
+
+/** What a typed ESLint is given to grow into: the heap the hosted checks job sets. */
+const HEAP_BYTES = 4 * 1024 ** 3;
 
 const workspaces = globSync(['packages/*/package.json', 'apps/*/package.json'])
     .map((manifest) => dirname(manifest).replaceAll('\\', '/'))
@@ -26,23 +39,60 @@ const workspaces = globSync(['packages/*/package.json', 'apps/*/package.json'])
 const rest = ['.', '--ignore-pattern', 'packages/**', '--ignore-pattern', 'apps/**'];
 const targets = [...workspaces.map((workspace) => [workspace]), rest];
 const extra = process.argv.slice(2);
-const failed = [];
 
-for (const target of targets) {
-    const result = spawnSync(
-        process.execPath,
-        [ESLINT, '--no-error-on-unmatched-pattern', ...extra, ...target],
-        { stdio: 'inherit' },
-    );
+/** The memory the process may use: the machine's, or the container's when one limits it (0 if none). */
+const memory = Math.min(totalmem(), process.constrainedMemory() || Infinity);
 
-    if (result.status !== 0) {
-        failed.push(target[0] === '.' ? 'the root and tools' : target[0]);
+/** As many runs as cores, and no more than the memory holds a heap for. */
+const size = poolSize({ cores: availableParallelism(), memory, each: HEAP_BYTES });
+
+/** @returns {Promise<{ name: string, ok: boolean, output: string, seconds: number }>} what one run said */
+async function lint(target) {
+    const name = target[0] === '.' ? 'the root and tools' : target[0];
+    const started = performance.now();
+    const seconds = () => (performance.now() - started) / 1000;
+
+    try {
+        const { stdout, stderr } = await run(
+            process.execPath,
+            [ESLINT, '--no-error-on-unmatched-pattern', ...extra, ...target],
+            { maxBuffer: 64 * 1024 * 1024 },
+        );
+
+        return { name, ok: true, output: `${stdout}${stderr}`, seconds: seconds() };
+    } catch (error) {
+        return {
+            name,
+            ok: false,
+            output: `${String(error.stdout ?? '')}${String(error.stderr ?? '')}`,
+            seconds: seconds(),
+        };
     }
 }
+
+const runs = valuesOf(
+    await runPool(
+        targets.map((target) => () => lint(target)),
+        size,
+    ),
+);
+
+for (const { output } of runs) {
+    process.stdout.write(output);
+}
+
+const failed = runs.filter((result) => !result.ok).map((result) => result.name);
 
 if (failed.length > 0) {
     console.error(`lint: problems in ${failed.join(', ')}.`);
     process.exit(1);
 }
 
-console.log(`lint: ${String(targets.length)} runs, no problem.`);
+// What the slowest run took is what a run of more machines cannot go below: the number to read
+// before deciding that another core, or another cut of the workspaces, would shorten the lint.
+const slowest = runs.reduce((most, result) => (result.seconds > most.seconds ? result : most));
+
+console.log(
+    `lint: ${String(targets.length)} runs, ${String(size)} at a time, no problem; ` +
+        `the slowest, ${slowest.name}, took ${slowest.seconds.toFixed(0)} s.`,
+);

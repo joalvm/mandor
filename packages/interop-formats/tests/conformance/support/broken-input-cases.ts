@@ -9,20 +9,19 @@ import {
     type InteropFormat,
 } from '@mandor/interop-core';
 import { FormatVersionError } from '@mandor/schema';
-import { describe, expect, it } from 'vitest';
 
-import { AsyncapiParseError } from '../../src/asyncapi/document/asyncapi-parse-error.js';
-import { BrunoParseError } from '../../src/bruno/document/bruno-parse-error.js';
-import { HarParseError } from '../../src/har/document/har-parse-error.js';
-import { InsomniaParseError } from '../../src/insomnia/document/insomnia-parse-error.js';
-import { MandorParseError } from '../../src/mandor/document/mandor-parse-error.js';
-import { OpenapiParseError } from '../../src/openapi/document/openapi-parse-error.js';
-import { PostmanParseError } from '../../src/postman/document/postman-parse-error.js';
-import { mandorFormatFor } from '../../src/index.js';
-import { ALL_FORMATS, type FormatEntry } from './all-formats.js';
-import { brokenFilesOf } from './support/broken-text.js';
-import { scopeOf } from './support/read-back.js';
-import { seedOf } from './support/seeded-random.js';
+import { AsyncapiParseError } from '../../../src/asyncapi/document/asyncapi-parse-error.js';
+import { BrunoParseError } from '../../../src/bruno/document/bruno-parse-error.js';
+import { HarParseError } from '../../../src/har/document/har-parse-error.js';
+import { InsomniaParseError } from '../../../src/insomnia/document/insomnia-parse-error.js';
+import { MandorParseError } from '../../../src/mandor/document/mandor-parse-error.js';
+import { OpenapiParseError } from '../../../src/openapi/document/openapi-parse-error.js';
+import { PostmanParseError } from '../../../src/postman/document/postman-parse-error.js';
+import { mandorFormatFor } from '../../../src/index.js';
+import { ALL_FORMATS, type FormatEntry } from '../all-formats.js';
+import { brokenFilesOf } from './broken-text.js';
+import { scopeOf } from './read-back.js';
+import { seedOf } from './seeded-random.js';
 
 type ErrorClass = abstract new (...args: never[]) => Error;
 
@@ -32,7 +31,7 @@ const VARIANTS = 40;
 /** The apps a workspace file can be opened in. */
 const WORKSPACE_APPS = ['sync', 'async'] as const;
 
-const TESTS = fileURLToPath(new URL('../', import.meta.url));
+const TESTS = fileURLToPath(new URL('../../', import.meta.url));
 
 /**
  * What each format refuses to read with: the error it names for a file it cannot read, and the
@@ -51,7 +50,12 @@ const REFUSALS: Readonly<Record<string, readonly ErrorClass[]>> = {
 /** The folders of fixtures that are a collection of many files, and are read together. */
 const TREES: Readonly<Record<string, readonly string[]>> = { bruno: ['bru', 'oc'] };
 
-type BrokenInput = { label: string; format: InteropFormat; folder: string; files: InteropFile[] };
+export type BrokenInput = {
+    label: string;
+    format: InteropFormat;
+    folder: string;
+    files: InteropFile[];
+};
 
 function fixtureDirOf(folder: string): string {
     return join(TESTS, folder, 'fixtures');
@@ -98,8 +102,6 @@ function inputsOf(entry: FormatEntry): BrokenInput[] {
     );
 }
 
-const INPUTS = ALL_FORMATS.flatMap(inputsOf);
-
 /** What a read ends in, apart from what it was read from: a refusal is told by its name, not by the place it points at. */
 async function outcomeOf(
     codec: InteropCodec,
@@ -134,11 +136,9 @@ function withoutSourceIds(value: unknown): unknown {
 }
 
 /** What a variant ends in when it is not a read and not the refusal of its format: the line a person reads to find it. */
-async function strayOf(
-    codec: InteropCodec,
-    input: BrokenInput,
-    variant: { name: string; files: InteropFile[] },
-): Promise<string[]> {
+export async function strayOf(input: BrokenInput, variant: Variant): Promise<string[]> {
+    const codec = await input.format.load();
+
     try {
         await codec.read(variant.files, scopeOf(input.format));
 
@@ -163,40 +163,95 @@ function withCrlf(files: readonly InteropFile[]): InteropFile[] {
     }));
 }
 
+type Variant = { name: string; files: InteropFile[] };
+
 type Resaving = readonly [string, (files: readonly InteropFile[]) => InteropFile[]];
 
 /** What is done to a file that is not damage: how another editor or another system saves it. */
-const RESAVED: readonly Resaving[] = [
+export const RESAVED: readonly Resaving[] = [
     ['a byte order mark in front', withBom],
     ['the line ends of Windows', withCrlf],
 ];
 
-describe('what a format refuses to read with', () => {
-    it('is named for every format of the package', () => {
-        expect(Object.keys(REFUSALS).sort()).toEqual(
-            ALL_FORMATS.map((entry) => entry.folder).sort(),
-        );
-    });
-});
+/** The formats the table of refusals names: each one has its own file of tests. */
+export function refusingFormats(): string[] {
+    return Object.keys(REFUSALS).sort();
+}
 
-describe.each(INPUTS)('$label', (input) => {
-    // One case per variant: the forty of a large input took thirty seconds as one case, against
-    // the timeout of any case. The same variants, drawn by the same seed.
-    const variants = brokenFilesOf(input.files, VARIANTS, seedOf(input.label));
+function entryOf(folder: string): FormatEntry {
+    const entry = ALL_FORMATS.find((candidate) => candidate.folder === folder);
 
-    it.each(variants)(
-        'is read, or refused with the error of its format, with $name',
-        async (variant) => {
-            const codec = await input.format.load();
+    if (entry === undefined) {
+        throw new Error(`no format of the package lives in ${folder}`);
+    }
 
-            expect(await strayOf(codec, input, variant)).toEqual([]);
-        },
-    );
+    return entry;
+}
 
-    it.each(RESAVED)('is read the same with %s', async (_name, resave) => {
-        const codec = await input.format.load();
-        const plain = await outcomeOf(codec, input.format, input.files);
+/**
+ * How many files read the inputs of a format when one file of them is slower than the rest: the
+ * inputs of AsyncAPI parse for seconds each, and the four together kept a worker busy for longer
+ * than any other file of the package.
+ */
+const PARTS: Readonly<Record<string, number>> = { asyncapi: 4 };
 
-        expect(await outcomeOf(codec, input.format, resave(input.files))).toEqual(plain);
-    });
-});
+/** How many files read the inputs of a format. */
+function partsOf(folder: string): number {
+    return PARTS[folder] ?? 1;
+}
+
+/** The files of tests the formats ask for, by name: one per format, or one per part of it. */
+export function brokenInputFiles(): string[] {
+    return ALL_FORMATS.flatMap(({ folder }) => {
+        const parts = partsOf(folder);
+
+        return parts === 1
+            ? [`broken-input-${folder}.test.ts`]
+            : Array.from(
+                  { length: parts },
+                  (_, index) => `broken-input-${folder}-${String(index + 1)}.test.ts`,
+              );
+    }).sort();
+}
+
+/** The files of tests in this folder that read broken inputs, by name. */
+export function brokenInputFilesOnDisk(): string[] {
+    return readdirSync(fileURLToPath(new URL('../', import.meta.url)))
+        .filter((name) => name.startsWith('broken-input-') && name.endsWith('.test.ts'))
+        .sort();
+}
+
+/**
+ * The inputs of one format, each read as the fixtures of its folder give them, or the ones of one
+ * part of them: input `n` goes to part `n % parts`. A file of tests for each format, or for each
+ * part of one, lets the runner spread them over its workers: one file with all of them kept a
+ * single worker busy for as long as the seven together take.
+ */
+export function brokenInputsOf(folder: string, part = 1): BrokenInput[] {
+    const parts = partsOf(folder);
+    const inputs = inputsOf(entryOf(folder)).filter((_, index) => index % parts === part - 1);
+
+    if (part < 1 || part > parts || inputs.length === 0) {
+        throw new Error(`${folder} has no part ${String(part)} of ${String(parts)} to read`);
+    }
+
+    return inputs;
+}
+
+/** The variants of damage an input takes: the same on every run, drawn by the seed of its label. */
+export function variantsOf(input: BrokenInput): Variant[] {
+    return brokenFilesOf(input.files, VARIANTS, seedOf(input.label));
+}
+
+/** What an input reads as, and what it reads as when another editor or system saved it. */
+export async function resavedRead(
+    input: BrokenInput,
+    resave: Resaving[1],
+): Promise<{ plain: unknown; resaved: unknown }> {
+    const codec = await input.format.load();
+
+    return {
+        plain: await outcomeOf(codec, input.format, input.files),
+        resaved: await outcomeOf(codec, input.format, resave(input.files)),
+    };
+}

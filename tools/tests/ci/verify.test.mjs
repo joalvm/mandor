@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { runVerification, verificationSteps } from '../../verify.mjs';
 
@@ -31,6 +31,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+    vi.unstubAllEnvs();
     await rm(root, { recursive: true, force: true });
 });
 
@@ -111,6 +112,58 @@ describe('verification blocks with visible progress', () => {
     });
 });
 
+describe('the table of a verification in the summary of the run', () => {
+    it('lists each block that ran, how it ended and how long it took', async () => {
+        const summary = join(root, 'summary.md');
+        const status = await runVerification(
+            [record('first'), step('broken', 'process.exit(7);'), record('unreached')],
+            { cwd: root, log: () => undefined, summaryFile: summary },
+        );
+        const table = readFileSync(summary, 'utf8');
+
+        expect(status).toBe(7);
+        expect(table).toContain('| Step | Result | Seconds |');
+        expect(table).toMatch(/^\| first \| done \| \d+\.\d \|$/mu);
+        expect(table).toMatch(/^\| broken \| failed \(exit 7\) \| \d+\.\d \|$/mu);
+        expect(table).not.toContain('unreached');
+    });
+
+    it('adds to the summary a step already wrote, and never replaces it', async () => {
+        const summary = join(root, 'summary.md');
+
+        writeFileSync(summary, 'written before\n');
+        await runVerification([record('only')], {
+            cwd: root,
+            log: () => undefined,
+            summaryFile: summary,
+        });
+
+        expect(readFileSync(summary, 'utf8')).toMatch(/^written before\n[\s\S]*\| only \| done /u);
+    });
+
+    /** Whether the machine has a summary is for the command to say: the function never reads it. */
+    it('writes nothing of its own accord, summary of the environment or not', async () => {
+        const summary = join(root, 'environment.md');
+
+        vi.stubEnv('GITHUB_STEP_SUMMARY', summary);
+        await runVerification([record('only')], { cwd: root, log: () => undefined });
+
+        expect(existsSync(summary)).toBe(false);
+    });
+
+    it('names a summary it cannot write and keeps the result of the verification', async () => {
+        const lines = [];
+        const status = await runVerification([record('only')], {
+            cwd: root,
+            log: (line) => lines.push(line),
+            summaryFile: join(root, 'absent', 'summary.md'),
+        });
+
+        expect(status).toBe(0);
+        expect(lines.join('\n')).toContain('could not write the summary');
+    });
+});
+
 describe('the two complete halves of verification', () => {
     /** A CLI path with spaces stays one argument, without invoking the Windows shell shim. */
     it.each(['direct', 'linked'])(
@@ -121,7 +174,9 @@ describe('the two complete halves of verification', () => {
             const entry = mode === 'linked' ? join(linked, 'verify.mjs') : VERIFY;
             // Windows resolves environment keys without case; an inherited uppercase key wins.
             const inherited = Object.fromEntries(
-                Object.entries(process.env).filter(([key]) => key.toLowerCase() !== 'npm_execpath'),
+                Object.entries(process.env).filter(
+                    ([key]) => !['npm_execpath', 'github_step_summary'].includes(key.toLowerCase()),
+                ),
             );
 
             if (mode === 'linked') {
@@ -134,15 +189,20 @@ describe('the two complete halves of verification', () => {
              appendFileSync('commands', process.argv.slice(2).join(':') + '\\n');`,
             );
 
+            const summary = join(root, 'summary.md');
             const { stdout } = await run(process.execPath, [entry, 'tests-build'], {
                 cwd: root,
-                env: { ...inherited, npm_execpath: npm },
+                env: { ...inherited, npm_execpath: npm, GITHUB_STEP_SUMMARY: summary },
             });
 
             expect(existsSync(join(root, 'commands'))).toBe(true);
             expect(readFileSync(join(root, 'commands'), 'utf8')).toBe('run:test\nrun:build\n');
             expect(stdout).toContain('[verify] start test');
             expect(stdout).toMatch(/\[verify\] done build \(\d+\.\d+s\)/u);
+            // The summary of the step is the one the environment names, and it lists both blocks.
+            expect(readFileSync(summary, 'utf8')).toMatch(
+                /\| test \| done \|[\s\S]*\| build \| done \|/u,
+            );
         },
     );
 
@@ -152,6 +212,12 @@ describe('the two complete halves of verification', () => {
         const testsBuild = verificationSteps('tests-build', npm);
 
         expect([...checks, ...testsBuild]).toEqual(verificationSteps('all', npm));
+        // The hosted runs make the build apart from the tests, and `tests-build` is the two in a row.
+        expect([...verificationSteps('tests', npm), ...verificationSteps('build', npm)]).toEqual(
+            testsBuild,
+        );
+        expect(verificationSteps('tests', npm).map((each) => each.name)).toEqual(['test']);
+        expect(verificationSteps('build', npm).map((each) => each.name)).toEqual(['build']);
         expect(verificationSteps('all', npm).map((each) => each.name)).toEqual([
             'format:check',
             'tokens',

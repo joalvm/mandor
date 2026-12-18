@@ -14,10 +14,14 @@
  * queue starts them, and a pull request only when it carries the label `ci:full`. This script says
  * only whether the label is there (`full`).
  *
+ * Each system opens its windows in parts: an app is split in `SHARDS` parts that run on machines of
+ * their own (`e2e-shards.mjs`). A system's output is the list of `{ app, shard }` it runs, which the
+ * job reads with `fromJSON` as its matrix; an empty list is a system with nothing to open.
+ *
  * Usage, in a workflow: `node tools/ci/changed-scope.mjs` with `QA_BASE` (the base to diff
  * against), `QA_LABELS` (the labels of the pull request, as JSON), `HEAD_REF`, `HEAD_SHA`,
- * `RUN_ID` and `CI_EVENT` (the name of the event) in the environment. It writes one
- * `name=true|false` per check to `GITHUB_OUTPUT`.
+ * `RUN_ID` and `CI_EVENT` (the name of the event) in the environment. It writes one `name=value`
+ * per check to `GITHUB_OUTPUT`: `true` or `false`, or the list of parts as one line of JSON.
  *
  * A merge queue entry (`CI_EVENT=merge_group`) has no pull request: `QA_BASE` and `HEAD_SHA` are the
  * base and the head the queue built, labels count for nothing, and no earlier run is read, because
@@ -30,6 +34,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { appPaths } from '../publish/app-paths.mjs';
+import { APPS, groupName, shardsOf } from './e2e-shards.mjs';
 import { readReusedChecks } from './reused-checks.mjs';
 
 const LABEL = 'e2e:macos';
@@ -100,10 +105,13 @@ export function scopeOf(files, labels) {
  * request to run, and an earlier run does not answer it. `full` is the one label that starts
  * nothing here: it tells the workflow the pull request wants the other systems.
  *
+ * Linux repeats whatever the scope reaches: a failure costs the least there, and nothing proved on
+ * another system stands for it. Windows and macOS leave out an app once every part of it was proven.
+ *
  * @param {{ e2e: boolean; macos: boolean }} scope
  * @param {ReadonlySet<string>} reused the names of the checks an earlier run proved
  * @param {readonly string[]} labels
- * @returns {Record<string, boolean>}
+ * @returns {Record<string, boolean | { app: string; shard: number }[]>}
  */
 export function checksToRun(scope, reused, labels) {
     const asked = labels.includes(LABEL);
@@ -113,11 +121,27 @@ export function checksToRun(scope, reused, labels) {
         e2e: scope.e2e,
         macos: scope.macos,
         'verify-windows': !reused.has('verify (windows-latest)'),
-        'e2e-windows-async': scope.e2e && !reused.has('e2e async (windows-latest)'),
-        'e2e-windows-sync': scope.e2e && !reused.has('e2e sync (windows-latest)'),
-        'e2e-macos-async': scope.macos && (asked || !reused.has('e2e async (macos-latest)')),
-        'e2e-macos-sync': scope.macos && (asked || !reused.has('e2e sync (macos-latest)')),
+        'e2e-linux': shardsOf(scope.e2e ? APPS : []),
+        'e2e-windows': shardsOf(
+            APPS.filter((app) => scope.e2e && !reused.has(groupName(app, 'windows'))),
+        ),
+        'e2e-macos': shardsOf(
+            APPS.filter((app) => scope.macos && (asked || !reused.has(groupName(app, 'macos')))),
+        ),
     };
+}
+
+/**
+ * What a run writes for the jobs that wait on it: one `name=value` line per check, with a flag as
+ * `true` or `false` and a list of parts as one line of JSON.
+ *
+ * @param {Readonly<Record<string, unknown>>} checks
+ * @returns {string}
+ */
+export function outputLines(checks) {
+    return Object.entries(checks)
+        .map(([name, value]) => `${name}=${JSON.stringify(value)}\n`)
+        .join('');
 }
 
 /**
@@ -192,9 +216,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
         ),
         cli: cliScope(files, appPaths(join(import.meta.dirname, '..', '..'), 'cli')),
     };
-    const lines = Object.entries(checks)
-        .map(([name, runs]) => `${name}=${String(runs)}\n`)
-        .join('');
+    const lines = outputLines(checks);
 
     console.log(lines.trim());
 
