@@ -10,7 +10,7 @@ const PASSING = [{ name: 'is fine', passed: true }];
 const FAILING = [{ name: 'is fine', passed: false, message: 'it is not' }];
 const BROKEN = { count: 1, messages: ['no such hero'] };
 
-const ANSWER_FAILURES = new Set<StepFailure | null>(['status', 'graphql-errors']);
+const ANSWER_FAILURES = new Set<StepFailure | null>(['status', 'graphql-errors', 'graphql-unread']);
 
 /** A request that answered 200, no test ran and the answer says nothing is wrong. */
 const QUIET: StepVerdictInput = {
@@ -18,6 +18,7 @@ const QUIET: StepVerdictInput = {
     tests: [],
     status: 200,
     graphqlErrors: undefined,
+    graphqlUninspected: false,
     strict: false,
 };
 
@@ -73,6 +74,36 @@ describe('why a step fails', () => {
         expect(verdictOf({ graphqlErrors: BROKEN, strict: true }).failure).toBe('graphql-errors');
     });
 
+    it('fails a GraphQL answer nobody read, which no test checked, only when it is strict', () => {
+        expect(verdictOf({ graphqlUninspected: true }).failure).toBeNull();
+        expect(verdictOf({ graphqlUninspected: true, strict: true }).failure).toBe(
+            'graphql-unread',
+        );
+    });
+
+    it('lets a test that passes rule over a GraphQL answer nobody read', () => {
+        const input = { graphqlUninspected: true, tests: PASSING };
+
+        expect(verdictOf({ ...input, strict: false }).failure).toBeNull();
+        expect(verdictOf({ ...input, strict: true }).failure).toBeNull();
+    });
+
+    it('fails a GraphQL answer nobody read when its test fails, for the test', () => {
+        expect(verdictOf({ graphqlUninspected: true, tests: FAILING, strict: true }).failure).toBe(
+            'tests',
+        );
+    });
+
+    it('tells the status before an answer nobody read when both are there', () => {
+        expect(verdictOf({ status: 502, graphqlUninspected: true, strict: true }).failure).toBe(
+            'status',
+        );
+    });
+
+    it('does not call a step verified for an answer nobody read', () => {
+        expect(verdictOf({ graphqlUninspected: true, strict: true }).verified).toBe(false);
+    });
+
     it('reads no errors of GraphQL from a count of none', () => {
         expect(
             verdictOf({ graphqlErrors: { count: 0, messages: [] }, strict: true }).failure,
@@ -94,7 +125,7 @@ describe('why a step fails', () => {
     });
 });
 
-/** Every way the five facts of a step can combine: the rules hold in all, not only in a row. */
+/** Every way the six facts of a step can combine: the rules hold in all, not only in a row. */
 function combinations(): StepVerdictInput[] {
     const tests = [[], PASSING, FAILING];
     const statuses = [200, 404, 500];
@@ -104,13 +135,16 @@ function combinations(): StepVerdictInput[] {
         tests.flatMap((ran) =>
             statuses.flatMap((status) =>
                 errors.flatMap((graphqlErrors) =>
-                    [false, true].map((strict) => ({
-                        errored,
-                        tests: ran,
-                        status,
-                        graphqlErrors,
-                        strict,
-                    })),
+                    [false, true].flatMap((graphqlUninspected) =>
+                        [false, true].map((strict) => ({
+                            errored,
+                            tests: ran,
+                            status,
+                            graphqlErrors,
+                            graphqlUninspected,
+                            strict,
+                        })),
+                    ),
                 ),
             ),
         ),
@@ -118,12 +152,12 @@ function combinations(): StepVerdictInput[] {
 }
 
 describe('every combination of what a step knows', () => {
-    it('fails for the status or the GraphQL errors only when it is strict and nothing else decided', () => {
+    it('fails for the status or what GraphQL says only when it is strict and nothing else decided', () => {
         const byAnswer = combinations().filter((input) =>
             ANSWER_FAILURES.has(stepVerdict(input).failure),
         );
 
-        expect(byAnswer).toHaveLength(5);
+        expect(byAnswer).toHaveLength(11);
 
         for (const input of byAnswer) {
             expect(input).toMatchObject({ strict: true, errored: false, tests: [] });
@@ -135,7 +169,7 @@ describe('every combination of what a step knows', () => {
             ({ errored, tests }) => errored || tests.some((test) => !test.passed),
         );
 
-        expect(decided).toHaveLength(48);
+        expect(decided).toHaveLength(96);
 
         for (const input of decided) {
             expect(stepVerdict(input).failure).not.toBeNull();
@@ -145,7 +179,7 @@ describe('every combination of what a step knows', () => {
     it('is the same verdict in both modes for a step with tests, which strict leaves alone', () => {
         const checked = combinations().filter(({ tests }) => tests.length > 0);
 
-        expect(checked).toHaveLength(48);
+        expect(checked).toHaveLength(96);
 
         for (const input of checked) {
             expect(stepVerdict({ ...input, strict: true })).toEqual(

@@ -149,6 +149,7 @@ export async function runRequest(run: RequestRun, target: RunTarget): Promise<Re
         tests,
         status: answer.ok ? answer.value.status : null,
         graphqlErrors: answer.ok ? answer.value.graphqlErrors : undefined,
+        graphqlUninspected: answer.ok && answer.value.graphqlUninspected === true,
         strict: run.strict,
     });
 

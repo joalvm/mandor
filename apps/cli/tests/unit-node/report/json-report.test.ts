@@ -2,7 +2,7 @@ import { rememberSessionSecrets } from '@mandor/runner';
 import { describe, expect, it } from 'vitest';
 
 import { jsonReport, runReportSchema } from '../../../src/report/json-report.js';
-import { FOUR, RUN, SECRET } from '../support/runs.js';
+import { FOUR, RUN, SECRET, STRICT_FAILED } from '../support/runs.js';
 
 describe('the json report', () => {
     it('is the run, read back whole, one line break at its end', () => {
@@ -31,6 +31,14 @@ describe('the json report', () => {
             { verified: false, failure: null },
             { verified: false, failure: 'status' },
         ]);
+    });
+
+    it('names a GraphQL answer too large to check as why a strict step failed', () => {
+        const unread = { ...STRICT_FAILED, status: 200, failure: 'graphql-unread' as const };
+        const text = jsonReport({ ...RUN, steps: [unread] });
+
+        expect(runReportSchema.parse(JSON.parse(text)).steps).toEqual([unread]);
+        expect(text).toContain('"failure": "graphql-unread"');
     });
 
     it('hides every secret the run learned', () => {

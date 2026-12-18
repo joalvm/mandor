@@ -1,7 +1,13 @@
 import type { HttpResponse, ScriptTest } from '@mandor/schema';
 
 /** Why a request of a run did not pass, in the order the rules look for it. */
-export const STEP_FAILURES = ['error', 'tests', 'status', 'graphql-errors'] as const;
+export const STEP_FAILURES = [
+    'error',
+    'tests',
+    'status',
+    'graphql-errors',
+    'graphql-unread',
+] as const;
 
 export type StepFailure = (typeof STEP_FAILURES)[number];
 
@@ -13,7 +19,9 @@ export type StepVerdictInput = {
     /** The status the server answered with; null when no answer came. */
     status: number | null;
     graphqlErrors: HttpResponse['graphqlErrors'];
-    /** A request no test checked fails on its status and its GraphQL errors. */
+    /** The answer is GraphQL and was too large to read for its errors: nobody looked. */
+    graphqlUninspected: boolean;
+    /** A request no test checked fails on its status and on what its GraphQL answer says. */
     strict: boolean;
 };
 
@@ -25,6 +33,18 @@ export type StepVerdict = {
 
 /** The first status that is an error: 400 and up, the ones a client or a server gives up with. */
 const FIRST_ERROR_STATUS = 400;
+
+/**
+ * What a GraphQL answer says that fails a request no test checked: errors inside its 200, or that
+ * it was too large to be read for them. Not having looked is not the same as having found none.
+ */
+function graphqlFailureOf(input: StepVerdictInput): StepFailure | null {
+    if ((input.graphqlErrors?.count ?? 0) > 0) {
+        return 'graphql-errors';
+    }
+
+    return input.graphqlUninspected ? 'graphql-unread' : null;
+}
 
 /**
  * Why a request did not pass, or null when it did. A request a test checked is judged by its
@@ -47,7 +67,7 @@ function failureOf(input: StepVerdictInput): StepFailure | null {
         return 'status';
     }
 
-    return (input.graphqlErrors?.count ?? 0) > 0 ? 'graphql-errors' : null;
+    return graphqlFailureOf(input);
 }
 
 /**

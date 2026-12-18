@@ -173,6 +173,7 @@ Each request answers `status`, `passed`, `verified`, `failure`, `tests`, `error`
 | `failure: "error"`          | No answer, or a script broke                                           | Read `error.code`, `error.message`, `logs`     |
 | `failure: "status"`         | Strict, no test, answered 400 or more                                  | Read the answer; fix, add a test               |
 | `failure: "graphql-errors"` | Strict, no test, GraphQL errors inside a 200                           | Read the answer; fix, add a test               |
+| `failure: "graphql-unread"` | Strict, no test, GraphQL over 16 MiB: not read (`graphqlUninspected`)  | Read the answer yourself; add a test           |
 | `skippedScripts` not empty  | MCP without `--allow-scripts`: those scripts and their tests never ran | Say so; name the flag                          |
 | `unreadable` not empty      | A file did not load; never sent                                        | Say which                                      |
 

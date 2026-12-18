@@ -49,6 +49,7 @@ const FAILURE_REASONS: Record<StepFailure, (step: CollectionRunStep) => string |
     tests: () => null,
     status: (step) => `HTTP ${String(step.status)}, no test checked it`,
     'graphql-errors': () => 'GraphQL errors, no test checked it',
+    'graphql-unread': () => 'GraphQL answer too large to check for errors, no test checked it',
 };
 
 /** The reason a request failed with no test and no error to say it; null when those say it. */

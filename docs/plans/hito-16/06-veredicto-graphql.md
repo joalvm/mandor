@@ -108,7 +108,7 @@ contains packages/runner/src/request/send-item.ts "graphqlVerdictOf("
 **Cierre.** `npm run ci:test -- packages/runner/tests/request packages/schema/tests` y
 `npm run ci:check -- packages/runner/src/request packages/schema/src/response`.
 
-### [ ] Fase 2: Una corrida estricta no deja pasar lo que no pudo revisar
+### [x] Fase 2: Una corrida estricta no deja pasar lo que no pudo revisar
 
 **Objetivo.** `mandor run --strict` falla un paso GraphQL sin tests cuya respuesta no se revisó, y
 lo dice igual en terminal, JSON, JUnit y MCP.

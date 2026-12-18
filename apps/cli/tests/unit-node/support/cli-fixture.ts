@@ -73,13 +73,27 @@ const BODY_OF_URL: Record<string, unknown> = {
     '/hero-errors': { data: null, errors: [{ message: 'no such hero' }] },
 };
 
+/**
+ * `/too-large` is a 200 of GraphQL that failed inside, padded past what is read to look for it:
+ * built when it is asked for, not kept, because it weighs more than 16 MiB.
+ */
+const PAD_BYTES = 17 * 1024 * 1024;
+
+const TEXT_OF_URL: Record<string, () => string> = {
+    '/too-large': () =>
+        JSON.stringify({
+            data: { pad: 'x'.repeat(PAD_BYTES) },
+            errors: [{ message: 'no such hero' }],
+        }),
+};
+
 /** The status the server answers a url with when it is not a 200: a server that fails. */
 const STATUS_OF_URL: Record<string, number> = { '/boom': 500 };
 
 /**
  * Every request is answered with what it carried, but `/slow`, which the test ends, `/token`,
- * which grants a token, `/boom`, which fails with a 500, and `/hero-errors`, which says in a 200
- * that its operation of GraphQL failed.
+ * which grants a token, `/boom`, which fails with a 500, `/hero-errors`, which says in a 200
+ * that its operation of GraphQL failed, and `/too-large`, which says it in a 200 too large to read.
  */
 function answer(request: IncomingMessage, response: ServerResponse): void {
     const echoed = { url: request.url, headers: request.headers };
@@ -91,7 +105,10 @@ function answer(request: IncomingMessage, response: ServerResponse): void {
     response.writeHead(STATUS_OF_URL[request.url ?? ''] ?? 200, {
         'content-type': 'application/json',
     });
-    response.end(JSON.stringify(BODY_OF_URL[request.url ?? ''] ?? echoed));
+    response.end(
+        TEXT_OF_URL[request.url ?? '']?.() ??
+            JSON.stringify(BODY_OF_URL[request.url ?? ''] ?? echoed),
+    );
 }
 
 async function serve(

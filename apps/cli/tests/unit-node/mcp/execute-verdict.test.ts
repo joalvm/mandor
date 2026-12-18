@@ -35,13 +35,14 @@ async function served(allow: Partial<McpAllow> = {}): Promise<McpSession> {
 const VERDICT = z.object({
     passed: z.boolean(),
     verified: z.boolean(),
-    failure: z.enum(['error', 'tests', 'status', 'graphql-errors']).nullable(),
+    failure: z.enum(['error', 'tests', 'status', 'graphql-errors', 'graphql-unread']).nullable(),
 });
 
 describe('the verdict of what is sent', () => {
     const GRAPHQL_SENT = VERDICT.extend({
         operationName: z.string().optional(),
         graphqlErrors: z.object({ count: z.number(), messages: z.array(z.string()) }).optional(),
+        graphqlUninspected: z.literal(true).optional(),
     });
 
     it('tells a request no test checked is not verified, though it passed', async () => {
@@ -90,6 +91,40 @@ describe('the verdict of what is sent', () => {
         const answer = await (await served()).call('send_request', { id: 'payments/orders/list' });
 
         expect(answer.text).not.toContain('graphqlErrors');
+    });
+
+    /** Too large to read is not the same as having no errors: the agent is told nobody looked. */
+    it('tells a GraphQL answer too large to read was not checked, and no errors from it', async () => {
+        await fixture.graphql('orders/hero', {
+            url: '{{baseUrl}}/too-large',
+            graphql: { query: 'query Hero { hero { name } }', variables: '' },
+        });
+
+        const sent = await (
+            await served()
+        ).json('send_request', { id: 'payments/orders/hero' }, GRAPHQL_SENT);
+
+        expect(sent).toEqual({
+            passed: true,
+            verified: false,
+            failure: null,
+            operationName: 'Hero',
+            graphqlUninspected: true,
+        });
+    });
+
+    it('tells nothing of having not checked an answer that was read', async () => {
+        await fixture.graphql('orders/hero', {
+            url: '{{baseUrl}}/hero-errors',
+            graphql: { query: 'query Hero { hero { name } }', variables: '' },
+        });
+
+        const agent = await served();
+        const hero = await agent.call('send_request', { id: 'payments/orders/hero' });
+        const list = await agent.call('send_request', { id: 'payments/orders/list' });
+
+        expect(hero.text).not.toContain('graphqlUninspected');
+        expect(list.text).not.toContain('graphqlUninspected');
     });
 });
 
@@ -164,6 +199,29 @@ describe('what a run of a collection says no test checked', () => {
             id: 'payments/orders/hero',
             operationName: 'Hero',
             failure: 'graphql-errors',
+            passed: false,
+        });
+    });
+
+    it('fails a GraphQL answer too large to read when it is strict, and not before', async () => {
+        await fixture.graphql('orders/hero', {
+            url: '{{baseUrl}}/too-large',
+            graphql: { query: 'query Hero { hero { name } }', variables: '' },
+        });
+        await fixture.file('orders/collection.yaml', 'name: Orders\norder: [create, list, hero]\n');
+
+        const agent = await served();
+        const lenient = await agent.json('run_collection', { id: 'payments/orders' }, VERDICTS);
+        const strict = await agent.json(
+            'run_collection',
+            { id: 'payments/orders', strict: true },
+            VERDICTS,
+        );
+
+        expect(lenient.requests[2]).toMatchObject({ failure: null, passed: true });
+        expect(strict.requests[2]).toMatchObject({
+            id: 'payments/orders/hero',
+            failure: 'graphql-unread',
             passed: false,
         });
     });
