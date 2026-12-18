@@ -4,7 +4,7 @@ import type { AsyncClientEvents } from '../../src/client/async-client.js';
 import type { SocketIoClientOptions } from '../../src/client/socketio-client.js';
 import { startSocketIoServer, type SocketIoServer } from '../support/socketio-server.js';
 import { waitFor } from '../support/wait-for.js';
-import { watchSocketIoClient } from '../support/socketio-client-watch.js';
+import { openedSocketIoClient, watchSocketIoClient } from '../support/socketio-client-watch.js';
 
 describe('the payload and the dial options of a Socket.IO client', () => {
     let server: SocketIoServer | undefined;
@@ -124,6 +124,71 @@ describe('the payload and the dial options of a Socket.IO client', () => {
         expect(seen[0]).toEqual({ kind: 'text', data: '{"hello":"world"}' });
         expect(seen[1]?.kind).toBe('binary');
 
+        client.dispose();
+    });
+
+    /** What every Socket.IO client sends for a JSON value: the value, not the text that spells it. */
+    it.each([
+        ['an object', '{"id":1}', { id: 1 }],
+        ['a list', '[1,"two",null]', [1, 'two', null]],
+        ['a number', '42', 42],
+        ['null', 'null', null],
+    ])('a json payload leaves as the value it means: %s', async (_name, text, value) => {
+        server = await startSocketIoServer();
+        const { client } = await openedSocketIoClient(watchSocketIoClient(server.url));
+
+        client.send(text, { event: 'order', json: true });
+
+        await waitFor(() => {
+            expect(server?.receivedArgs()).toHaveLength(1);
+        });
+        expect(server.receivedArgs()).toEqual([[value]]);
+        client.dispose();
+    });
+
+    it('sends a json payload that waits for an answer as the value it means too', async () => {
+        server = await startSocketIoServer();
+        const watched = await openedSocketIoClient(watchSocketIoClient(server.url));
+
+        watched.client.send('{"id":1}', {
+            event: 'order',
+            json: true,
+            ack: { id: 'ack-1', timeoutMs: 5_000 },
+        });
+
+        await waitFor(() => {
+            expect(watched.seen.messages).toHaveLength(1);
+        });
+        expect(server.receivedArgs()).toEqual([[{ id: 1 }]]);
+        expect(watched.seen.messages[0]).toMatchObject({ data: '{"id":1}', replyTo: 'ack-1' });
+        watched.client.dispose();
+    });
+
+    /** Nothing blocks the person: text that is not JSON leaves as the text it is. */
+    it('sends a json payload that is not JSON as the text it is', async () => {
+        server = await startSocketIoServer();
+        const { client } = await openedSocketIoClient(watchSocketIoClient(server.url));
+
+        client.send('{"id":', { event: 'order', json: true });
+
+        await waitFor(() => {
+            expect(server?.receivedArgs()).toHaveLength(1);
+        });
+        expect(server.receivedArgs()).toEqual([['{"id":']]);
+        client.dispose();
+    });
+
+    /** A text payload declares nothing: what happens to spell JSON stays a string. */
+    it('sends a text payload that spells JSON as the text it is', async () => {
+        server = await startSocketIoServer();
+        const { client } = await openedSocketIoClient(watchSocketIoClient(server.url));
+
+        client.send('{"id":1}', { event: 'order' });
+
+        await waitFor(() => {
+            expect(server?.receivedArgs()).toHaveLength(1);
+        });
+        expect(server.receivedArgs()).toEqual([['{"id":1}']]);
         client.dispose();
     });
 

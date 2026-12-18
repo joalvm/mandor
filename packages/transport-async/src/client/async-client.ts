@@ -34,6 +34,8 @@ export type AsyncClientSend = {
     event?: string | undefined;
     /** The wait for an answer: the identifier that links it, and how long it may take. */
     ack?: { id: string; timeoutMs: number } | undefined;
+    /** The payload is JSON text: a transport of typed arguments sends the value it spells. */
+    json?: boolean | undefined;
 };
 
 /** The four reports a client makes, by whatever name its protocol calls them. */

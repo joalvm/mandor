@@ -40,6 +40,18 @@ describe('a Socket.IO v2 server', () => {
         client.dispose();
     });
 
+    it('sends a json payload as the value it means', async () => {
+        const server = await started(startSocketIoV2Server());
+        const { client } = await openedClient(server.url, { version: 'v2' });
+
+        client.send('{"id":1}', { event: 'order', json: true });
+
+        await vi.waitFor(() => {
+            expect(server.receivedArgs()).toEqual([[{ id: 1 }]]);
+        });
+        client.dispose();
+    });
+
     /** v2 had no handshake auth: the servers of the time read the query. */
     it('hands the auth entries over in the query', async () => {
         const server = await started(startSocketIoV2Server());

@@ -19,6 +19,11 @@ export type SocketIoServer = {
     /** The text each emission carried, in the order the server received it, whatever its event. */
     received(): string[];
     /**
+     * What each emission carried as its arguments, in the order the server received them: typed
+     * as they arrived, and without the callback of one that asked for an answer.
+     */
+    receivedArgs(): unknown[][];
+    /**
      * Destroys every line a client holds and goes on listening, the way a restart looks: nothing
      * is said on the way out, so the server keeps no clock waiting for a goodbye that never comes.
      * The sessions go with the lines: a client caught between two polls holds none to break, and
@@ -31,6 +36,8 @@ export type SocketIoServer = {
     ignore(event: string): void;
     /** Names one event the server receives and acks with no payload, the way a laconic peer does. */
     ackEmpty(event: string): void;
+    /** Names one event the server answers through its ack with what `reply` makes of its arguments. */
+    answer(event: string, reply: (...args: unknown[]) => unknown[]): void;
     /** What the last client sent with its handshake: headers, query, auth and namespace. */
     lastHandshake(): Handshake | undefined;
     /** Disconnects every client and stops listening; the port is free once this resolves. */
@@ -58,10 +65,10 @@ export async function startSocketIoServer(port?: number): Promise<SocketIoServer
     const clients = new Set<Socket>();
     const lines = new Set<Line>();
     const tally = socketTally();
-    const received: string[] = [];
+    const receivedArgs: unknown[][] = [];
     const requests = requestsOf(http);
     const ignored = new Set<string>();
-    const emptyAcked = new Set<string>();
+    const answers = new Map<string, (...args: unknown[]) => unknown[]>();
     let closed = false;
     let handshake: Handshake | undefined;
 
@@ -80,22 +87,16 @@ export async function startSocketIoServer(port?: number): Promise<SocketIoServer
         socket.onAny((event: string, ...raw: unknown[]) => {
             const ack = raw.at(-1);
 
-            if (typeof raw[0] === 'string') {
-                received.push(raw[0]);
-            }
+            receivedArgs.push(isAck(ack) ? raw.slice(0, -1) : raw);
 
             if (ignored.has(event)) {
                 return;
             }
 
             if (isAck(ack)) {
-                if (emptyAcked.has(event)) {
-                    ack();
+                const reply = answers.get(event);
 
-                    return;
-                }
-
-                ack(...raw.slice(0, -1));
+                ack(...(reply === undefined ? raw.slice(0, -1) : reply(...raw.slice(0, -1))));
 
                 return;
             }
@@ -135,7 +136,9 @@ export async function startSocketIoServer(port?: number): Promise<SocketIoServer
         peakLive: tally.peakLive,
         accepted: tally.accepted,
         requests: () => requests,
-        received: () => received,
+        received: () =>
+            receivedArgs.map((args) => args[0]).filter((first) => typeof first === 'string'),
+        receivedArgs: () => receivedArgs,
         cutClients: () => {
             for (const line of lines) {
                 line.destroy();
@@ -159,7 +162,10 @@ export async function startSocketIoServer(port?: number): Promise<SocketIoServer
             ignored.add(event);
         },
         ackEmpty: (event) => {
-            emptyAcked.add(event);
+            answers.set(event, () => []);
+        },
+        answer: (event, reply) => {
+            answers.set(event, reply);
         },
         lastHandshake: () => handshake,
         close: async () => {

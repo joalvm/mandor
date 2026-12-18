@@ -61,6 +61,8 @@ export type SocketSendRequest = {
     event?: string | undefined;
     expectAck?: { timeoutMs: number } | undefined;
     schemaUnmet?: boolean | undefined;
+    /** The text is a JSON payload: a transport of typed arguments sends the value it spells. */
+    json?: boolean | undefined;
 };
 
 /**

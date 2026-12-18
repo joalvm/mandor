@@ -81,6 +81,7 @@ async function sendThrough(targetId: string, frame: OutboundFrame): Promise<void
         template: frame.template,
         workspaceId: ready.workspaceId,
         ...(frame.schema === undefined ? {} : { schema: frame.schema }),
+        ...(frame.asJson === true ? { asJson: true } : {}),
     });
 }
 

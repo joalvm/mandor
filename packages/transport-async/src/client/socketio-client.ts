@@ -87,15 +87,17 @@ export class SocketIoClient {
             throw new SocketIoSendError();
         }
 
+        const payload = payloadOf(data, send);
+
         if (send.ack === undefined) {
-            this.socket.emit(send.event, data);
+            this.socket.emit(send.event, payload);
 
             return;
         }
 
         const { id } = send.ack;
 
-        this.socket.emit(send.event, data, (...reply: unknown[]) => {
+        this.socket.emit(send.event, payload, (...reply: unknown[]) => {
             const message = messageOf(reply);
 
             if (message !== undefined) {
@@ -235,4 +237,22 @@ function messageOf(raw: unknown[]): WsMessage | undefined {
     }
 
     return { kind: 'text', data: JSON.stringify(payload) };
+}
+
+/**
+ * What an emission puts on the wire. The window hands over text; when it was written as JSON
+ * the server expects the value that text spells, as any other Socket.IO client sends it, and
+ * not the string that spells it. Text that does not read as JSON leaves as the text it is:
+ * nothing blocks the person, and a broken payload is a legitimate thing to send.
+ */
+function payloadOf(data: string, send: AsyncClientSend): unknown {
+    if (send.json !== true) {
+        return data;
+    }
+
+    try {
+        return JSON.parse(data);
+    } catch {
+        return data;
+    }
 }

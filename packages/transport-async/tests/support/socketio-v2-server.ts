@@ -15,6 +15,8 @@ export type SocketIoV2Server = {
     lastNamespace: () => string | undefined;
     /** What the last websocket handshake carried as its headers. */
     lastHeaders: () => Record<string, unknown> | undefined;
+    /** The arguments each event arrived with, typed as they came, in the order they arrived. */
+    receivedArgs: () => unknown[][];
     close: () => Promise<void>;
 };
 
@@ -57,8 +59,11 @@ function admit(socket: WebSocket, frame: string): string | undefined {
     return namespace;
 }
 
-/** Each frame of the v2 protocol the suite needs, answered the way a v2 server answers it. */
-function answer(socket: WebSocket, frame: string): void {
+/**
+ * Each frame of the v2 protocol the suite needs, answered the way a v2 server answers it. The
+ * arguments of an event are kept in `heard` as they came.
+ */
+function answer(socket: WebSocket, frame: string, heard: unknown[][]): void {
     const { ack, data } = EVENT.exec(frame)?.groups ?? {};
 
     // Engine.IO 3 leaves the ping to the client, and the server answers it, probe included.
@@ -73,6 +78,8 @@ function answer(socket: WebSocket, frame: string): void {
     }
 
     const [event, ...args] = JSON.parse(data) as unknown[];
+
+    heard.push(args);
 
     if (ack !== '') {
         socket.send(`43${ack}${JSON.stringify(args)}`);
@@ -140,6 +147,7 @@ export async function startSocketIoV2Server({ secure = false } = {}): Promise<So
     const requests = requestsOf(http);
     const sockets = new WebSocketServer({ server: http, path: '/socket.io/' });
     const close = closer(http);
+    const heard: unknown[][] = [];
     let query: Record<string, unknown> | undefined;
     let headers: Record<string, unknown> | undefined;
     let namespace: string | undefined;
@@ -152,7 +160,7 @@ export async function startSocketIoV2Server({ secure = false } = {}): Promise<So
         socket.on('message', (data: Buffer, isBinary: boolean) => {
             if (!isBinary) {
                 namespace = admit(socket, data.toString()) ?? namespace;
-                answer(socket, data.toString());
+                answer(socket, data.toString(), heard);
                 polls.release();
             }
         });
@@ -175,6 +183,7 @@ export async function startSocketIoV2Server({ secure = false } = {}): Promise<So
         requests: () => requests,
         lastHeaders: () => headers,
         lastNamespace: () => namespace,
+        receivedArgs: () => heard,
         close: async () => {
             sockets.close();
             await close();

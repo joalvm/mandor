@@ -90,7 +90,7 @@ Nada nuevo aspira a `packages/`. Los campos `args` y `late` entran en tipos que 
 Prerrequisito: [plan 04](04-conexion-de-realtime.md) fusionado (la fase 4 usa su causa
 `too-large` y toca el mismo gestor).
 
-### [ ] Fase 1: Un payload JSON sale como objeto
+### [x] Fase 1: Un payload JSON sale como objeto
 
 **Objetivo.** Un evento de Socket.IO con payload JSON llega al servidor como objeto, lista,
 número o lo que el JSON diga.

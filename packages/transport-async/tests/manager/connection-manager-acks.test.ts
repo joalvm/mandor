@@ -44,6 +44,25 @@ describe('the book of open waits', () => {
         armAck(connection, emissionOf(connection, request).send);
     }
 
+    /** The record stays the text that was written: only what the client sends learns the mark. */
+    it('hands the json mark of an emission to the client, and not to the timeline', () => {
+        const { connection } = connectionOf();
+        const request = { connectionId: 'gateway', data: '{"id":1}', event: 'chat:message' };
+        const marked = emissionOf(connection, { ...request, json: true });
+        const asked = emissionOf(connection, {
+            ...request,
+            json: true,
+            expectAck: { timeoutMs: 1_000 },
+        });
+        const plain = emissionOf(connection, request);
+
+        expect(marked.send).toEqual({ event: 'chat:message', json: true });
+        expect(asked.send).toMatchObject({ event: 'chat:message', json: true });
+        expect(plain.send).toEqual({ event: 'chat:message' });
+        expect(marked.record).not.toHaveProperty('json');
+        expect(marked.record.data).toBe('{"id":1}');
+    });
+
     it('closes a wait on its own when the timeout runs out', () => {
         vi.useFakeTimers();
         const { connection, recorded } = connectionOf();

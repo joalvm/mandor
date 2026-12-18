@@ -26,6 +26,12 @@ export const wsSendRequestSchema = z
          */
         itemPath: collectionPathSchema.nullable(),
         event: z.string().min(1).max(256).optional(),
+        /**
+         * The payload was written as JSON. The wire carries text, and a transport that sends
+         * typed arguments (Socket.IO) needs to be told that this text spells a value, not a
+         * string; main reads it only after the variables are in.
+         */
+        asJson: z.boolean().optional(),
         expectAck: z
             .object({ timeoutMs: z.number().int().positive().max(3_600_000) })
             .strict()

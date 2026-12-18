@@ -38,6 +38,21 @@ async function emitAndExpectAckPair(page: Page, message: string): Promise<void> 
     await expect(page.locator('[data-part="activity-row"][data-reply="true"]')).toContainText(/ms/);
 }
 
+/**
+ * Sends a payload written in the composer, as JSON, to the event it names, the ack asked for.
+ * Inserted, not typed: the editor keeps the text exactly as it is given.
+ */
+async function emitJsonTo(page: Page, event: string, payload: string): Promise<void> {
+    await page.getByRole('textbox', { exact: true, name: 'Event' }).fill(event);
+    await page.getByRole('checkbox', { name: 'Wait for ack' }).check();
+    await editorLines(
+        page.getByRole('group', { name: 'Message composer' }),
+        'schema-pane-editor',
+    ).click();
+    await page.keyboard.insertText(payload);
+    await page.getByRole('button', { exact: true, name: 'Send' }).click();
+}
+
 /** Sets the protocol of a connection to the one before v3, in its settings. */
 async function speakV2(page: Page, connection: string): Promise<void> {
     await page
@@ -54,6 +69,16 @@ async function speakV2(page: Page, connection: string): Promise<void> {
 async function connect(page: Page): Promise<void> {
     await page.getByRole('button', { exact: true, name: 'Connect' }).click();
     await expect(page.getByRole('button', { exact: true, name: 'Disconnect' })).toBeVisible();
+}
+
+/** Makes a Socket.IO connection to the server and an event, and leaves it connected and composing. */
+async function composeOver(page: Page, repoRoot: string, port: string): Promise<void> {
+    await expectFirstRun(page);
+    await createConnection(page, CONNECTION, `ws://127.0.0.1:${port}`, repoRoot);
+    await chooseSocketIo(page);
+    await createEvent(page, EVENT);
+    await openEvent(page, EVENT);
+    await connect(page);
 }
 
 test('dials Socket.IO, emits with an ack and links the pair in the timeline', async () => {
@@ -87,6 +112,38 @@ test('dials Socket.IO, emits with an ack and links the pair in the timeline', as
             await running.close();
         }
 
+        await server.close();
+        await rm(sandbox.root, { force: true, maxRetries: 10, recursive: true });
+    }
+});
+
+/**
+ * What a Socket.IO server reads as the type of the payload is the type of the JSON the person
+ * wrote: an object leaves as an object, and the answer says so.
+ */
+test('emits a payload written as JSON as the object it spells', async () => {
+    const sandbox = await makeSandbox();
+    const server = await startSocketIoServer();
+    let running: ElectronApplication | undefined;
+
+    const { port } = new URL(server.url);
+
+    server.answer('order:check', (payload) => [typeof payload]);
+
+    try {
+        const { app, page } = await launch(sandbox.userDataDir, sandbox.defaultRepoRoot);
+
+        running = app;
+        await composeOver(page, sandbox.repoRoot, port);
+        await emitJsonTo(page, 'order:check', '{"id":1}');
+
+        const reply = page.locator('[data-part="activity-row"][data-reply="true"]');
+
+        await expect(reply).toHaveCount(1);
+        await expect(reply).toContainText('object');
+        expect(server.receivedArgs()).toEqual([[{ id: 1 }]]);
+    } finally {
+        await running?.close();
         await server.close();
         await rm(sandbox.root, { force: true, maxRetries: 10, recursive: true });
     }

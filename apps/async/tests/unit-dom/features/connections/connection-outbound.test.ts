@@ -88,6 +88,17 @@ describe('the connections of this app as somewhere a frame can go', () => {
         });
     });
 
+    it('hands the mark of a frame written as JSON to the send, and none otherwise', async () => {
+        const send = vi.spyOn(asyncBridge.ws, 'send');
+
+        connectionsStore.getState().setConnectionState('alpha', 'open');
+        await connectionOutbound().send('alpha', { ...FRAME, asJson: true });
+        await connectionOutbound().send('alpha', { ...FRAME, asJson: false });
+
+        expect(send).toHaveBeenNthCalledWith(1, expect.objectContaining({ asJson: true }));
+        expect(send.mock.calls[1]?.[0]).not.toHaveProperty('asJson');
+    });
+
     /** Choosing a connection that is down is choosing to open it: the send follows the socket. */
     it('opens a connection that is down before sending through it', async () => {
         const open = vi.spyOn(asyncBridge.ws, 'open');

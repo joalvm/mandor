@@ -120,6 +120,7 @@ describe('sending a message of the collection', () => {
         expect(sent).toEqual([
             {
                 frame: {
+                    asJson: true,
                     origin: 'Pedido creado',
                     itemPath: 'pedido-creado',
                     template: '{ "id": "{{pedidoId}}" }',

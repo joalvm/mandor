@@ -57,6 +57,32 @@ describe('a connection that dials Socket.IO through the manager', () => {
         expect(watched.states.at(-1)?.state).toBe('closed');
     });
 
+    /** The server gets the value, and the timeline keeps the text the person wrote. */
+    it('sends a payload written as JSON as its value, and records the text', async () => {
+        server = await startSocketIoServer();
+        const watched = watchManager();
+
+        await watched.manager.open({
+            connectionId: 'gateway',
+            transport: 'socketio',
+            url: server.url,
+        });
+        await watched.manager.send({
+            connectionId: 'gateway',
+            data: '{ "id": 1 }',
+            event: 'order:created',
+            json: true,
+        });
+
+        await waitFor(() => {
+            expect(server?.receivedArgs()).toEqual([[{ id: 1 }]]);
+            expect(watched.records.find((record) => record.direction === 'out')?.data).toBe(
+                '{ "id": 1 }',
+            );
+        });
+        await watched.manager.close({ connectionId: 'gateway' });
+    });
+
     it('refuses an open the server never answered, instead of leaving it waiting', async () => {
         const watched = watchManager();
 

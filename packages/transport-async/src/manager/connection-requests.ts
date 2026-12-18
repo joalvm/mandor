@@ -60,6 +60,8 @@ export type SendConnectionRequest = {
     expectAck?: { timeoutMs: number } | undefined;
     /** The caller read the frame against a schema and found it wanting. */
     schemaUnmet?: boolean | undefined;
+    /** The text is a JSON payload: a transport of typed arguments sends the value it spells. */
+    json?: boolean | undefined;
 };
 
 /**

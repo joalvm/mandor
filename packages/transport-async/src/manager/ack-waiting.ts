@@ -27,15 +27,22 @@ export function emissionOf(
         ...(request.schemaUnmet === true ? { schemaUnmet: true } : {}),
     };
 
+    // The record stays the text that was written; only the client learns what it spells.
+    const mark = request.json === true ? { json: true } : {};
+
     if (request.expectAck === undefined) {
-        return { record: out, send: { event: request.event } };
+        return { record: out, send: { event: request.event, ...mark } };
     }
 
     const id = `ack-${connection.request.connectionId}-${String((connection.ackSeq += 1))}`;
 
     return {
         record: { ...out, id },
-        send: { event: request.event, ack: { id, timeoutMs: request.expectAck.timeoutMs } },
+        send: {
+            event: request.event,
+            ack: { id, timeoutMs: request.expectAck.timeoutMs },
+            ...mark,
+        },
     };
 }
 

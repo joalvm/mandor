@@ -199,6 +199,7 @@ describe('the connection panel', () => {
             template: 'hola',
             workspaceId: 'payments',
             event: 'Saludo',
+            asJson: true,
         });
     });
 
@@ -219,6 +220,7 @@ describe('the connection panel', () => {
             template: 'hola',
             workspaceId: 'payments',
             event: 'Saludo',
+            asJson: true,
         });
     });
 

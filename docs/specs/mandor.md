@@ -114,6 +114,11 @@ variables, así que un secreto no se pinta. Editar no reconecta y el envío no s
 el socket que está abierto. Con el socket conectando o reconectando el botón de reconectar se
 ofrece igual: la píldora dice el estado real del socket y el botón, el cambio.
 
+En Realtime, un payload escrito como JSON sale por Socket.IO como el valor que escribe (objeto,
+lista, número o `null`), igual que lo manda cualquier cliente de Socket.IO; uno de tipo texto sale
+como texto, y uno de JSON que no se lee como JSON sale como el texto que es. La actividad guarda lo
+escrito.
+
 Cada fallo tiene un código, y el código elige la frase traducida; el detalle (la línea y la
 columna de un error de sintaxis) viaja como mensaje. Un GraphQL que no sale dice si fue por las
 variables, por la sintaxis o por una suscripción por HTTP. Una dirección que el tipo de conexión
