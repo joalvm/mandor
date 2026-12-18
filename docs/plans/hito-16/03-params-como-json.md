@@ -406,6 +406,10 @@ previous, gone)` devuelve también `gone`, las filas que la barra dejó fuera, y
   `splitBarUrl` lo lleva de la barra al store.
 - `linesOfBulk` usa `matchedRequestLines`. Un `id` nuevo se saca de **todas** las filas de la tabla: el
   prototipo repitió uno por mirar solo las visibles.
+- `unchangedEdges(texto, grafías, separador)` vive en `packages/schema` y lo usan la barra (`&`) y el texto
+  masivo (`\n`). El texto masivo no relee las filas del principio y del final que dicen lo que decían: un
+  `clave:valor` no puede decirlo todo (un valor con salto de línea, una clave con `:`, un espacio al final,
+  una clave que empieza por `//`), y escribir en otra fila no las reescribe. Solo se lee lo de en medio.
 - `useKeyValueBulk.ts` (lo usa `useKeyValueTableState.ts`): cada cambio del texto masivo llama a
   `onLinesChange` y guarda `gone` mientras está abierto. Volver a la tabla ya no escribe nada. Las filas
   mandan: si otra vista las cambia con el texto abierto (la URL, el archivo, deshacer), el texto se vuelve a

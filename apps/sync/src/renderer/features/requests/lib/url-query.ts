@@ -1,6 +1,5 @@
-import { matchedRequestLines, type RequestLine } from '@mandor/schema';
+import { matchedRequestLines, unchangedEdges, type RequestLine } from '@mandor/schema';
 
-import { unchangedEdges } from './url-query-edges.js';
 import { withHiddenLines, type ShownLine } from './url-query-hidden.js';
 
 /** How the bar spells a row: `key=value`, or the key alone when the value is empty. */
@@ -84,7 +83,7 @@ export function splitUrlOf(
     const typed = at === -1 ? '' : text.slice(at + 1);
     const shown = shownLines(previous);
     const spellings = shown.map(({ spelling }) => spelling);
-    const { head, middle, tail } = unchangedEdges(typed, spellings);
+    const { head, middle, tail } = unchangedEdges(typed, spellings, '&');
     const tailFrom = shown.length - tail;
     const edited = shown
         .slice(head, tailFrom)
