@@ -53,7 +53,7 @@ function descend(context: BodyContext, closer: number): ValueReader {
 
 /** An object or a list that is one row: its value is the text of it, whole and compact. */
 const keepWhole: ValueReader = (reading, _frame, path) => {
-    const value = compactValue(reading);
+    const value = compactValue(reading, true);
 
     if (value.text !== '{}' && value.text !== '[]') {
         emitRow(reading, path, value.text, false);

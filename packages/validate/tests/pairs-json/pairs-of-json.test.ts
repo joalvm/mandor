@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { pairsOfJson } from '../../src/index.js';
+import { pairsOfJson, unreadPairs } from '../../src/index.js';
 import { lines, pair, rowsOf } from '../support/pair-rows.js';
 
 describe('the rows a text of pairs is read as', () => {
@@ -192,5 +192,76 @@ describe('E13: the row that is not shown', () => {
 describe('a template stays in its string', () => {
     it('does not let a template run across the quotes of a text that reads', () => {
         expect(rowsOf('{"a": "{{x", "b": "y}}"}')).toEqual([pair('a', '{{x'), pair('b', 'y}}')]);
+    });
+});
+
+describe('a row turned off inside a value the style json keeps whole', () => {
+    const OFF_IN_OBJECT = lines(
+        '{',
+        '    "x": 1,',
+        '    "filter": {',
+        '        // "to": ""',
+        '    }',
+        '}',
+    );
+    const OFF_IN_LIST = lines(
+        '{',
+        '    "x": 1,',
+        '    "l": [',
+        '        {"a": 1},',
+        '        // 2',
+        '    ]',
+        '}',
+    );
+
+    it('is not read: the value holds no row, so it would be lost or end up under another row', () => {
+        expect(pairsOfJson(OFF_IN_OBJECT, 'json')).toBeNull();
+        expect(pairsOfJson(OFF_IN_LIST, 'json')).toBeNull();
+    });
+
+    it('is a row turned off in the styles that walk into the value', () => {
+        expect(rowsOf(OFF_IN_OBJECT, 'brackets')).toEqual([
+            pair('x', '1'),
+            pair('filter[to]', '', { enabled: false }),
+        ]);
+        expect(rowsOf(OFF_IN_OBJECT, 'dots')).toEqual([
+            pair('x', '1'),
+            pair('filter.to', '', { enabled: false }),
+        ]);
+    });
+
+    it('is a row turned off still when it is an element of a list of simple values', () => {
+        expect(
+            rowsOf(lines('{', '    "l": [', '        1,', '        // 2', '    ]', '}'), 'json'),
+        ).toEqual([pair('l', '1'), pair('l', '2', { enabled: false })]);
+    });
+
+    it('is a note, as before, when it does not start like a row', () => {
+        const text = lines('{', '    "f": {', '        // nota', '        "a": 1', '    }', '}');
+
+        expect(rowsOf(text, 'json')).toEqual([pair('f', '{"a":1}', { description: 'nota' })]);
+        expect(rowsOf('{"f": {/* "a": 1 */ "b": 2}}', 'json')).toEqual([
+            pair('f', '{"b":2}', { description: '"a": 1' }),
+        ]);
+    });
+});
+
+describe('where a text stops reading', () => {
+    it('is nowhere when it reads', () => {
+        expect(unreadPairs('{"a": 1}', 'brackets')).toBeNull();
+        expect(unreadPairs('', 'json')).toBeNull();
+    });
+
+    it('is the token that broke it, and the whole text when the scanner broke first', () => {
+        expect(unreadPairs('[1]', 'brackets')).toEqual({ from: 0, offRow: false, to: 1 });
+        expect(unreadPairs('{"a": 1} 2', 'brackets')).toEqual({ from: 9, offRow: false, to: 10 });
+        expect(unreadPairs('{"a": /* 1}', 'brackets')).toEqual({ from: 0, offRow: false, to: 11 });
+    });
+
+    it('is the line, and says so, when it turns a row off inside a value', () => {
+        const text = '{\n    "f": {\n        // "a": 1\n    }\n}';
+
+        expect(unreadPairs(text, 'json')).toEqual({ from: 21, offRow: true, to: 30 });
+        expect(unreadPairs(text, 'brackets')).toBeNull();
     });
 });

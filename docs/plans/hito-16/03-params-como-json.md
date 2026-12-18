@@ -74,7 +74,10 @@ Tres observaciones de la auditoría, ya resueltas. Mandan sobre lo que diga el r
 - **Estilos: cada opción enseña su resultado.** Los tres se mantienen y la paleta sigue saliendo
   solo cuando hay anidación (`nested`). Cada fila de la paleta lleva, en texto secundario, el
   mismo ejemplo en su estilo: `a[b]=1`, `a.b=1`, `a={"b":1}`. Sin vista previa aparte ni segundo
-  estado. Entra en la fase 3, en `KeyValueJsonActions`.
+  estado. Entra en la fase 3, en `KeyValueJsonActions`. Cambiar de estilo no cambia las filas: si el
+  texto se lee, se rearma desde las filas en el estilo nuevo; si está a medias, se guarda el
+  estilo y el texto se queda. La paleta sale si alguna fila está dentro de un objeto (`nestedPairs`),
+  aunque esa fila esté apagada.
 - **Borrador incompleto: la marca va en la etiqueta de Params.** El pie desaparece al cambiar de
   sección. Mientras el borrador no se lee, la etiqueta de la sección (la pestaña Params o Body
   en Request, la sección de params del diálogo en Realtime) lleva un punto con nombre accesible
@@ -222,17 +225,17 @@ Ejemplo completo. A la izquierda, filas; a la derecha, el texto que sale.
 
 ### Límites, dichos de frente
 
-| Caso                                          | Qué pasa                                                            |
-| --------------------------------------------- | ------------------------------------------------------------------- |
-| Comentario en un documento sin ninguna fila   | Vive en el texto mientras la pestaña está abierta                   |
-| `{}` y `[]` vacíos                            | Igual: no hay fila que los guarde                                   |
-| Comentario dentro de un objeto en estilo JSON | Pasa a la descripción de la fila: el valor viaja sin comentarios    |
-| Editar la tabla o la URL con un texto propio  | El texto se rearma con el formato de Mandor, en un paso de deshacer |
-| Cerrar la app con el JSON a medias            | Vuelven las filas de la última versión legible                      |
-| Guardar un request suelto en una colección    | Cambia su dirección: el texto se rearma desde las filas             |
-| Deshacer                                      | No cruza de una vista a otra                                        |
-| Lista en la raíz para PHP o Rails             | La clave lleva sus corchetes: `"tag[]": ["a","b"]`                  |
-| `user[roles]=a`, `user[roles]=b` escritos     | Se leen igual y se muestran como la clave repetida, sin plegarse    |
+| Caso                                          | Qué pasa                                                                                                                               |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Comentario en un documento sin ninguna fila   | Vive en el texto mientras la pestaña está abierta                                                                                      |
+| `{}` y `[]` vacíos                            | Igual: no hay fila que los guarde                                                                                                      |
+| Comentario dentro de un objeto en estilo JSON | Una nota (`/* */` o `//` que no parece fila) pasa a la descripción; una línea `//` que parece fila no se lee y el texto queda sin leer |
+| Editar la tabla o la URL con un texto propio  | El texto se rearma con el formato de Mandor, en un paso de deshacer                                                                    |
+| Cerrar la app con el JSON a medias            | Vuelven las filas de la última versión legible                                                                                         |
+| Guardar un request suelto en una colección    | Cambia su dirección: el texto se rearma desde las filas                                                                                |
+| Deshacer                                      | No cruza de una vista a otra                                                                                                           |
+| Lista en la raíz para PHP o Rails             | La clave lleva sus corchetes: `"tag[]": ["a","b"]`                                                                                     |
+| `user[roles]=a`, `user[roles]=b` escritos     | Se leen igual y se muestran como la clave repetida, sin plegarse                                                                       |
 
 ## No entra aquí
 

@@ -1,6 +1,12 @@
 import { SCALAR_KINDS, OPEN_KINDS, PAIR_KIND } from './pair-kinds.js';
 import { plainToken } from './pair-comment-block.js';
-import { MAX_DEPTH, consumeToken, failAt, type PairReading } from './pair-reading.js';
+import {
+    MAX_DEPTH,
+    consumeToken,
+    failAt,
+    type BodyContext,
+    type PairReading,
+} from './pair-reading.js';
 
 /** A value written on one line, with no comment and no comma left over; `nested` says a list holds an object or a list. */
 export type CompactValue = { nested: boolean; text: string };
@@ -17,9 +23,10 @@ const SHAPES: ReadonlyMap<number, Shape> = new Map([
 
 /**
  * The next value, whole and compact: the text of its tokens with no spacing between them, as the
- * wire would carry it. Its comments wait as pieces of description for the row it ends up in.
+ * wire would carry it. Its comments wait as pieces of description for the row it ends up in. With
+ * `rows`, the value is the one of a row, which keeps no row inside: a line that turns one off is refused.
  */
-export function compactValue(reading: PairReading, depth = 0): CompactValue {
+export function compactValue(reading: PairReading, rows = false, depth = 0): CompactValue {
     const token = plainToken(reading);
     const shape = SHAPES.get(token.kind);
 
@@ -33,24 +40,48 @@ export function compactValue(reading: PairReading, depth = 0): CompactValue {
         return { nested: false, text: token.text };
     }
 
-    const items: string[] = [];
-    let nested = false;
-
-    for (let next = plainToken(reading); next.kind !== shape.closer; next = plainToken(reading)) {
-        nested ||= OPEN_KINDS.has(next.kind);
-        items.push(
-            shape.member ? compactMember(reading, depth) : compactValue(reading, depth + 1).text,
-        );
-        closeItem(reading, shape);
-    }
-
-    consumeToken(reading);
+    const { items, nested } = compactItems(reading, shape, rows, depth);
 
     return { nested, text: `${shape.open}${items.join(',')}${shape.close}` };
 }
 
+/** The items of an object or a list up to its closer, which is taken; `nested` says one of them opens another. */
+function compactItems(
+    reading: PairReading,
+    shape: Shape,
+    rows: boolean,
+    depth: number,
+): { items: string[]; nested: boolean } {
+    const items: string[] = [];
+    const body = rows ? bodyOf(shape) : undefined;
+    let nested = false;
+
+    for (
+        let next = plainToken(reading, body);
+        next.kind !== shape.closer;
+        next = plainToken(reading, body)
+    ) {
+        nested ||= OPEN_KINDS.has(next.kind);
+        items.push(
+            shape.member
+                ? compactMember(reading, rows, depth)
+                : compactValue(reading, rows, depth + 1).text,
+        );
+        closeItem(reading, shape, body);
+    }
+
+    consumeToken(reading);
+
+    return { items, nested };
+}
+
+/** The body a shape holds: the members of an object, or the elements of a list. */
+function bodyOf(shape: Shape): BodyContext {
+    return shape.member ? 'object' : 'list';
+}
+
 /** The `"key":value` of a member of an object, the key as it was written. */
-function compactMember(reading: PairReading, depth: number): string {
+function compactMember(reading: PairReading, rows: boolean, depth: number): string {
     const key = plainToken(reading);
 
     if (key.kind !== PAIR_KIND.string) {
@@ -67,12 +98,12 @@ function compactMember(reading: PairReading, depth: number): string {
 
     consumeToken(reading);
 
-    return `${key.text}:${compactValue(reading, depth + 1).text}`;
+    return `${key.text}:${compactValue(reading, rows, depth + 1).text}`;
 }
 
 /** After an item, a comma goes on to the next one, and the closer ends the list; nothing else reads. */
-function closeItem(reading: PairReading, shape: Shape): void {
-    const next = plainToken(reading);
+function closeItem(reading: PairReading, shape: Shape, rows: BodyContext | undefined): void {
+    const next = plainToken(reading, rows);
 
     if (next.kind === PAIR_KIND.comma) {
         consumeToken(reading);

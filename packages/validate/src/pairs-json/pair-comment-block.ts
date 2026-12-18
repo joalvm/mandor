@@ -3,6 +3,7 @@ import { COMMENT_KINDS, PAIR_KIND } from './pair-kinds.js';
 import {
     consumeToken,
     currentToken,
+    failAt,
     joinedDescription,
     readingOf,
     settledPending,
@@ -41,17 +42,34 @@ export function significantToken(
     return token;
 }
 
-/** The next token that is not a comment, with every comment on the way as a piece of description. */
-export function plainToken(reading: PairReading): PairToken {
+/**
+ * The next token that is not a comment, with every comment on the way as a piece of description.
+ * `rows` is the body the token starts a member or an element of, when it is inside a value that
+ * holds no rows of its own: a line there that turns a row off has nowhere to keep it, so the text
+ * is refused instead of the row ending up as the description of another one.
+ */
+export function plainToken(reading: PairReading, rows?: BodyContext): PairToken {
     let token = currentToken(reading);
 
     while (COMMENT_KINDS.has(token.kind)) {
+        if (rows !== undefined && turnsOffRow(token, rows)) {
+            failAt(token, true);
+        }
+
         reading.pending.push(pieceOf(token));
         consumeToken(reading);
         token = currentToken(reading);
     }
 
     return token;
+}
+
+function turnsOffRow(token: PairToken, rows: BodyContext): boolean {
+    return (
+        token.kind === PAIR_KIND.lineComment &&
+        token.own &&
+        startsLikeRow(token.text.slice(2), rows)
+    );
 }
 
 function pieceOf(token: PairToken): string {

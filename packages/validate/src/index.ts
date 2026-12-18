@@ -58,6 +58,8 @@ export type {
     WrittenPair,
 } from './pairs-json/json-pair.js';
 export { jsonOfPairs } from './pairs-json/json-of-pairs.js';
+export { nestedPairs } from './pairs-json/nested-pairs.js';
 export { nestingOfPairs } from './pairs-json/nesting-of-pairs.js';
-export { pairsOfJson } from './pairs-json/pairs-of-json.js';
+export { pairsOfJson, unreadPairs } from './pairs-json/pairs-of-json.js';
+export type { UnreadableAt } from './pairs-json/unreadable-at.js';
 export { readablePairs } from './pairs-json/readable-pairs.js';

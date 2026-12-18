@@ -266,14 +266,14 @@ vista es lectura, nunca llega al archivo. Lee y escribe `@mandor/validate`; la v
 - **E13.** Una fila sin clave, sin valor y sin descripción es la que la tabla tiene a medio
   escribir: no se muestra.
 
-| Caso                                          | Qué pasa                                                            |
-| --------------------------------------------- | ------------------------------------------------------------------- |
-| Comentario en un documento sin ninguna fila   | Vive en el texto mientras la pestaña está abierta                   |
-| `{}` y `[]` vacíos                            | Igual: no hay fila que los guarde                                   |
-| Comentario dentro de un objeto en estilo JSON | Pasa a la descripción de la fila: el valor viaja sin comentarios    |
-| Editar la tabla o la URL con un texto propio  | El texto se rearma con el formato de Mandor, en un paso de deshacer |
-| Cerrar la app con el JSON a medias            | Vuelven las filas de la última versión legible                      |
-| Deshacer                                      | No cruza de una vista a otra                                        |
+| Caso                                          | Qué pasa                                                                                                                               |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Comentario en un documento sin ninguna fila   | Vive en el texto mientras la pestaña está abierta                                                                                      |
+| `{}` y `[]` vacíos                            | Igual: no hay fila que los guarde                                                                                                      |
+| Comentario dentro de un objeto en estilo JSON | Una nota (`/* */` o `//` que no parece fila) pasa a la descripción; una línea `//` que parece fila no se lee y el texto queda sin leer |
+| Editar la tabla o la URL con un texto propio  | El texto se rearma con el formato de Mandor, en un paso de deshacer                                                                    |
+| Cerrar la app con el JSON a medias            | Vuelven las filas de la última versión legible                                                                                         |
+| Deshacer                                      | No cruza de una vista a otra                                                                                                           |
 
 En Request la llevan `RequestParams` (Params, en todo request, GraphQL incluido, y en los
 ejemplos) y `UrlencodedBody` (body urlencoded). Path, cabeceras y form-data no la tienen: sus

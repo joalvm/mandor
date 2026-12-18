@@ -39,6 +39,7 @@
     "keyValueJson": "Ver como JSON",
     "keyValueJsonLabel": "{{title}} como JSON",
     "keyValueJsonObject": "Se escribe como un objeto: { \"clave\": \"valor\" }",
+    "keyValueJsonOffRow": "Dentro de un valor en estilo JSON no se puede apagar una línea con //",
     "keyValueJsonUnread": "El JSON está incompleto. Se usa lo último que se pudo leer.",
     "paramsDraftUnread": "JSON sin terminar: se usan los últimos params válidos",
     "keyValueMax": "Valor máx",

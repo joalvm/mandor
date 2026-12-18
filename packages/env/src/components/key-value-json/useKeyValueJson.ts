@@ -3,6 +3,7 @@ import { useResourceSection } from '@mandor/shell';
 import { codeIndent } from '@mandor/ui';
 import {
     jsonOfPairs,
+    nestedPairs,
     nestingOfPairs,
     pairsOfJson,
     readablePairs,
@@ -63,18 +64,20 @@ export function useKeyValueJson({
         [current?.text, indent, nesting, written],
     );
     const readNested = useMemo(() => pairsOfJson(text, nesting)?.nested ?? false, [nesting, text]);
-    const nested = current?.nested ?? readNested;
+    // The rows say whether one sits inside an object, so a row turned off in one still offers the
+    // style, whatever the text was last read as.
+    const nested = nestedPairs(shown, nesting) || (current?.nested ?? readNested);
 
     function keep(draft: KeyValueDraft): void {
         keyValueDraftsStore.getState().keep(resource, table, draft);
     }
 
-    function write(next: string, style: PairNesting): void {
-        const reading = pairsOfJson(next, style);
+    function write(next: string): void {
+        const reading = pairsOfJson(next, nesting);
         const gone = current?.gone ?? [];
 
-        if (chosen !== style) {
-            chooseNesting(style);
+        if (chosen !== nesting) {
+            chooseNesting(nesting);
         }
 
         if (reading === null) {
@@ -98,15 +101,25 @@ export function useKeyValueJson({
         onLinesChange(matched.lines);
     }
 
+    // The rows do not change with the style: it only says how the text writes them. A text the
+    // person left half written stays as it is, and one that reads is written again from the rows.
+    function changeNesting(style: PairNesting): void {
+        chooseNesting(style);
+
+        if (current === undefined || current.unread) {
+            return;
+        }
+
+        const next = jsonOfPairs(written, { indent, nesting: style });
+
+        keep({ ...current, nested: pairsOfJson(next, style)?.nested ?? false, text: next });
+    }
+
     return {
         nested,
         nesting,
-        onNestingChange: (style) => {
-            write(text, style);
-        },
-        onTextChange: (next) => {
-            write(next, nesting);
-        },
+        onNestingChange: changeNesting,
+        onTextChange: write,
         text,
         unread: current?.unread ?? false,
     };

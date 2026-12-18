@@ -70,6 +70,12 @@ async function unmarked(editor: TestEditor): Promise<void> {
 
 const UNREAD = 'El JSON está incompleto. Se usa lo último que se pudo leer.';
 
+/** Opens the palette of the style of nested objects and picks the one named. */
+async function chooseStyle(name: RegExp): Promise<void> {
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Objetos anidados' }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitemradio', { name }));
+}
+
 afterEach(async () => {
     await settleEditorRuntime();
     cleanup();
@@ -274,18 +280,44 @@ describe('what the bar of the JSON view does', () => {
         expect(screen.getByRole('menuitemradio', { name: /^Corchetes/u })).toBeChecked();
     });
 
-    it('rewrites the rows when the style changes, with the text where it was', async () => {
+    it('rewrites the text when the style changes, with the rows where they were', async () => {
         render(<Json initial={[pair('a[b]', '1')]} />);
+
+        const editor = await editorAt(0);
+
+        await chooseStyle(/^JSON/u);
+
+        expect(rows()).toBe('a[b]=1');
+        expect(editor.text()).toBe('{\n    "a[b]": 1\n}');
+    });
+
+    it('keeps a row turned off inside an object when the style changes, and the way back', async () => {
+        render(<Json initial={[pair('x', '1'), pair('filter[to]', '', { enabled: false })]} />);
 
         const editor = await editorAt(0);
         const text = editor.text();
 
-        fireEvent.keyDown(screen.getByRole('button', { name: 'Objetos anidados' }), {
-            key: 'Enter',
-        });
-        fireEvent.click(await screen.findByRole('menuitemradio', { name: /^JSON/u }));
+        await chooseStyle(/^JSON/u);
 
-        expect(rows()).toBe('a={"b":1}');
+        expect(rows()).toBe('x=1|// filter[to]=');
+        expect(screen.getByRole('button', { name: 'Objetos anidados' })).toBeVisible();
+
+        await chooseStyle(/^Corchetes/u);
+
+        expect(rows()).toBe('x=1|// filter[to]=');
         expect(editor.text()).toBe(text);
+    });
+
+    it('keeps the text that does not read, and the rows, when the style changes', async () => {
+        render(<Json initial={[pair('a[b]', '1')]} />);
+
+        const editor = await editorAt(0);
+
+        editor.typeOver('{"a": {"b": ');
+        await chooseStyle(/^Puntos/u);
+
+        expect(editor.text()).toBe('{"a": {"b": ');
+        expect(rows()).toBe('a[b]=1');
+        expect(screen.getByRole('status')).toHaveTextContent(UNREAD);
     });
 });

@@ -227,7 +227,7 @@ describe('the style a table of pairs writes its objects in', () => {
         expect(shellStore.getState().sections[`${RESOURCE} params-nesting`]).toBe('brackets');
     });
 
-    it('is the one chosen, and the same text is read in it and the rows written again', () => {
+    it('is the one chosen, and the rows are written again in it without changing', () => {
         const { result } = owned(NESTED);
 
         act(() => {
@@ -235,10 +235,24 @@ describe('the style a table of pairs writes its objects in', () => {
         });
 
         expect(result.current.json.nesting).toBe('json');
-        expect(result.current.json.text).toBe(
-            '{\n    "a": {\n        "b": 1,\n        "c": 2\n    }\n}',
-        );
-        expect(rowsOf(result.current.lines)).toEqual(['a={"b":1,"c":2}']);
+        expect(result.current.json.text).toBe('{\n    "a[b]": 1,\n    "a[c]": 2\n}');
+        expect(result.current.lines).toEqual(NESTED);
+        expect(result.current.json.nested).toBe(true);
+    });
+
+    it('is kept, and the text with it, when the text is half written', () => {
+        const { result } = owned(NESTED);
+
+        act(() => {
+            result.current.json.onTextChange('{"a": {"b": ');
+        });
+        act(() => {
+            result.current.json.onNestingChange('dots');
+        });
+
+        expect(result.current.json.nesting).toBe('dots');
+        expect(result.current.json.text).toBe('{"a": {"b": ');
+        expect(result.current.lines).toEqual(NESTED);
     });
 
     it('leaves the same rows after going to another style and back', () => {

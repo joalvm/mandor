@@ -79,8 +79,12 @@ export function consumeToken(reading: PairReading): void {
 }
 
 /** Stops the reading at a token it cannot take: unfinished when that token is the end of the text. */
-export function failAt(token: PairToken): never {
-    throw new UnreadablePairs(token.kind === PAIR_KIND.eof);
+export function failAt(token: PairToken, offRow = false): never {
+    throw new UnreadablePairs(token.kind === PAIR_KIND.eof, {
+        from: token.offset,
+        offRow,
+        to: token.end,
+    });
 }
 
 /**

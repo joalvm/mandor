@@ -36,16 +36,17 @@ export function KeyValueJsonText() {
         onVariablesChange: view.onVariablesChange,
     });
     const objectMessage = messages('keyValueJsonObject');
+    const offRowMessage = messages('keyValueJsonOffRow');
     /** The editor compares these by identity: a new object each render would rebuild it. */
     const options = useMemo<EditorOptions>(
         () => ({
-            check: objectCheckOf(view.nesting, objectMessage),
+            check: objectCheckOf(view.nesting, { object: objectMessage, offRow: offRowMessage }),
             trailingCommas: 'ignored',
             translate: issueMessage,
             variables: variables.editor,
             wordWrap: 'on',
         }),
-        [issueMessage, objectMessage, variables.editor, view.nesting],
+        [issueMessage, objectMessage, offRowMessage, variables.editor, view.nesting],
     );
 
     return (

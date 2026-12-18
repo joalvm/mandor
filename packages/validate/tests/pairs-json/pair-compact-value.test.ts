@@ -33,6 +33,15 @@ describe('a value on one line', () => {
         expect(reading.pending).toEqual(['uno', 'dos', 'tres']);
     });
 
+    it('refuses, when it is the value of a row, a line that turns off a row inside it', () => {
+        const text = '{ "a": {\n // "b": 1\n } }';
+
+        expect(() => compactValue(readingFor(text), true)).toThrow(UnreadablePairs);
+        expect(() => compactValue(readingFor('[ 1,\n // 2\n ]'), true)).toThrow(UnreadablePairs);
+        expect(compactValue(readingFor(text)).text).toBe('{"a":{}}');
+        expect(compactValue(readingFor('{ "a": {\n // nota\n } }'), true).text).toBe('{"a":{}}');
+    });
+
     it.each([
         '',
         ']',

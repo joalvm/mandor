@@ -39,6 +39,7 @@
     "keyValueJson": "View as JSON",
     "keyValueJsonLabel": "{{title}} as JSON",
     "keyValueJsonObject": "Write it as an object: { \"key\": \"value\" }",
+    "keyValueJsonOffRow": "Inside a value in the JSON style, a line cannot be turned off with //",
     "keyValueJsonUnread": "The JSON is incomplete. The last version that could be read is in use.",
     "paramsDraftUnread": "Unfinished JSON: the last valid params are used",
     "keyValueMax": "Max value",
