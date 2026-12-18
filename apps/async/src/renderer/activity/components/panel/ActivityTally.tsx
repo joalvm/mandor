@@ -24,10 +24,9 @@ export function ActivityTally({ entries }: ActivityTallyProps) {
             data-part="activity-tally"
         >
             <span>{entries.length}</span>
-            <span className="flex min-w-0 items-center gap-gap-tight truncate">
-                <span>{inbound}</span>
-                <span aria-hidden="true">·</span>
-                <span>{outbound}</span>
+            {/* Inline, so the line it does not fit in ends in an ellipsis: a flex row only cuts it. */}
+            <span className="min-w-0 truncate">
+                <span>{inbound}</span> <span aria-hidden="true">·</span> <span>{outbound}</span>
             </span>
         </span>
     );

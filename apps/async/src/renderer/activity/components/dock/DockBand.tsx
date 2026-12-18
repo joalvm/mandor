@@ -36,11 +36,11 @@ export function DockBand({ children, entry }: DockBandProps) {
                 data-part="activity-dock-summary"
             >
                 <DockDirection direction={directionOf(entry)} />
-                <span className="flex min-w-0 items-center gap-gap-tight truncate text-text-secondary">
-                    <span>{formatByteSize(entry.bytes, language)}</span>
+                <span className="min-w-0 truncate text-text-secondary">
+                    <span>{formatByteSize(entry.bytes, language)}</span>{' '}
                     <span aria-hidden="true" className="text-text-tertiary">
                         ·
-                    </span>
+                    </span>{' '}
                     <span>{formatActivityTime(entry.at, language)}</span>
                 </span>
             </div>

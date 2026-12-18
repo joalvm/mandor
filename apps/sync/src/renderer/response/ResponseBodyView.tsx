@@ -86,13 +86,15 @@ function DumpHeadNote({ shown, total }: { shown: number; total: number }) {
 
     return (
         <p
-            className="flex h-row shrink-0 items-center truncate px-pad-panel text-text-secondary"
+            className="flex h-row shrink-0 items-center px-pad-panel text-text-secondary"
             data-part="response-body-dump-head"
         >
-            {labels('dumpHead', {
-                shown: formatBytes(HEX_DUMP_BYTES, language),
-                total: formatBytes(total, language),
-            })}
+            <span className="min-w-0 truncate">
+                {labels('dumpHead', {
+                    shown: formatBytes(HEX_DUMP_BYTES, language),
+                    total: formatBytes(total, language),
+                })}
+            </span>
         </p>
     );
 }

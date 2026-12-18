@@ -188,6 +188,24 @@ describe('the band geometry rule', () => {
         expect(bandGeometryProblems([bar])[0]).toContain('two heights');
     });
 
+    it('reports a row that truncates its own text, which flex cuts with no ellipsis', () => {
+        const row = file(
+            'packages/ui/src/components/Row.tsx',
+            '<p className="flex h-row items-center truncate px-pad-panel">Long text</p>',
+        );
+
+        expect(bandGeometryProblems([row])[0]).toContain('no ellipsis');
+    });
+
+    it('accepts the text of a row truncated in a span of its own', () => {
+        const row = file(
+            'packages/ui/src/components/Row.tsx',
+            '<p className="flex h-row items-center px-pad-panel"><span className="min-w-0 truncate">Long text</span></p>',
+        );
+
+        expect(bandGeometryProblems([row])).toEqual([]);
+    });
+
     /** What stacks has its own rhythm, and the cross axis of a column is not a band. */
     it('leaves a column alone', () => {
         const stack = file(

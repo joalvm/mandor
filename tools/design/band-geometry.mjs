@@ -93,6 +93,14 @@ const RULES = [
         broken: (classes) => classes.filter((name) => HEIGHTS.has(name)).length > 1,
         say: 'gives a band two heights. Only one of them can win, and which is a guess.',
     },
+    {
+        // What a row lays out are flex items, and an ellipsis is drawn by the box that holds the
+        // text: on the row itself `truncate` only cuts the words off at the edge.
+        broken: (classes) => classes.includes('truncate'),
+        say:
+            'truncates a row laid out with flex, which cuts its text with no ellipsis. Put the ' +
+            'text in a `min-w-0 truncate` span inside it.',
+    },
 ];
 
 /** @param {readonly {path: string, text: string}[]} files */
