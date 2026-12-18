@@ -35,8 +35,11 @@ describe.each(SYSTEMS)('$system apps on independent e2e runners', ({ system, sco
             expect(job['runs-on']).toBe(`${system}-latest`);
             expect(job).not.toHaveProperty('continue-on-error');
             expect(job.steps).toEqual([
-                { uses: 'actions/checkout@v7' },
-                { uses: './.github/actions/e2e', with: { app } },
+                {
+                    uses: expect.stringMatching(/^actions\/checkout@[0-9a-f]{40}$/u),
+                    with: { 'persist-credentials': false },
+                },
+                { uses: '$/.github/actions/e2e', with: { app } },
             ]);
         }
     });

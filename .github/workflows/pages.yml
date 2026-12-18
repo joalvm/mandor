@@ -6,7 +6,9 @@ name: pages
 #
 # - A change of the site on `main` publishes it again, and so does a change of the contract of the
 #   workspace file or of the list of its published revisions: the site serves them.
-# - A release that ends well publishes it again, so its downloads name the new installers.
+# - A release that publishes calls it at its end, so its downloads name the new installers. It is a
+#   call and not a `workflow_run`: that trigger runs with this repository's rights on behalf of
+#   another run, and here the caller is known.
 # - Its button publishes it at any time, from `main`.
 #
 # Nothing here runs on a pull request: `tools/tests/site` checks the build there, with the rest of
@@ -20,9 +22,7 @@ on:
             - 'packages/interop-formats/contract/**'
             - 'packages/schema/src/bundle/bundle-format.ts'
             - '.github/workflows/pages.yml'
-    workflow_run:
-        workflows: [release]
-        types: [completed]
+    workflow_call:
     workflow_dispatch:
 
 permissions:
@@ -36,23 +36,21 @@ concurrency:
 jobs:
     build:
         name: build
-        # A release that failed or was rejected changed no download.
-        if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
         runs-on: ubuntu-latest
         timeout-minutes: 5
         env:
             GH_TOKEN: ${{ github.token }}
         steps:
-            - uses: actions/checkout@v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   ref: main
                   persist-credentials: false
-            - uses: actions/setup-node@v7
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version: 26
-            - uses: actions/configure-pages@v6
+            - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
             - run: node tools/site/build-site.mjs --out site/out
-            - uses: actions/upload-pages-artifact@v5
+            - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
               with:
                   path: site/out
 
@@ -69,4 +67,4 @@ jobs:
             url: ${{ steps.deployment.outputs.page_url }}
         steps:
             - id: deployment
-              uses: actions/deploy-pages@v5
+              uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

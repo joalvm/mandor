@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { reusedChecks } from '../../ci/reused-checks.mjs';
+import { readReusedChecks, reusedChecks } from '../../ci/reused-checks.mjs';
 
 const MACOS = 'e2e sync (macos-latest)';
 const WINDOWS = 'verify (windows-latest)';
@@ -80,5 +80,29 @@ describe('the checks a fix does not have to repeat (reusedChecks)', () => {
 
     it('repeats everything with no earlier run', () => {
         expect(reusedChecks([], filesByCommit({}))).toEqual(new Set());
+    });
+});
+
+describe('what a run reads of the earlier ones (readReusedChecks)', () => {
+    const commit = { branch: 'feat/x', head: 'abc', runId: '7' };
+
+    /** The queue tests a tree no earlier run saw, so there is nothing to reuse and nothing to read. */
+    it('reads no earlier run and reuses nothing for a queue entry', () => {
+        const read = vi.fn();
+
+        expect(readReusedChecks({ ...commit, event: 'merge_group' }, read)).toEqual(new Set());
+        expect(read).not.toHaveBeenCalled();
+    });
+
+    it('runs everything when the earlier runs of a pull request cannot be read', () => {
+        const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+        const read = vi.fn(() => {
+            throw new Error('no token');
+        });
+
+        expect(readReusedChecks({ ...commit, event: 'pull_request' }, read)).toEqual(new Set());
+        expect(read).toHaveBeenCalledWith('feat/x', '7');
+        expect(log).toHaveBeenCalledWith(expect.stringContaining('everything runs'));
+        log.mockRestore();
     });
 });

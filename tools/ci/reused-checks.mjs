@@ -6,6 +6,9 @@
  * the code: a check of theirs that was green stays proven while only e2e tests change after it.
  * Linux always runs, so those tests still run once, and lint reads them. Code that changed since
  * the proof, or a proof that cannot be compared with the commit, repeats the check.
+ *
+ * A merge queue entry reuses nothing: the queue tests the tree the base and the entries ahead of it
+ * make, and no earlier run saw that tree.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -82,12 +85,18 @@ function filesBetween(sha, head) {
  * The checks this run leaves out. Reading the earlier runs is an optimisation of the bill: when it
  * fails, for a token that cannot read them or a service that is down, everything runs.
  *
- * @param {{ branch: string; head: string; runId: string }} commit
+ * @param {{ branch: string; head: string; runId: string; event: string }} commit
+ * @param {(branch: string, runId: string) => ReturnType<typeof earlierRuns>} [read] the earlier
+ * runs of the branch
  * @returns {Set<string>}
  */
-export function readReusedChecks({ branch, head, runId }) {
+export function readReusedChecks({ branch, head, runId, event }, read = earlierRuns) {
+    if (event === 'merge_group') {
+        return new Set();
+    }
+
     try {
-        return reusedChecks(earlierRuns(branch, runId), (sha) => filesBetween(sha, head));
+        return reusedChecks(read(branch, runId), (sha) => filesBetween(sha, head));
     } catch (error) {
         console.log(`Earlier runs could not be read, so everything runs: ${String(error)}`);
 
