@@ -7,14 +7,31 @@ import { EXIT_CODE } from '../cli/exit-code.js';
 import type { ExportFile } from './export-files.js';
 import { targetsOf } from './write-export.js';
 
-/** Whether the file on disk holds the bytes a write of this text leaves, to the byte; a file that is not there holds none. */
-async function holds({ path, text }: ExportFile): Promise<boolean> {
+/** How a file on disk stands against what a write of the export would leave in it. */
+type Standing = 'same' | 'behind' | 'missing';
+
+/** What stderr says of a file that is not the same: a missing one is told how it gets written. */
+const SAYS: Readonly<Record<Exclude<Standing, 'same'>, (path: string) => string>> = {
+    behind: (path) => `${path} is not what the workspace exports now`,
+    missing: (path) => `${path} is not there: the same command without --check writes it`,
+};
+
+/** Whether the file holds the bytes a write of this text leaves, to the byte. */
+async function standingOf({ path, text }: ExportFile): Promise<Standing> {
+    let written: Buffer;
+
     try {
-        return Buffer.from(redactedText(text), 'utf8').equals(await readFile(path));
-    } catch {
+        written = await readFile(path);
+    } catch (error) {
         // A file nobody can read is a file that is not what the workspace exports now.
-        return false;
+        return isMissing(error) ? 'missing' : 'behind';
     }
+
+    return Buffer.from(redactedText(text), 'utf8').equals(written) ? 'same' : 'behind';
+}
+
+function isMissing(error: unknown): boolean {
+    return error instanceof Error && 'code' in error && error.code === 'ENOENT';
 }
 
 /**
@@ -28,12 +45,17 @@ export async function checkExport(
     out: string,
 ): Promise<number> {
     const targets = await targetsOf(files, out);
-    const same = await Promise.all(targets.map(holds));
-    const behind = targets.filter((_target, index) => !same[index]);
+    const standings = await Promise.all(targets.map(standingOf));
+    let fell = false;
 
-    for (const { path } of behind) {
-        io.err.write(`${path} is not what the workspace exports now\n`);
+    for (const [index, { path }] of targets.entries()) {
+        const standing = standings[index] ?? 'behind';
+
+        if (standing !== 'same') {
+            fell = true;
+            io.err.write(`${SAYS[standing](path)}\n`);
+        }
     }
 
-    return behind.length === 0 ? EXIT_CODE.passed : EXIT_CODE.failed;
+    return fell ? EXIT_CODE.failed : EXIT_CODE.passed;
 }

@@ -58,12 +58,14 @@ describe('checking an export against what is written', () => {
         }
     });
 
-    it('fails naming the file when it is not there', async () => {
+    it('fails naming the file when it is not there, and says how it gets written', async () => {
         const file = join(dir, 'missing', 'shop.yaml');
         const { io, err } = testIo([]);
 
         expect(await checkExport(io, ONE, file)).toBe(EXIT_CODE.failed);
-        expect(err.text()).toBe(`${file} is not what the workspace exports now\n`);
+        expect(err.text()).toBe(
+            `${file} is not there: the same command without --check writes it\n`,
+        );
     });
 
     it('checks each file of a folder, and names only the ones that fell behind', async () => {
