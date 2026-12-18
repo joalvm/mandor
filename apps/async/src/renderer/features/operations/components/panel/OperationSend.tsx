@@ -1,9 +1,9 @@
 import { useMessages } from '@mandor/i18n';
-import { Button, IconButton, Popover, PopoverPanel, PopoverTrigger } from '@mandor/ui';
-import { useState } from 'react';
+import { Button } from '@mandor/ui';
 
 import { SendTargetButton } from '../../../../outbound/components/panel/SendTargetButton.js';
-import { onlyLiveTarget } from '../../../../outbound/only-live-target.js';
+import { SendTargetPopover } from '../../../../outbound/components/panel/SendTargetPopover.js';
+import { useSendChoices } from '../../../../outbound/hooks/useSendChoices.js';
 import type { OutboundTarget } from '../../../../outbound/outbound-port.js';
 
 type OperationSendProps = {
@@ -17,69 +17,35 @@ type OperationSendProps = {
  * Where this operation goes. One GraphQL connection that is up is not a choice and takes it
  * without asking; any other case is, and the list always ends in the way to make a connection,
  * so the button is never a dead end. A connection that is shut is on the list too: it is opened
- * and the operation leaves once it has answered. Which one was picked last time is never
- * remembered: it would turn a send into a surprise the day two are up.
+ * and the operation leaves once it has answered.
  */
 export function OperationSend({ onNewConnection, onSend, targets }: OperationSendProps) {
     const messages = useMessages('messages');
-    const [choices, setChoices] = useState<OutboundTarget[] | null>(null);
-
-    function onOpenChange(open: boolean): void {
-        if (!open) {
-            setChoices(null);
-
-            return;
-        }
-
-        const found = targets();
-        const only = onlyLiveTarget(found);
-
-        if (only !== undefined) {
-            onSend(only);
-
-            return;
-        }
-
-        setChoices(found);
-    }
+    const { choices, close, onOpenChange, pick } = useSendChoices({ onSend, targets });
 
     return (
-        <Popover onOpenChange={onOpenChange} open={choices !== null}>
-            <PopoverTrigger>
-                <IconButton icon="send" label={messages('send')} />
-            </PopoverTrigger>
-            <PopoverPanel label={messages('sendTargets')}>
-                <div className="flex flex-col" data-part="operation-send">
-                    <NoGraphqlConnection choices={choices} />
-                    {(choices ?? []).map((each) => (
-                        <SendTargetButton
-                            key={each.id}
-                            onPick={(target) => {
-                                setChoices(null);
-                                onSend(target);
-                            }}
-                            target={each}
-                        />
-                    ))}
-                    <div
-                        className="mt-1 flex flex-col border-t border-border-subtle pt-1"
-                        data-part="operation-send-new"
-                    >
-                        <Button
-                            className="justify-start"
-                            onClick={() => {
-                                setChoices(null);
-                                onNewConnection();
-                            }}
-                            size="sm"
-                            variant="ghost"
-                        >
-                            {messages('newGraphqlConnection')}
-                        </Button>
-                    </div>
-                </div>
-            </PopoverPanel>
-        </Popover>
+        <SendTargetPopover choices={choices} onOpenChange={onOpenChange}>
+            <NoGraphqlConnection choices={choices} />
+            {(choices ?? []).map((each) => (
+                <SendTargetButton key={each.id} onPick={pick} target={each} />
+            ))}
+            <div
+                className="mt-1 flex flex-col border-t border-border-subtle pt-1"
+                data-part="operation-send-new"
+            >
+                <Button
+                    className="justify-start"
+                    onClick={() => {
+                        close();
+                        onNewConnection();
+                    }}
+                    size="sm"
+                    variant="ghost"
+                >
+                    {messages('newGraphqlConnection')}
+                </Button>
+            </div>
+        </SendTargetPopover>
     );
 }
 

@@ -104,9 +104,9 @@ test('a GraphQL request born from the add asks for its schema and offers it whil
 });
 
 /**
- * The documentation waits left of the editor, open since there was no schema, and finds a field
+ * The documentation waits on the edge opposite to the rail, open since there was no schema, and finds a field
  * from the root, as GraphiQL does: the field's page sits right under the root, and each step of the
- * path goes back to its page. Folded, it leaves its rail at the edge.
+ * path goes back to its page. The button of the rail that opened it folds it again.
  */
 test('the documentation of the fetched schema opens beside the query and is walked by search and path', async () => {
     const rail = page.getByRole('button', { name: 'Documentation', exact: true });
@@ -135,10 +135,10 @@ test('the documentation of the fetched schema opens beside the query and is walk
     await expect(trail).toHaveCount(0);
     await expect(docs.getByRole('region', { name: 'All schema types' })).toContainText('User');
 
-    await docs.getByRole('button', { name: 'Hide documentation' }).click();
+    await rail.click();
 
     await expect(docs).toHaveCount(0);
-    await expect(rail).toBeVisible();
+    await expect(rail).toHaveAttribute('aria-pressed', 'false');
 });
 
 /**
@@ -171,7 +171,7 @@ test('the documentation of a large type draws the fields in view, down to the la
     await expect(fields.getByRole('listitem').last()).toBeInViewport();
     expect(await fields.getByRole('listitem').count()).toBeLessThan(100);
 
-    await docs.getByRole('button', { name: 'Hide documentation' }).click();
+    await page.getByRole('button', { name: 'Documentation', exact: true }).click();
 });
 
 /** As in GraphiQL: the operation the caret was last in runs, not the first of the document. */

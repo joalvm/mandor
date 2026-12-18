@@ -123,7 +123,10 @@ async function speakThroughTheSocket(page: Page, url: string, repoRoot: string):
     await page.getByRole('button', { exact: true, name: 'Connect' }).click();
     await expect(page.getByRole('button', { exact: true, name: 'Disconnect' })).toBeVisible();
 
-    await page.getByRole('checkbox', { name: 'Wait for ack' }).check();
+    const ack = page.getByRole('button', { name: 'Wait for ack' });
+
+    await ack.click();
+    await expect(ack).toHaveAttribute('aria-pressed', 'true');
     await editorLines(
         page.getByRole('group', { name: 'Message composer' }),
         'schema-pane-editor',

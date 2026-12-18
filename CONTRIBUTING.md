@@ -61,7 +61,12 @@ tree, uncommitted changes included.
 - `verify` = format → generated sources up to date → design → guards → plans → lint →
   dependency boundaries → unused code and dependencies → duplicated code → types → tests → build.
   Tests run DOM and runtime integration projects without coverage, then the pure packages' own
-  tests with V8 coverage and the same package thresholds. Runtime integration tests cannot supply
+  tests with V8 coverage and the same package thresholds, in a Node whose optimizing compilers
+  are off: optimized code does not count calls, so a hot function would drop out of a later
+  snapshot and the number would depend on which files its worker ran first
+  (`tools/workspace/coverage-node-flags.mjs`). That run is slower, so a test that compares its
+  own elapsed time with a number passes the number through `timeBudget`, which stretches it in
+  that run only (`tools/workspace/coverage-clock.mjs`). Runtime integration tests cannot supply
   coverage missing from a pure package. `npm run test:node` still runs every Node project on Windows.
 - Touching a `package.json` or the lockfile reinstalls inside the image: minutes. Group edits.
 - A pull request to `main` runs the quick half of the gates in GitHub Actions, on Linux:
@@ -70,9 +75,10 @@ tree, uncommitted changes included.
   `test` with a JSON report of each run (`.vitest/`, ignored). The summary of each run shows the time of every gate and the fifteen
   slowest test files, so a file that grows is seen in the pull request that grew it. Local
   `verify` keeps the complete gate in order on one machine.
-- A pull request is merged with "Merge when ready", which puts it in the merge queue
-  (`gh pr merge <n> --squash --auto` does the same). The queue builds the exact merge, the base
-  with every entry ahead of it and this one, and runs the workflow on it once. Windows runs the
+- A pull request is merged with "Merge when ready", which puts it in the merge queue. From the
+  command line, the GraphQL mutation `enqueuePullRequest` does the same; `gh pr merge` does not,
+  because it goes through auto-merge, which the repository keeps off. The queue builds the exact
+  merge, the base with every entry ahead of it and this one, and runs the workflow on it once. Windows runs the
   node tests and the end-to-end of each app; macOS runs the end-to-end of each app where the
   change reaches the system layer. Each app has a runner of its own: both in a row outlast the job
   ceiling on a hosted Mac, and Windows keeps focus and clipboard apart. `main` receives the merge

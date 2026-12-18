@@ -9,6 +9,7 @@ import { CodeEditorPage } from '../components/code-editor/code-editor-page.js';
 import { CollapsiblePage } from '../components/collapsible/collapsible-page.js';
 import { ContextMenuPage } from '../components/context-menu/context-menu-page.js';
 import { DialogPage } from '../components/dialog/dialog-page.js';
+import { EditorRailPage } from '../components/editor-rail/editor-rail-page.js';
 import { FieldPage } from '../components/field/field-page.js';
 import { HexViewPage } from '../components/hex-view/hex-view-page.js';
 import { HoverCardPage } from '../components/hover-card/hover-card-page.js';
@@ -58,6 +59,7 @@ export const CONTROLES: readonly LabPage[] = [
         label: 'ContextMenu',
     },
     { component: DialogPage, icon: 'window-maximize', id: 'dialog', label: 'Dialog' },
+    { component: EditorRailPage, icon: 'menu', id: 'editor-rail', label: 'EditorRail' },
     { component: FieldPage, icon: 'wrap-text', id: 'field', label: 'Field' },
     { component: HexViewPage, icon: 'zoom-in', id: 'hex-view', label: 'HexView' },
     { component: HoverCardPage, icon: 'eye', id: 'hover-card', label: 'HoverCard' },

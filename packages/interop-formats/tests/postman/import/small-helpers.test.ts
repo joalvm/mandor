@@ -5,6 +5,7 @@ import { extrasOf } from '../../../src/postman/import/extras-of.js';
 import { textOf } from '../../../src/postman/import/text-of.js';
 import { uniqueName } from '../../../src/postman/import/unique-name.js';
 import { variableOf } from '../../../src/postman/import/variable-of.js';
+import { timeBudget } from '../../../../../tools/workspace/coverage-clock.mjs';
 
 describe('text-of', () => {
     it.each([
@@ -71,7 +72,7 @@ describe('unique-name', () => {
 
         expect(last).toBe('Get (20000)');
         expect(taken.size).toBe(20_000);
-        expect(performance.now() - started).toBeLessThan(3_000);
+        expect(performance.now() - started).toBeLessThan(timeBudget(3_000));
     });
 });
 

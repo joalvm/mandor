@@ -65,4 +65,14 @@ export const EDITOR_PREFERENCES = [
         type: 'switch',
         values: SWITCH_VALUES,
     },
+    {
+        defaultValue: 'right',
+        helpKey: 'preferences:editorRailSideHelp',
+        key: 'editor.railSide',
+        labelKey: 'preferences:editorRailSide',
+        scope: 'app',
+        section: 'editor',
+        type: 'select',
+        values: ['right', 'left'],
+    },
 ] as const satisfies readonly PreferenceDefinition[];

@@ -1,5 +1,4 @@
 import { ItemPlaceContext } from '@mandor/env';
-import { SendIcon } from '@mandor/icons';
 import { useMessages } from '@mandor/i18n';
 import {
     type ConnectionTransport,
@@ -10,7 +9,6 @@ import {
 } from '@mandor/schema';
 import type { TemplateIssue } from '@mandor/validate';
 import {
-    Button,
     Tabs,
     TabsList,
     TabsPanel,
@@ -19,7 +17,7 @@ import {
     useSchemaChecker,
     useSettledValue,
 } from '@mandor/ui';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import { DEFAULT_CONNECTION_SECTION } from '../../lib/connection-section.js';
 import { eventVerdict } from '../../../../outbound/schema-verdict.js';
@@ -28,6 +26,7 @@ import { itemPathOfResource } from '../../../../events/item-path-of-resource.js'
 
 import { ConnectionComposer } from './ConnectionComposer.js';
 import { ConnectionDescription } from './ConnectionDescription.js';
+import { ConnectionRailLead } from './ConnectionRailLead.js';
 import { ConnectionSchema } from './ConnectionSchema.js';
 
 type ConnectionStripProps = {
@@ -37,7 +36,7 @@ type ConnectionStripProps = {
     environment: Environment | undefined;
     /** The event the composer holds. A connection with none shows no strip at all. */
     event: ComposerEvent | undefined;
-    /** The name of the event in the collection, the one the field of the composer starts from. */
+    /** The name the event is emitted to: the one the trail writes, or the one the collection has. */
     eventName: string;
     onDescriptionChange: (description: string) => void;
     onExpectAckChange: (enabled: boolean) => void;
@@ -54,9 +53,9 @@ type ConnectionStripProps = {
 
 /**
  * The strip of the item: what it is for, and what is being sent. Every section stays mounted,
- * so reading the description never costs the event that was half written next to it. The
- * actions over the composer — sending — sit at the end of the strip, beside the sections and
- * never inside one. The configuration of the connection is not a section here anymore: it is
+ * so reading the description never costs the event that was half written next to it. Sending
+ * leads the rail of every section, so it is one button wherever the person is reading. The
+ * configuration of the connection is not a section here anymore: it is
  * reached from the row of the collection, which is where the connection is found.
  */
 export function ConnectionStrip({
@@ -78,10 +77,7 @@ export function ConnectionStrip({
     transport,
 }: ConnectionStripProps) {
     const messages = useMessages('connections');
-    /** What the field of the composer says; null keeps the name of the collection on screen. */
-    const [draft, setDraft] = useState<{ resource: string; value: string } | null>(null);
     const eventResource = event?.eventResource ?? '';
-    const shownEventName = draft?.resource === eventResource ? draft.value : eventName;
     // A window that last saw this resource on a section the strip no longer carries answers
     // with the one it is for.
     const open =
@@ -97,8 +93,18 @@ export function ConnectionStrip({
     );
 
     function send(): void {
-        onSend(event === undefined ? '' : event.payload, shownEventName);
+        onSend(event === undefined ? '' : event.payload, eventName);
     }
+
+    /** Every section leads with the same send: written once, drawn at the head of each rail. */
+    const lead = (
+        <ConnectionRailLead
+            expectAckEnabled={event?.expectAck?.enabled ?? false}
+            onExpectAckChange={onExpectAckChange}
+            onSend={send}
+            transport={transport}
+        />
+    );
 
     return (
         <div className="flex h-full min-h-0 flex-col" data-part="connection-strip">
@@ -113,17 +119,15 @@ export function ConnectionStrip({
                             value="payload"
                         />
                     </TabsList>
-                    <Button onClick={send} variant="primary">
-                        <SendIcon size="sm" />
-                        {messages('send')}
-                    </Button>
                 </TabsStrip>
                 <TabsPanel value="description">
                     <ConnectionDescription
                         connectionId={connectionId}
                         onChange={onDescriptionChange}
                         value={description}
-                    />
+                    >
+                        {lead}
+                    </ConnectionDescription>
                 </TabsPanel>
                 <TabsPanel value="payload">
                     {/* An item loaded in the composer resolves with the chain of its folder. */}
@@ -132,18 +136,13 @@ export function ConnectionStrip({
                             connectionId={connectionId}
                             environment={environment}
                             event={event}
-                            eventName={shownEventName}
-                            onEventNameChange={(value) => {
-                                setDraft({ resource: eventResource, value });
-                            }}
-                            onExpectAckChange={onExpectAckChange}
                             onPayloadChange={onPayloadChange}
                             onPayloadTypeChange={onPayloadTypeChange}
-                            onSend={send}
                             onVariablesChange={onVariablesChange}
                             payloadType={payloadType}
-                            transport={transport}
-                        />
+                        >
+                            {lead}
+                        </ConnectionComposer>
                     </ItemPlaceContext>
                 </TabsPanel>
                 <TabsPanel value="schema">
@@ -153,7 +152,9 @@ export function ConnectionStrip({
                         event={event}
                         onSchemaChange={onSchemaChange}
                         payloadType={payloadType}
-                    />
+                    >
+                        {lead}
+                    </ConnectionSchema>
                 </TabsPanel>
             </Tabs>
         </div>

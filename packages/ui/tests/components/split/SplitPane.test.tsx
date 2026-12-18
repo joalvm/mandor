@@ -156,6 +156,67 @@ describe('the split pane grid', () => {
      * Two cards on the frame stand apart by its gutter, and the handle lives in that gutter. A
      * split inside one card has no gutter to give: its halves meet, as they always did.
      */
+    /**
+     * The first half stays first in the tree whichever edge it leads from, so what it holds is
+     * never mounted again: the edge is paint, and the grid does the rest.
+     */
+    it('leads from the start unless it is told otherwise, and says so only at the end', () => {
+        render(
+            <SplitPane value={40} onValueChange={vi.fn()} label="Resize panels">
+                <SplitHalf>first half</SplitHalf>
+                <SplitHalf>second half</SplitHalf>
+            </SplitPane>,
+        );
+
+        expect(screen.getByRole('separator').parentElement).not.toHaveAttribute('data-lead');
+    });
+
+    it('marks the pane when its first half leads from the end, and keeps the tree as it was', () => {
+        render(
+            <SplitPane lead="end" value={40} onValueChange={vi.fn()} label="Resize panels">
+                <SplitHalf>first half</SplitHalf>
+                <SplitHalf>second half</SplitHalf>
+            </SplitPane>,
+        );
+
+        const pane = screen.getByRole('separator').parentElement;
+
+        expect(pane).toHaveAttribute('data-lead', 'end');
+        expect(pane?.firstElementChild).toHaveTextContent('first half');
+    });
+
+    it('ignores the lead while the halves stack: the first one is always on top', () => {
+        render(
+            <SplitPane
+                direction="column"
+                lead="end"
+                value={40}
+                onValueChange={vi.fn()}
+                label="Resize panels"
+            >
+                <SplitHalf>first half</SplitHalf>
+                <SplitHalf>second half</SplitHalf>
+            </SplitPane>,
+        );
+
+        expect(screen.getByRole('separator').parentElement).not.toHaveAttribute('data-lead');
+    });
+
+    it('gives the share to the last track and draws the first half there', () => {
+        const shape = ruleOf("[data-part='split-pane'][data-lead='end'] {");
+
+        expect(shape).toMatch(/grid-template-columns: minmax\(0, 1fr\) attr\(data-position/);
+        expect(ruleOf("[data-part='split-pane'][data-lead='end'] > :first-child {")).toContain(
+            'order: 2',
+        );
+        expect(ruleOf("[data-lead='end'] > [data-part='split-handle'] {")).toContain(
+            '100% - attr(data-position',
+        );
+        expect(runtimeCss.indexOf(shape)).toBeLessThan(
+            runtimeCss.indexOf("[data-part='split-pane'][data-collapsed] {"),
+        );
+    });
+
     it('opens no gap between its halves unless it is told to', () => {
         render(
             <SplitPane value={40} onValueChange={vi.fn()} label="Resize panels">

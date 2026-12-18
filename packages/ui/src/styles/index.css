@@ -15,6 +15,7 @@
 @import './base.css' layer(base);
 @import './runtime.css' layer(components);
 @import './table.css' layer(components);
+@import './rail.css' layer(components);
 /* Unlayered: the border colour the ring replaces is a utility, and no layered rule beats it. */
 @import './focus.css';
 @import './markdown.css';

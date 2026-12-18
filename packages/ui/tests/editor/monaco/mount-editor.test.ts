@@ -48,6 +48,36 @@ afterEach(() => {
     document.body.replaceChildren();
 });
 
+describe('where what floats over an editor is drawn', () => {
+    /** The node every float of every editor is drawn in, whose parent is the body. */
+    function floatsOfBody(): HTMLElement | null {
+        return document.body.querySelector<HTMLElement>(':scope > .monaco-editor');
+    }
+
+    /**
+     * The panel an editor sits in may measure itself by its width, which contains its layout and
+     * becomes the origin of fixed positions; the suggestions of the editor hang from the body.
+     */
+    it('is a node of the body, outside the editor, shared by every editor and gone with the last', () => {
+        const first = mount(JSONC);
+        const second = mount({ ...JSONC, modelKey: 'other' });
+        const floats = floatsOfBody();
+
+        expect(floats?.querySelectorAll('.overflowingContentWidgets')).toHaveLength(2);
+        expect(
+            first.shown.getContainerDomNode().querySelector('.overflowingContentWidgets'),
+        ).toBeNull();
+
+        first.mounted.dispose();
+
+        expect(floatsOfBody()).toBe(floats);
+
+        second.mounted.dispose();
+
+        expect(floatsOfBody()).toBeNull();
+    });
+});
+
 describe('mounting an editor', () => {
     it('shows the text of its document, in its language, under its name', () => {
         const { shown } = mount(JSONC);

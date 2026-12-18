@@ -141,7 +141,7 @@ Ninguna dependencia nueva.
 - `SplitPane` gana una prop, `lead`, porque la documentación tiene que poder abrirse al final sin
   mover los editores en el árbol.
 
-### [ ] Fase 1: La barra existe en el ui-lab, con sus iconos, medidas y movimiento
+### [x] Fase 1: La barra existe en el ui-lab, con sus iconos, medidas y movimiento
 
 **Objetivo.** La pieza completa se ve y se prueba en el ui-lab, en los tres tamaños y los dos
 temas, antes de tocar un editor.
@@ -224,7 +224,7 @@ defecto y la fase 2 lo conecta.
 mismo hueco entre todos los botones y con la línea; el velo viaja sin saltos; paleta y tooltip salen
 hacia el editor; con movimiento reducido, solo fundidos.
 
-### [ ] Fase 2: La persona elige el lado, en Ajustes o con clic derecho
+### [x] Fase 2: La persona elige el lado, en Ajustes o con clic derecho
 
 **Objetivo.** «Barra de botones: derecha o izquierda» existe en las dos apps y todas las barras la
 siguen.
@@ -278,7 +278,7 @@ contains docs/specs/mandor.md "barra de botones"
 ui-lab, un proveedor con los dos lados: la barra cambia sin parpadear, los tooltips se voltean y el
 libro también.
 
-### [ ] Fase 3: Schemas, body y ejemplos de Request sin bandas
+### [x] Fase 3: Schemas, body y ejemplos de Request sin bandas
 
 **Objetivo.** En Request, escribir un body o un schema ocupa toda la tarjeta, y el tipo se elige en la
 barra o en seis tarjetas cuando aún no hay body. Los schemas de Realtime ya llegan con su barra.
@@ -339,7 +339,7 @@ hereda la barra de `SchemaPane`.
 Con Request abierto: cambiar de tipo no pierde el texto; las sugerencias del editor salen junto al
 cursor, no corridas por la barra; a 300 px de ancho los botones son de 28.
 
-### [ ] Fase 4: La respuesta de Request se lee entera, con sus acciones al lado
+### [x] Fase 4: La respuesta de Request se lee entera, con sus acciones al lado
 
 **Objetivo.** El body de la respuesta ocupa toda la tarjeta y sus acciones están en la misma barra que
 el resto.
@@ -370,7 +370,7 @@ no-match apps/sync/src /response-body-band/
 **Cierre.** `npm run ci:test` sobre los tests tocados, incluido `apps/sync/tests/e2e/request-send.spec.ts`.
 Con una respuesta de 40 MB: el pie dice cuánto llegó, «Cargar más» avanza y el pie se va al terminar.
 
-### [ ] Fase 5: En Realtime, enviar y todo lo del mensaje sale de la barra
+### [x] Fase 5: En Realtime, enviar y todo lo del mensaje sale de la barra
 
 **Objetivo.** El mensaje de una conexión, el de una colección y la operación GraphQL se envían desde
 el mismo botón de la barra, esté abierta la descripción, el schema o el payload.
@@ -379,8 +379,9 @@ el mismo botón de la barra, esté abierta la descripción, el schema o el paylo
 no-file apps/async/src/renderer/features/connections/components/strip/ComposerFooter.tsx
 tested apps/async/src/renderer/features/connections/components/strip/ConnectionRailLead.tsx
 absent apps/async/src/renderer/features/connections/components/strip/ConnectionStrip.tsx "SendIcon"
-contains apps/async/src/renderer/features/messages/components/strip/MessageSend.tsx "EditorRailSend"
-contains apps/async/src/renderer/features/operations/components/panel/OperationSend.tsx "EditorRailSend"
+contains apps/async/src/renderer/outbound/components/panel/SendTargetPopover.tsx "EditorRailSend"
+contains apps/async/src/renderer/features/messages/components/strip/MessageSend.tsx "SendTargetPopover"
+contains apps/async/src/renderer/features/operations/components/panel/OperationSend.tsx "SendTargetPopover"
 matches packages/ui/src/components/panel/Breadcrumbs.tsx /field\?:/
 absent packages/i18n/src/lang/es/connections.json "Beautify"
 no-match apps/async/tests/e2e /checkbox', \{ name: 'Wait for ack'/
@@ -422,7 +423,7 @@ contains docs/specs/mandor.md "Botón de enviar"
 Realtime abierto y un servidor Socket.IO: enviar con clic y con `Ctrl+Enter` desde las tres secciones;
 renombrar el evento en la miga y enviarlo; con WebSocket no aparece el ack ni el campo.
 
-### [ ] Fase 6: La documentación de GraphQL es un botón de la barra y se abre del lado contrario
+### [x] Fase 6: La documentación de GraphQL es un botón de la barra y se abre del lado contrario
 
 **Objetivo.** GraphQL tiene una sola barra, de alto completo junto a la query y las variables, y la
 documentación aparece enfrente de ella esté donde esté.

@@ -1,3 +1,4 @@
+import { EditorRail } from '@mandor/ui';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -14,7 +15,12 @@ function draw(
     targets: OutboundTarget[],
     onSend: (target: OutboundTarget) => void = () => undefined,
 ): void {
-    render(<MessageSend onSend={onSend} targets={() => targets} />, { wrapper: AppProviders });
+    render(
+        <EditorRail label="Editor actions">
+            <MessageSend onSend={onSend} targets={() => targets} />
+        </EditorRail>,
+        { wrapper: AppProviders },
+    );
 }
 
 describe('where a message goes', () => {
@@ -74,6 +80,17 @@ describe('where a message goes', () => {
 
         expect(screen.getByRole('dialog', { name: 'Send through' })).toHaveTextContent(
             'No connections in this workspace',
+        );
+    });
+
+    /** The list opens on the side of the editor, which is the left one while the rail is at the right. */
+    it('opens its list toward the editor', async () => {
+        draw([], vi.fn());
+        fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+        expect(await screen.findByRole('dialog', { name: 'Send through' })).toHaveAttribute(
+            'data-side',
+            'left',
         );
     });
 });

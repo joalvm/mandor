@@ -96,8 +96,7 @@ export async function writeFields(page: Page, fields: RequestFields): Promise<vo
     );
 
     await openSection(page, 'Body');
-    await page.getByRole('combobox', { name: 'Tipo de body' }).click();
-    await page.getByRole('option', { name: 'JSON' }).click();
+    await page.getByRole('button', { name: 'JSON' }).click();
     await writeBody(page, fields.body);
     await saveRequest(page);
 }

@@ -2,6 +2,7 @@ import { parseDocument } from 'yaml';
 import { describe, expect, it } from 'vitest';
 
 import { parseYaml } from '../../src/yaml/parse-yaml.js';
+import { timeBudget } from '../../../../tools/workspace/coverage-clock.mjs';
 
 describe('reading a YAML text, its keys told apart (parse-yaml)', () => {
     it('reads a text with no key twice as the parser does', () => {
@@ -33,6 +34,6 @@ describe('reading a YAML text, its keys told apart (parse-yaml)', () => {
         const document = parseYaml(`x:\n${lines.join('\n')}\n`);
 
         expect(document.errors).toEqual([]);
-        expect(performance.now() - started).toBeLessThan(5_000);
+        expect(performance.now() - started).toBeLessThan(timeBudget(5_000));
     });
 });

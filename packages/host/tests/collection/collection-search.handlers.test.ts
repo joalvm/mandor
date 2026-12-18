@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { mountedWorkspace, WORKSPACE } from './support/mounted-workspace.js';
+import { timeBudget } from '../../../../tools/workspace/coverage-clock.mjs';
 
 const { repo, search } = mountedWorkspace();
 
@@ -72,7 +73,7 @@ describe('searching workspace contents', () => {
         // The 1500 ms CI ceiling leaves load margin over the 224 ms isolated Windows measure;
         // the full parallel suite reached 1010 ms on the same machine.
         // The product threshold remains 150 ms; crossing it is the written entry gate for an index.
-        expect(percentile95).toBeLessThan(1_500);
+        expect(percentile95).toBeLessThan(timeBudget(1_500));
     }, 20_000);
 
     it('cancels the previous query when a newer one starts', async () => {

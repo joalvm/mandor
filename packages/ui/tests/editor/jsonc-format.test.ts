@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { formattedJsonc } from '../../src/editor/jsonc-format.js';
+import { timeBudget } from '../../../../tools/workspace/coverage-clock.mjs';
 
 describe('laying out a jsonc text', () => {
     it('indents every level by four spaces', () => {
@@ -37,7 +38,7 @@ describe('laying out a jsonc text', () => {
         const started = performance.now();
         const laid = formattedJsonc(text);
 
-        expect(performance.now() - started).toBeLessThan(5_000);
+        expect(performance.now() - started).toBeLessThan(timeBudget(5_000));
         expect(laid?.startsWith('[\n    {\n        "id": 1,\n')).toBe(true);
         expect(laid?.endsWith('        "ok": true\n    }\n]')).toBe(true);
     });

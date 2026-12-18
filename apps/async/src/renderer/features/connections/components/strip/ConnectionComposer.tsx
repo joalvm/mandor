@@ -1,39 +1,26 @@
 import { useEditorVariables } from '@mandor/env';
 import { useEditorIssueMessage, useMessages } from '@mandor/i18n';
-import { fireAndForget } from '@mandor/shell';
 import { applyGeneratedPayload, withSchemaToValue } from '@mandor/validate';
-import type {
-    ConnectionTransport,
-    Environment,
-    MessagePayloadType,
-    Variable,
-} from '@mandor/schema';
-import { SchemaPane, useToast, type SchemaPaneHandle, schemaLintOf } from '@mandor/ui';
-import { useMemo, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import type { Environment, MessagePayloadType, Variable } from '@mandor/schema';
+import { SchemaPane, schemaLintOf, useToast } from '@mandor/ui';
+import { useMemo, type PropsWithChildren, type ReactNode } from 'react';
 
 import { payloadLanguage } from '../../../../editor/payload-language.js';
+import { PayloadTypePalette } from '../../../../editor/PayloadTypePalette.js';
 import type { ComposerEvent } from '../../../../events/composer-events-store.js';
 
-import { ComposerFooter } from './ComposerFooter.js';
-
-type ConnectionComposerProps = {
+type ConnectionComposerProps = PropsWithChildren<{
     connectionId: string;
     /** The environment whose variables the payload names, for the editor to tint them. */
     environment: Environment | undefined;
     onVariablesChange: (variables: readonly Variable[]) => void;
     /** The event being composed, or nothing while the composer holds free text. */
     event: ComposerEvent | undefined;
-    /** The event this connection emits to, shown beside the editor when the transport names it. */
-    eventName: string;
-    onEventNameChange: (eventName: string) => void;
-    onExpectAckChange: (enabled: boolean) => void;
     onPayloadChange: (payload: string) => void;
-    onSend: (data: string, eventName: string) => void;
-    /** How the panel reads what the composer holds; the selector writes it. */
+    /** How the panel reads what the composer holds; the palette of the rail writes it. */
     onPayloadTypeChange: (payloadType: MessagePayloadType) => void;
     payloadType: MessagePayloadType;
-    transport: ConnectionTransport;
-};
+}>;
 
 /**
  * The event being composed. The text is the event's own — its file is what the composer edits,
@@ -41,21 +28,18 @@ type ConnectionComposerProps = {
  * the same event held by two views of the connection is one text. The schema is not edited
  * here: it lives in the schema tab beside this one, and this editor reads it to say what the
  * payload already breaks while the body is being written. The body it asks for is one button
- * away, under the same protection every generation of the app walks.
+ * away, under the same protection every generation of the app walks. What is written inside
+ * leads the rail of the editor, ahead of how the payload is read and the tools of the text.
  */
 export function ConnectionComposer({
+    children,
     connectionId,
     environment,
     event,
-    eventName,
-    onEventNameChange,
-    onExpectAckChange,
     onVariablesChange,
     onPayloadChange,
-    onSend,
     onPayloadTypeChange,
     payloadType,
-    transport,
 }: ConnectionComposerProps): ReactNode {
     const messages = useMessages('connections');
     const issueMessage = useEditorIssueMessage();
@@ -63,7 +47,6 @@ export function ConnectionComposer({
     // apps, shares the question.
     const replaceWords = useMessages('editor');
     const toast = useToast();
-    const paneRef = useRef<SchemaPaneHandle>(null);
     const variables = useEditorVariables({ environment, onVariablesChange });
     // Only a payload declared as JSON has a schema to generate from.
     const json = payloadType === 'json';
@@ -98,21 +81,11 @@ export function ConnectionComposer({
         });
     }
 
-    function onKeyDown(keyEvent: KeyboardEvent<HTMLDivElement>): void {
-        if (keyEvent.key !== 'Enter' || (!keyEvent.ctrlKey && !keyEvent.metaKey)) {
-            return;
-        }
-
-        keyEvent.preventDefault();
-        onSend(payload, eventName);
-    }
-
     return (
         <div
             aria-label={messages('composer')}
             className="flex h-full min-h-0 flex-col"
             data-part="composer"
-            onKeyDown={onKeyDown}
             role="group"
         >
             <SchemaPane
@@ -127,28 +100,27 @@ export function ConnectionComposer({
                 }}
                 labels={{
                     editor: messages('payloadEditor'),
+                    // The format the user declared is what decides: the button does not read the text.
+                    format: json ? replaceWords('format') : undefined,
                     generate: messages('generateFromSchema'),
+                    rail: replaceWords('rail'),
                 }}
                 onGenerate={json ? onGenerateFromSchemaClick : undefined}
                 options={options}
-                ref={paneRef}
-            />
+            >
+                {children}
+                <PayloadTypePalette
+                    label={messages('composerLanguage')}
+                    names={{
+                        binary: messages('composerLanguageBinary'),
+                        json: messages('composerLanguageJson'),
+                        text: messages('composerLanguageText'),
+                    }}
+                    onValueChange={onPayloadTypeChange}
+                    payloadType={payloadType}
+                />
+            </SchemaPane>
             {variables.popover}
-            <ComposerFooter
-                eventName={eventName}
-                expectAckEnabled={event?.expectAck?.enabled ?? false}
-                onBeautify={() => {
-                    // Formatting is an edit of the editor's own: it lands in its undo, keeps the
-                    // comments and templates where they were, and reaches the draft by the road
-                    // every keystroke takes.
-                    fireAndForget(paneRef.current?.editor?.run('format'));
-                }}
-                onEventNameChange={onEventNameChange}
-                onExpectAckChange={onExpectAckChange}
-                onPayloadTypeChange={onPayloadTypeChange}
-                payloadType={payloadType}
-                transport={transport}
-            />
         </div>
     );
 }

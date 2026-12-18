@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { SchemaSettings } from '../../../src/components/editor/SchemaSettings.js';
+import { EditorRail } from '../../../src/components/rail/EditorRail.js';
 import { TooltipProvider } from '../../../src/components/tooltip/TooltipProvider.js';
 
 const LABELS = {
@@ -19,7 +20,9 @@ const LABELS = {
 function open(text: string, onChange = vi.fn()): typeof onChange {
     render(
         <TooltipProvider delayDuration={0}>
-            <SchemaSettings labels={LABELS} onChange={onChange} text={text} />
+            <EditorRail label="Editor actions">
+                <SchemaSettings labels={LABELS} onChange={onChange} text={text} />
+            </EditorRail>
         </TooltipProvider>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Schema options' }));

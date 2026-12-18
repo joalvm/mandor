@@ -5,6 +5,9 @@ import type { WritingDirection } from '../../hooks/useWritingDirection.js';
 /** Which way the second half sits: beside the first, or under it. */
 export type SplitDirection = 'column' | 'row';
 
+/** The edge of the pane the first half stands at: where it starts, or the one it ends at. */
+export type SplitLead = 'end' | 'start';
+
 /** What a divider reads of the pointer: where it is on the screen. */
 type PointerSpot = Pick<PointerEvent<HTMLElement>, 'clientX' | 'clientY'>;
 
@@ -68,9 +71,22 @@ const AXES_BY_WRITING: Record<WritingDirection, Record<SplitDirection, SplitAxis
     rtl: { column: SPLIT_AXES.column, row: ROW_FROM_THE_RIGHT },
 };
 
-/** The axis of a split in a window that reads one way or the other: only a row turns round. */
-export function splitAxisOf(direction: SplitDirection, writing: WritingDirection): SplitAxis {
-    return AXES_BY_WRITING[writing][direction];
+/** A first half that stands at the end is measured from where a window read the other way starts. */
+const WRITING_FROM_THE_LEAD: Record<SplitLead, Record<WritingDirection, WritingDirection>> = {
+    end: { ltr: 'rtl', rtl: 'ltr' },
+    start: { ltr: 'ltr', rtl: 'rtl' },
+};
+
+/**
+ * The axis of a split in a window that reads one way or the other: only a row turns round. With
+ * the first half at the end the row turns round again, since its size is counted from the other edge.
+ */
+export function splitAxisOf(
+    direction: SplitDirection,
+    writing: WritingDirection,
+    lead: SplitLead = 'start',
+): SplitAxis {
+    return AXES_BY_WRITING[WRITING_FROM_THE_LEAD[lead][writing]][direction];
 }
 
 /** How far into its box the pointer stands, counted from the edge the box starts at. */

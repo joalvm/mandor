@@ -164,9 +164,7 @@ describe('the response beside a request, with its ResponseActions', () => {
         fireEvent.mouseDown(tab);
 
         expect(screen.getByRole('region', { name: 'Received 200 · 1 problem' })).toBeVisible();
-        expect(screen.getByRole('combobox', { name: 'Example of the schema' })).toHaveTextContent(
-            'Lista',
-        );
+        expect(screen.getByRole('button', { name: 'Example of the schema' })).toBeVisible();
 
         fireEvent.click(screen.getByRole('button', { name: 'Generate from the response' }));
 

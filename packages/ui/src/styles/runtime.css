@@ -245,6 +245,16 @@ textarea,
     grid-template-rows: attr(data-position type(<percentage>), 50%) minmax(0, 1fr);
 }
 
+/* A first half that leads from the end: the share is the last track and the first half is
+   drawn there, though it stays first in the tree. Stacked, the pane never carries `data-lead`. */
+[data-part='split-pane'][data-lead='end'] {
+    grid-template-columns: minmax(0, 1fr) attr(data-position type(<percentage>), 50%);
+}
+
+[data-part='split-pane'][data-lead='end'] > :first-child {
+    order: 2;
+}
+
 /* A closed second half leaves the first the whole pane, stacked or not: stated after both
    shapes, so it wins over either. */
 [data-part='split-pane'][data-collapsed] {
@@ -326,6 +336,17 @@ textarea,
 [data-gap='gutter'] > [data-part='split-handle'] {
     inset-inline-start: calc(
         attr(data-position type(<percentage>), 50%) + var(--mandor-gap-gutter) / 2 - 2px
+    );
+}
+
+/* The line lies over the boundary of the share, counted from the other edge. */
+[data-lead='end'] > [data-part='split-handle'] {
+    inset-inline-start: calc(100% - attr(data-position type(<percentage>), 50%) - 4px);
+}
+
+[data-lead='end'][data-gap='gutter'] > [data-part='split-handle'] {
+    inset-inline-start: calc(
+        100% - attr(data-position type(<percentage>), 50%) - var(--mandor-gap-gutter) / 2 - 2px
     );
 }
 
@@ -1085,4 +1106,12 @@ textarea,
     position: absolute;
     inset-block-end: calc(100% + var(--mandor-gap-control));
     inset-inline-end: 0;
+}
+
+/* The last stretch of a trail that is written in place: as wide as its text, never narrower than
+   a short name. */
+[data-part='breadcrumbs-field'] {
+    field-sizing: content;
+    font-weight: 550;
+    min-width: 64px;
 }

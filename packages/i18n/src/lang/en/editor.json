@@ -69,5 +69,7 @@
     "replacePayloadTitle": "The current body has changes of its own",
     "replaceSchema": "Replace",
     "replaceSchemaDetail": "The current schema says more than the body can rebuild.",
-    "replaceSchemaTitle": "The current schema carries restrictions"
+    "replaceSchemaTitle": "The current schema carries restrictions",
+    "rail": "Editor actions",
+    "format": "Format"
 }

@@ -4,14 +4,16 @@ import {
     bodyFilePathSchema,
     type Environment,
     type RequestBody,
+    type RequestBodyType,
     type Variable,
 } from '@mandor/schema';
-import { schemaLintOf, type CodeEditorHandle } from '@mandor/ui';
-import { useMemo, useRef, useState } from 'react';
+import { EditorRailFrame, schemaLintOf, type CodeEditorHandle } from '@mandor/ui';
+import { useMemo, useRef, useState, type PropsWithChildren } from 'react';
 
 import { bodyFileOf } from '../../lib/body-file.js';
 import { bodyAfterKindChange } from './body-kinds.js';
-import { RequestBodyBand } from './RequestBodyBand.js';
+import { RequestBodyChoices } from './RequestBodyChoices.js';
+import { RequestBodyRail } from './RequestBodyRail.js';
 import { RequestBodyView } from './RequestBodyView.js';
 
 type RequestBodyEditorProps = {
@@ -79,32 +81,50 @@ export function RequestBodyEditor({
         }
     }
 
+    const onTypeChange = (type: RequestBodyType) => {
+        onChange(bodyAfterKindChange(body, type));
+    };
+
     return (
-        <div
-            className="flex h-full min-h-0 flex-col gap-gap-control"
-            data-part="request-body-editor"
-        >
-            <RequestBodyBand
-                editor={editor}
-                onGenerate={onGenerate}
-                onTypeChange={(type) => {
-                    onChange(bodyAfterKindChange(body, type));
-                }}
-                type={body.type}
-            />
-            <RequestBodyView
-                body={body}
-                editor={editor}
-                environment={environment}
-                file={file}
-                modelKey={modelKey}
-                onChange={onChange}
-                onFileChange={onFileChange}
-                onVariablesChange={onVariablesChange}
-                options={options}
-                type={body.type}
-            />
+        <div className="h-full min-h-0" data-part="request-body-editor">
+            <RequestBodyFrame onTypeChange={onTypeChange} type={body.type}>
+                <RequestBodyView
+                    body={body}
+                    editor={editor}
+                    environment={environment}
+                    file={file}
+                    modelKey={modelKey}
+                    onChange={onChange}
+                    onFileChange={onFileChange}
+                    onVariablesChange={onVariablesChange}
+                    options={options}
+                    type={body.type}
+                />
+                <RequestBodyRail
+                    editor={editor}
+                    onGenerate={onGenerate}
+                    onTypeChange={onTypeChange}
+                    type={body.type}
+                />
+            </RequestBodyFrame>
             {variables.popover}
         </div>
     );
+}
+
+type RequestBodyFrameProps = PropsWithChildren<{
+    onTypeChange: (type: RequestBodyType) => void;
+    type: RequestBodyType;
+}>;
+
+/**
+ * The frame of the body: the view of the kind and its rail, side by side. A request without a
+ * body has neither: it offers the kinds to start from, and the frame appears with the one chosen.
+ */
+function RequestBodyFrame({ children, onTypeChange, type }: RequestBodyFrameProps) {
+    if (type === 'none') {
+        return <RequestBodyChoices onChoose={onTypeChange} />;
+    }
+
+    return <EditorRailFrame>{children}</EditorRailFrame>;
 }

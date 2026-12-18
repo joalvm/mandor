@@ -8,7 +8,7 @@ import {
 } from '@mandor/schema';
 import { shellStore } from '@mandor/shell';
 import { editorAt } from '@mandor/ui/testing/editors-in';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RequestSections } from '../../../../src/renderer/features/requests/components/panel/RequestSections.js';
@@ -82,6 +82,24 @@ describe('the sections of a GraphQL request (GraphqlSections)', () => {
 
         expect(onChange).toHaveBeenLastCalledWith({
             graphql: { operationName: 'B', query: TWO, variables: '' },
+        });
+    });
+
+    /** GraphqlRail: one rail the height of the operation, with the documentation one button away. */
+    it('draws the query edge to edge, with its documentation as a button of the rail', async () => {
+        draw();
+        await lazyLoaded(GRAPHQL_SECTIONS);
+
+        const rail = await screen.findByRole('toolbar', { name: 'Editor actions' });
+        const query = rail.closest('[data-part="request-query"]');
+
+        expect(query).not.toBeNull();
+        expect(query?.closest('[data-part="request-section-body"]')).toBeNull();
+        await waitFor(() => {
+            expect(within(rail).getByRole('button', { name: 'Documentation' })).toHaveAttribute(
+                'aria-pressed',
+                'true',
+            );
         });
     });
 

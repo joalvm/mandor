@@ -2,7 +2,7 @@ import { useMessages } from '@mandor/i18n';
 import { FORMAT_BYTES } from '@mandor/ipc';
 import type { HttpResponse } from '@mandor/schema';
 import { useCopyText } from '@mandor/shell';
-import { EmptyState } from '@mandor/ui';
+import { EditorRailFrame, EmptyState } from '@mandor/ui';
 import { useEffect, useMemo } from 'react';
 
 import { useBodyShow } from './hooks/useBodyShow.js';
@@ -11,7 +11,8 @@ import { useSaveBody } from './hooks/useSaveBody.js';
 import { charsetOf, textSampleOf } from './lib/body-bytes.js';
 import { bodyContentOf } from './lib/body-content.js';
 import { bodyKindOf, contentTypeOf, declaredTypeOf } from './lib/body-views.js';
-import { ResponseBodyBand } from './ResponseBodyBand.js';
+import { ResponseBodyNote } from './ResponseBodyNote.js';
+import { ResponseBodyRail } from './ResponseBodyRail.js';
 import { ResponseBodyView } from './ResponseBodyView.js';
 
 type ResponseBodyProps = {
@@ -75,39 +76,45 @@ export function ResponseBody({ resource, response }: ResponseBodyProps) {
 
     return (
         <div className="flex h-full min-h-0 min-w-0 flex-col" data-part="response-body">
-            <ResponseBodyBand
-                actions={{
-                    copy:
-                        content.text === ''
-                            ? null
-                            : () => {
-                                  copy(content.text);
-                              },
-                    loadMore,
-                    save,
-                    setFormat,
-                    setPreview,
-                    setWrap,
-                }}
-                progress={{ laidOut, loaded: body.bytes.length, total: body.total }}
-                show={{
-                    format,
-                    preview: previewable ? preview : null,
-                    wrap: preview || format === 'hex' ? null : wrap,
-                }}
-            />
             <BodyError error={body.error} />
             <div className="min-h-0 flex-1">
-                <ResponseBodyView
-                    content={content}
-                    format={format}
-                    modelKey={`response-body-${resource}`}
-                    onNearEnd={loadMore}
-                    preview={preview}
-                    total={body.total}
-                    wrap={wrap}
-                />
+                <EditorRailFrame>
+                    <div className="min-h-0 min-w-0" data-part="response-body-view">
+                        <ResponseBodyView
+                            content={content}
+                            format={format}
+                            modelKey={`response-body-${resource}`}
+                            onNearEnd={loadMore}
+                            preview={preview}
+                            total={body.total}
+                            wrap={wrap}
+                        />
+                    </div>
+                    <ResponseBodyRail
+                        actions={{
+                            copy:
+                                content.text === ''
+                                    ? null
+                                    : () => {
+                                          copy(content.text);
+                                      },
+                            save,
+                            setFormat,
+                            setPreview,
+                            setWrap,
+                        }}
+                        show={{
+                            format,
+                            preview: previewable ? preview : null,
+                            wrap: preview || format === 'hex' ? null : wrap,
+                        }}
+                    />
+                </EditorRailFrame>
             </div>
+            <ResponseBodyNote
+                onLoadMore={loadMore}
+                progress={{ laidOut, loaded: body.bytes.length, total: body.total }}
+            />
         </div>
     );
 }

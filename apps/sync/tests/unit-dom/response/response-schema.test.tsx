@@ -80,15 +80,22 @@ describe('the schema an answer answers to (ResponseSchema)', () => {
         expect(onGenerate).toHaveBeenCalledOnce();
     });
 
-    it('names the example it belongs to, and offers the others of the status', async () => {
+    it('offers the other examples of the status from its rail, with the chosen one marked', async () => {
         const { onChoose } = draw();
-        const choice = screen.getByRole('combobox', { name: 'Example of the schema' });
+        const choice = screen.getByRole('button', { name: 'Example of the schema' });
 
-        expect(choice).toHaveTextContent('Lista');
+        fireEvent.keyDown(choice, { key: 'Enter' });
 
-        fireEvent.keyDown(choice, { key: 'ArrowDown' });
-        fireEvent.click(await screen.findByRole('option', { name: 'Paginado' }));
+        expect(await screen.findByRole('menuitemradio', { name: 'Lista' })).toBeChecked();
+
+        fireEvent.click(screen.getByRole('menuitemradio', { name: 'Paginado' }));
 
         expect(onChoose).toHaveBeenCalledWith('paginado');
+    });
+
+    it('has no list to open when the status has one example only', () => {
+        draw({ examples: [{ key: 'lista', name: 'Lista' }] });
+
+        expect(screen.queryByRole('button', { name: 'Example of the schema' })).toBeNull();
     });
 });

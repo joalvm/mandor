@@ -62,6 +62,7 @@ sola app cita su fila en el PR. Fila nueva = decisión nueva, con motivo.
 | Iniciativa                | ambos lados hablan cuando quieren                                                                                                                                                               | solo el cliente inicia                                                          |
 | Correlación               | no existe por defecto; hay que fabricarla                                                                                                                                                       | intrínseca: la respuesta es de su request                                       |
 | Item de colección         | mensaje sin destino, frame entero; lo pone la conexión activa                                                                                                                                   | request con destino propio                                                      |
+| Botón de enviar           | primero en la barra del editor: el mensaje no tiene destino propio                                                                                                                              | en la barra de la URL, junto al destino                                         |
 | `{{var}}` resuelve contra | entorno de la conexión                                                                                                                                                                          | entorno del workspace                                                           |
 | Cancelar                  | desconectar, y se decide si reconecta                                                                                                                                                           | abortar; no hay nada que reconectar                                             |
 | Fin de la operación       | no hay: ventana de espera y timeout                                                                                                                                                             | la respuesta, o el timeout                                                      |
@@ -547,10 +548,11 @@ public`). Al aprobar, la corrida encuentra esos mismos bytes en npm y solo crea 
 
 - Una release de una app espera a la anterior de la misma app; `feed-rollback` también.
 - Los tags de versión y de feed no se mueven ni se borran (ruleset del repo).
-- **Entrada a `main`.** Un PR se fusiona encolándolo (`gh pr merge <n> --squash --auto`): la merge
-  queue de GitHub prueba la fusión exacta con Linux, Windows y macOS, y `main` solo recibe lo que
-  pasó (ruleset en `.github/rulesets/main.json`; el PR corre Linux, y `ci:full` pide la corrida
-  de la cola).
+- **Entrada a `main`.** Un PR se fusiona encolándolo: «Merge when ready», o la mutación
+  `enqueuePullRequest` de GraphQL (`gh pr merge` no encola: pasa por el auto-merge, apagado en el
+  repo). La merge queue de GitHub prueba la fusión exacta con Linux, Windows y macOS, y `main`
+  solo recibe lo que pasó (ruleset en `.github/rulesets/main.json`; el PR corre Linux, y
+  `ci:full` pide la corrida de la cola).
 - **Rollback**: `feed-rollback` con la app y una release anterior vuelve a ofrecer sus archivos de
   actualización, con la misma aprobación. Quien no actualizó deja de ver la mala; quien ya la
   tiene la conserva hasta la release siguiente, porque el updater nunca baja de versión. La
@@ -671,6 +673,17 @@ design` comprueba marcado y tokens. Estándar de interfaz e iconos: skills `ui-d
 - Marco y tarjetas: la ventana es `surface-frame` y cada zona una `Card` (`surface-card`) con hueco
   de 8 y radio de 10. Request y Realtime parten su item en tres tarjetas con nombre (destino,
   request o mensaje, respuesta o actividad); lo que se parte dentro de una tarjeta sigue pegado.
+- Barra de botones del editor: una columna de botones a un lado del editor, vertical y de un solo
+  `Toolbar` (las flechas la recorren, Tab la cruza de una vez). Va a la derecha o a la izquierda
+  según el ajuste `editor.railSide`, el mismo en las dos apps y en todos los editores; sin
+  proveedor va a la derecha y sin menú. Mide por su propio ancho, por contenedor: 28, 32 o 36 px
+  de botón, con hueco y radio que salen de él. Tooltips y paletas se abren hacia el editor, nunca
+  sobre la barra. Se mueve de lado desde Ajustes o con clic derecho sobre ella. En GraphQL la
+  barra es una sola, de alto completo junto a la query y las variables, y la documentación se
+  abre del lado contrario a la barra, con su botón al final de ella.
+  El body de la respuesta de Request la usa para formato, vista previa, ajuste de líneas, copiar y
+  guardar; al pie lleva una línea con cuánto llegó y «Cargar más», que desaparece cuando el body
+  está entero y ordenado.
 - Pestañas de la rejilla: inactiva sin relleno, activa con `surface-tab-active`, nunca acento.
 - Foco sin anillo exterior: `data-focus-frame` recolorea un borde propio de 1 px. Un control se
   rellena (`surface-control`) con borde transparente que el foco recolorea y el error pinta.
@@ -681,7 +694,7 @@ design` comprueba marcado y tokens. Estándar de interfaz e iconos: skills `ui-d
   avisos como tarjetas de 380 px apiladas de a tres. Ajustes es una lista, sin cajas.
 - Ajustes iguales en las dos apps: General (interfaz: preguntar antes de cerrar sin guardar,
   abrir siempre en pestaña nueva, pestañas cerradas que se recuerdan; editor: fuente, tamaño,
-  sangría, cierre de llaves y ajuste de línea), Temas, lo propio de cada app (defaults y
+  sangría, cierre de llaves, ajuste de línea y lado de la barra de botones), Temas, lo propio de cada app (defaults y
   retención), Scripts, Proxy, Certificados, Actualizaciones, Atajos y Acerca de. Acerca de no
   lleva título: la marca y el nombre de la app lo encabezan, debajo versión, runtimes, sistema y
   arquitectura, copiar informe, copiar diagnóstico, reportar un problema, sitio y licencias.
