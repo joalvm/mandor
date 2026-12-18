@@ -1,4 +1,4 @@
-import { operationEndOf, type ActivityRecord } from '@mandor/ipc';
+import { localEndOf, operationEndOf, type ActivityRecord } from '@mandor/ipc';
 
 import type { FollowedRecord } from '../activity/activity-entry.js';
 import { liveOperationsStore } from './live-operations-store.js';
@@ -8,7 +8,7 @@ import { liveOperationsStore } from './live-operations-store.js';
  * operation it lost, which goes out the other way and says nothing to the server.
  */
 function isFollowed(record: ActivityRecord): boolean {
-    return record.direction === 'in' || record.graphql?.message === 'lost';
+    return record.direction === 'in' || localEndOf(record) !== undefined;
 }
 
 /** What the window knows of the operation a frame belongs to: its name, and whether it already ended. */

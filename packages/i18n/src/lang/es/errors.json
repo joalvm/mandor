@@ -58,6 +58,8 @@
     "ws-open-tls": "No se pudo verificar la conexión segura. Revisa el certificado.",
     "ws-open-timeout": "El servidor no respondió a tiempo.",
     "ws-open-rejected": "El servidor rechazó la conexión. Revisa la URL, los headers y la autenticación.",
+    "ws-keepalive-expired": "El servidor dejó de responder al latido.",
+    "ws-message-too-large": "Llegó un mensaje mayor que el límite de la conexión.",
     "ws-connection-lost": "Se perdió la conexión con el servidor.",
     "ws-send-failed": "No se pudo enviar el mensaje porque el socket no está abierto.",
     "ws-url-scheme": "Esta dirección no encaja con el tipo de conexión: WebSocket y GraphQL usan direcciones ws o wss; Socket.IO usa http o https.",

@@ -14,7 +14,7 @@ import { resolveText } from '@mandor/vars';
 
 import { connectionPlaceOf, type ConnectionScriptDeps } from './before-connect.js';
 import { blankNote, noteOfChain, type ConnectionEvent, type EventNote } from './event-note.js';
-import type { OpenedSocket } from './open-socket.js';
+import type { OpenedSocket } from './port-socket.js';
 import type { SocketSendRequest } from './socket-manager.js';
 
 /** A frame that arrived, as an `onMessage` reads it: no text for bytes or for one too large. */

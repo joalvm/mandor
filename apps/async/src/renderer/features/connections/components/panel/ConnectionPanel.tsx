@@ -40,7 +40,7 @@ export function ConnectionPanel({ connectionId, resource }: ConnectionPanelProps
     const toast = useToast();
     const scope = useWorkspaceScope();
     const environments = useStore(envStore, (state) => state.environments);
-    const { connection, openedAt, timeline, wsState } = useConnectionPanelState(
+    const { connection, dialedElsewhere, openedAt, timeline, wsState } = useConnectionPanelState(
         connectionId,
         resource,
     );
@@ -81,7 +81,7 @@ export function ConnectionPanel({ connectionId, resource }: ConnectionPanelProps
     }
 
     // A plain function, so it can wait for the guard: the actions act on a connection that is.
-    const { onConnectWithoutScripts, onSend, onToggle } = connectionActions({
+    const { onConnectWithoutScripts, onReconnect, onSend, onToggle } = connectionActions({
         composerEvent,
         connection,
         connectionId,
@@ -103,10 +103,12 @@ export function ConnectionPanel({ connectionId, resource }: ConnectionPanelProps
         >
             <Card aria-label={messages('urlLabel')} size="content">
                 <ConnectionToolbar
+                    dialedElsewhere={dialedElsewhere}
                     environment={environment}
                     environmentId={connection.environmentId ?? null}
                     environments={environments}
                     onEnvironmentChange={onEnvironmentChange}
+                    onReconnect={onReconnect}
                     onToggle={onToggle}
                     onTransportChange={onTransportChange}
                     onUrlChange={onUrlChange}

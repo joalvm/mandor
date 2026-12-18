@@ -5,15 +5,9 @@ import { asyncBridge } from '../../../app/async-bridge.js';
 import { connectionDefaultsStore } from '../connection-defaults-store.js';
 import { connectionsStore } from '../connections-store.js';
 
+import { dialedTargetOf, paramsOf } from './dialed-target.js';
 import { openOptionsOf } from './open-options.js';
 import type { WorkspaceScope } from './workspace-scope.js';
-
-/** The params travel as the wire needs them: what they say, and whether they are on. */
-function paramsOf(
-    lines: readonly RequestLine[],
-): { enabled: boolean; key: string; value: string }[] {
-    return lines.map((line) => ({ enabled: line.enabled, key: line.key, value: line.value }));
-}
 
 /**
  * The headers travel as the handshake sends them: the ones switched on, by name. A name written
@@ -47,6 +41,8 @@ export async function openSocket(
     // The person asked, or the network did for them: either way the connection is no longer waiting.
     connectionsStore.getState().setRevivable(connection.id, false);
     await settlePendingWrites();
+    // Before the open: the pushes of state arrive while it waits, and the bar reads this with them.
+    connectionsStore.getState().setDialed(connection.id, dialedTargetOf(connection));
 
     const opened = await asyncBridge.ws.open({
         connectionId: connection.id,
@@ -66,8 +62,10 @@ export async function openSocket(
         ...openOptionsOf(connection, connectionDefaultsStore.getState().defaults),
     });
 
-    // A cancel is the person's own: they closed it or opened it again, and nothing failed.
+    // A cancel is the person's own: they closed it or opened it again, and nothing failed. It may
+    // have been replaced by another open that already left its own target, so it leaves that one.
     if (!opened.ok && opened.error.code !== 'ws-open-cancelled') {
+        connectionsStore.getState().setDialed(connection.id, undefined);
         connectionsStore
             .getState()
             .setConnectionError(connection.id, opened.error.code, opened.error.message);

@@ -9,7 +9,7 @@ import {
 } from './connection-scripts.js';
 import type { ConnectionEvent, EventNote } from './event-note.js';
 import { newMessageScriptQueue, type MessageQueueDeps } from './message-script-queue.js';
-import type { OpenedSocket } from './open-socket.js';
+import type { OpenedSocket } from './port-socket.js';
 import type { SocketSendRequest } from './socket-manager.js';
 
 export type ScriptEventsDeps = {

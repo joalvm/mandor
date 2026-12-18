@@ -4,6 +4,7 @@ import type { Duplex } from 'node:stream';
 
 import { expect, test, vi } from 'vitest';
 
+import { KeepaliveExpiredError } from '../../src/client/keepalive-expired-error.js';
 import { WsClient } from '../../src/client/ws-client.js';
 import type { WsClientState } from '../../src/client/ws-client-state.js';
 
@@ -58,9 +59,10 @@ async function startMuteServer(): Promise<{ url: string; close: () => Promise<vo
     };
 }
 
-test('takes a mute line for dropped, and the socket reports the close', async () => {
+test('takes a mute line for dropped, says why, and the socket reports the close', async () => {
     const mute = await startMuteServer();
     const states: WsClientState[] = [];
+    const errors: { error: unknown; state: WsClientState | undefined }[] = [];
     const client = new WsClient(
         mute.url,
         {
@@ -69,7 +71,9 @@ test('takes a mute line for dropped, and the socket reports the close', async ()
             },
             onMessage: () => undefined,
             onClose: () => undefined,
-            onError: () => undefined,
+            onError: (error) => {
+                errors.push({ error, state: states.at(-1) });
+            },
         },
         { keepalive: { intervalMs: 50, pongTimeoutMs: 100 } },
     );
@@ -84,6 +88,10 @@ test('takes a mute line for dropped, and the socket reports the close', async ()
     );
 
     expect(states).toEqual(['connecting', 'open', 'closed']);
+    // The cause comes first, while the socket still reads as open: the close that follows is ours.
+    expect(errors).toEqual([
+        { error: expect.any(KeepaliveExpiredError) as unknown, state: 'open' },
+    ]);
     client.dispose();
     await mute.close();
 });

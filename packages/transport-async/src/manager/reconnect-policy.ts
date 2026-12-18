@@ -78,6 +78,22 @@ export function scheduleRetry(
 }
 
 /**
+ * Starts the open of an attempt, now. Answers whether the connection had opened before, which
+ * makes this one a return and not the first open.
+ */
+export function beginOpen(
+    connection: Pick<RetryableConnection, 'openedAt' | 'openedOnce'>,
+    now: number,
+): boolean {
+    const reopened = connection.openedOnce;
+
+    connection.openedOnce = true;
+    connection.openedAt = now;
+
+    return reopened;
+}
+
+/**
  * Closes the open of the attempt: one that lasted starts the count again, a short one keeps
  * counting toward the limit. Answers whether the attempt had opened, which makes its close a drop.
  */

@@ -228,6 +228,23 @@ describe('ConnectionManager reconnect', () => {
         flapping.close();
     });
 
+    it('a connection with no retries is not left for the window to revive', async () => {
+        server = await startEchoServer();
+        const watched = watchManager({
+            reconnect: { baseMs: 0, ceilingMs: 0, maxAttempts: 0, spread: 0 },
+        });
+
+        await watched.manager.open({ ...WS_OPEN, connectionId: 'gateway', url: server.url });
+        await server.close();
+        server = undefined;
+        await waitFor(() => {
+            expect(watched.states.at(-1)?.state).toBe('error');
+        });
+
+        expect(watched.states.filter((push) => push.exhausted !== undefined)).toEqual([]);
+        watched.manager.disposeAll();
+    });
+
     it('does not mark exhausted the end of a connection the user closed', async () => {
         server = await startEchoServer();
         const watched = watchManager({ reconnect: NO_RECONNECT });

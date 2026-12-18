@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+    beginOpen,
     DEFAULT_RECONNECT_POLICY,
     endOpen,
     reconnectDelay,
@@ -65,6 +66,17 @@ describe('DEFAULT_RECONNECT_POLICY', () => {
             maxAttempts: 5,
             spread: 0.2,
         });
+    });
+});
+
+describe('beginOpen', () => {
+    it('says the first open is not a return, and the next one is', () => {
+        const connection = { openedAt: undefined, openedOnce: false };
+
+        expect(beginOpen(connection, 7_000)).toBe(false);
+        expect(connection).toEqual({ openedAt: 7_000, openedOnce: true });
+        expect(beginOpen(connection, 9_000)).toBe(true);
+        expect(connection.openedAt).toBe(9_000);
     });
 });
 

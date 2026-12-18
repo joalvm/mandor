@@ -19,7 +19,9 @@ import type { NetworkFor, ReadSecretValue } from '@mandor/runner';
 import type { ActivityRecorder } from '../record/activity-recorder.js';
 import type { ConnectionScriptDeps } from './before-connect.js';
 import type { EventNote } from './event-note.js';
-import { openSocket, type OpenedSocket, type OpeningEnd } from './open-socket.js';
+import { openSocket } from './open-socket.js';
+import type { OpeningEnd } from './opening-slot.js';
+import type { OpenedSocket } from './port-socket.js';
 import type { AssertSocketUrl } from './resolve-ws-open.js';
 import { resolveWsSend } from './resolve-ws-send.js';
 import { retryNowSocket } from './retry-now-socket.js';
@@ -232,14 +234,11 @@ async function closeSocket(deps: CloseDeps, raw: unknown): Promise<Result<Empty>
     }
 
     const id = request.data.connectionId;
-    // The script still running before the open stops here: the socket it was for never opens.
-    const running = deps.opening.get(id);
 
-    running?.abort('closed' satisfies OpeningEnd);
-
-    if (running !== undefined) {
-        deps.opening.delete(id);
-    }
+    // The script still running before the open stops here: the socket it was for never opens. It
+    // stays in the slot until it ends itself, so an open that begins meanwhile is the one that
+    // replaces it, and the stopped one can tell it is no longer the latest.
+    deps.opening.get(id)?.abort('closed' satisfies OpeningEnd);
 
     deps.events.ended(id);
 

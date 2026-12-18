@@ -222,4 +222,45 @@ describe('a close or another open while the script runs', () => {
             await tickets.close();
         }
     });
+
+    it('keeps the state of the open that came after a close while the old script still runs', async () => {
+        const tickets = await ticketServer();
+        const slow = before(`await mandor.sendRequest({ url: '${tickets.url}/slow' });`);
+
+        try {
+            const first = sockets.open({
+                transport: 'websocket',
+                template: { url: echo.url },
+                ...slow,
+            });
+
+            await waitFor(() => {
+                expect(tickets.asked()).toBe(1);
+            });
+
+            // Both calls leave before the old script gets to settle: the close and the new open
+            // are told in the same turn.
+            const closing = sockets.close();
+            const second = sockets.open({
+                transport: 'websocket',
+                template: { url: echo.url },
+                ...slow,
+            });
+
+            await expect(first).resolves.toMatchObject({ error: { code: 'ws-open-cancelled' } });
+            await closing;
+            await waitFor(() => {
+                expect(tickets.asked()).toBe(2);
+            });
+
+            // The old open ended after the new one began: it tells the tab nothing.
+            expect(sockets.states()).toEqual(['connecting', 'connecting']);
+
+            await sockets.close();
+            await expect(second).resolves.toMatchObject({ error: { code: 'ws-open-cancelled' } });
+            expect(sockets.states().at(-1)).toBe('closed');
+        } finally {
+            await tickets.close();
+        }
+    });
 });
