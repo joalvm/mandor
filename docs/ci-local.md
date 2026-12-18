@@ -43,14 +43,14 @@ El PR corre Linux. La cola, que prueba la fusión exacta antes de que llegue a `
 además Windows y macOS, según el alcance. La etiqueta `ci:full` pide en el PR lo mismo que
 correrá la cola; se lee al empezar la corrida, así que se pone y se relanza el workflow.
 
-| Job                               | Qué corre                                     | Cuándo                                                   |
-| --------------------------------- | --------------------------------------------- | -------------------------------------------------------- |
-| `checks (ubuntu-latest)`          | `npm run verify:checks`                       | siempre                                                  |
-| `tests and build (ubuntu-latest)` | `npm run verify:tests-build`; guarda el build | siempre                                                  |
-| `e2e (ubuntu-latest)`             | e2e de las dos apps sobre el build de Linux   | el cambio toca algo más que prosa, tras Linux en verde   |
-| `verify (windows-latest)`         | `npm run test:node`                           | cola o `ci:full`, tras Linux en verde                    |
-| `e2e <app> (windows-latest)`      | e2e de la app, cada una en su runner          | cola o `ci:full`, y el cambio toca algo más que prosa    |
-| `e2e <app> (macos-latest)`        | lo mismo                                      | cola o `ci:full`, y la app toca el sistema o `e2e:macos` |
+| Job                               | Qué corre                                            | Cuándo                                                   |
+| --------------------------------- | ---------------------------------------------------- | -------------------------------------------------------- |
+| `checks (ubuntu-latest)`          | `npm run verify:checks`                              | siempre                                                  |
+| `tests and build (ubuntu-latest)` | `npm run test:ci` y `npm run build`; guarda el build | siempre                                                  |
+| `e2e (ubuntu-latest)`             | e2e de las dos apps sobre el build de Linux          | el cambio toca algo más que prosa, tras Linux en verde   |
+| `verify (windows-latest)`         | `npm run test:node`                                  | cola o `ci:full`, tras Linux en verde                    |
+| `e2e <app> (windows-latest)`      | e2e de la app, cada una en su runner                 | cola o `ci:full`, y el cambio toca algo más que prosa    |
+| `e2e <app> (macos-latest)`        | lo mismo                                             | cola o `ci:full`, y la app toca el sistema o `e2e:macos` |
 
 - El alcance lo calcula `tools/ci/changed-scope.mjs`. Prosa (`docs/`, `skills/`, `*.md`) no abre
   ninguna ventana, ni el sitio público (`site/`, `tools/site/`, sus tests y `pages.yml`), ni la
@@ -63,6 +63,10 @@ correrá la cola; se lee al empezar la corrida, así que se pone y se relanza el
 - Un job saltado por su condición cuenta como superado: lo decidió su condición. `gate` es el único
   check del workflow, así que un job se añade, se renombra o se reparte sin tocar el ruleset
   (`.github/rulesets/main.json`, la fuente de lo que exige `main`).
+- El resumen de cada corrida (la pestaña `Summary` del run) dice dónde se fue el tiempo: `checks`
+  trae una tabla con lo que tardó cada gate (`tools/verify.mjs`) y `tests and build`, los 15 archivos
+  de prueba más lentos y el total por corrida de Vitest (`tools/ci/test-timings.mjs`, sobre los
+  JSON de `npm run test:ci`). Un archivo que crece se ve en el PR que lo hizo crecer.
 - Todo job lleva `timeout-minutes`. En CI, Playwright reintenta una vez y para a los tres fallos.
 - `installers` arranca solo si el PR toca un `electron-builder.yml`, `tools/ci/Dockerfile` o su
   workflow. `update-e2e` (beta → estable sobre instalación real, Linux y Windows, ~42 minutos

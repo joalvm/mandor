@@ -65,9 +65,11 @@ tree, uncommitted changes included.
   coverage missing from a pure package. `npm run test:node` still runs every Node project on Windows.
 - Touching a `package.json` or the lockfile reinstalls inside the image: minutes. Group edits.
 - A pull request to `main` runs the quick half of the gates in GitHub Actions, on Linux:
-  `verify:checks` beside `verify:tests-build` on separate runners, and the end-to-end of both apps
-  in order, on the build the tests made. Local `verify` keeps the complete gate in order on one
-  machine.
+  `verify:checks` beside `test:ci` and the build on separate runners, and the end-to-end of both
+  apps in order, on the build the tests made. `test:ci` is `test` with a JSON report of each run
+  (`.vitest/`, ignored). The summary of each run shows the time of every gate and the fifteen
+  slowest test files, so a file that grows is seen in the pull request that grew it. Local
+  `verify` keeps the complete gate in order on one machine.
 - A pull request is merged with "Merge when ready", which puts it in the merge queue
   (`gh pr merge <n> --squash --auto` does the same). The queue builds the exact merge, the base
   with every entry ahead of it and this one, and runs the workflow on it once. Windows runs the

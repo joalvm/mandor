@@ -293,7 +293,9 @@ describe('the workflow that gates a pull request (ci.yml)', () => {
 
         expect(commands(linux.steps).slice(1)).toEqual([
             'npm ci --ignore-scripts',
-            'npm run verify:tests-build',
+            'npm run test:ci',
+            'node tools/ci/test-timings.mjs .vitest/*.json',
+            'npm run build',
         ]);
         expect(commands(job('checks (ubuntu-latest)').steps)).toEqual([
             'npm ci --ignore-scripts',
@@ -302,6 +304,16 @@ describe('the workflow that gates a pull request (ci.yml)', () => {
         expect(upload.if).toBe("steps.scope.outputs.e2e == 'true'");
         expect(upload.with.name).toBe('build');
         expect(upload.with.path).toBe('apps/*/out');
+    });
+
+    /** A run that failed is the one whose slow files are wanted most: the tables are written anyway. */
+    it('writes the tables of timings after the tests, whether they passed or not', () => {
+        const steps = job('tests and build (ubuntu-latest)').steps;
+        const tests = steps.findIndex((step) => step.run === 'npm run test:ci');
+        const timings = steps.findIndex((step) => step.run?.includes('test-timings.mjs'));
+
+        expect(timings).toBe(tests + 1);
+        expect(steps[timings].if).toBe('always()');
     });
 
     /**

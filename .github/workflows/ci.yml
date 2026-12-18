@@ -111,7 +111,12 @@ jobs:
                   node tools/ci/changed-scope.mjs
             # Verification never starts an app, so it skips the scripts that download Electron.
             - run: npm ci --ignore-scripts
-            - run: npm run verify:tests-build
+            # The log keeps the default reporter; the JSON beside it is what the tables of timings
+            # read, and they are written whether the tests passed or not.
+            - run: npm run test:ci
+            - if: always()
+              run: node tools/ci/test-timings.mjs .vitest/*.json
+            - run: npm run build
             # The build is plain JavaScript, the same on every system: made once, here.
             - if: steps.scope.outputs.e2e == 'true'
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

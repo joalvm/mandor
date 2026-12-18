@@ -31,10 +31,10 @@ describe('local Linux CI', () => {
             ),
         ).toBe(true);
         expect(
-            workflow.jobs['tests-linux'].steps.some(
-                (step) => step.run === 'npm run verify:tests-build',
+            workflow.jobs['tests-linux'].steps.filter((step) =>
+                ['npm run test:ci', 'npm run build'].includes(step.run),
             ),
-        ).toBe(true);
+        ).toHaveLength(2);
 
         expect(compose.services.verify.command).toEqual(['sh', '-c', verify]);
         // Alone, the e2e has no build to open; after the verification, it opens the one made.
@@ -53,6 +53,22 @@ describe('local Linux CI', () => {
             './.local-ci:/artifacts',
             '${MANDOR_CI_INPUT:-./.local-ci/input}:/ci-input:ro',
         ]);
+    });
+
+    /**
+     * The hosted tests run what `npm test` runs, plus a report of each run for the table of timings:
+     * take the reports off and the same commands are left, so the two cannot drift apart.
+     */
+    it('runs in the hosted tests the same vitest runs as `npm test`, each with its report', async () => {
+        const { scripts } = JSON.parse(await read('package.json'));
+        const report =
+            / --reporter=default --reporter=json --outputFile\.json=(\.vitest\/[a-z0-9-]+\.json)/gu;
+        const reports = [...scripts['test:ci'].matchAll(report)].map((match) => match[1]);
+
+        expect(scripts['test:ci'].replace(report, '')).toBe(scripts.test);
+        expect(reports).toHaveLength(scripts.test.split(' && ').length);
+        expect(new Set(reports).size).toBe(reports.length);
+        expect((await read('.gitignore')).split(/\r?\n/u)).toContain('.vitest/');
     });
 
     it('builds the Linux installers with the hosted commands', async () => {

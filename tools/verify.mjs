@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { realpathSync } from 'node:fs';
+import { appendFileSync, realpathSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
 
@@ -21,10 +21,19 @@ const TESTS_BUILD = [['test'], ['build']];
 const SCOPES = { all: [...CHECKS, ...TESTS_BUILD], checks: CHECKS, 'tests-build': TESTS_BUILD };
 
 /** @typedef {{ name: string; args: string[] }} Step */
-/** @typedef {{ cwd?: string; log?: (line: string) => unknown; heartbeatMs?: number }} Options */
+/**
+ * `summaryFile` is where the table of the blocks goes when the run keeps one: the summary of the
+ * step in GitHub Actions. Only `main` reads it from the environment, so a test of this module
+ * never writes into the summary of the run that is running it.
+ * @typedef {{ cwd?: string; log?: (line: string) => unknown; heartbeatMs?: number; summaryFile?: string }} Options
+ */
+
+function secondsSince(started) {
+    return (performance.now() - started) / 1_000;
+}
 
 function elapsed(started) {
-    return `${((performance.now() - started) / 1_000).toFixed(1)}s`;
+    return `${secondsSince(started).toFixed(1)}s`;
 }
 
 function childExit(args, cwd) {
@@ -52,14 +61,58 @@ async function runBlock(step, { cwd, log, heartbeatMs }) {
 
         log(`[verify] ${status} ${step.name} (${result})`);
 
-        return code;
+        return {
+            code,
+            outcome: code === 0 ? 'done' : `failed (exit ${String(code)})`,
+            seconds: secondsSince(started).toFixed(1),
+        };
     } catch (error) {
         log(`[verify] failed ${step.name} (${elapsed(started)}): ${String(error)}`);
 
-        return 1;
+        return {
+            code: 1,
+            outcome: 'failed (did not start)',
+            seconds: secondsSince(started).toFixed(1),
+        };
     } finally {
         clearInterval(heartbeat);
     }
+}
+
+/** What each block that ran took and how it ended, for whoever opens the run and not its log. */
+function writeSummary(rows, { summaryFile, log }) {
+    if (summaryFile === undefined || rows.length === 0) {
+        return;
+    }
+
+    const lines = [
+        '### Gate timings',
+        '',
+        '| Step | Result | Seconds |',
+        '| --- | --- | ---: |',
+        ...rows.map(({ name, outcome, seconds }) => `| ${name} | ${outcome} | ${seconds} |`),
+        '',
+    ];
+
+    try {
+        appendFileSync(summaryFile, `${lines.join('\n')}\n`);
+    } catch (error) {
+        log(`[verify] could not write the summary to ${summaryFile}: ${String(error)}`);
+    }
+}
+
+async function runBlocks(steps, settings, rows) {
+    for (const step of steps) {
+        const { code, outcome, seconds } = await runBlock(step, settings);
+
+        rows.push({ name: step.name, outcome, seconds });
+
+        if (code !== 0) {
+            return code;
+        }
+    }
+
+    return 0;
 }
 
 /**
@@ -70,16 +123,13 @@ async function runBlock(step, { cwd, log, heartbeatMs }) {
  */
 export async function runVerification(steps, options = {}) {
     const settings = { log: console.log, heartbeatMs: 15_000, ...options };
+    const rows = [];
 
-    for (const step of steps) {
-        const code = await runBlock(step, settings);
-
-        if (code !== 0) {
-            return code;
-        }
+    try {
+        return await runBlocks(steps, settings, rows);
+    } finally {
+        writeSummary(rows, settings);
     }
-
-    return 0;
 }
 
 /**
@@ -105,7 +155,9 @@ async function main() {
         );
     }
 
-    process.exitCode = await runVerification(verificationSteps(process.argv[2] ?? 'all', npm));
+    process.exitCode = await runVerification(verificationSteps(process.argv[2] ?? 'all', npm), {
+        summaryFile: process.env['GITHUB_STEP_SUMMARY'],
+    });
 }
 
 // Node resolves module URLs through links, while argv keeps the entry path the caller used.

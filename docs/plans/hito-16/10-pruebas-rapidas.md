@@ -97,7 +97,7 @@ partes.
 No nace ningún paquete. `tools/workspace/worker-pool.mjs` entra porque tiene dos consumidores reales:
 `tools/lint.mjs` y `tools/typecheck.mjs`.
 
-### [ ] Fase 1: Cada corrida dice dónde se le fue el tiempo
+### [x] Fase 1: Cada corrida dice dónde se le fue el tiempo
 
 **Objetivo.** El resumen de cada job de pruebas muestra el tiempo de cada gate y los 15 archivos más
 lentos. Lo que crece se ve en el PR que lo hizo crecer.
