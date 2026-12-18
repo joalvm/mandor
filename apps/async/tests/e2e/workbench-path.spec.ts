@@ -109,6 +109,9 @@ async function editSettings(page: Page): Promise<void> {
     await page.getByRole('combobox', { exact: true, name: 'Theme' }).click();
     await page.getByRole('option', { exact: true, name: 'Dark' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    // The list of themes fades out, and while it does it is still the top layer: an Escape then
+    // only dismisses it again and leaves the settings open. Escape once it is gone.
+    await expect(page.locator('[data-part="select-content"]')).toHaveCount(0);
     await page.keyboard.press('Escape');
 }
 
