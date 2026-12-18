@@ -180,13 +180,18 @@ describe('what a format refuses to read with', () => {
 });
 
 describe.each(INPUTS)('$label', (input) => {
-    it(`is read, or refused with the error of its format, damaged ${String(VARIANTS)} ways`, async () => {
-        const codec = await input.format.load();
-        const variants = brokenFilesOf(input.files, VARIANTS, seedOf(input.label));
-        const strays = await Promise.all(variants.map((variant) => strayOf(codec, input, variant)));
+    // One case per variant: the forty of a large input took thirty seconds as one case, against
+    // the timeout of any case. The same variants, drawn by the same seed.
+    const variants = brokenFilesOf(input.files, VARIANTS, seedOf(input.label));
 
-        expect(strays.flat()).toEqual([]);
-    });
+    it.each(variants)(
+        'is read, or refused with the error of its format, with $name',
+        async (variant) => {
+            const codec = await input.format.load();
+
+            expect(await strayOf(codec, input, variant)).toEqual([]);
+        },
+    );
 
     it.each(RESAVED)('is read the same with %s', async (_name, resave) => {
         const codec = await input.format.load();
