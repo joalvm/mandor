@@ -58,6 +58,10 @@ type SchemaWords = {
     pane: {
         /** What a keyword, a type, a format or an encoding of the standard means, or nothing. */
         docs: (doc: SchemaDocAsked) => string | undefined;
+        /** The words of the button that lays the text of the schema out. */
+        format: string;
+        /** How a reader names the column of buttons beside the editor. */
+        rail: string;
         /** The words of the options of a schema. */
         settings: SchemaSettingsWords;
         /** Said over a pattern of a schema that no check reads. */
@@ -110,6 +114,8 @@ export function useSchemaWords(): SchemaWords {
 
                     return isDocKey(key) ? docs(key) : undefined;
                 },
+                format: words('format'),
+                rail: words('rail'),
                 settings: {
                     button: words('schemaSettingsButton'),
                     close: words('schemaSettingsClose'),

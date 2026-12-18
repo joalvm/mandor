@@ -1,13 +1,18 @@
 import { useEditorVariables } from '@mandor/env';
 import {
-    GraphqlOperation,
+    GraphqlDocsHalf,
+    GraphqlDocsSplit,
+    GraphqlEditor,
+    GraphqlQueryEditors,
+    GraphqlRail,
+    SchemaDocs,
     SchemaImportButton,
     SchemaSourcePicker,
     type GraphqlSchemaAsk,
 } from '@mandor/graphql-editor';
 import type { Environment, GraphqlRequestItem, SendableOf, Variable } from '@mandor/schema';
 import { useResourceSection } from '@mandor/shell';
-import { Tabs, TabsPanel } from '@mandor/ui';
+import { SplitHalf, Tabs, TabsPanel } from '@mandor/ui';
 
 import { useGraphqlItemSchema } from '../../hooks/useGraphqlItemSchema.js';
 import { useScriptsBroke } from '../../hooks/useScriptsBroke.js';
@@ -60,20 +65,32 @@ export function GraphqlSections({
                 verdicts={{ scripts: scriptsBroke }}
             />
             <TabsPanel value="query">
-                <RequestSectionBody>
-                    <GraphqlOperation
+                <div className="flex h-full min-h-0 flex-col" data-part="request-query">
+                    <GraphqlEditor
                         block={request.graphql}
                         modelKey={resource}
                         onChange={(graphql) => {
                             onChange({ graphql });
                         }}
                         schema={schema}
-                        variables={variables.editor}
                     >
-                        <SchemaImportButton onChoose={choose} workspaceId={workspaceId} />
-                    </GraphqlOperation>
+                        <GraphqlDocsSplit>
+                            <GraphqlDocsHalf>
+                                <SchemaDocs>
+                                    <SchemaImportButton
+                                        onChoose={choose}
+                                        workspaceId={workspaceId}
+                                    />
+                                </SchemaDocs>
+                            </GraphqlDocsHalf>
+                            <SplitHalf>
+                                <GraphqlQueryEditors variables={variables.editor} />
+                            </SplitHalf>
+                        </GraphqlDocsSplit>
+                        <GraphqlRail />
+                    </GraphqlEditor>
                     {variables.popover}
-                </RequestSectionBody>
+                </div>
             </TabsPanel>
             <RequestVariablePanels
                 environment={environment}

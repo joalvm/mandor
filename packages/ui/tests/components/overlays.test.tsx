@@ -47,6 +47,26 @@ describe('the floating surface primitives', () => {
         expect(await screen.findByRole('dialog', { name: 'Crear workspace' })).toBeVisible();
     });
 
+    it('opens on the side it is asked to, toward the editor a trigger of a rail stands beside', async () => {
+        render(
+            <Popover>
+                <PopoverTrigger>
+                    <Button>Enviar a</Button>
+                </PopoverTrigger>
+                <PopoverPanel label="Enviar por" side="left">
+                    <div>Conexiones</div>
+                </PopoverPanel>
+            </Popover>,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Enviar a' }));
+
+        expect(await screen.findByRole('dialog', { name: 'Enviar por' })).toHaveAttribute(
+            'data-side',
+            'left',
+        );
+    });
+
     it('anchors a hover panel on a virtual rect without taking the focus', async () => {
         const anchor = {
             current: { getBoundingClientRect: () => new DOMRect(10, 10, 60, 16) },

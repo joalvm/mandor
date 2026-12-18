@@ -32,10 +32,8 @@ async function replaceText(page: Page, text: string): Promise<void> {
 /** A json body, and its schema written in the tab that stands before it. */
 async function writeSchema(page: Page): Promise<void> {
     await openSection(page, 'Body');
-    await page.getByRole('combobox', { name: 'Body type' }).click();
-    await page.getByRole('option', { name: 'JSON' }).click();
+    await page.getByRole('button', { name: 'JSON' }).click();
 
-    await expect(page.getByRole('listbox')).toBeHidden();
     await expect(page.getByRole('tab', { name: /^(Body|Schema)/u })).toHaveText([
         /^Schema/u,
         /^Body/u,

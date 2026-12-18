@@ -13,14 +13,13 @@ afterEach(cleanup);
 const SAGA: GraphqlSchemaFacts = answeredFacts(SAGA_CACHE);
 const BLOCK = { query: '', variables: '' };
 
-/** SchemaDocsRail: the documentation folded to its name at the edge of the editors. */
+/** GraphqlRail: the button that opens the documentation and, lit, folds it again. */
 function rail(): HTMLElement {
     return screen.getByRole('button', { name: 'Documentation' });
 }
 
-/** SchemaDocsHead: folds the documentation back to its rail. */
 function hide(): void {
-    fireEvent.click(docs().getByRole('button', { name: 'Hide documentation' }));
+    fireEvent.click(rail());
 }
 
 function docs() {
@@ -83,24 +82,25 @@ function type(value: string): void {
 
 describe('the documentation of a schema beside the editor', () => {
     /** GraphqlDocsHalf draws nothing while it is folded: the editors take the width. */
-    it('starts folded to its rail where there is a schema, and opens from it', () => {
+    it('starts folded where there is a schema, and opens from the button of the rail', () => {
         drawGraphqlEditor(BLOCK, { facts: SAGA });
 
         expect(screen.queryByRole('region', { name: 'Documentation' })).toBeNull();
-        expect(rail()).toHaveAttribute('aria-expanded', 'false');
+        expect(rail()).toHaveAttribute('aria-pressed', 'false');
 
         fireEvent.click(rail());
 
         expect(screen.getByRole('region', { name: 'Documentation' })).toBeVisible();
-        expect(screen.queryByRole('button', { name: 'Documentation' })).toBeNull();
+        expect(rail()).toHaveAttribute('aria-pressed', 'true');
+        expect(docs().queryByRole('button', { name: /hide/i })).toBeNull();
     });
 
-    it('folds back to its rail from its own head', () => {
+    it('folds back with the same button, which stays in the rail and goes dark', () => {
         openDocs();
         hide();
 
         expect(screen.queryByRole('region', { name: 'Documentation' })).toBeNull();
-        expect(rail()).toBeVisible();
+        expect(rail()).toHaveAttribute('aria-pressed', 'false');
     });
 
     /** DocsRoot: the description GraphiQL gives a schema that has none, and its roots. */

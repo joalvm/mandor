@@ -1,9 +1,18 @@
-import { useImperativeHandle, useMemo, useRef, type PropsWithChildren, type Ref } from 'react';
+import {
+    useImperativeHandle,
+    useMemo,
+    useRef,
+    type PropsWithChildren,
+    type Ref,
+    type RefObject,
+} from 'react';
 
 import type { EditorLanguage } from '../../editor/editor-language.js';
 import type { EditorOptions, SchemaDocsOf } from '../../editor/editor-options.js';
 import { withSchemaWords } from '../../editor/schema-words.js';
-import { IconButton } from '../button/IconButton.js';
+import { EditorRail } from '../rail/EditorRail.js';
+import { EditorRailButton } from '../rail/EditorRailButton.js';
+import { EditorRailFrame } from '../rail/EditorRailFrame.js';
 import { CodeEditor, type CodeEditorHandle } from './CodeEditor.js';
 import { SchemaIssues, type SchemaIssueList } from './SchemaIssues.js';
 import { SchemaSettings, type SchemaSettingsLabels } from './SchemaSettings.js';
@@ -13,15 +22,19 @@ type SchemaPaneLabels = {
     /** What each word of the standard means, said in the suggestions and over the word. */
     docs?: SchemaDocsOf | undefined;
     editor: string;
+    /** The words of the format button, which lays the text out; without them the pane has none. */
+    format?: string | undefined;
     /** The words of the generate button, which exists only while there is a generation. */
     generate?: string | undefined;
+    /** How a reader names the column of buttons beside the editor: the actions of this editor. */
+    rail: string;
     /** The words of the options of the schema; without them the pane offers none. */
     settings?: SchemaSettingsLabels | undefined;
     /** Said over a pattern no check reads; a pane that edits no schema has none to say. */
     uncheckedPattern?: string | undefined;
 };
 
-/** Its children lead the strip of actions, before them: where the text comes from, say. */
+/** Its children lead the rail of actions, before them: where the text comes from, say. */
 type SchemaPaneProps = PropsWithChildren<{
     /** The document of the mounter, keyed and answered on every change. */
     editor: {
@@ -48,11 +61,12 @@ export type SchemaPaneHandle = {
 };
 
 /**
- * One editor with its strip of actions and, docked under it, the rules the value it judges breaks. The
- * pane owns the editor and nothing else: the text is the mounter's, and the generate button
- * asks it for the generation — the pane cannot know where a document comes from or what could
- * be written from it, so whoever mounts the pane decides whether the button is there at all.
- * The options write into the same text, and a broken rule taken from the list is selected in it.
+ * One editor with its rail of buttons beside it and, docked under it, the rules the value it
+ * judges breaks. The pane owns the editor and nothing else: the text is the mounter's, and the
+ * generate button asks it for the generation — the pane cannot know where a document comes from
+ * or what could be written from it, so whoever mounts the pane decides whether the button is
+ * there at all. The options write into the same text, and a broken rule taken from the list is
+ * selected in it.
  */
 export function SchemaPane({
     children,
@@ -79,9 +93,6 @@ export function SchemaPane({
 
     return (
         <div className="flex h-full min-h-0 flex-col items-stretch" data-part="schema-pane">
-            <SchemaPaneActions editor={editor} labels={labels} onGenerate={onGenerate}>
-                {children}
-            </SchemaPaneActions>
             <SchemaIssues
                 issues={issues}
                 judged={judged}
@@ -90,60 +101,49 @@ export function SchemaPane({
                 }}
                 schema={editor.value}
             >
-                <div className="h-full min-h-0" data-part="schema-pane-editor">
-                    <CodeEditor
-                        labels={labels}
-                        language={editor.language}
-                        modelKey={editor.key}
-                        onValueChange={editor.onValueChange}
-                        options={checked}
-                        ref={editorRef}
-                        value={editor.value}
-                    />
-                </div>
+                <EditorRailFrame>
+                    <div className="h-full min-h-0 min-w-0" data-part="schema-pane-editor">
+                        <CodeEditor
+                            labels={labels}
+                            language={editor.language}
+                            modelKey={editor.key}
+                            onValueChange={editor.onValueChange}
+                            options={checked}
+                            ref={editorRef}
+                            value={editor.value}
+                        />
+                    </div>
+                    <EditorRail label={labels.rail}>
+                        {children}
+                        <PaneFormat editor={editorRef} label={labels.format} />
+                        <PaneGenerate label={labels.generate} onGenerate={onGenerate} />
+                        <PaneSettings editor={editor} labels={labels.settings} />
+                    </EditorRail>
+                </EditorRailFrame>
             </SchemaIssues>
         </div>
     );
 }
 
-type SchemaPaneActionsProps = PropsWithChildren<{
-    editor: SchemaPaneProps['editor'];
-    labels: SchemaPaneLabels;
-    onGenerate: SchemaPaneProps['onGenerate'];
-}>;
+type PaneFormatProps = {
+    editor: RefObject<CodeEditorHandle | null>;
+    label: SchemaPaneLabels['format'];
+};
 
-function SchemaPaneActions({ children, editor, labels, onGenerate }: SchemaPaneActionsProps) {
-    const generates = onGenerate !== undefined && labels.generate !== undefined;
-
-    if (children === undefined && !generates && labels.settings === undefined) {
+function PaneFormat({ editor, label }: PaneFormatProps) {
+    if (label === undefined) {
         return null;
     }
 
     return (
-        <div
-            className="flex h-section shrink-0 items-center justify-end gap-gap-control px-pad-panel"
-            data-part="schema-pane-actions"
-        >
-            <PaneLead>{children}</PaneLead>
-            <PaneSettings editor={editor} labels={labels.settings} />
-            <PaneGenerate label={labels.generate} onGenerate={onGenerate} />
-        </div>
-    );
-}
-
-/** What the mounter puts at the start of the strip, pushing the actions to its far end. */
-function PaneLead({ children }: PropsWithChildren) {
-    if (children === undefined) {
-        return null;
-    }
-
-    return (
-        <div
-            className="me-auto flex min-w-0 items-center gap-gap-control"
-            data-part="schema-pane-lead"
-        >
-            {children}
-        </div>
+        <EditorRailButton
+            icon="format"
+            label={label}
+            onClick={() => {
+                // The layout is the editor's to run; the pane never waits for it.
+                void editor.current?.run('format');
+            }}
+        />
     );
 }
 
@@ -170,5 +170,5 @@ function PaneGenerate({ label, onGenerate }: PaneGenerateProps) {
         return null;
     }
 
-    return <IconButton icon="format" label={label} onClick={onGenerate} />;
+    return <EditorRailButton icon="generate" label={label} onClick={onGenerate} />;
 }

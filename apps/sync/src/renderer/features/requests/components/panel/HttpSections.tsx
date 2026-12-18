@@ -15,7 +15,6 @@ import { useScriptsBroke } from '../../hooks/useScriptsBroke.js';
 import { RequestBodyEditor } from '../body/RequestBodyEditor.js';
 import { RequestBodySchema } from '../body/RequestBodySchema.js';
 import { RequestMetaPanels } from './RequestMetaPanels.js';
-import { RequestSectionBody } from './RequestSectionBody.js';
 import { RequestSectionStrip } from './RequestSectionStrip.js';
 import { RequestVariablePanels } from './RequestVariablePanels.js';
 
@@ -74,19 +73,17 @@ export function HttpSections({
                 resource={resource}
             />
             <TabsPanel value="body">
-                <RequestSectionBody>
-                    <RequestBodyEditor
-                        body={body}
-                        bodySchema={bodySchema}
-                        environment={environment}
-                        modelKey={resource}
-                        onChange={(next) => {
-                            onChange({ body: next });
-                        }}
-                        onGenerate={generation.generateBody}
-                        onVariablesChange={onVariablesChange}
-                    />
-                </RequestSectionBody>
+                <RequestBodyEditor
+                    body={body}
+                    bodySchema={bodySchema}
+                    environment={environment}
+                    modelKey={resource}
+                    onChange={(next) => {
+                        onChange({ body: next });
+                    }}
+                    onGenerate={generation.generateBody}
+                    onVariablesChange={onVariablesChange}
+                />
             </TabsPanel>
             <TabsPanel value="schema">
                 <RequestBodySchema

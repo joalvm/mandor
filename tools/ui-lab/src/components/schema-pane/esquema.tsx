@@ -3,7 +3,9 @@ import { useState } from 'react';
 
 const ETIQUETAS = {
     editor: 'Esquema del evento',
+    format: 'Formatear',
     generate: 'Generar desde la carga',
+    rail: 'Acciones del editor',
 };
 
 const INICIO = '{\n    "type": "object",\n    "required": ["id", "en"]\n}';
@@ -25,7 +27,7 @@ function generar(texto: string): string {
     }
 }
 
-/** El panel de esquema: la tira de acciones arriba y el editor debajo, del idioma del documento. */
+/** El panel de esquema: el editor con su barra de botones al lado, del idioma del documento. */
 export function Esquema() {
     const [texto, setTexto] = useState(INICIO);
 

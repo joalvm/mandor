@@ -1,4 +1,10 @@
-import type { RequestBody, RequestBodyOf, RequestBodyType } from '@mandor/schema';
+import type { IconName } from '@mandor/icons';
+import {
+    REQUEST_BODY_TYPES,
+    type RequestBody,
+    type RequestBodyOf,
+    type RequestBodyType,
+} from '@mandor/schema';
 
 /** The editor each kind of text body speaks. */
 export const LANGUAGE_OF_BODY: Readonly<
@@ -78,3 +84,24 @@ export const BEAUTIFIES: Readonly<Record<RequestBodyType, boolean>> = {
     urlencoded: false,
     xml: false,
 };
+
+/** The glyph of each kind, on the button that shows the one chosen and on its card. */
+export const BODY_TYPE_ICONS: Readonly<Record<RequestBodyType, IconName>> = {
+    binary: 'binary',
+    form: 'form',
+    json: 'json',
+    none: 'none',
+    text: 'text',
+    urlencoded: 'urlencoded',
+    xml: 'code',
+};
+
+/** The kind a word names, or nothing when it names none the request keeps. */
+export function bodyTypeOf(value: string): RequestBodyType | undefined {
+    return REQUEST_BODY_TYPES.find((type) => type === value);
+}
+
+/** Whether the body of a kind is one text, written in an editor and not filled in a table. */
+export function writesText(type: RequestBodyType): boolean {
+    return Object.hasOwn(LANGUAGE_OF_BODY, type);
+}

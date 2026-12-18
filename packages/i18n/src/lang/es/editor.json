@@ -69,5 +69,7 @@
     "replacePayloadTitle": "El payload actual tiene cambios propios",
     "replaceSchema": "Reemplazar",
     "replaceSchemaDetail": "El schema actual dice más de lo que el payload puede reconstruir.",
-    "replaceSchemaTitle": "El schema actual tiene restricciones"
+    "replaceSchemaTitle": "El schema actual tiene restricciones",
+    "rail": "Acciones del editor",
+    "format": "Formatear"
 }

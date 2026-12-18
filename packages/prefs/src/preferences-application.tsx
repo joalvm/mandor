@@ -5,6 +5,7 @@ import { bridge, fireAndForget } from '@mandor/shell';
 import { setTextZoom, TextDirection, watchTextZoom } from '@mandor/ui';
 import { useEffect, useLayoutEffect, type PropsWithChildren } from 'react';
 
+import { EditorRailPreferences } from './EditorRailPreferences.js';
 import { useAppliedCodePreferences } from './hooks/useAppliedCodePreferences.js';
 import { useAppliedTabPreferences } from './hooks/useAppliedTabPreferences.js';
 import { useInstallChannel } from './hooks/useInstallChannel.js';
@@ -113,7 +114,9 @@ export function PreferencesApplication({ children }: PreferencesApplicationProps
 
     return (
         <MessagesProvider preferences={{ language }}>
-            <TextDirection dir={direction}>{children}</TextDirection>
+            <TextDirection dir={direction}>
+                <EditorRailPreferences>{children}</EditorRailPreferences>
+            </TextDirection>
         </MessagesProvider>
     );
 }

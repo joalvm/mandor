@@ -2,8 +2,10 @@ import { useMessages, useSchemaWords } from '@mandor/i18n';
 import {
     Button,
     CodeEditor,
+    EditorRail,
+    EditorRailButton,
+    EditorRailFrame,
     EmptyState,
-    IconButton,
     SchemaIssues,
     SchemaSettings,
     withSchemaWords,
@@ -39,7 +41,7 @@ const OPTIONS: EditorOptions = { lineNumbers: 'on', wordWrap: 'on' };
 /**
  * The Schema tab: the shape the answer of the example must keep, as JSON Schema text. Without
  * one it says so and offers to write it from the expected body; with one it is the editor of
- * the text, under the band that names the response it describes. It is the example's own: two
+ * the text, with its rail of buttons beside it. It is the example's own: two
  * examples of one status answer to different shapes when their params ask for them. Its options
  * write into the text; under it, the rules the last answer broke, each one a click from where it
  * is written.
@@ -87,26 +89,6 @@ export function ExampleSchema({
 
     return (
         <div className="flex h-full min-h-0 min-w-0 flex-col" data-part="example-schema">
-            <div
-                className="flex h-section shrink-0 items-center gap-gap-control px-pad-panel text-sm"
-                data-part="example-schema-bar"
-            >
-                <span className="text-text-secondary">
-                    {labels('exampleSchemaOwner', { status })}
-                </span>
-                <IconButton
-                    className="ms-auto"
-                    data-part="example-schema-regenerate"
-                    icon="format"
-                    label={labels('exampleRegenerateSchema')}
-                    onClick={onGenerate}
-                />
-                <SchemaSettings
-                    labels={schemaWords.pane.settings}
-                    onChange={onChange}
-                    text={text}
-                />
-            </div>
             <SchemaError error={error} />
             <SchemaIssues
                 issues={issues}
@@ -116,15 +98,29 @@ export function ExampleSchema({
                 }}
                 schema={text}
             >
-                <CodeEditor
-                    labels={{ editor: labels('exampleSchemaEditor') }}
-                    language="json"
-                    modelKey={`${modelKey}#schema`}
-                    onValueChange={onChange}
-                    options={options}
-                    ref={editor}
-                    value={text}
-                />
+                <EditorRailFrame>
+                    <CodeEditor
+                        labels={{ editor: labels('exampleSchemaEditor') }}
+                        language="json"
+                        modelKey={`${modelKey}#schema`}
+                        onValueChange={onChange}
+                        options={options}
+                        ref={editor}
+                        value={text}
+                    />
+                    <EditorRail label={schemaWords.pane.rail}>
+                        <EditorRailButton
+                            icon="generate"
+                            label={labels('exampleRegenerateSchema')}
+                            onClick={onGenerate}
+                        />
+                        <SchemaSettings
+                            labels={schemaWords.pane.settings}
+                            onChange={onChange}
+                            text={text}
+                        />
+                    </EditorRail>
+                </EditorRailFrame>
             </SchemaIssues>
         </div>
     );

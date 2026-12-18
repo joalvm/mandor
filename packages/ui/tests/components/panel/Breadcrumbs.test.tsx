@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { Breadcrumbs } from '../../../src/components/panel/Breadcrumbs.js';
 
@@ -64,5 +64,36 @@ describe('breadcrumbs', () => {
         const stretches = nav.querySelectorAll('span.truncate');
 
         expect(stretches).toHaveLength(3);
+    });
+
+    it('writes the last stretch in place when it is given a field, and no other', () => {
+        const onValueChange = vi.fn();
+
+        render(
+            <Breadcrumbs
+                field={{ label: 'Evento', onValueChange, value: 'chat:send' }}
+                label="Ubicación"
+                parts={['pagos', 'gateway']}
+            />,
+        );
+
+        const field = screen.getByRole('textbox', { name: 'Evento' });
+
+        expect(field).toHaveValue('chat:send');
+        expect(field).toHaveAttribute('aria-current', 'page');
+        expect(screen.getAllByRole('textbox')).toHaveLength(1);
+        expect(screen.getByText('pagos')).toBeVisible();
+        expect(screen.queryByText('gateway')).toBeNull();
+
+        fireEvent.change(field, { target: { value: 'chat:receive' } });
+
+        expect(onValueChange).toHaveBeenCalledExactlyOnceWith('chat:receive');
+    });
+
+    it('draws no field and keeps the text of the last stretch without one', () => {
+        render(<Breadcrumbs label="Ubicación" parts={['pagos', 'gateway']} />);
+
+        expect(screen.queryByRole('textbox')).toBeNull();
+        expect(screen.getByText('gateway')).toBeVisible();
     });
 });

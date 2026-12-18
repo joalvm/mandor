@@ -29,15 +29,10 @@ describe('the variables of the composed payload', () => {
                     connectionId="alpha"
                     environment={inForce}
                     event={{ ...EVENT, payload: '{"type":"{{deviceType}}"}' }}
-                    eventName="Saludo"
-                    onEventNameChange={() => undefined}
-                    onExpectAckChange={() => undefined}
                     onPayloadChange={() => undefined}
                     onPayloadTypeChange={() => undefined}
-                    onSend={() => undefined}
                     onVariablesChange={() => undefined}
                     payloadType="json"
-                    transport="websocket"
                 />
             );
         }

@@ -1,3 +1,4 @@
+import { EditorRail } from '@mandor/ui';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -14,10 +15,14 @@ function draw(targets: OutboundTarget[]) {
     const onSend = vi.fn();
 
     render(
-        <OperationSend onNewConnection={onNewConnection} onSend={onSend} targets={() => targets} />,
-        {
-            wrapper: AppProviders,
-        },
+        <EditorRail label="Editor actions">
+            <OperationSend
+                onNewConnection={onNewConnection}
+                onSend={onSend}
+                targets={() => targets}
+            />
+        </EditorRail>,
+        { wrapper: AppProviders },
     );
 
     return { onNewConnection, onSend };
@@ -88,5 +93,16 @@ describe('the send button of an operation', () => {
         fireEvent.click(screen.getByRole('button', { name: 'alpha' }));
 
         expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    /** The list opens on the side of the editor: the left one while the rail is at the right. */
+    it('opens its list toward the editor', () => {
+        draw([]);
+        press();
+
+        expect(screen.getByRole('dialog', { name: 'Send through' })).toHaveAttribute(
+            'data-side',
+            'left',
+        );
     });
 });

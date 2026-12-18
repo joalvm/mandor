@@ -7,16 +7,16 @@ El editor de una operación GraphQL: la query y sus variables, la documentación
 ```mermaid
 flowchart LR
   App["app: bloque, esquema y onChange"] --> Editor["GraphqlEditor: contexto"]
-  Editor --> Rail["SchemaDocsRail: documentación plegada"]
   Editor --> Split["GraphqlDocsSplit"]
+  Editor --> Rail["GraphqlRail: la barra de botones, de alto completo"]
   Split --> Docs["SchemaDocs: lector, vacío y pie con el estado"]
-  Split --> Editors["GraphqlQueryEditors: query, Beautify y variables plegables"]
+  Split --> Editors["GraphqlQueryEditors: query y variables plegables"]
   Graphql["@mandor/graphql: operaciones, diagnósticos, sugerencias, formato"] --> Editor
 ```
 
 `GraphqlEditor` construye el esquema una vez por cambio y lo pone en un contexto con el bloque y `onChange`. Cada parte escrita dentro lo lee con `useGraphqlEditor()` y devuelve el bloque siguiente; una parte fuera de un editor lanza al renderizar. La operación que corre es la del cursor, como en GraphiQL (`followCaret`); cambiar la query borra el nombre de operación que ya no existe en el documento (`withGraphqlQuery`).
 
-La documentación arranca como Postman: abierta, con su estado vacío, donde aún no hay esquema; plegada a su riel donde lo hay. La primera respuesta sobre el esquema lo decide una vez; después decide la persona.
+La documentación arranca como Postman: abierta, con su estado vacío, donde aún no hay esquema; plegada donde lo hay. La primera respuesta sobre el esquema lo decide una vez; después decide la persona. Se abre y se pliega con un botón de la barra (`GraphqlRail`), que es la barra de botones de todo editor y queda al lado de la query, de sus variables y de la documentación; ésta se abre del lado contrario a la barra, sea cual sea, sin volver a montar la query.
 
 ## Uso
 
@@ -24,7 +24,6 @@ La app escribe el árbol que quiere ver:
 
 ```tsx
 <GraphqlEditor block={block} modelKey={id} onChange={save} schema={schema}>
-    <SchemaDocsRail />
     <GraphqlDocsSplit>
         <GraphqlDocsHalf>
             <SchemaDocs>
@@ -35,6 +34,7 @@ La app escribe el árbol que quiere ver:
             <GraphqlQueryEditors variables={variables} />
         </SplitHalf>
     </GraphqlDocsSplit>
+    <GraphqlRail>{/* lo que la app pone primero: su envío */}</GraphqlRail>
 </GraphqlEditor>
 ```
 

@@ -1,20 +1,15 @@
 import { useMessages } from '@mandor/i18n';
-import { IconButton } from '@mandor/ui';
 
-import { useGraphqlEditor } from '../../hooks/useGraphqlEditor.js';
 import type { DocsPage } from '../../lib/live-pages-of.js';
 import { DocsTrailBar } from './DocsTrailBar.js';
 
 type SchemaDocsHeadProps = { pages: readonly DocsPage[] };
 
 /**
- * The top of the documentation: where the reader is, its name at the root, and the way to fold
- * it beside the editors.
+ * The top of the documentation: where the reader is, and its name at the root. It folds with the
+ * button of the rail beside the editors, the one that opened it.
  */
 export function SchemaDocsHead({ pages }: SchemaDocsHeadProps) {
-    const labels = useMessages('graphql');
-    const { docs } = useGraphqlEditor();
-
     return (
         <div
             className="flex h-header shrink-0 items-center gap-gap-control pe-pad-control"
@@ -22,7 +17,6 @@ export function SchemaDocsHead({ pages }: SchemaDocsHeadProps) {
         >
             <DocsTrailBar pages={pages} />
             <DocsName shown={pages.length === 0} />
-            <IconButton icon="chevron-left" label={labels('docsHide')} onClick={docs.toggle} />
         </div>
     );
 }

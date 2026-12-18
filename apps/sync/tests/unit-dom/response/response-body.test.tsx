@@ -31,12 +31,12 @@ function part(name: string): Element | null {
     return document.querySelector(`[data-part="${name}"]`);
 }
 
-function band(): HTMLElement {
-    return part('response-body-band') as HTMLElement;
+function rail(): HTMLElement {
+    return screen.getByRole('toolbar', { name: 'Editor actions' });
 }
 
 function preview(): void {
-    fireEvent.click(within(band()).getByRole('button', { name: 'Preview' }));
+    fireEvent.click(within(rail()).getByRole('button', { name: 'Preview' }));
 }
 
 describe('the body of a response', () => {
@@ -44,7 +44,7 @@ describe('the body of a response', () => {
         drawBody(null, 'text/plain');
 
         expect(screen.getByText('No body')).toBeVisible();
-        expect(part('response-body-band')).toBeNull();
+        expect(screen.queryByRole('toolbar')).toBeNull();
     });
 
     it('reads json in the editor, in its own format, and draws it as a table on asking', async () => {
@@ -53,7 +53,7 @@ describe('the body of a response', () => {
         await waitFor(() => {
             expect(part('code-editor')).toBeInTheDocument();
         });
-        expect(screen.getByRole('button', { name: 'Body format: JSON' })).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Body format' })).toBeVisible();
 
         preview();
 
@@ -64,10 +64,10 @@ describe('the body of a response', () => {
         drawBody({ data: 'AAEC', encoding: 'base64', kind: 'inline' }, 'application/octet-stream');
 
         expect(part('hex-view')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Body format: Hex' })).toBeVisible();
-        expect(within(band()).queryByRole('button', { name: 'Preview' })).toBeNull();
-        expect(within(band()).queryByRole('button', { name: 'Copy' })).toBeNull();
-        expect(within(band()).getByRole('button', { name: 'Save…' })).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Body format' })).toBeVisible();
+        expect(within(rail()).queryByRole('button', { name: 'Preview' })).toBeNull();
+        expect(within(rail()).queryByRole('button', { name: 'Copy' })).toBeNull();
+        expect(within(rail()).getByRole('button', { name: 'Save…' })).toBeVisible();
     });
 
     it('shows an image as an image once the whole body is in', () => {

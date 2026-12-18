@@ -89,6 +89,25 @@ describe('the axes of a split', () => {
         ]);
     });
 
+    /**
+     * A first half that stands at the end is counted from the other edge: in a window read from
+     * the left that is the right edge, so dragging to the left makes the half at the end larger.
+     */
+    it('reads a row from the opposite edge when the first half stands at the end', () => {
+        const bounds = { height: 100, left: 10, right: 210, top: 20, width: 200 } as DOMRect;
+        const axis = splitAxisOf('row', 'ltr', 'end');
+
+        expect(reachInto(pointerAt(160, 7), bounds, axis)).toBe(50);
+        expect(reachInto(pointerAt(100, 7), bounds, axis)).toBe(110);
+        expect(['ArrowLeft', 'ArrowRight'].map((key) => stepOf(key, axis))).toEqual([1, -1]);
+        expect(splitAxisOf('row', 'rtl', 'end')).toBe(SPLIT_AXES.row);
+    });
+
+    it('keeps a column reading from the top wherever the first half stands', () => {
+        expect(splitAxisOf('column', 'ltr', 'end')).toBe(SPLIT_AXES.column);
+        expect(splitAxisOf('column', 'rtl', 'end')).toBe(SPLIT_AXES.column);
+    });
+
     it('keeps a column reading from the top whichever way the text runs', () => {
         expect(splitAxisOf('column', 'rtl')).toBe(SPLIT_AXES.column);
         expect(splitAxisOf('row', 'ltr')).toBe(SPLIT_AXES.row);

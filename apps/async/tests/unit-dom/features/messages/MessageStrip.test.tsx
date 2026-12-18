@@ -1,8 +1,10 @@
 import { editorAt } from '@mandor/ui/testing/editors-in';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { MessageStrip } from '../../../../src/renderer/features/messages/components/strip/MessageStrip.js';
+
+import type { OutboundTarget } from '../../../../src/renderer/outbound/outbound-port.js';
 
 import { AppProviders } from '../../support/app-providers.js';
 
@@ -10,12 +12,22 @@ const RESOURCE = 'mandor://local/events/message/pedido-creado';
 
 type Section = 'description' | 'payload' | 'schema';
 
-function draw(section: Section = 'payload') {
+const GATEWAY: OutboundTarget = {
+    environmentId: null,
+    id: 'gateway',
+    live: true,
+    name: 'Gateway',
+    transport: 'websocket',
+};
+
+function draw(section: Section = 'payload', schema = '') {
     const onDescriptionChange = vi.fn();
     const onGenerateSchema = vi.fn();
     const onPayloadChange = vi.fn();
     const onSchemaChange = vi.fn();
     const onSectionChange = vi.fn();
+    const onPayloadTypeChange = vi.fn();
+    const onSend = vi.fn();
     const strip = (open: Section) => (
         <AppProviders>
             <MessageStrip
@@ -23,13 +35,17 @@ function draw(section: Section = 'payload') {
                 onDescriptionChange={onDescriptionChange}
                 onGenerateSchema={onGenerateSchema}
                 onPayloadChange={onPayloadChange}
+                onPayloadTypeChange={onPayloadTypeChange}
                 onSchemaChange={onSchemaChange}
                 onSectionChange={onSectionChange}
+                onSend={onSend}
                 payload='{ "id": 1 }'
                 payloadLanguage="jsonc"
+                payloadType="json"
                 resource={RESOURCE}
-                schema=""
+                schema={schema}
                 section={open}
+                targets={() => [GATEWAY]}
             />
         </AppProviders>
     );
@@ -39,8 +55,10 @@ function draw(section: Section = 'payload') {
         onDescriptionChange,
         onGenerateSchema,
         onPayloadChange,
+        onPayloadTypeChange,
         onSchemaChange,
         onSectionChange,
+        onSend,
         /** The holder opens another section, as it does once the reader has asked for it. */
         openSection: (open: Section) => {
             rerender(strip(open));
@@ -100,5 +118,48 @@ describe('the strip of a message', () => {
         (await editorAt(0)).typeOver('{ "id": "{{otroId}}" }');
 
         expect(onPayloadChange).toHaveBeenCalledWith('{ "id": "{{otroId}}" }');
+    });
+
+    /** The rail beside each section leads with the same send and the way the payload is read. */
+    it.each(['description', 'schema', 'payload'] as const)(
+        'leads the rail of the %s section with the send and the payload type',
+        (section) => {
+            draw(section);
+
+            const names = within(screen.getByRole('toolbar', { name: 'Editor actions' }))
+                .getAllByRole('button')
+                .map((button) => button.getAttribute('aria-label'));
+
+            expect(names.slice(0, 2)).toEqual(['Send', 'Payload type']);
+        },
+    );
+
+    it('sends through the only live connection from the rail', () => {
+        const { onSend } = draw('payload');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+        expect(onSend).toHaveBeenCalledWith(GATEWAY);
+    });
+
+    it('tells the payload type picked from the rail', async () => {
+        const { onPayloadTypeChange } = draw('payload');
+
+        fireEvent.keyDown(screen.getByRole('button', { name: 'Payload type' }), { key: 'Enter' });
+        fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Text' }));
+
+        expect(onPayloadTypeChange).toHaveBeenCalledWith('text');
+    });
+
+    /** There is nothing to generate from while no schema is written: the button is not drawn. */
+    it('draws the generation of the payload only once a schema is written', () => {
+        draw('payload');
+
+        expect(screen.queryByRole('button', { name: 'Generate from schema' })).toBeNull();
+
+        cleanup();
+        draw('payload', '{"type":"object"}');
+
+        expect(screen.getByRole('button', { name: 'Generate from schema' })).toBeVisible();
     });
 });
