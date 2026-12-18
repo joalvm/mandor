@@ -284,6 +284,28 @@ con que marcó. Socket.IO, en v2 y en v4, manda la query tal como se escribió, 
 sola vez, en el saludo, en cada sondeo y en la subida a WebSocket (`query-agent-of`); no se mira
 `handshake.query`, porque el servidor oficial se queda con la última de una clave repetida.
 
+**Qué prueba cada garantía.** Las propiedades corren con `fast-check`, con la semilla fija y las
+`RUNS` de `packages/validate/tests/support/fuzz.ts`, y todas las usan.
+
+- Ver no cambia nada, leer y escribir da lo mismo y ningún texto lanza (G1, G2 y G3):
+  `packages/validate/tests/pairs-json/round-trip.property.test.ts`.
+- El editor marca un error justo cuando el lector no puede leer, y «Formatear» no cambia ninguna
+  fila (G4 y G5): `packages/ui/tests/editor/pairs-json-agreement.property.test.ts`.
+- Tocar una fila no toca las demás (G6):
+  `packages/schema/tests/request/matched-request-lines.property.test.ts`.
+- La URL no borra filas desactivadas ni descripciones (G7):
+  `apps/sync/tests/unit-node/features/requests/url-query.property.test.ts`.
+- A medio escribir, URL y envío usan lo último legible y el texto sigue ahí (G8):
+  `packages/env/tests/key-value-json-stays.property.test.ts`, y las secuencias de edición de cada
+  app, `params-json-sequences.test.tsx` y `connection-params-sequences.test.tsx`.
+- El servidor recibe las filas encendidas, en orden y con el valor entero (G9):
+  `packages/runner/tests/request/pairs-wire.property.test.ts`, con la URL y con el body
+  urlencoded, escritos de la tabla y pasados por el texto; contra un servidor local, los e2e
+  `params-json.spec.ts` de cada app.
+- Por JSON o por tabla el archivo, el curl y las exportaciones son los mismos, y la vista elegida
+  vuelve al reabrir la app (G10): `apps/sync/tests/e2e/params-json-road.spec.ts`.
+- Abrir y cerrar la vista no acumula memoria (G11): `apps/sync/tests/e2e/release-memory.spec.ts`.
+
 ## Orígenes
 
 Origen = repo git que el usuario no ve. Sincronizar trae, fusiona en tres vías por valor

@@ -584,7 +584,7 @@ contains docs/specs/mandor.md "params de la conexión como JSON"
 **Cierre.** `npm run ci:test` sobre los tests tocados, con el e2e, y
 `npm run ci:check -- apps/async packages/transport-async`. El aviso «se aplica al conectar» sigue en su sitio y el diálogo no gana una segunda barra de desplazamiento.
 
-### [ ] Fase 6: El recorrido completo queda probado, del teclado al servidor y al disco
+### [x] Fase 6: El recorrido completo queda probado, del teclado al servidor y al disco
 
 **Objetivo.** Las once garantías tienen una prueba en verde dentro de `verify` o de los e2e.
 

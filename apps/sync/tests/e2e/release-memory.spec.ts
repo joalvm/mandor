@@ -12,6 +12,7 @@ import { startLocalHttpServer, type LocalHttpServer } from './support/local-http
 import { addOrigin, LOCAL, linkTo, makeSharedRepo, switchToOrigin } from './support/origin-flow.js';
 import { nameNewRequest, responseOf } from './support/send-flow.js';
 import { createWorkspaceIn, speakSpanish } from './support/spanish-flow.js';
+import { openSection } from '../../../../packages/ui/tests/support/open-section.js';
 
 /**
  * What a move leaves behind, in numbers: the DOM, the listeners and the heap of the window are
@@ -21,6 +22,8 @@ test.describe.configure({ mode: 'serial' });
 
 const REQUESTS = ['uno', 'dos', 'tres'];
 const ROUNDS = 5;
+/** A round opens and closes the JSON view this many times in each tab: five rounds make fifty. */
+const TOGGLES = 10;
 
 let sandbox: Sandbox;
 let server: LocalHttpServer;
@@ -85,6 +88,30 @@ async function expectFoldersListed(names: readonly string[]): Promise<void> {
     }
 }
 
+/** Opens the JSON view of the params of the request in front and goes back to its table, again. */
+async function toggleJsonView(): Promise<void> {
+    await openSection(page.locator('[data-part="request-panel"]:visible'), 'Params');
+
+    const params = page.getByRole('tabpanel', { name: 'Params' });
+    const json = params.getByRole('button', { name: 'View as JSON' });
+
+    for (let toggled = 0; toggled < TOGGLES; toggled += 1) {
+        await json.click();
+        await expect(params.locator('[data-part="key-value-json"]')).toBeVisible();
+        await params.getByRole('button', { name: 'View as table' }).click();
+        await expect(json).toBeVisible();
+    }
+}
+
+/** Two requests open, each in its tab, and the move on each of them in turn. */
+async function inTwoTabs(move: () => Promise<void>): Promise<void> {
+    for (const name of ['uno', 'dos']) {
+        await page.getByRole('treeitem', { exact: true, name }).click();
+        await expect(page.getByRole('tab', { name })).toBeVisible();
+        await move();
+    }
+}
+
 async function expectNoGrowth(move: () => Promise<void>): Promise<void> {
     await expectBackAfterRounds({ app, page, until, noDrift }, move, ROUNDS);
 }
@@ -104,6 +131,17 @@ test.afterAll(async () => {
     await app.close();
     await server.close();
     await rm(sandbox.root, { force: true, maxRetries: 10, recursive: true });
+});
+
+test('opening and closing the JSON view of the params in two tabs leaves the window where it was', async () => {
+    await expectNoGrowth(() => inTwoTabs(toggleJsonView));
+
+    // Nothing was typed: the tabs close without a question, and their view goes with them.
+    for (const name of ['uno', 'dos']) {
+        await page.getByRole('tab', { name }).hover();
+        await page.getByRole('tab', { name }).getByRole('button', { name: 'Close tab' }).click();
+        await expect(page.getByRole('tab', { name })).toHaveCount(0);
+    }
 });
 
 test('closing the last tab of a request lets go of what it loaded', async () => {
