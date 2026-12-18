@@ -29,7 +29,7 @@ export type DialedTarget = {
 };
 
 /** What can differ between the dial and the document: the address, or one group of settings. */
-export const TARGET_CHANGES = ['address', 'headers', 'auth', 'options'] as const;
+const TARGET_CHANGES = ['address', 'headers', 'auth', 'options'] as const;
 
 export type TargetChange = (typeof TARGET_CHANGES)[number];
 
