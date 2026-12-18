@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { parsedDocument } from '../../src/disk/parsed-document.js';
+import { timeBudget } from '../../../../tools/workspace/coverage-clock.mjs';
 
 describe('the YAML document of a text (parsed-document)', () => {
     it('gives the document of a text that parses', () => {
@@ -21,6 +22,6 @@ describe('the YAML document of a text (parsed-document)', () => {
         const started = performance.now();
 
         expect(parsedDocument(`x:\n${lines.join('\n')}\n`).getIn(['x', 'k99999'])).toBe(1);
-        expect(performance.now() - started).toBeLessThan(5_000);
+        expect(performance.now() - started).toBeLessThan(timeBudget(5_000));
     });
 });

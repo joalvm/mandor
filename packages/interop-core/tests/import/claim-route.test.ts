@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { claimRoute, slugFor, type TakenRoutes } from '../../src/import/claim-route.js';
+import { timeBudget } from '../../../../tools/workspace/coverage-clock.mjs';
 
 describe('slugFor', () => {
     it('is the name as an id, free of the ones taken', () => {
@@ -44,6 +45,6 @@ describe('claimRoute', () => {
 
         expect(alike).toBe('tienda/lista-10000');
         expect(taken.get('tienda')?.size).toBe(20_000);
-        expect(performance.now() - started).toBeLessThan(3_000);
+        expect(performance.now() - started).toBeLessThan(timeBudget(3_000));
     });
 });

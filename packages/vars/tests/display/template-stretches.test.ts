@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { composeScope, templateStretches } from '../../src/index.js';
+import { timeBudget } from '../../../../tools/workspace/coverage-clock.mjs';
 
 const SCOPE = composeScope({
     environment: { host: 'example.com', token: '', shared: 'ignored' },
@@ -119,7 +120,7 @@ describe('stretching a template into tones', () => {
         const stretches = templateStretches('{{a'.repeat(50_000), SCOPE);
 
         expect(stretches.at(-1)).toEqual({ text: '{{a', tone: 'open', name: 'a' });
-        expect(performance.now() - started).toBeLessThan(5_000);
+        expect(performance.now() - started).toBeLessThan(timeBudget(5_000));
     });
 
     it('paints the text as plain when the open name holds a brace', () => {

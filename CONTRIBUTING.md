@@ -61,7 +61,12 @@ tree, uncommitted changes included.
 - `verify` = format → generated sources up to date → design → guards → plans → lint →
   dependency boundaries → unused code and dependencies → duplicated code → types → tests → build.
   Tests run DOM and runtime integration projects without coverage, then the pure packages' own
-  tests with V8 coverage and the same package thresholds. Runtime integration tests cannot supply
+  tests with V8 coverage and the same package thresholds, in a Node whose optimizing compilers
+  are off: optimized code does not count calls, so a hot function would drop out of a later
+  snapshot and the number would depend on which files its worker ran first
+  (`tools/workspace/coverage-node-flags.mjs`). That run is slower, so a test that compares its
+  own elapsed time with a number passes the number through `timeBudget`, which stretches it in
+  that run only (`tools/workspace/coverage-clock.mjs`). Runtime integration tests cannot supply
   coverage missing from a pure package. `npm run test:node` still runs every Node project on Windows.
 - Touching a `package.json` or the lockfile reinstalls inside the image: minutes. Group edits.
 - A pull request to `main` runs the quick half of the gates in GitHub Actions, on Linux:
