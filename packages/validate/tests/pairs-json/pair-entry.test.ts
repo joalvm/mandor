@@ -10,6 +10,15 @@ describe('a row about to be written', () => {
     it('carries the names its key is made of', () => {
         expect(entryOf(pair('a[b]', '1'), BRACKETS).path).toEqual(['a', 'b']);
         expect(entryOf(pair('a[b]', '1'), JSON_STYLE).path).toEqual(['a[b]']);
+        expect(entryOf(pair('a[b][]', '1'), BRACKETS)).toMatchObject({
+            list: true,
+            path: ['a', 'b'],
+        });
+        expect(entryOf(pair('a[b]', '1'), BRACKETS).list).toBe(false);
+        expect(entryOf(pair('a[b][]', '1'), JSON_STYLE)).toMatchObject({
+            list: false,
+            path: ['a[b][]'],
+        });
         expect(nameAt(entryOf(pair('a[b][c]'), BRACKETS), 1)).toBe('b');
         expect(nameAt(entryOf(pair('a'), BRACKETS), 3)).toBe('');
         expect(runName([entryOf(pair('a[b]'), BRACKETS), entryOf(pair('a[c]'), BRACKETS)], 0)).toBe(

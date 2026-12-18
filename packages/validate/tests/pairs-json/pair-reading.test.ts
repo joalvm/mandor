@@ -84,8 +84,8 @@ describe('the rows a reading finds', () => {
         const reading = readingFor('');
 
         reading.pending.push('uno', 'dos');
-        emitRow(reading, ['a'], '1');
-        emitRow(reading, ['b', 'c'], '2');
+        emitRow(reading, ['a'], '1', false);
+        emitRow(reading, ['b', 'c'], '2', false);
 
         expect(reading.rows).toEqual([
             { description: 'uno\ndos', enabled: true, key: 'a', value: '1' },
@@ -98,7 +98,7 @@ describe('the rows a reading finds', () => {
     it('turns off the rows of a commented text', () => {
         const reading = readingFor('', true);
 
-        emitRow(reading, ['a'], '1');
+        emitRow(reading, ['a'], '1', false);
 
         expect(reading.rows.map((row) => row.enabled)).toEqual([false]);
         expect(reading.nested).toBe(false);
@@ -120,7 +120,7 @@ describe('the rows a reading finds', () => {
 
         const reading = readingFor('');
 
-        emitRow(reading, ['a'], '1');
+        emitRow(reading, ['a'], '1', false);
         reading.pending.push('uno', 'dos');
         settledPending(reading);
         settledPending(reading);

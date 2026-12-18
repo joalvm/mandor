@@ -14,6 +14,15 @@ const KEYS = [
     'a[c]',
     'a[b][c]',
     'a[b][]',
+    'a[b][c][]',
+    'a[0][]',
+    'a[1][]',
+    'a[0][0]',
+    'a[0][0][]',
+    'a[b[]]',
+    'a[b][][]',
+    'a[][]',
+    'tag[]',
     'a[0][b]',
     'a[0][c]',
     'a[1][b]',
@@ -141,6 +150,7 @@ function textOf(table: readonly string[]): fc.Arbitrary<string> {
 const PATH_STYLES: readonly ((head: string, names: readonly string[]) => string)[] = [
     (head, names) => head + names.map((name) => `[${name}]`).join(''),
     (head, names) => [head, ...names].join('.'),
+    (head, names) => `${head}${names.map((name) => `[${name}]`).join('')}[]`,
 ];
 
 /** A key: from the table of keys that matter, or any text, or a path of names joined the way a style nests. */
@@ -191,3 +201,46 @@ export function expectedPair(pair: WrittenPair): JsonPair {
         value: pair.value,
     };
 }
+
+/** The keys where a list, an object and a position meet: what the style brackets writes `[]` and a position for. */
+const LIST_KEYS = [
+    'tag',
+    'tag[]',
+    'u[r]',
+    'u[r][]',
+    'u[r][1][b]',
+    'a[0][]',
+    'a[1][]',
+    'a[2][]',
+    'a[0][b]',
+    'a[1][b]',
+    'a[0][0][]',
+    'a[0][1][]',
+    'a[0][0][b]',
+    'a[0][0]',
+    'a[0][1]',
+    'a[0]',
+    'a[1]',
+    'a',
+] as const;
+
+/** One row for a list table: a key of the lists, a small value, on or off, and now and then a description. */
+const listPairArbitrary: fc.Arbitrary<WrittenPair> = fc.record({
+    description: fc.constantFrom('', '', '', 'nota'),
+    enabled: fc.boolean(),
+    key: fc.constantFrom(...LIST_KEYS),
+    quoted: fc.constantFrom(undefined, undefined, true),
+    value: fc.constantFrom('1', '2', 'x', ''),
+});
+
+/** A table of the keys of the lists, with the same row often twice in a row: where the lists, the positions and the objects meet. */
+export const listTableArbitrary: fc.Arbitrary<WrittenPair[]> = fc
+    .array(fc.tuple(listPairArbitrary, fc.integer({ max: 3, min: 1 })), { maxLength: 8 })
+    .map((rows) =>
+        rows.flatMap(([row, times]) =>
+            Array.from({ length: times }, (_, index) => ({
+                ...row,
+                value: `${row.value}${String(index)}`,
+            })),
+        ),
+    );

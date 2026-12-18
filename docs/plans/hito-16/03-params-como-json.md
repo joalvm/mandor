@@ -96,6 +96,8 @@ Ejemplo completo. A la izquierda, filas; a la derecha, el texto que sale.
 | `status` = `active`                      | sí     |               |
 | `status` = `closed`                      | no     | Los cerrados  |
 | `tag` = `a`, `tag` = `b`                 | sí     |               |
+| `user[roles][]` = `admin`, `dev`         | sí     |               |
+| `grid[0][]` = `1`, `grid[0][]` = `2`     | sí     |               |
 | `filter[date][from]` = `2026-01-01`      | sí     |               |
 | `filter[date][to]` vacío                 | no     |               |
 | `item[0][id]` = `1`, `item[1][id]` = `2` | sí     |               |
@@ -112,6 +114,12 @@ Ejemplo completo. A la izquierda, filas; a la derecha, el texto que sale.
     // Los cerrados
     // "status": "closed",
     "tag": ["a", "b"],
+    "user": {
+        "roles": ["admin", "dev"]
+    },
+    "grid": [
+        [1, 2]
+    ],
     "filter": {
         "date": {
             "from": "2026-01-01",
@@ -146,8 +154,17 @@ Ejemplo completo. A la izquierda, filas; a la derecha, el texto que sale.
 - **E3.** Solo se agrupan filas **seguidas**. Si la misma clave vuelve más abajo, se escribe otra vez: el
   orden de la URL no cambia nunca. Por eso se camina el árbol del texto en orden y **jamás se arma un
   objeto de JavaScript**: una clave repetida o `__proto__` se perdería.
-- **E4.** Filas seguidas con la misma clave son una lista si hay al menos dos encendidas. Con una sola
-  encendida, cada una va en su línea: es el caso de un param con alternativas apagadas.
+- **E4.** Una lista se escribe según dónde esté, para que cada servidor lea todos sus valores:
+    - **En la raíz**, en los tres estilos, filas seguidas con la misma clave son una lista si hay al
+      menos dos encendidas (`tag=a&tag=b`). Con una sola encendida, cada una va en su línea: es el caso
+      de un param con alternativas apagadas. Para PHP y Rails la clave lleva sus corchetes, y se queda
+      como es: `{"tag[]": ["a","b"]}` son las filas `tag[]=a`, `tag[]=b`.
+    - **Dentro de un corchete**, solo en el estilo Corchetes, una lista es la clave con `[]` al final:
+      `{"user": {"roles": ["a","b"]}}` son `user[roles][]=a`, `user[roles][]=b`. Una sola fila con
+      `[]` ya es una lista (`"roles": ["a"]`), aunque esté apagada: el `[]` es lo que la marca. Las filas
+      seguidas sin `[]` (`user[roles]=a`, `user[roles]=b`) se quedan como la clave repetida que son,
+      sin plegarse en lista; la clave repetida es lo que cada servidor lee a su manera.
+    - Puntos y JSON no cambian: la clave se repite y filas seguidas son una lista.
 - **E5.** Un objeto dentro de una clave se escribe en las filas según el estilo:
 
     | Estilo               | `{"a": {"b": 1}}` es | Al mostrar, una fila se anida si                                                                          |
@@ -156,13 +173,26 @@ Ejemplo completo. A la izquierda, filas; a la derecha, el texto que sale.
     | Puntos               | `a.b` = `1`          | su clave casa con `^[^.]+(\.[^.]+)+$`                                                                     |
     | JSON                 | `a` = `{"b":1}`      | su valor es un objeto, o una lista con algo anidado, y escrito compacto da **exactamente** el mismo texto |
 
-    Una clave que no casa, o que lleva `{{`, se muestra entera, sin partir. `a[]` es una clave como otra;
-    dentro de un objeto, `"b[]"` se escribe `a[b][]`. Vacíos, `{}` y `[]` no mandan nada.
+    Una clave que no casa, o que lleva `{{`, se muestra entera, sin partir. `a[]` es una clave como otra
+    (la lista de la raíz que PHP lee, E4); `[]` al final de `a[b][]` no es un nombre sino la marca de
+    lista, y un miembro que se llame `b[]` dentro de un objeto es la clave entera `a[b[]]`. Vacíos, `{}` y `[]` no mandan
+    nada.
 
-- **E6.** En una lista, lo simple repite la clave (`a=1&a=2`) y lo anidado lleva su posición
-  (`a[0][b]=1`). La posición cuenta también lo comentado, para que volver a encenderlo no mueva al resto.
-  Al mostrar, posiciones seguidas desde 0 y todas con algo dentro vuelven a ser una lista de objetos.
+- **E6.** En una lista, lo simple sigue E4 (`a=1&a=2` en la raíz, `u[r][]=1` dentro de un corchete) y lo
+  anidado lleva su posición (`a[0][b]=1`). Una lista dentro de una lista lleva la posición por fuera y el
+  `[]` en la hoja: `{"tag": [[1,2]]}` son `tag[0][]=1`, `tag[0][]=2`; `{"e": [[1],[2]]}` son `e[0][]`,
+  `e[1][]`; `{"a": [[[1]]]}` es `a[0][0][]=1`. La posición cuenta también lo comentado, para que volver a
+  encenderlo no mueva al resto, y un elemento simple comentado en un corchete es la fila `P[]` apagada.
+  Al mostrar, posiciones seguidas desde 0, cada una con filas que siguen (un objeto) o filas que
+  acaban en `[]` (una lista), vuelven a ser una lista. Lo escrito a mano de otra forma se lee igual y
+  se muestra como está, sin plegarse: `tag[0]=1&tag[0]=2` y `tag[0][0]=1&tag[0][1]=2` no son `[[1,2]]`.
   En estilo JSON, una lista de valores simples se repite igual; una lista con algo anidado es un solo valor.
+
+    | Servidor                                   | `tag=a&tag=b`  | `tag[]=a&tag[]=b` | `tag[0][]=1&tag[0][]=2` |
+    | ------------------------------------------ | -------------- | ----------------- | ----------------------- |
+    | Spring, .NET, FastAPI, Django, Go, OpenAPI | lista          | texto `tag[]`     | no aplica               |
+    | PHP, Rails                                 | solo el último | lista             | lista dentro de lista   |
+    | `qs` (Node)                                | lista          | lista             | lista dentro de lista   |
 
 **Comentarios**
 
@@ -201,6 +231,8 @@ Ejemplo completo. A la izquierda, filas; a la derecha, el texto que sale.
 | Cerrar la app con el JSON a medias            | Vuelven las filas de la última versión legible                      |
 | Guardar un request suelto en una colección    | Cambia su dirección: el texto se rearma desde las filas             |
 | Deshacer                                      | No cruza de una vista a otra                                        |
+| Lista en la raíz para PHP o Rails             | La clave lleva sus corchetes: `"tag[]": ["a","b"]`                  |
+| `user[roles]=a`, `user[roles]=b` escritos     | Se leen igual y se muestran como la clave repetida, sin plegarse    |
 
 ## No entra aquí
 

@@ -36,9 +36,9 @@ describe('E5: objects, by style', () => {
         );
     });
 
-    it('writes the key with its own brackets as a key of the object', () => {
+    it('writes the key that ends in its own brackets as a list of the object', () => {
         expect(written([pair('a[b][]', '1')])).toBe(
-            lines('{', '    "a": {', '        "b[]": 1', '    }', '}'),
+            lines('{', '    "a": {', '        "b": [1]', '    }', '}'),
         );
     });
 

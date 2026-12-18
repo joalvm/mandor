@@ -32,10 +32,10 @@ const POSITIONAL: Readonly<Record<PairNesting, boolean>> = {
 
 /** A value that is a text, a number, a boolean or nothing: one row, with the text it says. */
 function scalar(textOf: (text: string) => string): ValueReader {
-    return (reading, _frame, path, token) => {
+    return (reading, frame, path, token) => {
         consumeToken(reading);
         reading.tail = token.line;
-        emitRow(reading, path, textOf(token.text));
+        emitRow(reading, path, textOf(token.text), frame.context === 'list');
     };
 }
 
@@ -56,7 +56,7 @@ const keepWhole: ValueReader = (reading, _frame, path) => {
     const value = compactValue(reading);
 
     if (value.text !== '{}' && value.text !== '[]') {
-        emitRow(reading, path, value.text);
+        emitRow(reading, path, value.text, false);
         reading.nested = true;
     }
 };

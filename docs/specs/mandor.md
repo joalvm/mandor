@@ -235,12 +235,18 @@ vista es lectura, nunca llega al archivo. Lee y escribe `@mandor/validate`; la v
 - **E3.** Solo se agrupan filas seguidas: el orden de la URL no cambia nunca. Se camina el árbol
   del texto en orden y jamás se arma un objeto de JavaScript, para no perder una clave repetida ni
   `__proto__`.
-- **E4.** Filas seguidas con la misma clave son una lista si hay dos encendidas o más.
+- **E4.** Una lista depende de dónde esté. En la raíz, filas seguidas con la misma clave son una
+  lista si hay dos encendidas o más (`tag=a&tag=b`; `"tag[]": [...]` para PHP y Rails). Dentro de un
+  corchete, en el estilo Corchetes, la lista es la clave con `[]` al final: `user[roles][]` (una sola
+  fila ya es lista), y las filas seguidas sin `[]` se quedan como clave repetida. Puntos y JSON,
+  como antes.
 - **E5.** Un objeto dentro de una clave se escribe en las filas según el estilo: corchetes
   (`a[b]=1`, el normal), puntos (`a.b=1`) o JSON (`a={"b":1}`). Una clave que no casa con el estilo,
   o que lleva `{{`, se muestra entera. Mandor nunca adivina `dots`.
-- **E6.** En una lista, lo simple repite la clave (`a=1&a=2`) y lo anidado lleva su posición
-  (`a[0][b]=1`), que cuenta también lo comentado.
+- **E6.** En una lista, lo simple sigue E4 y lo anidado lleva su posición (`a[0][b]=1`), que cuenta
+  también lo comentado. Lista dentro de lista: posición por fuera y `[]` en la hoja
+  (`{"tag":[[1,2]]}` son `tag[0][]=1`, `tag[0][]=2`). Lo escrito a mano de otra forma
+  (`tag[0]=1`, `tag[0][0]=1`) se lee igual y se muestra como está.
 
 **Comentarios**
 

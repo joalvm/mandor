@@ -1,60 +1,68 @@
 import type { PairNesting } from './json-pair.js';
 
-/** `a[b][c]` and `a[b][]`, and no more: a name, one or more `[name]`, and maybe a last `[]`. */
+/** What a key says in a style: the names it is made of, and whether it ends in the `[]` of a list. */
+export type SplitKey = { list: boolean; names: string[] };
+
+/** `a[b][c]` and `a[b][c][]`, and no more: a name, one or more `[name]`, and maybe a last `[]`. */
 const BRACKETS = /^[^[\]]+(?:\[[^[\]]+\])+(?:\[\])?$/u;
 
 /** `a.b.c`: names with no dot in them, at least two. */
 const DOTS = /^[^.]+(?:\.[^.]+)+$/u;
 
-const SPLITTERS: Readonly<Record<PairNesting, (key: string) => string[]>> = {
+const SPLITTERS: Readonly<Record<PairNesting, (key: string) => SplitKey>> = {
     brackets: bracketsOf,
     dots: dotsOf,
     json: wholeKey,
 };
 
-/** One name of the path as it stands after the first: `[name]`, or `[name][]` when it ends in `[]`. */
-function bracketed(name: string): string {
-    return name.endsWith('[]') ? `[${name.slice(0, -2)}][]` : `[${name}]`;
+/** The key of a path in the style brackets: `a[b][c]`, and `[]` after the last name when it holds a list. */
+function bracketsKey(path: readonly string[], listed: boolean): string {
+    const names = path.map((name, index) => (index === 0 ? name : `[${name}]`)).join('');
+
+    return listed && path.length > 1 ? `${names}[]` : names;
 }
 
-const JOINERS: Readonly<Record<PairNesting, (path: readonly string[]) => string>> = {
-    brackets: (path) => path.map((name, index) => (index === 0 ? name : bracketed(name))).join(''),
-    dots: (path) => path.join('.'),
-    json: (path) => path.join(''),
-};
+const JOINERS: Readonly<Record<PairNesting, (path: readonly string[], listed: boolean) => string>> =
+    {
+        brackets: bracketsKey,
+        dots: (path) => path.join('.'),
+        json: (path) => path.join(''),
+    };
 
-function wholeKey(key: string): string[] {
-    return [key];
+function wholeKey(key: string): SplitKey {
+    return { list: false, names: [key] };
 }
 
-function bracketsOf(key: string): string[] {
+function bracketsOf(key: string): SplitKey {
     if (!BRACKETS.test(key)) {
-        return [key];
+        return wholeKey(key);
     }
 
     const open = key.indexOf('[');
-    const closed = key.endsWith('[]');
-    const names = key
-        .slice(open + 1, closed ? -3 : -1)
-        .split('][')
-        .map((name, index, all) => (closed && index === all.length - 1 ? `${name}[]` : name));
+    const list = key.endsWith('[]');
+    const names = key.slice(open + 1, list ? -3 : -1).split('][');
 
-    return [key.slice(0, open), ...names];
+    return { list, names: [key.slice(0, open), ...names] };
 }
 
-function dotsOf(key: string): string[] {
-    return DOTS.test(key) ? key.split('.') : [key];
+function dotsOf(key: string): SplitKey {
+    return DOTS.test(key) ? { list: false, names: key.split('.') } : wholeKey(key);
 }
 
 /**
- * The names a key is made of in a style: `a[b]` is `a`, `b`. A key the style does not nest, or one
- * that holds a template, is one name: a template is written whole, never cut by its own dot.
+ * The names a key is made of in a style: `a[b]` is `a`, `b`; `a[b][]` is the same two names and a
+ * list. A key the style does not nest, or one that holds a template, is one name: a template is
+ * written whole, never cut by its own dot. `a[]` is one name: a list marker needs a name before it.
  */
-export function splitKey(key: string, nesting: PairNesting): string[] {
-    return key.includes('{{') ? [key] : SPLITTERS[nesting](key);
+export function splitKey(key: string, nesting: PairNesting): SplitKey {
+    return key.includes('{{') ? wholeKey(key) : SPLITTERS[nesting](key);
 }
 
-/** The key the names of a path make in a style: the reverse of `splitKey` for every key it splits. */
-export function joinPath(path: readonly string[], nesting: PairNesting): string {
-    return JOINERS[nesting](path);
+/**
+ * The key the names of a path make in a style: the reverse of `splitKey` for every key it splits.
+ * `listed` says the value is an element of a list, which the style brackets marks with `[]` once
+ * the path is inside a bracket; at the top, a list is the key repeated.
+ */
+export function joinPath(path: readonly string[], nesting: PairNesting, listed: boolean): string {
+    return JOINERS[nesting](path, listed);
 }

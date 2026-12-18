@@ -2,15 +2,26 @@ import type { PairLayout, WrittenPair } from './json-pair.js';
 import { nestedValue } from './pair-json-value.js';
 import { splitKey } from './pair-path.js';
 
-/** A row about to be written: the names its key is made of, and whether its value is shown as an object. */
-export type PairEntry = { opaque: boolean; pair: WrittenPair; path: readonly string[] };
+/**
+ * A row about to be written: the names its key is made of, whether the key ends in the `[]` of a
+ * list, and whether its value is shown as an object.
+ */
+export type PairEntry = {
+    list: boolean;
+    opaque: boolean;
+    pair: WrittenPair;
+    path: readonly string[];
+};
 
 /** The row, with what the layout makes of it. */
 export function entryOf(pair: WrittenPair, layout: PairLayout): PairEntry {
+    const { list, names } = splitKey(pair.key, layout.nesting);
+
     return {
+        list,
         opaque: layout.nesting === 'json' && pair.quoted !== true && nestedValue(pair.value),
         pair,
-        path: splitKey(pair.key, layout.nesting),
+        path: names,
     };
 }
 

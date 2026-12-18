@@ -83,12 +83,20 @@ export function failAt(token: PairToken): never {
     throw new UnreadablePairs(token.kind === PAIR_KIND.eof);
 }
 
-/** A row of the text: the descriptions that wait go to it, and it is off when the reading is of a commented text. */
-export function emitRow(reading: PairReading, path: readonly string[], value: string): void {
+/**
+ * A row of the text: the descriptions that wait go to it, and it is off when the reading is of a
+ * commented text. `listed` says its value is an element of a list.
+ */
+export function emitRow(
+    reading: PairReading,
+    path: readonly string[],
+    value: string,
+    listed: boolean,
+): void {
     reading.rows.push({
         description: reading.pending.splice(0).join('\n'),
         enabled: !reading.disabled,
-        key: joinPath(path, reading.nesting),
+        key: joinPath(path, reading.nesting, listed),
         value,
     });
     reading.nested ||= path.length > 1;

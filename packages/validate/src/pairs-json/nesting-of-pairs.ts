@@ -8,7 +8,7 @@ import { splitKey } from './pair-path.js';
  * table cannot tell the two apart.
  */
 export function nestingOfPairs(pairs: readonly JsonPair[]): PairNesting {
-    if (pairs.some((pair) => splitKey(pair.key, 'brackets').length > 1)) {
+    if (pairs.some((pair) => splitKey(pair.key, 'brackets').names.length > 1)) {
         return 'brackets';
     }
 

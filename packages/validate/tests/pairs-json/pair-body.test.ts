@@ -21,8 +21,9 @@ describe('E5 and E6: objects and lists, by style', () => {
         expect(pairsOfJson('{"a": {}, "b": []}', 'brackets')?.nested).toBe(false);
     });
 
-    it('reads a key with its own brackets as the key of an object', () => {
-        expect(rowsOf('{"a": {"b[]": 1}}')).toEqual([pair('a[b][]', '1')]);
+    it('reads a key with its own brackets as the key it is, and only a list as `[]`', () => {
+        expect(rowsOf('{"a": {"b[]": 1}}')).toEqual([pair('a[b[]]', '1')]);
+        expect(rowsOf('{"a": {"b": [1]}}')).toEqual([pair('a[b][]', '1')]);
         expect(rowsOf('{"a[]": 1}')).toEqual([pair('a[]', '1')]);
         expect(rowsOf('{"a": {"": 1}}')).toEqual([pair('a[]', '1')]);
     });
@@ -36,8 +37,8 @@ describe('E5 and E6: objects and lists, by style', () => {
             pair('b[0][c]', '1'),
             pair('b[1][c]', '2'),
             pair('b[1][d]', '3'),
-            pair('e[0]', '1'),
-            pair('e[1]', '2'),
+            pair('e[0][]', '1'),
+            pair('e[1][]', '2'),
         ]);
     });
 
