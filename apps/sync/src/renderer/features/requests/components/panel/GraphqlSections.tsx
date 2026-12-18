@@ -1,13 +1,18 @@
 import { useEditorVariables } from '@mandor/env';
 import {
-    GraphqlOperation,
+    GraphqlDocsHalf,
+    GraphqlDocsSplit,
+    GraphqlEditor,
+    GraphqlQueryEditors,
+    SchemaDocs,
+    SchemaDocsRail,
     SchemaImportButton,
     SchemaSourcePicker,
     type GraphqlSchemaAsk,
 } from '@mandor/graphql-editor';
 import type { Environment, GraphqlRequestItem, SendableOf, Variable } from '@mandor/schema';
 import { useResourceSection } from '@mandor/shell';
-import { Tabs, TabsPanel } from '@mandor/ui';
+import { SplitHalf, Tabs, TabsPanel } from '@mandor/ui';
 
 import { useGraphqlItemSchema } from '../../hooks/useGraphqlItemSchema.js';
 import { useScriptsBroke } from '../../hooks/useScriptsBroke.js';
@@ -61,17 +66,29 @@ export function GraphqlSections({
             />
             <TabsPanel value="query">
                 <RequestSectionBody>
-                    <GraphqlOperation
+                    <GraphqlEditor
                         block={request.graphql}
                         modelKey={resource}
                         onChange={(graphql) => {
                             onChange({ graphql });
                         }}
                         schema={schema}
-                        variables={variables.editor}
                     >
-                        <SchemaImportButton onChoose={choose} workspaceId={workspaceId} />
-                    </GraphqlOperation>
+                        <SchemaDocsRail />
+                        <GraphqlDocsSplit>
+                            <GraphqlDocsHalf>
+                                <SchemaDocs>
+                                    <SchemaImportButton
+                                        onChoose={choose}
+                                        workspaceId={workspaceId}
+                                    />
+                                </SchemaDocs>
+                            </GraphqlDocsHalf>
+                            <SplitHalf>
+                                <GraphqlQueryEditors variables={variables.editor} />
+                            </SplitHalf>
+                        </GraphqlDocsSplit>
+                    </GraphqlEditor>
                     {variables.popover}
                 </RequestSectionBody>
             </TabsPanel>

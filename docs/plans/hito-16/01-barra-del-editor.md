@@ -370,7 +370,7 @@ no-match apps/sync/src /response-body-band/
 **Cierre.** `npm run ci:test` sobre los tests tocados, incluido `apps/sync/tests/e2e/request-send.spec.ts`.
 Con una respuesta de 40 MB: el pie dice cuánto llegó, «Cargar más» avanza y el pie se va al terminar.
 
-### [ ] Fase 5: En Realtime, enviar y todo lo del mensaje sale de la barra
+### [x] Fase 5: En Realtime, enviar y todo lo del mensaje sale de la barra
 
 **Objetivo.** El mensaje de una conexión, el de una colección y la operación GraphQL se envían desde
 el mismo botón de la barra, esté abierta la descripción, el schema o el payload.

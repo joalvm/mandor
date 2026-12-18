@@ -3,7 +3,7 @@ export { AddressBar } from './components/input/AddressBar.js';
 export { AppBody } from './components/layout/AppBody.js';
 export { AppShell } from './components/layout/AppShell.js';
 export { Badge } from './components/indicator/Badge.js';
-export { Breadcrumbs } from './components/panel/Breadcrumbs.js';
+export { Breadcrumbs, type BreadcrumbsField } from './components/panel/Breadcrumbs.js';
 export { Button, type ButtonVariant } from './components/button/Button.js';
 export { Card } from './components/layout/Card.js';
 export { Collapsible } from './components/collapsible/Collapsible.js';

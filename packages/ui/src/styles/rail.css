@@ -105,6 +105,11 @@
     width: 20px;
 }
 
+/* A line that parts nothing from nothing is not drawn: a lead with no buttons after it. */
+[data-part='editor-rail-rule']:last-child {
+    display: none;
+}
+
 /* One square behind the buttons that travels from one to the next. The script writes the length
    to `data-y`; the sheet places it. It is placed by its edge, not by a transform, so a window that
    asks for less motion still puts it under the button and only the travel is gone. */

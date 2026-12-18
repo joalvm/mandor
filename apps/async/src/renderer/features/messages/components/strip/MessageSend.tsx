@@ -1,5 +1,11 @@
 import { useMessages } from '@mandor/i18n';
-import { IconButton, Popover, PopoverPanel, PopoverTrigger } from '@mandor/ui';
+import {
+    EditorRailSend,
+    Popover,
+    PopoverPanel,
+    PopoverTrigger,
+    useEditorRailSide,
+} from '@mandor/ui';
 import { useState } from 'react';
 
 import { SendTargetButton } from '../../../../outbound/components/panel/SendTargetButton.js';
@@ -20,6 +26,7 @@ type MessageSendProps = {
  */
 export function MessageSend({ onSend, targets }: MessageSendProps) {
     const messages = useMessages('messages');
+    const { towardEditor } = useEditorRailSide();
     const [choices, setChoices] = useState<OutboundTarget[] | null>(null);
 
     function onOpenChange(open: boolean): void {
@@ -45,9 +52,9 @@ export function MessageSend({ onSend, targets }: MessageSendProps) {
     return (
         <Popover onOpenChange={onOpenChange} open={choices !== null}>
             <PopoverTrigger>
-                <IconButton icon="send" label={messages('send')} />
+                <EditorRailSend label={messages('send')} />
             </PopoverTrigger>
-            <PopoverPanel label={messages('sendTargets')}>
+            <PopoverPanel label={messages('sendTargets')} side={towardEditor}>
                 <div className="flex flex-col" data-part="message-send">
                     <SendNowhere choices={choices} />
                     {(choices ?? []).map((each) => (

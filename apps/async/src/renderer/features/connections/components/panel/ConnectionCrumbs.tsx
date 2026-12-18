@@ -1,6 +1,6 @@
 import { useMessages } from '@mandor/i18n';
 import type { ConnectionTransport } from '@mandor/schema';
-import { Breadcrumbs, IconButton } from '@mandor/ui';
+import { Breadcrumbs, IconButton, type BreadcrumbsField } from '@mandor/ui';
 import type { PropsWithChildren } from 'react';
 
 import { TransportLogo } from '../transport/TransportLogo.js';
@@ -9,6 +9,8 @@ type ConnectionCrumbsProps = PropsWithChildren<{
     /** How a reader names letting go of what the band names: an event, or an operation. */
     closeLabel: string;
     onClose: () => void;
+    /** The event the connection emits to, written in the last stretch when it can be. */
+    field?: BreadcrumbsField | undefined;
     /** Where the event being composed is filed, outermost first. */
     parts: readonly string[];
     /** What the connection dials: its logo heads the trail, as the protocol heads a request's. */
@@ -26,6 +28,7 @@ type ConnectionCrumbsProps = PropsWithChildren<{
 export function ConnectionCrumbs({
     children,
     closeLabel,
+    field,
     onClose,
     parts,
     transport,
@@ -37,7 +40,7 @@ export function ConnectionCrumbs({
             className="flex h-header shrink-0 items-center gap-gap-control px-pad-panel"
             data-part="connection-crumbs"
         >
-            <Breadcrumbs label={messages('breadcrumbs')} parts={parts}>
+            <Breadcrumbs field={field} label={messages('breadcrumbs')} parts={parts}>
                 <TransportLogo transport={transport} />
             </Breadcrumbs>
             {children}

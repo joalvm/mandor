@@ -26,9 +26,9 @@ type SchemaPaneLabels = {
     format?: string | undefined;
     /** The words of the generate button, which exists only while there is a generation. */
     generate?: string | undefined;
-    /** The words of the options of the schema; without them the pane offers none. */
     /** How a reader names the column of buttons beside the editor: the actions of this editor. */
     rail: string;
+    /** The words of the options of the schema; without them the pane offers none. */
     settings?: SchemaSettingsLabels | undefined;
     /** Said over a pattern no check reads; a pane that edits no schema has none to say. */
     uncheckedPattern?: string | undefined;

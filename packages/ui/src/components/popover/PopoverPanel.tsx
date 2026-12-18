@@ -9,10 +9,12 @@ type PopoverPanelProps = PropsWithChildren<{
      */
     autofocus?: boolean | undefined;
     label: string;
+    /** The edge of the trigger it opens on; a trigger beside an editor opens toward it. */
+    side?: 'bottom' | 'left' | 'right' | 'top' | undefined;
 }>;
 
 /** What the popover opens: a small form, named so it can be reached without seeing it. */
-export function PopoverPanel({ autofocus = true, children, label }: PopoverPanelProps) {
+export function PopoverPanel({ autofocus = true, children, label, side }: PopoverPanelProps) {
     return (
         <PopoverPrimitive.Portal>
             <PopoverPrimitive.Content
@@ -26,6 +28,7 @@ export function PopoverPanel({ autofocus = true, children, label }: PopoverPanel
                     }
                 }}
                 role="dialog"
+                side={side}
                 sideOffset={4}
             >
                 {children}

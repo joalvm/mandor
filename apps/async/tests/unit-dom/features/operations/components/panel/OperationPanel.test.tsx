@@ -3,7 +3,7 @@ import { createOperationItem, OPERATION_ITEM_KIND } from '@mandor/schema';
 import { shellStore, TabProvider } from '@mandor/shell';
 import { byPart } from '@mandor/ui/testing';
 import { editorAt } from '@mandor/ui/testing/editors-in';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { OperationPanel } from '../../../../../../src/renderer/features/operations/components/panel/OperationPanel.js';
@@ -84,6 +84,24 @@ describe('the panel of an operation', () => {
         expect(byPart('operation-panel')).toBeVisible();
         expect(byPart('operation-toolbar')).toBeVisible();
         expect((await editorAt(0)).text()).toBe(QUERY);
+    });
+
+    /** The send is the first button of the rail beside the query, ahead of the tools of the editor. */
+    it('leads the rail of the query with the send', async () => {
+        operationsStore.getState().setOperation(RESOURCE, OPERATION);
+
+        draw();
+        await editorAt(0);
+
+        const buttons = within(
+            screen.getByRole('toolbar', { name: 'Editor actions' }),
+        ).getAllByRole('button');
+
+        expect(buttons.map((button) => button.getAttribute('aria-label')).slice(0, 2)).toEqual([
+            'Send',
+            'Beautify',
+        ]);
+        expect(byPart('operation-toolbar').contains(buttons[0] ?? null)).toBe(false);
     });
 
     /** GraphqlRunName in the toolbar: an operation of the collection that holds several says which. */

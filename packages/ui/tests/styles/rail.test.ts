@@ -32,6 +32,12 @@ describe('the sheet of the rail', () => {
         expect(await cssOf('index.css')).toContain("@import './rail.css' layer(components);");
     });
 
+    it('draws no line that closes the column: a lead with nothing after it', async () => {
+        const css = await cssOf('rail.css');
+
+        expect(css).toMatch(/\[data-part='editor-rail-rule'\]:last-child\s*\{\s*display:\s*none;/);
+    });
+
     it('gets every gap from the flex, never from a margin', async () => {
         const css = await cssOf('rail.css');
 

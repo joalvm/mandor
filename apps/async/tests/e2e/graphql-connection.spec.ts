@@ -164,7 +164,10 @@ test('keeps an operation in the collection and sends it from its own tab, by the
             })
             .toContain('subscription Counting');
 
-        await panel.locator('[data-part="operation-toolbar"]').getByRole('button').click();
+        await panel
+            .getByRole('toolbar', { name: 'Editor actions' })
+            .getByRole('button', { name: 'Send' })
+            .click();
         await page
             .locator('[data-part="operation-send"]')
             .getByRole('button', { name: /Pedidos/ })

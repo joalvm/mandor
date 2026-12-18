@@ -4,6 +4,7 @@ import { GraphqlOperation, GraphqlRunName, type GraphqlSchemaAsk } from '@mandor
 import { useMessages } from '@mandor/i18n';
 import type { GraphqlBlock } from '@mandor/schema';
 import { fireAndForget, useFailureToast, useKeepTab } from '@mandor/shell';
+import { EditorRailRule } from '@mandor/ui';
 
 import { itemPathOfResource } from '../../../../events/item-path-of-resource.js';
 import { sendOperation } from '../../../../operation-composer/send-operation.js';
@@ -73,18 +74,13 @@ export function OperationPanel() {
     return (
         <div className="flex h-full min-h-0 flex-col" data-part="operation-panel">
             <div
-                className="flex h-header shrink-0 items-center justify-end gap-gap-control px-pad-panel"
+                className="flex h-header shrink-0 items-center justify-end gap-gap-control px-pad-panel empty:hidden"
                 data-part="operation-toolbar"
             >
                 <GraphqlRunName
                     operationName={current.graphql.operationName}
                     owner={resource}
                     query={current.graphql.query}
-                />
-                <OperationSend
-                    onNewConnection={onNewConnection}
-                    onSend={onSend}
-                    targets={graphqlTargets}
                 />
             </div>
             <GraphqlOperation
@@ -93,7 +89,16 @@ export function OperationPanel() {
                 onChange={edit}
                 schema={NO_SCHEMA}
                 variables={variables.editor}
-            />
+            >
+                <>
+                    <OperationSend
+                        onNewConnection={onNewConnection}
+                        onSend={onSend}
+                        targets={graphqlTargets}
+                    />
+                    <EditorRailRule />
+                </>
+            </GraphqlOperation>
             {variables.popover}
         </div>
     );

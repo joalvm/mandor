@@ -1,6 +1,10 @@
 import { useEditorIssueMessage, useMessages, useSchemaWords } from '@mandor/i18n';
 import { applyGeneratedPayload, withSchemaToValue } from '@mandor/validate';
+import type { MessagePayloadType } from '@mandor/schema';
 import {
+    EditorRail,
+    EditorRailFrame,
+    EditorRailRule,
     SchemaPane,
     Tabs,
     TabsList,
@@ -15,24 +19,32 @@ import {
 } from '@mandor/ui';
 import { useMemo } from 'react';
 
+import { PayloadTypePalette } from '../../../../editor/PayloadTypePalette.js';
+import type { OutboundTarget } from '../../../../outbound/outbound-port.js';
 import { schemaVerdict } from '../../../../outbound/schema-verdict.js';
 
 import { MessageDescription } from './MessageDescription.js';
+import { MessageSend } from './MessageSend.js';
 
 type MessageStripProps = {
     description: string;
     onDescriptionChange: (description: string) => void;
     onGenerateSchema: () => void;
     onPayloadChange: (payload: string) => void;
+    onPayloadTypeChange: (payloadType: MessagePayloadType) => void;
     onSchemaChange: (schema: string) => void;
     onSectionChange: (section: string) => void;
+    onSend: (target: OutboundTarget) => void;
     payload: string;
     payloadLanguage: EditorLanguage;
+    payloadType: MessagePayloadType;
     resource: string;
     schema: string;
     section: string;
     /** How the payload is checked against its schema, or nothing when nobody checks it. */
     schemaLint?: EditorOptions['schemaLint'];
+    /** Read when the send is pressed, so the list is never a stale copy of what is up. */
+    targets: () => OutboundTarget[];
 };
 
 /**
@@ -41,21 +53,27 @@ type MessageStripProps = {
  * switching tabs never costs a text that was half written. The payload section generates from
  * the schema, and the schema section from the body: both walk the same protection, which is
  * why the generation of the body happens here, where the two documents meet. The schema
- * section lists, under its text, the rules the payload breaks.
+ * section lists, under its text, the rules the payload breaks. Every section leads its rail with
+ * the same send and the way the payload is read: the message has no destination of its own, so
+ * they are not a part of the line over the strip.
  */
 export function MessageStrip({
     description,
     onDescriptionChange,
     onGenerateSchema,
     onPayloadChange,
+    onPayloadTypeChange,
     onSchemaChange,
     onSectionChange,
+    onSend,
     payload,
     payloadLanguage,
+    payloadType,
     resource,
     schema,
     section,
     schemaLint,
+    targets,
 }: MessageStripProps) {
     const messages = useMessages('messages');
     const issueMessage = useEditorIssueMessage();
@@ -99,6 +117,23 @@ export function MessageStrip({
         [checked, generatesSchema, settled],
     );
 
+    const lead = (
+        <>
+            <MessageSend onSend={onSend} targets={targets} />
+            <PayloadTypePalette
+                label={messages('payloadTypeLabel')}
+                names={{
+                    binary: messages('payloadTypeBinary'),
+                    json: messages('payloadTypeJson'),
+                    text: messages('payloadTypeText'),
+                }}
+                onValueChange={onPayloadTypeChange}
+                payloadType={payloadType}
+            />
+            <EditorRailRule />
+        </>
+    );
+
     return (
         <div className="flex h-full min-h-0 flex-col" data-part="message-strip">
             <Tabs onValueChange={onSectionChange} value={section}>
@@ -115,11 +150,14 @@ export function MessageStrip({
                     </TabsList>
                 </TabsStrip>
                 <TabsPanel value="description">
-                    <MessageDescription
-                        onChange={onDescriptionChange}
-                        resource={resource}
-                        value={description}
-                    />
+                    <EditorRailFrame>
+                        <MessageDescription
+                            onChange={onDescriptionChange}
+                            resource={resource}
+                            value={description}
+                        />
+                        <EditorRail label={editorWords('rail')}>{lead}</EditorRail>
+                    </EditorRailFrame>
                 </TabsPanel>
                 <TabsPanel value="payload">
                     <SchemaPane
@@ -131,14 +169,18 @@ export function MessageStrip({
                         }}
                         labels={{
                             editor: messages('payloadEditor'),
+                            // The declared type decides: the button does not read the text.
+                            format: generatesSchema ? editorWords('format') : undefined,
                             generate: messages('generateFromSchema'),
                             rail: editorWords('rail'),
                         }}
                         onGenerate={
-                            generatesSchema && schema.trim() === '' ? undefined : onGeneratePayload
+                            generatesSchema && schema.trim() !== '' ? onGeneratePayload : undefined
                         }
                         options={options}
-                    />
+                    >
+                        {lead}
+                    </SchemaPane>
                 </TabsPanel>
                 <TabsPanel value="schema">
                     <SchemaPane
@@ -157,7 +199,9 @@ export function MessageStrip({
                         }}
                         onGenerate={generatesSchema ? onGenerateSchema : undefined}
                         options={{ wordWrap: options.wordWrap }}
-                    />
+                    >
+                        {lead}
+                    </SchemaPane>
                 </TabsPanel>
             </Tabs>
         </div>

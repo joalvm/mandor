@@ -57,4 +57,31 @@ describe('the send button of a rail', () => {
 
         expect(await screen.findByRole('tooltip')).toHaveTextContent('Ctrl');
     });
+
+    it('stands as the trigger of a layer: it takes what the layer hands down and still sends', () => {
+        const onClick = vi.fn();
+        const onTrigger = vi.fn();
+
+        render(
+            <EditorRail label="Actions">
+                <EditorRailSend
+                    aria-expanded="false"
+                    label="Send"
+                    onClick={(event) => {
+                        onTrigger(event.type);
+                        onClick();
+                    }}
+                />
+            </EditorRail>,
+        );
+
+        const button = screen.getByRole('button', { name: 'Send' });
+
+        expect(button).toHaveAttribute('aria-expanded', 'false');
+
+        fireEvent.click(button);
+
+        expect(onTrigger).toHaveBeenCalledExactlyOnceWith('click');
+        expect(onClick).toHaveBeenCalledOnce();
+    });
 });

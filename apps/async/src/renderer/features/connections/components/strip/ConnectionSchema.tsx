@@ -2,10 +2,11 @@ import { useMessages, useSchemaWords } from '@mandor/i18n';
 import type { MessagePayloadType } from '@mandor/schema';
 import { applyGeneratedSchema, schemaOfDraft, type TemplateIssue } from '@mandor/validate';
 import { SchemaPane, useToast } from '@mandor/ui';
+import type { PropsWithChildren } from 'react';
 
 import type { ComposerEvent } from '../../../../events/composer-events-store.js';
 
-type ConnectionSchemaProps = {
+type ConnectionSchemaProps = PropsWithChildren<{
     /** The rules of the schema the payload about to leave breaks. */
     broken: readonly TemplateIssue[];
     connectionId: string;
@@ -13,16 +14,18 @@ type ConnectionSchemaProps = {
     event: ComposerEvent | undefined;
     onSchemaChange: (schema: string) => void;
     payloadType: MessagePayloadType;
-};
+}>;
 
 /**
  * The schema of the event being composed, in a tab of its own. It is written in the standard
  * `json` language, and the body it asks for is one button away — the same generation, under
  * the same protection, the schema tab of a message carries. Under it, the rules the payload
- * about to leave breaks; its options write into its text.
+ * about to leave breaks; its options write into its text. What is written inside leads the
+ * rail of the editor.
  */
 export function ConnectionSchema({
     broken,
+    children,
     connectionId,
     event,
     onSchemaChange,
@@ -65,6 +68,8 @@ export function ConnectionSchema({
             }}
             onGenerate={event === undefined || payloadType !== 'json' ? undefined : onGenerateClick}
             options={{ wordWrap: 'on' }}
-        />
+        >
+            {children}
+        </SchemaPane>
     );
 }

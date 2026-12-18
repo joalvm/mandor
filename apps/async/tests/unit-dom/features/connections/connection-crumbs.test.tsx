@@ -61,4 +61,24 @@ describe('the band naming the event a connection holds', () => {
 
         expect(byPart('breadcrumbs-lead')).toContainElement(byPart('transport-logo'));
     });
+
+    it('writes the last stretch as a field when the transport has an event to name', () => {
+        const onValueChange = vi.fn();
+
+        render(
+            <ConnectionCrumbs
+                closeLabel="Close the event"
+                field={{ label: 'Event', onValueChange, value: 'Saludo' }}
+                onClose={vi.fn()}
+                parts={PARTS}
+                transport="socketio"
+            />,
+            { wrapper: AppProviders },
+        );
+        fireEvent.change(screen.getByRole('textbox', { name: 'Event' }), {
+            target: { value: 'Despedida' },
+        });
+
+        expect(onValueChange).toHaveBeenCalledExactlyOnceWith('Despedida');
+    });
 });
