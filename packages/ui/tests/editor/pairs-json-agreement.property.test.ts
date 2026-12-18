@@ -28,20 +28,25 @@ function isObjectOrNothing(text: string): boolean {
 }
 
 /**
- * Whether a line of the text holds a `//` comment and nothing before it: the one thing the style
- * json refuses that the editor does not mark, when the line turns a row off inside a value.
+ * Whether the text holds a line of `//` comment that the reader may refuse though the editor marks
+ * nothing: any, in the style json, where it can turn a row off inside a value; one that opens an
+ * object, in the others, where it turns the whole document off and has to read as one.
  */
-function hasOwnLineComment(text: string): boolean {
+function hasRefusedComment(text: string, nesting: PairNesting): boolean {
     const masked = maskedTemplates(text);
     let found = false;
 
     visit(
         masked,
         {
-            onComment: (offset, _length, _line, character) => {
-                found ||=
-                    masked.startsWith('//', offset) &&
-                    masked.slice(offset - character, offset).trim() === '';
+            onComment: (offset, length, _line, character) => {
+                const own = masked.slice(offset - character, offset).trim() === '';
+                const opens = masked
+                    .slice(offset + 2, offset + length)
+                    .trim()
+                    .startsWith('{');
+
+                found ||= masked.startsWith('//', offset) && own && (nesting === 'json' || opens);
             },
         },
         { allowTrailingComma: true },
@@ -52,8 +57,7 @@ function hasOwnLineComment(text: string): boolean {
 
 /**
  * Whether the reader and the editor agree on a text: it reads exactly when the editor marks
- * nothing and the document is an object or nothing, but for the style json, which also refuses
- * a line that turns a row off inside a value, and then there is a line of comment in the text.
+ * nothing and the document is an object or nothing, but for a line of comment the reader refuses.
  */
 function agree(text: string, nesting: PairNesting): boolean {
     const marked = jsoncDiagnostics(text, 'ignored').length > 0;
@@ -64,7 +68,7 @@ function agree(text: string, nesting: PairNesting): boolean {
         return readable;
     }
 
-    return !readable || (nesting === 'json' && hasOwnLineComment(text));
+    return !readable || hasRefusedComment(text, nesting);
 }
 
 function textOf(

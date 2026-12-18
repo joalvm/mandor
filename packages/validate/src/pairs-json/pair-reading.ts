@@ -8,7 +8,7 @@ import { UnreadablePairs } from './unreadable-pairs.js';
 export type BodyContext = 'list' | 'object';
 
 /** What a place of the text holds: a body, or the document around the first one. */
-type PairContext = BodyContext | 'document';
+export type PairContext = BodyContext | 'document';
 
 /** Where the reading stands inside the text: what it is in, the names on the way, the next position. */
 export type PairFrame<Context extends PairContext = PairContext> = {

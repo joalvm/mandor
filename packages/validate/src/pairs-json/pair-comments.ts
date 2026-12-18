@@ -2,7 +2,7 @@ import { createScanner } from 'jsonc-parser';
 
 import { maskedTemplates } from '../template-mask/template-mask.js';
 import { PAIR_KIND, SPACING_KINDS } from './pair-kinds.js';
-import type { BodyContext } from './pair-reading.js';
+import type { PairContext } from './pair-reading.js';
 import { normalizedBreaks } from './pair-text.js';
 
 /** `*`, the backslashes already between it and the `/`, and the `/`: what would close a comment. */
@@ -12,7 +12,8 @@ const CLOSING = /\*(\\*)\//gu;
 const ESCAPED = /\*\\(\\*)\//gu;
 
 /** Where a text starts like a row of a commented line: the kinds of its first token. */
-const STARTERS: Readonly<Record<BodyContext, ReadonlySet<number>>> = {
+const STARTERS: Readonly<Record<PairContext, ReadonlySet<number>>> = {
+    document: new Set([PAIR_KIND.openBrace]),
     list: new Set([
         PAIR_KIND.string,
         PAIR_KIND.number,
@@ -57,9 +58,10 @@ export function linePiece(raw: string): string {
 
 /**
  * Whether a commented line starts like a row of the place it is in: a key, or a comment, inside an
- * object; any value inside a list. Only what starts like a row is tried as one.
+ * object; any value inside a list; the brace of an object around the document. Only what starts
+ * like a row is tried as one.
  */
-export function startsLikeRow(raw: string, context: BodyContext): boolean {
+export function startsLikeRow(raw: string, context: PairContext): boolean {
     const scanner = createScanner(maskedTemplates(raw), false);
     let kind: number = scanner.scan();
 

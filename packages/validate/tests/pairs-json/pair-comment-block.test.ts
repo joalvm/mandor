@@ -102,6 +102,54 @@ describe('E7 and E8: the rows a comment turns off', () => {
     });
 });
 
+describe('E8: a whole document turned off', () => {
+    const OFF = lines('// {', '//     "a": 1,', '//     // uno', '//     "b": [2, 3]', '// }');
+
+    it('reads every row of it turned off, with its descriptions', () => {
+        expect(rowsOf(OFF)).toEqual([
+            pair('a', '1', { enabled: false }),
+            pair('b', '2', { description: 'uno', enabled: false }),
+            pair('b', '3', { enabled: false }),
+        ]);
+    });
+
+    it('reads it the same in the three styles, an object being one row in the style json', () => {
+        const text = lines('// {', '//     "f": {"a": 1}', '// }');
+
+        expect(rowsOf(text, 'brackets')).toEqual([pair('f[a]', '1', { enabled: false })]);
+        expect(rowsOf(text, 'dots')).toEqual([pair('f.a', '1', { enabled: false })]);
+        expect(rowsOf(text, 'json')).toEqual([pair('f', '{"a":1}', { enabled: false })]);
+    });
+
+    it('reads with the rows that are on, wherever they stand, and the note that follows', () => {
+        expect(rowsOf(lines('// {', '//     "a": 1', '// }', '{"b": 2}'))).toEqual([
+            pair('a', '1', { enabled: false }),
+            pair('b', '2'),
+        ]);
+        expect(rowsOf(lines('// {', '//     "a": 1', '// }', '// nota'))).toEqual([
+            pair('a', '1', { description: 'nota', enabled: false }),
+        ]);
+    });
+
+    it('reads a document with no rows turned off as nothing, and a note above as before', () => {
+        expect(rowsOf('// {}')).toEqual([]);
+        expect(rowsOf(lines('// nota', '{ "a": 1 }'))).toEqual([
+            pair('a', '1', { description: 'nota' }),
+        ]);
+        expect(rowsOf(lines('// "a": 1', '{}'))).toEqual([]);
+    });
+
+    it.each([
+        ['an object left open', lines('// {', '//     "a": 1')],
+        ['a key without value', lines('// {', '//     "a"', '// }')],
+        ['a text that only starts like an object', '// { nota'],
+    ])('does not read %s, instead of reading nothing', (_name, text) => {
+        for (const nesting of ['brackets', 'dots', 'json'] as const) {
+            expect(rowsOf(text, nesting)).toBeNull();
+        }
+    });
+});
+
 describe('E9: the descriptions', () => {
     it('gives a description to the row that follows, lines joined with a break', () => {
         const text = lines('{', '    // uno', '    /* dos */', '    // tres', '    "a": 1', '}');

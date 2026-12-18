@@ -205,7 +205,9 @@ Ejemplo completo. A la izquierda, filas; a la derecha, el texto que sale.
 - **E8.** Un bloque seguido de líneas `//` se lee así: una línea que **empieza como fila** (`"` o `//`
   dentro de un objeto; cualquier valor JSON dentro de una lista) se intenta leer, sumando las de abajo
   mientras quede incompleta. Si se lee, son filas desactivadas. Si no, es texto. Vale para un objeto entero
-  comentado de una vez, con comentarios dentro.
+  comentado de una vez, con comentarios dentro. Fuera de todo objeto, en el documento, una línea que
+  empieza con `{` se lee igual: `Ctrl+A` y `Ctrl+/` dejan todas las filas apagadas. Si ese bloque no se
+  lee como un objeto, el texto no se lee (nunca queda vacío ni se pierden las filas).
 - **E9.** Al leer, todo lo demás es descripción (un `//` así solo llega pegado: Mandor no lo escribe, ver
   E10): la de la fila que viene; en la misma línea tras el valor, la de esa
   fila; sin ninguna después, se suma a la última. Varias líneas se unen con un salto.

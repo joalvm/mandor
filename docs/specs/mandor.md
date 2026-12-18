@@ -252,7 +252,7 @@ vista es lectura, nunca llega al archivo. Lee y escribe `@mandor/validate`; la v
 
 - **E7.** Una fila desactivada es su línea comentada con `//`. `Ctrl+/` enciende y apaga sin tocar
   comas, y una coma sobrante no es un error.
-- **E8.** Un bloque de líneas `//` que empieza como fila se intenta leer como filas desactivadas.
+- **E8.** Un bloque de líneas `//` que empieza como fila se intenta leer como filas desactivadas; el documento entero comentado (`{` … `}`) deja todas sus filas apagadas, y si no se lee como objeto el texto no se lee.
 - **E9.** Todo lo demás es descripción de la fila que viene; `/* … */` es siempre descripción
   (**E10**), y los saltos de línea de una descripción se escriben `\n` (**E11**).
 

@@ -308,6 +308,22 @@ describe('what the bar of the JSON view does', () => {
         expect(editor.text()).toBe(text);
     });
 
+    it('keeps every row, turned off, when the whole text is commented', async () => {
+        render(<Json initial={[pair('a', '1'), pair('b[c]', '2', { description: 'nota' })]} />);
+
+        const editor = await editorAt(0);
+        const commented = editor
+            .text()
+            .split('\n')
+            .map((line) => `// ${line}`)
+            .join('\n');
+
+        editor.typeOver(commented);
+
+        expect(rows()).toBe('// a=1|// b[c]=2');
+        expect(screen.queryByRole('status')).toBeNull();
+    });
+
     it('keeps the text that does not read, and the rows, when the style changes', async () => {
         render(<Json initial={[pair('a[b]', '1')]} />);
 

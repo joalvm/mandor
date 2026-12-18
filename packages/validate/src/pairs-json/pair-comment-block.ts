@@ -96,7 +96,7 @@ function takeComment(
         return;
     }
 
-    if (token.kind === PAIR_KIND.lineComment && token.own && isBodyFrame(frame)) {
+    if (token.kind === PAIR_KIND.lineComment && token.own) {
         readBlock(reading, frame, readBody);
 
         return;
@@ -127,7 +127,7 @@ function lineAfter(found: readonly string[], token: PairToken, reading: PairRead
     return found.length === 0 || token.line === before.line + 1;
 }
 
-/** Whether the frame is a body: the rows a commented line holds are tried only inside one. */
+/** Whether the frame is a body, which the reader of bodies reads: the document around it is read by its brace. */
 function isBodyFrame(frame: PairFrame): frame is PairFrame<BodyContext> {
     return frame.context !== 'document';
 }
@@ -140,17 +140,13 @@ const UNFINISHED: Readonly<Record<PairFault, boolean | null>> = {
 
 /** A block of `//` lines at the reading: the place it is in, and the way back to the reader of bodies. */
 type Block = {
-    frame: PairFrame<BodyContext>;
+    frame: PairFrame;
     lines: readonly string[];
     readBody: BodyReader;
     reading: PairReading;
 };
 
-function readBlock(
-    reading: PairReading,
-    frame: PairFrame<BodyContext>,
-    readBody: BodyReader,
-): void {
+function readBlock(reading: PairReading, frame: PairFrame, readBody: BodyReader): void {
     const block: Block = { frame, lines: blockLines(reading), readBody, reading };
     let from = 0;
 
@@ -159,10 +155,18 @@ function readBlock(
     }
 }
 
-/** How many lines from `from` are taken: the rows they read as, or the one line that is a description. */
+/**
+ * How many lines from `from` are taken: the rows they read as, or the one line that is a
+ * description. A line that opens the object around the document and does not read as one is
+ * refused: reading it as a description would leave the rows it turns off out of the table.
+ */
 function takenLines(block: Block, from: number): number {
     const first = block.lines.slice(from, from + 1).join('');
     const rows = startsLikeRow(first, block.frame.context) ? rowLines(block, from) : 0;
+
+    if (rows === 0 && block.frame.context === 'document' && startsLikeRow(first, 'document')) {
+        throw new UnreadablePairs(false);
+    }
 
     if (rows === 0) {
         block.reading.pending.push(linePiece(first));
@@ -201,7 +205,7 @@ function tryRows(block: Block, text: string): boolean | null {
     sub.pending = [...block.reading.pending];
 
     try {
-        block.readBody(sub, inside, PAIR_KIND.eof);
+        readCommented(block, sub, inside);
     } catch (error) {
         return error instanceof UnreadablePairs && error.incomplete ? null : false;
     }
@@ -210,6 +214,24 @@ function tryRows(block: Block, text: string): boolean | null {
     block.frame.index = inside.index;
 
     return true;
+}
+
+/** Reads the commented text as what its place holds: the rows of a body, or the object around the document. */
+function readCommented(block: Block, sub: PairReading, inside: PairFrame): void {
+    if (isBodyFrame(inside)) {
+        block.readBody(sub, inside, PAIR_KIND.eof);
+
+        return;
+    }
+
+    consumeToken(sub);
+    block.readBody(sub, { context: 'object', index: 0, path: [] }, PAIR_KIND.closeBrace);
+
+    const rest = plainToken(sub);
+
+    if (rest.kind !== PAIR_KIND.eof) {
+        failAt(rest);
+    }
 }
 
 /** The rows of a commented text, and the descriptions it leaves waiting, join the reading that held it. */
