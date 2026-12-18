@@ -1,6 +1,6 @@
 # @usemandor/cli
 
-`mandor` runs the collections of [Mandor Request](https://joalvm.github.io/mandor/) from a
+`mandor` runs the collections of [Mandor Request](https://usemandor.com/) from a
 terminal or a CI job: it sends the requests in the order the app shows them, runs their scripts
 and tests, and exits with a code that says how it went.
 
@@ -94,7 +94,7 @@ run and test, and what never to ask for. Install it from [skills.sh](https://ski
 skill, in the project or with `-g` for all of them:
 
 ```sh
-npx skills add joalvm/mandor
+npx skills add usemandor/mandor
 ```
 
 ## Saved to the history
@@ -144,5 +144,5 @@ report prints it. Without one, `{{name}}` is sent as written.
 
 AGPL-3.0-only. The package carries the license beside the program, in `dist/LICENSE`, and the
 notices of the libraries it bundles in `dist/THIRD-PARTY-NOTICES.txt`. Each release is built by
-the `release` workflow of [joalvm/mandor](https://github.com/joalvm/mandor) and published with
+the `release` workflow of [usemandor/mandor](https://github.com/usemandor/mandor) and published with
 provenance.

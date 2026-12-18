@@ -8,7 +8,7 @@ const SYSTEMS = ['windows', 'macos', 'linux'];
 const APPS = ['request', 'realtime'];
 
 /** Where the releases of an app are listed when the page has none of its own to offer. */
-const RELEASES = 'https://github.com/joalvm/mandor/releases';
+const RELEASES = 'https://github.com/usemandor/mandor/releases';
 
 function link(href, text) {
     return `<a href="${escapeHtml(href)}">${escapeHtml(text)}</a>`;

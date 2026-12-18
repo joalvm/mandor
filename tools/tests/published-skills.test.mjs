@@ -47,7 +47,7 @@ async function skills() {
 }
 
 /**
- * `npx skills add joalvm/mandor` offers every skill it finds in the repo and skills.sh lists what
+ * `npx skills add usemandor/mandor` offers every skill it finds in the repo and skills.sh lists what
  * people install from it. The standards in `skills/` are for working on Mandor, so they hide with
  * `metadata.internal`, and the one skill for the agents of whoever uses Mandor is all it offers.
  */

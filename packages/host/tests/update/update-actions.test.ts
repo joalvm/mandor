@@ -32,7 +32,7 @@ describe('the actions the application menu and the window share', () => {
 
         expect(harness.port.checkForUpdates).toHaveBeenCalledTimes(1);
         expect(harness.port.downloadUpdate).toHaveBeenCalledTimes(1);
-        expect(harness.openExternal).toHaveBeenCalledWith('https://github.com/joalvm/mandor');
+        expect(harness.openExternal).toHaveBeenCalledWith('https://github.com/usemandor/mandor');
     });
 
     it('restarts only once a version is ready, as the window does', async () => {

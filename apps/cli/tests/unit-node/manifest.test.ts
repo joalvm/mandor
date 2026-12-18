@@ -25,7 +25,7 @@ describe('the manifest of the CLI', () => {
         expect(manifest.publishConfig).toEqual({ access: 'public' });
         expect(manifest.repository).toEqual({
             type: 'git',
-            url: 'git+https://github.com/joalvm/mandor.git',
+            url: 'git+https://github.com/usemandor/mandor.git',
             directory: 'apps/cli',
         });
         expect(manifest.license).toBe('AGPL-3.0-only');

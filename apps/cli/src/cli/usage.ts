@@ -3,7 +3,7 @@
  * the way every skill is, by whoever wants it: the CLI writes no skill into a folder of theirs.
  */
 const SKILL_HINT = `Working with an AI agent? The mandor skill teaches it this CLI and "mandor mcp":
-  npx skills add joalvm/mandor
+  npx skills add usemandor/mandor
 `;
 
 /** What `mandor` and `mandor --help` print. */

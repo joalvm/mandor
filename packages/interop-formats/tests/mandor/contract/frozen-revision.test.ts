@@ -28,11 +28,13 @@ const FROZEN =
 /**
  * The sha256 of the list of sums of each published revision, as it went out. The list lives in
  * the folder it vouches for, so a file changed together with its line in the list would still
- * match it; this digest does not move with them.
+ * match it; this digest does not move with them. The only digests ever replaced are the ones of
+ * the day the revisions were re-issued at usemandor.com: their `$id` and the line that says so in
+ * their `CHANGELOG.md` are the whole difference.
  */
 const PUBLISHED_SUMS_DIGEST = new Map([
-    ['1.0.0', 'dabbbbf76b0def3dd916a30004af69b1a38ec6c943ec34ea2b82b3888f38491c'],
-    ['1.1.0', '5ec8cd7efaac7fc3530f865ad6d38498e34f12ef653174879e1333f3c1ccdcf6'],
+    ['1.0.0', '57f4ced358d17e0a77efab37372616d7df4bd390630afaf8002e6746ea0dbb58'],
+    ['1.1.0', '2b273d605a80e3c31de4c1149d98c66501e639f74be73b1bd75c9ce235c70db2'],
 ]);
 
 const byNumber = new Intl.Collator('en', { numeric: true }).compare;
@@ -60,10 +62,12 @@ describe.each(PUBLISHED_CONTRACT_REVISIONS)(
             expect(digest, FROZEN).toBe(PUBLISHED_SUMS_DIGEST.get(revision));
         });
 
-        it('calls its schema by the address of its own revision', () => {
+        it('calls its schema by the address of its own revision on usemandor.com', () => {
             const { $id } = SchemaHead.parse(JSON.parse(textOf(revision, 'workspace.schema.json')));
 
-            expect($id.endsWith(`/schemas/workspace/${revision}/workspace.schema.json`)).toBe(true);
+            expect($id).toBe(
+                `https://usemandor.com/schemas/workspace/${revision}/workspace.schema.json`,
+            );
         });
 
         it('carries the licence it is published under: Apache-2.0', () => {

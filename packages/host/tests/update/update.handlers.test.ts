@@ -97,7 +97,7 @@ describe('the update handlers', () => {
     it('opens the page of the app, which the app fixed and the window cannot change', async () => {
         await live.ipc.call(CHANNELS.updateOpenPage, {});
 
-        expect(live.openExternal).toHaveBeenCalledWith('https://github.com/joalvm/mandor');
+        expect(live.openExternal).toHaveBeenCalledWith('https://github.com/usemandor/mandor');
         await expect(
             live.ipc.call(CHANNELS.updateOpenPage, { url: 'https://evil.example' }),
         ).resolves.toMatchObject({ ok: false, error: { code: 'bad-request' } });

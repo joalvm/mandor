@@ -1,6 +1,6 @@
 import { compareVersions, releaseOf } from '../publish/release-tag.mjs';
 
-const REPOSITORY = 'https://github.com/joalvm/mandor';
+const REPOSITORY = 'https://github.com/usemandor/mandor';
 
 /**
  * The installers a person downloads, by how the name of each ends, in the order the page lists

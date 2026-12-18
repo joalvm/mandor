@@ -142,7 +142,7 @@ describe('the about section of the settings', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Report a problem' }));
 
         expect(open).toHaveBeenCalledWith(
-            'https://github.com/joalvm/mandor/issues/new/choose',
+            'https://github.com/usemandor/mandor/issues/new/choose',
             '_blank',
             'noopener,noreferrer',
         );

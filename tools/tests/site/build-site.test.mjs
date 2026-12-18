@@ -8,7 +8,7 @@ import { buildSite, SITE_URL } from '../../site/build-site.mjs';
 
 import { addressesOf, brokenOf, CODES, exists, pagesOf, WORDS } from './support/built-site.mjs';
 
-const BASE = 'https://github.com/joalvm/mandor/releases/download';
+const BASE = 'https://github.com/usemandor/mandor/releases/download';
 
 /** The language a built page is in, from the folder it sits in. */
 function languageOf(page) {
@@ -33,7 +33,7 @@ function release(tag) {
         tag_name: tag,
         draft: false,
         prerelease: tag.includes('-beta.'),
-        html_url: `https://github.com/joalvm/mandor/releases/tag/${tag}`,
+        html_url: `https://github.com/usemandor/mandor/releases/tag/${tag}`,
         assets: names.map((name) => ({
             name,
             size: 98_765_432,
@@ -152,7 +152,7 @@ describe('the built site', () => {
         expect(html).toContain('class="downloads"');
         expect(html).toContain(`${request}/Mandor-Request-0.2.0-beta.1-win-x64.exe`);
         expect(html).toContain(`${request}/SHA256SUMS`);
-        expect(html).toContain('https://github.com/joalvm/mandor/tree/request-v0.2.0-beta.1');
+        expect(html).toContain('https://github.com/usemandor/mandor/tree/request-v0.2.0-beta.1');
         expect(html).toContain(`${BASE}/realtime-v0.1.0/Mandor-Realtime-0.1.0-mac-arm64.dmg`);
         expect(html).not.toContain('request-v0.1.0/');
         expect(html).not.toContain('realtime-v0.1.0-beta.2');

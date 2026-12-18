@@ -48,7 +48,7 @@ describe('PUBLISHED_CONTRACT_REVISIONS', () => {
 describe('WORKSPACE_SCHEMA_ID', () => {
     it('is the address of the schema of this revision on the site of Mandor', () => {
         expect(WORKSPACE_SCHEMA_ID).toBe(
-            'https://joalvm.github.io/mandor/schemas/workspace/1.1.1/workspace.schema.json',
+            'https://usemandor.com/schemas/workspace/1.1.1/workspace.schema.json',
         );
     });
 });

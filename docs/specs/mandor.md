@@ -395,7 +395,7 @@ empaqueta (`write-notices.mjs node`); se publica como en §Publicación.
   reglas estrictas, para gastar pocos tokens. `apps/cli/skill/mandor/SKILL.md` enseña cada tool del
   MCP, la CLI, cómo leer un veredicto, las flags, qué nunca pedir y qué solo hace la app; lo que
   pide un solo tipo de tarea va en `references/`: el archivo de workspace, los scripts y CI. Se
-  publica en skills.sh: `npx skills add joalvm/mandor` la encuentra por `skills.sh.json`, y las
+  publica en skills.sh: `npx skills add usemandor/mandor` la encuentra por `skills.sh.json`, y las
   skills de desarrollo de `skills/` llevan `metadata.internal`, así que no las ofrece. La CLI no
   instala nada en carpetas del usuario: `mandor --help` y `mandor mcp --help` terminan con ese
   comando. Un test exige que la skill nombre cada tool y que sus archivos de workspace de ejemplo
@@ -512,7 +512,7 @@ Puerta externa de la CLI, una sola vez y a mano, del dueño en npmjs.com:
    `release` con `app=cli` y `channel=beta`; con el borrador esperando la aprobación, se baja su
    tarball y se publica a mano (`npm publish ./usemandor-cli-<versión>.tgz --tag next --access
 public`). Al aprobar, la corrida encuentra esos mismos bytes en npm y solo crea el tag.
-3. `npm trust github @usemandor/cli --file release.yml --repo joalvm/mandor --env release
+3. `npm trust github @usemandor/cli --file release.yml --repo usemandor/mandor --env release
 --allow-publish` (npm ≥11.15). Una configuración que no publica en dos días caduca: se crea
    justo antes de la siguiente release de la CLI; si caduca, `npm trust revoke` y otra vez.
 
@@ -526,6 +526,12 @@ public`). Al aprobar, la corrida encuentra esos mismos bytes en npm y solo crea 
   repo y solo guarda los `latest*`, `beta*` y `alpha*.yml`, con la dirección completa de los
   instaladores en el release de su versión. Proveedor `generic`: el `github` lee el último release
   del repo entero, que las dos apps comparten.
+- **Repo y dominio.** El repo es `usemandor/mandor`, de la organización `usemandor` (la misma del
+  scope npm `@usemandor`), y la web, `https://usemandor.com/`, con el dominio verificado en la
+  organización. `joalvm/mandor` no se vuelve a crear nunca: GitHub redirige sus URL al repo
+  transferido solo mientras nadie lo haga, y de esa redirección dependen los feeds de las betas ya
+  instaladas (`https://github.com/joalvm/mandor/releases/download/<app>-feed`) y los enlaces viejos
+  al repo. Los esquemas ya publicados se reeditaron en el dominio nuevo (§Formato publicado).
 - Una estable escribe también los archivos de beta: una instalación en beta pasa a ella cuando es
   la más nueva. Una instalación de una beta que nunca eligió canal queda en beta, escrito como si
   lo hubiera elegido.
@@ -539,7 +545,7 @@ public`). Al aprobar, la corrida encuentra esos mismos bytes en npm y solo crea 
 
 ## Web
 
-Sitio público en GitHub Pages (`https://joalvm.github.io/mandor/`) hasta tener hosting propio.
+Sitio público en GitHub Pages, con el dominio `https://usemandor.com/` en la raíz.
 Estático y sin JavaScript: `tools/site/build-site.mjs` une `site/layout.html`, `site/i18n.json` y
 las páginas de `site/pages/<idioma>/`, y llena las descargas de cada app y sistema con los releases
 del repo. Los idiomas son las claves de `i18n.json`, en su orden: el primero (inglés) en `/`, cada
@@ -565,8 +571,8 @@ La carpeta del contrato y lo que lleva están en §Intercambio; aquí, cómo sal
 cambia.
 
 - **Dónde.** Cada revisión publicada se copia, byte a byte, a
-  `https://joalvm.github.io/mandor/schemas/workspace/<revisión>/`, que es la dirección del `$id` de
-  su `workspace.schema.json`. `schemas/index.json` lista cada una (`revision`, `formatVersion`,
+  `https://usemandor.com/schemas/workspace/<revisión>/`, que es la dirección del `$id` de su
+  `workspace.schema.json`. `schemas/index.json` lista cada una (`revision`, `formatVersion`,
   `schema` y `sums`, con direcciones absolutas) y nombra la última en `latest`. La página
   `open-format` de la web dice qué es el archivo, cómo validarlo y qué versión lee cada app.
 - **Tres números, ninguno deriva de otro.** El `formatVersion` que el archivo declara
@@ -582,7 +588,10 @@ cambia.
   primera. Un JSON Schema no puede decir «único por campo», así que sus casos van marcados
   `schemaCannotSay`. La carpeta `1.1.1` está completa y sin publicar: entra en
   `PUBLISHED_CONTRACT_REVISIONS` cuando salga una versión que la lleve.
-- **Congelado.** Una revisión que está en `PUBLISHED_CONTRACT_REVISIONS` no se edita. Su
+- **Congelado.** Una revisión que está en `PUBLISHED_CONTRACT_REVISIONS` no se edita. Una sola vez
+  se tocó: al pasar la web a `usemandor.com`, `1.0.0` y `1.1.0` cambiaron su `$id` a la dirección
+  nueva y cada `CHANGELOG.md` lo dice; ningún otro byte cambió y los sha256 fijados son los de esa
+  reedición. `1.1.1` nació en la dirección nueva. Su
   `SHA256SUMS` lo escribe `npm run contract` mientras la revisión no está en la lista, y
   `frozen-revision.test.ts` compara cada archivo con él: un byte cambiado, un archivo de más o de
   menos falla, y una entrada que no es archivo ni carpeta (un enlace) también. Como la lista vive
