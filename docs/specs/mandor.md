@@ -537,6 +537,10 @@ public`). Al aprobar, la corrida encuentra esos mismos bytes en npm y solo crea 
 
 - Una release de una app espera a la anterior de la misma app; `feed-rollback` también.
 - Los tags de versión y de feed no se mueven ni se borran (ruleset del repo).
+- **Entrada a `main`.** Un PR se fusiona encolándolo (`gh pr merge <n> --squash --auto`): la merge
+  queue de GitHub prueba la fusión exacta con Linux, Windows y macOS, y `main` solo recibe lo que
+  pasó (ruleset en `.github/rulesets/main.json`; el PR corre Linux, y `ci:full` pide la corrida
+  de la cola).
 - **Rollback**: `feed-rollback` con la app y una release anterior vuelve a ofrecer sus archivos de
   actualización, con la misma aprobación. Quien no actualizó deja de ver la mala; quien ya la
   tiene la conserva hasta la release siguiente, porque el updater nunca baja de versión. La

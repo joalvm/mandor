@@ -1,5 +1,4 @@
 import { readFile } from 'node:fs/promises';
-import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,25 +15,31 @@ const workflow = parse(await read('.github/workflows/ci.yml'));
 const cliManifest = JSON.parse(await read('apps/cli/package.json'));
 const jobs = Object.entries(workflow.jobs).map(([id, job]) => ({ id, ...job }));
 
-/** The checks `main` requires, by the name each one reports under. */
-const REQUIRED = [
-    'verify (ubuntu-latest)',
-    'verify (windows-latest)',
-    'e2e (ubuntu-latest)',
-    'e2e (windows-latest)',
-    'e2e (macos-latest)',
-];
+/** The one check `main` requires of this workflow, by the name it reports under. */
+const REQUIRED = ['gate'];
+
+/** The two Linux jobs every other job waits for. */
+const LINUX = ['checks-linux', 'tests-linux'];
+
+/**
+ * What Windows and macOS add to the condition they already had: the queue runs them, and a pull
+ * request runs them only with the label `ci:full`, which the scope reads live.
+ */
+const WHEN_ASKED =
+    "(github.event_name == 'merge_group' || needs.tests-linux.outputs.full == 'true')";
+
+/** The condition of a job on Windows or macOS: what the scope decided for it, and being asked. */
+function scoped(output) {
+    return `needs.tests-linux.outputs.${output} == 'true' && ${WHEN_ASKED}`;
+}
 
 /** The jobs whose ceiling is above the common one, measured on the hosted runners. */
 const LONGER_CEILINGS = {
     gate: 2,
-    'verify (ubuntu-latest)': 2,
     'tests and build (ubuntu-latest)': 20,
     'e2e (ubuntu-latest)': 20,
-    'e2e (windows-latest)': 2,
     'e2e async (windows-latest)': 20,
     'e2e sync (windows-latest)': 20,
-    'e2e (macos-latest)': 2,
     'e2e async (macos-latest)': 20,
     'e2e sync (macos-latest)': 20,
 };
@@ -68,18 +73,17 @@ describe('the workflow that gates a pull request (ci.yml)', () => {
     });
 
     /**
-     * A job skipped by its condition before its matrix expands reports under the name as written,
-     * with the expression in it, and the check `main` waits for never arrives. Every required
-     * check is a job of its own, named in plain text.
+     * `main` waits for `gate` and for nothing this workflow runs: a job can be added, renamed or
+     * split without touching the ruleset. The names stay plain text because the reuse of an
+     * earlier proof reads each job by the name it reported.
      */
-    it('reports every required check from a job of its own, with no matrix', () => {
+    it('answers `main` from a job of its own, and names every job in plain text', () => {
         for (const name of REQUIRED) {
             expect(jobs.filter((each) => each.name === name)).toHaveLength(1);
         }
 
         for (const each of jobs) {
             expect(each.name).not.toContain('${{');
-            expect(each).not.toHaveProperty('strategy');
         }
     });
 
@@ -100,14 +104,11 @@ describe('the workflow that gates a pull request (ci.yml)', () => {
 
     /**
      * A minute of Windows is billed as two and one of macOS as ten, and most failures fail on
-     * every system alike. Nothing billed at a multiple starts before Linux has passed.
+     * every system alike. Nothing else starts before both Linux jobs have passed: the jobs name
+     * them in `needs` and keep the implicit `success()`, which no status function in their
+     * condition may lift.
      */
-    it('starts dependent systems only once both independent Linux jobs have passed', () => {
-        const linux = job('verify (ubuntu-latest)');
-
-        expect(linux.needs).toEqual(['checks-linux', 'tests-linux']);
-        expect(linux.if).toBe('always()');
-
+    it('starts every other system only once both independent Linux jobs have passed', () => {
         for (const name of ['checks (ubuntu-latest)', 'tests and build (ubuntu-latest)']) {
             expect(job(name)).not.toHaveProperty('needs');
             expect(job(name)).not.toHaveProperty('if');
@@ -126,41 +127,27 @@ describe('the workflow that gates a pull request (ci.yml)', () => {
             'e2e async (macos-latest)',
             'e2e sync (macos-latest)',
         ]) {
-            expect(job(name).needs, name).toEqual(linux.id);
+            expect(job(name).needs, name).toEqual(LINUX);
+            expect(job(name), name).not.toHaveProperty('continue-on-error');
+
+            for (const status of ['always()', 'failure()', 'cancelled()']) {
+                expect(job(name).if, name).not.toContain(status);
+            }
         }
     });
 
-    /** A skipped or cancelled prerequisite must never turn the protected aggregate green. */
-    it.each(['success', 'failure', 'cancelled', 'skipped', 'unknown', ''])(
-        'accepts only success from either Linux prerequisite, including %j',
-        (result) => {
-            const aggregate = job('verify (ubuntu-latest)');
-            const step = aggregate.steps.find((each) => each.run !== undefined);
-            const script = step.run.match(/^node -e "([\s\S]+)"\s*$/u)?.[1];
-
-            expect(script).toBeTypeOf('string');
-            expect(aggregate).not.toHaveProperty('continue-on-error');
-            expect(step).not.toHaveProperty('continue-on-error');
-            expect(step.env).toEqual({
-                CHECKS_RESULT: '${{ needs.checks-linux.result }}',
-                TESTS_RESULT: '${{ needs.tests-linux.result }}',
-            });
-
-            for (const changed of ['CHECKS_RESULT', 'TESTS_RESULT']) {
-                const run = spawnSync(process.execPath, ['-e', script], {
-                    env: {
-                        ...process.env,
-                        CHECKS_RESULT: 'success',
-                        TESTS_RESULT: 'success',
-                        [changed]: result,
-                    },
-                    encoding: 'utf8',
-                });
-
-                expect(run.status, run.stderr).toBe(result === 'success' ? 0 : 1);
+    /** A requirement on a job that is gone invalidates the workflow, and `main` never hears back. */
+    it('waits only for jobs that exist, and keeps none of the aggregators the protection named', () => {
+        for (const each of jobs) {
+            for (const id of [each.needs ?? []].flat()) {
+                expect(workflow.jobs, `${each.id} needs ${id}`).toHaveProperty(id);
             }
-        },
-    );
+        }
+
+        for (const gone of ['verify-linux', 'e2e-windows', 'e2e-macos']) {
+            expect(workflow.jobs).not.toHaveProperty(gone);
+        }
+    });
 
     it('reads what the change touches, labels included, before installing anything', () => {
         const linux = job('tests and build (ubuntu-latest)');
@@ -181,12 +168,10 @@ describe('the workflow that gates a pull request (ci.yml)', () => {
 
         expect(linux.outputs).toEqual(
             Object.fromEntries(
-                [...names, 'cli'].map((name) => [name, `\${{ steps.scope.outputs.${name} }}`]),
-            ),
-        );
-        expect(job('verify (ubuntu-latest)').outputs).toEqual(
-            Object.fromEntries(
-                names.map((name) => [name, `\${{ needs.tests-linux.outputs.${name} }}`]),
+                [...names, 'cli', 'full'].map((name) => [
+                    name,
+                    `\${{ steps.scope.outputs.${name} }}`,
+                ]),
             ),
         );
         // The diff needs the base, and a shallow checkout has none.
@@ -247,25 +232,50 @@ describe('the workflow that gates a pull request (ci.yml)', () => {
         });
     });
 
-    it('opens the windows only where the change reaches them', () => {
-        const linux = job('verify (ubuntu-latest)').id;
+    /**
+     * Linux opens its window for every change that reaches one. Windows and macOS open where the
+     * files reach them, and only for the queue or for a pull request that asked with `ci:full`.
+     */
+    it('opens Windows and macOS only where the change reaches them, and only when asked', () => {
+        expect(job('e2e (ubuntu-latest)').if).toBe("needs.tests-linux.outputs.e2e == 'true'");
+        expect(job('e2e async (windows-latest)').if).toBe(scoped('e2e-windows-async'));
+        expect(job('e2e sync (windows-latest)').if).toBe(scoped('e2e-windows-sync'));
+        expect(job('e2e async (macos-latest)').if).toBe(scoped('e2e-macos-async'));
+        expect(job('e2e sync (macos-latest)').if).toBe(scoped('e2e-macos-sync'));
+        expect(job('verify (windows-latest)').if).toBe(scoped('verify-windows'));
+    });
 
-        expect(job('e2e (ubuntu-latest)').if).toBe(`needs.${linux}.outputs.e2e == 'true'`);
-        expect(job('e2e async (windows-latest)').if).toBe(
-            `needs.${linux}.outputs.e2e-windows-async == 'true'`,
+    /**
+     * The pull request answers with Linux and the queue with every system, so a pull request
+     * never fails on what the queue would let through. What a condition says of the event is the
+     * widening above and nothing else: once it is taken out, no job and no step mentions the pull
+     * request or the event, so none can run for a pull request and not for the queue.
+     */
+    it('every job of a pull request is a subset of the merge queue', () => {
+        const costly = jobs.filter((each) =>
+            ['windows-latest', 'macos-latest'].includes(each['runs-on']),
         );
-        expect(job('e2e sync (windows-latest)').if).toBe(
-            `needs.${linux}.outputs.e2e-windows-sync == 'true'`,
-        );
-        expect(job('e2e async (macos-latest)').if).toBe(
-            `needs.${linux}.outputs.e2e-macos-async == 'true'`,
-        );
-        expect(job('e2e sync (macos-latest)').if).toBe(
-            `needs.${linux}.outputs.e2e-macos-sync == 'true'`,
-        );
-        expect(job('verify (windows-latest)').if).toBe(
-            `needs.${linux}.outputs.verify-windows == 'true'`,
-        );
+
+        expect(costly).toHaveLength(5);
+
+        for (const each of jobs) {
+            const conditions = [each.if, ...each.steps.map((step) => step.if)]
+                .filter((condition) => condition !== undefined)
+                .map((condition) => condition.replaceAll(WHEN_ASKED, ''));
+
+            for (const rest of conditions) {
+                expect(rest, each.name).not.toContain('pull_request');
+                expect(rest, each.name).not.toContain('github.event');
+            }
+        }
+
+        for (const each of costly) {
+            expect(each.if, each.name).toContain(WHEN_ASKED);
+        }
+
+        for (const each of jobs.filter((other) => !costly.includes(other))) {
+            expect(each.if ?? '', each.name).not.toContain(WHEN_ASKED);
+        }
     });
 
     /** Static checks, the window tests and coverage answer the same on every system. */

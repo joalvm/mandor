@@ -352,7 +352,7 @@ de la persona.
 - En los checkouts locales:
   `git remote set-url origin https://github.com/usemandor/mandor.git`.
 
-### [ ] Fase 4: La cola manda: el PR corre lo rápido y la cola corre todo
+### [x] Fase 4: La cola manda: el PR corre lo rápido y la cola corre todo
 
 **Objetivo.** El PR responde con Linux. Al pulsar «Merge when ready», la cola prueba la fusión exacta
 con todos los sistemas, y `main` solo recibe lo que pasó.
