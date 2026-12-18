@@ -427,6 +427,7 @@ Decididos por el usuario. No se reabren; lo que choque con uno se pregunta.
 | Socket.IO por polling                   | 16 MiB                                                                                                             |
 | Keepalive de Realtime                   | encendido por defecto: ping cada 30 s, caída si no hay pong en 10 s                                                |
 | Esquemas GraphQL guardados              | 256 MiB por workspace; al pasarse se borran los menos usados y se vuelven a pedir                                  |
+| `errors` de una respuesta GraphQL       | se buscan en un body de hasta 16 MiB, guardado o no; más grande, la respuesta dice que no se leyó                  |
 | Reconexión                              | 500 ms a 8 s, 5 intentos, cuenta a cero tras 5 s abierta; agotados, la conexión se abre otra vez al volver la red  |
 | `content-encoding` apilados             | 5                                                                                                                  |
 | Respuesta de token OAuth                | 1 MiB                                                                                                              |

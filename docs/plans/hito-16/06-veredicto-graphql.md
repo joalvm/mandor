@@ -144,7 +144,7 @@ contains apps/cli/src/cli/usage.ts "too large to check"
 
 **Cierre.** `npm run ci:test -- packages/runner/tests/collection apps/cli/tests/unit-node/report apps/cli/tests/unit-node/mcp`.
 
-### [ ] Fase 3: Request lo dice junto a la respuesta
+### [x] Fase 3: Request lo dice junto a la respuesta
 
 **Objetivo.** En Request, una respuesta GraphQL grande muestra sus errores como una pequeña, y la
 que no se revisó lo dice.

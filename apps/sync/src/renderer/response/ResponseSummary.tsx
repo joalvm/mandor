@@ -1,6 +1,6 @@
 import type { HttpResponse } from '@mandor/schema';
 import { useLanguage, useMessages } from '@mandor/i18n';
-import { Badge } from '@mandor/ui';
+import { Badge, Tooltip } from '@mandor/ui';
 import type { PropsWithChildren } from 'react';
 
 import { formatBytes, formatDuration, responseBytesOf } from './lib/format-response.js';
@@ -32,7 +32,7 @@ function Separator() {
 export function ResponseSummary({ children, response }: ResponseSummaryProps) {
     const labels = useMessages('requests');
     const language = useLanguage();
-    const { graphqlErrors, sizes, timings } = response;
+    const { graphqlErrors, graphqlUninspected, sizes, timings } = response;
 
     return (
         <div
@@ -63,6 +63,7 @@ export function ResponseSummary({ children, response }: ResponseSummaryProps) {
                 <ResponseNetworkDetail response={response} />
             </ResponseFact>
             <GraphqlBadge errors={graphqlErrors} />
+            <GraphqlUninspectedBadge uninspected={graphqlUninspected} />
             <SummaryExtras>{children}</SummaryExtras>
         </div>
     );
@@ -76,6 +77,30 @@ function GraphqlBadge({ errors }: { errors: HttpResponse['graphqlErrors'] }) {
     }
 
     return <Badge tone="error">{labels('graphqlErrorsBadge', { count: errors.count })}</Badge>;
+}
+
+/**
+ * A GraphQL answer too large to be read for its errors says so, in a neutral badge: nobody looked,
+ * which is not a failure of the server, so it does not take the colour of one.
+ */
+function GraphqlUninspectedBadge({
+    uninspected,
+}: {
+    uninspected: HttpResponse['graphqlUninspected'];
+}) {
+    const labels = useMessages('requests');
+
+    if (uninspected !== true) {
+        return null;
+    }
+
+    return (
+        <Tooltip content={labels('graphqlUninspectedHelp')}>
+            <span data-part="graphql-uninspected">
+                <Badge tone="neutral">{labels('graphqlUninspected')}</Badge>
+            </span>
+        </Tooltip>
+    );
 }
 
 function SummaryExtras({ children }: PropsWithChildren) {
