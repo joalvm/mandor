@@ -34,7 +34,7 @@ export type Harness = {
 
 export function start(
     support: UpdateState['support'] = 'full',
-    homepage = 'https://github.com/joalvm/mandor',
+    homepage = 'https://github.com/usemandor/mandor',
 ): Harness {
     let listener: (event: UpdatePortEvent) => void = () => undefined;
     const port = {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { downloadsOf } from '../../site/downloads.mjs';
 
-const BASE = 'https://github.com/joalvm/mandor/releases/download';
+const BASE = 'https://github.com/usemandor/mandor/releases/download';
 
 function asset(tag, name) {
     return { name, size: 1024, browser_download_url: `${BASE}/${tag}/${name}` };
@@ -32,7 +32,7 @@ function release(tag, { draft = false, extra = [] } = {}) {
         tag_name: tag,
         draft,
         prerelease: tag.includes('-beta.'),
-        html_url: `https://github.com/joalvm/mandor/releases/tag/${tag}`,
+        html_url: `https://github.com/usemandor/mandor/releases/tag/${tag}`,
         assets: names.map((name) => asset(tag, name)),
     };
 }
@@ -93,8 +93,8 @@ describe('the downloads of each app', () => {
 
         expect(realtime).toMatchObject({
             tag: 'realtime-v0.2.0',
-            page: 'https://github.com/joalvm/mandor/releases/tag/realtime-v0.2.0',
-            source: 'https://github.com/joalvm/mandor/tree/realtime-v0.2.0',
+            page: 'https://github.com/usemandor/mandor/releases/tag/realtime-v0.2.0',
+            source: 'https://github.com/usemandor/mandor/tree/realtime-v0.2.0',
             sums: `${BASE}/realtime-v0.2.0/SHA256SUMS`,
             notices: `${BASE}/realtime-v0.2.0/${notices}`,
         });

@@ -18,7 +18,7 @@ export const SYNC_HOST_OPTIONS = {
     forgetWorkspace: forgetWorkspaceHistory,
     handlers: SYNC_HANDLERS,
     ...SYNC_KEEPS,
-    homepage: 'https://joalvm.github.io/mandor/#request',
+    homepage: 'https://usemandor.com/#request',
     icon: join(mainDir, '../../resources/icon.png'),
     kind: 'sync',
     mainDir,

@@ -33,8 +33,8 @@ function offer(tag, version, files) {
     return {
         version,
         tag,
-        page: `https://github.com/joalvm/mandor/releases/tag/${tag}`,
-        source: `https://github.com/joalvm/mandor/tree/${tag}`,
+        page: `https://github.com/usemandor/mandor/releases/tag/${tag}`,
+        source: `https://github.com/usemandor/mandor/tree/${tag}`,
         sums: `https://example.test/${tag}/SHA256SUMS`,
         notices: null,
         files,
@@ -117,10 +117,10 @@ describe('the downloads of the page', () => {
         const html = downloadsMarkup({ request: null, realtime: null }, CONTEXT);
 
         expect(html).toContain(
-            'href="https://github.com/joalvm/mandor/releases?q=realtime-v&amp;expanded=true"',
+            'href="https://github.com/usemandor/mandor/releases?q=realtime-v&amp;expanded=true"',
         );
         expect(html).toContain(
-            '<h4 class="group-title">Mandor Realtime</h4><ul class="bands"><li><a class="band" href="https://github.com/joalvm/mandor/releases?q=realtime-v&amp;expanded=true"><span class="band-arch"></span><span class="band-title">Nothing released yet.</span>',
+            '<h4 class="group-title">Mandor Realtime</h4><ul class="bands"><li><a class="band" href="https://github.com/usemandor/mandor/releases?q=realtime-v&amp;expanded=true"><span class="band-arch"></span><span class="band-title">Nothing released yet.</span>',
         );
     });
 
@@ -132,7 +132,7 @@ describe('the downloads of the page', () => {
             '<a href="https://example.test/request-v0.1.0/SHA256SUMS">Checksums</a>',
         );
         expect(html).toContain(
-            '<a href="https://github.com/joalvm/mandor/tree/request-v0.1.0">Source request-v0.1.0</a>',
+            '<a href="https://github.com/usemandor/mandor/tree/request-v0.1.0">Source request-v0.1.0</a>',
         );
         expect(html).not.toContain('Third-party notices');
     });

@@ -14,8 +14,8 @@ import { escapeHtml, escapeWords, fill, parsePage } from './page-source.mjs';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
-/** Where GitHub Pages serves the site; canonical and alternate links name it in full. */
-export const SITE_URL = 'https://joalvm.github.io/mandor/';
+/** Where GitHub Pages serves the site, at the domain of the project; canonical and alternate links name it in full. */
+export const SITE_URL = 'https://usemandor.com/';
 
 /** What the site serves from its source folder as it is. */
 const ASSETS = ['styles.css', 'fonts', 'shots', 'glyphs'];
@@ -233,7 +233,7 @@ function releasesFromGitHub() {
         '.[] | {tag_name, draft, prerelease, html_url, assets: [.assets[] | {name, size, browser_download_url}]}';
     const output = execFileSync(
         'gh',
-        ['api', '--paginate', 'repos/joalvm/mandor/releases', '--jq', fields],
+        ['api', '--paginate', 'repos/usemandor/mandor/releases', '--jq', fields],
         { encoding: 'utf8' },
     );
 

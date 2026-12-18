@@ -15,7 +15,7 @@ export const ASYNC_HOST_OPTIONS = {
     formats: ASYNC_FORMATS,
     handlers: ASYNC_HANDLERS,
     ...ASYNC_KEEPS,
-    homepage: 'https://joalvm.github.io/mandor/#realtime',
+    homepage: 'https://usemandor.com/#realtime',
     icon: join(mainDir, '../../resources/icon.png'),
     kind: 'async',
     mainDir,

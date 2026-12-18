@@ -14,14 +14,14 @@
     ],
     "author": "Mandor contributors",
     "license": "AGPL-3.0-only",
-    "homepage": "https://joalvm.github.io/mandor/",
+    "homepage": "https://usemandor.com/",
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/joalvm/mandor.git",
+        "url": "git+https://github.com/usemandor/mandor.git",
         "directory": "apps/cli"
     },
     "bugs": {
-        "url": "https://github.com/joalvm/mandor/issues"
+        "url": "https://github.com/usemandor/mandor/issues"
     },
     "type": "module",
     "bin": {

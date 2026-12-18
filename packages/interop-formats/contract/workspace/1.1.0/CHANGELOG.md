@@ -23,3 +23,10 @@ before.
 
 A published revision never changes. A correction, a new optional key or a new format is another
 revision, published at its own address.
+
+## Re-issued at usemandor.com
+
+This revision first went out at `https://joalvm.github.io/mandor/schemas/workspace/1.1.0/`. It is
+published at `https://usemandor.com/schemas/workspace/1.1.0/` now, and the `$id` of its
+`workspace.schema.json` says so. That value is the only thing that changed: every other byte of
+the revision is as it went out, and a file that was valid against it before is valid now.

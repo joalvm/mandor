@@ -9,7 +9,7 @@
 No account. No cloud of ours. No telemetry.<br />
 Your requests, sockets and secrets stay on your machine, in files you can read.
 
-**English** · [Español](README.es.md) · [Website](https://joalvm.github.io/mandor/) · [Sponsor](#sponsor-mandor)
+**English** · [Español](README.es.md) · [Website](https://usemandor.com/) · [Sponsor](#sponsor-mandor)
 
 </div>
 
@@ -146,7 +146,7 @@ Mandor through the server and the command line. Install it from [skills.sh](http
 like any skill; add `-g` to use it in every project:
 
 ```sh
-npx skills add joalvm/mandor
+npx skills add usemandor/mandor
 ```
 
 ## Principles
@@ -172,9 +172,9 @@ of a new version and opens the page to download it.
 Mandor is in beta, and so is every release so far. An app installed as 0.1.0 follows the stable
 channel: choose **Beta** in **Settings → Updates** to get the next ones.
 
-Each app has its own releases: the [website](https://joalvm.github.io/mandor/#download) offers the
+Each app has its own releases: the [website](https://usemandor.com/#download) offers the
 latest of **Mandor Request** and of **Mandor Realtime**, and
-[Releases](https://github.com/joalvm/mandor/releases) lists them all. Until the apps carry a certificate, the system
+[Releases](https://github.com/usemandor/mandor/releases) lists them all. Until the apps carry a certificate, the system
 asks before the first launch:
 
 - **Windows.** SmartScreen says it protected your PC: choose **More info → Run anyway**. With
@@ -189,7 +189,7 @@ out of this repository's release workflow, at that tag. With the
 [GitHub CLI](https://cli.github.com):
 
 ```sh
-gh attestation verify <file> --repo joalvm/mandor
+gh attestation verify <file> --repo usemandor/mandor
 ```
 
 ## Sponsor Mandor

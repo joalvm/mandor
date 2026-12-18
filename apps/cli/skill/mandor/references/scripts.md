@@ -1,7 +1,7 @@
 # Scripts and tests
 
 JavaScript on one moment of a request or a connection. Sandbox: one global object, `mandor`. Full
-reference: [SCRIPTS.md](https://github.com/joalvm/mandor/blob/main/SCRIPTS.md).
+reference: [SCRIPTS.md](https://github.com/usemandor/mandor/blob/main/SCRIPTS.md).
 
 ```json
 { "scripts": { "onResponse": { "source": "mandor.test('is 201', () => { … });" } } }

@@ -15,7 +15,7 @@ const PLATFORM_NAME: Readonly<Partial<Record<string, string>>> = {
 };
 
 /** The page of the repo that offers the forms for a report: the browser of the person opens it. */
-const REPORT_URL = 'https://github.com/joalvm/mandor/issues/new/choose';
+const REPORT_URL = 'https://github.com/usemandor/mandor/issues/new/choose';
 
 type AboutPartProps = { about: AppAbout };
 

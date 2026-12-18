@@ -9,7 +9,7 @@ import { MAIN_USAGE, MCP_USAGE } from '../../../src/cli/usage.js';
 import { workspaceFileReport } from '../../../src/validate/workspace-file-report.js';
 import { startMcpSession } from '../support/mcp-session.js';
 
-/** The skill as `npx skills add joalvm/mandor` finds it, through `skills.sh.json`. */
+/** The skill as `npx skills add usemandor/mandor` finds it, through `skills.sh.json`. */
 const SKILL_DIR = fileURLToPath(new URL('../../../skill/mandor', import.meta.url));
 
 /** The skill as an agent reads it, and the frontmatter that tells the agent when to read it. */
@@ -117,6 +117,6 @@ describe('the skill an agent learns mandor from', () => {
         ['mandor --help', MAIN_USAGE],
         ['mandor mcp --help', MCP_USAGE],
     ])('is offered at the end of %s', (_command, usage) => {
-        expect(usage.trimEnd().endsWith('npx skills add joalvm/mandor')).toBe(true);
+        expect(usage.trimEnd().endsWith('npx skills add usemandor/mandor')).toBe(true);
     });
 });

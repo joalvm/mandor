@@ -30,7 +30,7 @@ description: Comprueba que un instalador de Mandor salió de este repositorio, c
                 y procesador, con el nombre
                 <code>Mandor-&lt;App&gt;-&lt;versión&gt;-&lt;sistema&gt;</code>. Las
                 <a href="{{index}}#download">descargas</a> muestran las últimas; todas están en
-                <a href="https://github.com/joalvm/mandor/releases">GitHub</a>.
+                <a href="https://github.com/usemandor/mandor/releases">GitHub</a>.
             </p>
             <table>
                 <thead>
@@ -105,10 +105,10 @@ description: Comprueba que un instalador de Mandor salió de este repositorio, c
             <h2>Comprueba dónde se construyó</h2>
             <p>
                 Cada archivo de una versión lleva una atestación de procedencia: GitHub firma que
-                salió del workflow de releases de <code>joalvm/mandor</code>, en el tag de esa
+                salió del workflow de releases de <code>usemandor/mandor</code>, en el tag de esa
                 versión. Con la <a href="https://cli.github.com">CLI de GitHub</a> instalada:
             </p>
-            <pre><code>gh attestation verify Mandor-Request-{{latest.request}}-win-x64.exe --repo joalvm/mandor</code></pre>
+            <pre><code>gh attestation verify Mandor-Request-{{latest.request}}-win-x64.exe --repo usemandor/mandor</code></pre>
             <p>
                 Solo pasa con un archivo construido por ese workflow. Un archivo cambiado después
                 del build, o construido en otro lugar, falla.

@@ -36,8 +36,9 @@ Lectura contra `b0f4c34c` (2026-12-17).
     - **Web:** `joalvm.github.io/mandor/`, con `SITE_URL` en `tools/site/build-site.mjs:18`, el
       `homepage` de `apps/*/src/main/host-options.ts` y `apps/*/package.json`, y los enlaces de `site/`,
       `skills/`, `apps/cli/README.md` y `apps/cli/skill/`.
-    - **Contratos publicados:** el `$id` de `packages/interop-formats/contract/workspace/1.0.0` y
-      `1.1.0`, `WORKSPACE_SCHEMA_ID` (`packages/schema/src/bundle/bundle-format.ts:24`) y su test.
+    - **Contratos publicados:** el `$id` de `packages/interop-formats/contract/workspace/1.0.0`,
+      `1.1.0` y `1.1.1`, `WORKSPACE_SCHEMA_ID` (`packages/schema/src/bundle/bundle-format.ts:24`) y
+      su test, más las sumas que avalan cada revisión (`SHA256SUMS` y `frozen-revision.test.ts`).
     - **Personales:** `.github/FUNDING.yml`, `maintainer` en `apps/*/electron-builder.yml:91`, el
       enlace de patrocinio de `tools/publish/release-changes.mjs:23` y el contacto de `CODE_OF_CONDUCT.md:13`.
 - Las betas instaladas buscan actualizaciones en
@@ -73,11 +74,16 @@ subconjunto de los de la cola), [GitHub, seguridad de Actions](https://wellarchi
       servir.
 - **La web y los esquemas nuevos viven en `https://usemandor.com/`.** El dominio es del proyecto, no
   del dueño del repo, y se verifica en la organización para que nadie tome el subdominio.
-- **Los esquemas publicados no cambian de `$id`.**
-    - `1.0.0` y `1.1.0` son contratos congelados y siguen identificados por
-      `https://joalvm.github.io/mandor/schemas/...`.
-    - El sitio personal `joalvm/joalvm.github.io` los sirve para siempre, como copia byte a byte.
-    - `WORKSPACE_SCHEMA_ID` cambia de host con la próxima revisión del contrato, no aquí.
+- **Todo esquema se reedita en `usemandor.com`, y `joalvm.github.io` no sirve nada.**
+    - `WORKSPACE_SCHEMA_ID` pasa a `https://usemandor.com/schemas/workspace/<revisión>/workspace.schema.json`.
+    - El `$id` de `1.0.0` y `1.1.0` (publicados) y de `1.1.1` (aún sin publicar) pasa al mismo host.
+      Sus bytes cambian solo en ese valor.
+    - Cada `CHANGELOG.md` publicado dice que se reeditó en la dirección nueva y que nada más cambió.
+      Las sumas que avalan las revisiones se reescriben una vez, con su sha256 fijado en
+      `frozen-revision.test.ts`.
+    - Ningún lector compara el `$id` ni lee el `$schema` de un archivo de workspace (una clave que
+      el contrato no lista se ignora), así que ningún archivo que hoy se lee deja de leerse. Lo que
+      deja de responder es la dirección vieja del esquema, que solo un editor consulta.
 - **Las actions van por SHA completo de commit, con la versión en un comentario.** Dependabot
   (`.github/dependabot.yml:32`) ya sube las actions y mantiene ese comentario.
 - **zizmor vigila los workflows dentro de `contribution rules`.** Cubre acciones sin fijar,
@@ -90,7 +96,6 @@ subconjunto de los de la cola), [GitHub, seguridad de Actions](https://wellarchi
 - Acelerar pruebas, lint y e2e: plan 10.
 - Que el PR corra solo las pruebas afectadas (`vitest --changed`). El plan 10 deja las unitarias
   repartidas. Si aun así tardan más de 5 min, se escribe un plan.
-- Cambiar el host de `WORKSPACE_SCHEMA_ID`: lo hará la próxima revisión del contrato del workspace.
 - CodeQL. Scorecard lo puntúa como SAST; es un plan aparte si el usuario lo pide.
 
 ## Librerías antes que código
@@ -242,11 +247,12 @@ absent .github/workflows/ci.yml "requires branches to be up to date"
       -F strict=false -f 'contexts[]=gate' -f 'contexts[]=contribution rules'
     ```
 
-### [ ] Fase 3: El repo vive en `usemandor/mandor` y la web en `usemandor.com`
+### [x] Fase 3: El repo vive en `usemandor/mandor` y la web en `usemandor.com`
 
 **Objetivo.** El repo cuelga de una organización, que es lo que permite la cola. La web responde en
-un dominio que no depende de quién sea el dueño del repo. Nada de lo ya publicado deja de
-responder: ni los esquemas, ni los feeds de actualización, ni los enlaces viejos.
+un dominio que no depende de quién sea el dueño del repo, y sus esquemas están en él. Nada de lo
+ya publicado que hoy funciona deja de funcionar: ni los feeds de actualización ni los enlaces
+viejos del repo.
 
 ```check
 no-match apps /joalvm\/|joalvm\.github/
@@ -255,7 +261,10 @@ no-match tools /joalvm\/|joalvm\.github/
 no-match site /joalvm/
 no-match skills /joalvm/
 contains tools/site/build-site.mjs "https://usemandor.com/"
-contains apps/cli/package.json "github.com/usemandor/mandor"
+contains apps/cli/package.json "git+https://github.com/usemandor/mandor.git"
+contains packages/schema/src/bundle/bundle-format.ts "https://usemandor.com/schemas/workspace/"
+contains packages/interop-formats/contract/workspace/1.0.0/CHANGELOG.md "Re-issued at usemandor.com"
+contains packages/interop-formats/contract/workspace/1.1.0/CHANGELOG.md "Re-issued at usemandor.com"
 ```
 
 **Antes del commit, el usuario, en este orden.** El agente no crea cuentas ni toca ajustes de
@@ -274,66 +283,69 @@ cuentas.
 
     Se borra el `A @` de estacionamiento de GoDaddy y no se crea ningún comodín (`*`).
 
-4. Crear `joalvm/joalvm.github.io`, público y servido desde `main`, con lo que da el agente:
-    - `index.html` y `404.html`: llevan a `https://usemandor.com` más la ruta, sin el prefijo
-      `/mandor`, la query y el hash (`location.replace`). También llevan un `<link rel="canonical">`.
-    - `mandor/schemas/workspace/1.0.0/workspace.schema.json` y
-      `mandor/schemas/workspace/1.1.0/workspace.schema.json`: copias byte a byte de
-      `packages/interop-formats/contract/workspace/<revisión>/workspace.schema.json`.
-    - `mandor/schemas/workspace/1.1.0/examples/*`: copia de lo que publica hoy el sitio.
-
-    Mientras `joalvm/mandor` exista, su sitio de proyecto tapa `/mandor/` y no se ve nada.
-
-5. Transferir `joalvm/mandor` a `usemandor` (Settings → Transfer). No se vuelve a crear nunca
+4. Transferir `joalvm/mandor` a `usemandor` (Settings → Transfer). No se vuelve a crear nunca
    `joalvm/mandor`: borraría las redirecciones de las que dependen los feeds.
-6. En `usemandor/mandor`, Settings → Pages: dominio `usemandor.com` y «Enforce HTTPS» en cuanto el
+5. En `usemandor/mandor`, Settings → Pages: dominio `usemandor.com` y «Enforce HTTPS» en cuanto el
    certificado esté listo.
-7. En la cuenta de npm, si `@usemandor/cli` publica con trusted publishing, el editor confiado pasa a
+6. En la cuenta de npm, si `@usemandor/cli` publica con trusted publishing, el editor confiado pasa a
    `usemandor/mandor` y a `release.yml`.
+
+Hasta que este commit se despliegue, `usemandor.com` sirve el sitio construido para el prefijo
+`/mandor/`, con los enlaces de recursos rotos.
 
 **Cambios (un commit, en el repo ya transferido).**
 
 - **Repo.** `joalvm/mandor` pasa a `usemandor/mandor` en:
     - `apps/*/electron-builder.yml` (`publish.url`) y `apps/cli/package.json` (`repository`, `bugs`,
-      `homepage`);
+      `homepage`): npm compara el `repository.url` con el repo del workflow que publica, así que
+      es exactamente `git+https://github.com/usemandor/mandor.git`;
     - `apps/cli/src/cli/usage.ts`, `apps/cli/README.md` y `skills/README.md`;
     - `packages/prefs/src/components/dialog/AboutSection.tsx` y `packages/host/tests/update/*`;
-    - `tools/publish/*.mjs`, `tools/site/*.mjs` y `.github/workflows/release.yml`;
-    - `site/pages/*/install.html` y `README*.md`;
+    - `tools/publish/*.mjs`, `tools/site/*.mjs` y `.github/workflows/release.yml` (solo el texto de
+      la URL: la fase 1 y la 2 reescriben ese archivo);
+    - `site/layout.html`, `site/pages/*/*.html` y `README*.md`;
     - los tests que afirman esas URL (`apps/*/tests/unit-node/packaging.test.ts`,
       `apps/cli/tests/unit-node/*`, `tools/tests/publish/*`, `tools/tests/site/*`,
       `tools/tests/published-skills.test.mjs`, `packages/prefs/tests/AboutSection.test.tsx`).
 - **Web.** `https://joalvm.github.io/mandor/` pasa a `https://usemandor.com/`, con el ancla que lleve:
-    - `SITE_URL` (`tools/site/build-site.mjs:18`); la raíz deja de ser `/mandor/` y `build-site.mjs:152`
-      ya la deriva de la URL;
+    - `SITE_URL` (`tools/site/build-site.mjs`): la raíz deja de ser `/mandor/`, y `writeMissing`
+      la deriva de la URL, así que la 404 y el selector de idioma parten de `/`;
     - `homepage` de `apps/*/src/main/host-options.ts` y `apps/*/package.json`, con sus tests;
-    - enlaces de `site/`, `apps/cli/README.md` y `apps/cli/skill/mandor/references/*.md`.
-- **No cambian:**
-    - el `$id` de los contratos `1.0.0` y `1.1.0`;
-    - `WORKSPACE_SCHEMA_ID` y su test `packages/schema/tests/bundle/bundle-format.test.ts:51`;
-    - `.github/FUNDING.yml`, `maintainer`, el enlace de patrocinio y el contacto de
-      `CODE_OF_CONDUCT.md:13`, que son de la persona.
+    - enlaces de `README*.md`, `apps/cli/README.md` y `apps/cli/skill/mandor/references/*.md`.
+- **Esquemas.** Todos en `usemandor.com`:
+    - `WORKSPACE_SCHEMA_ID` y su test (`packages/schema/tests/bundle/bundle-format.test.ts`);
+    - el `$id` de `workspace.schema.json` en `1.0.0`, `1.1.0` y `1.1.1`: es el único valor que
+      cambia en esos archivos;
+    - `CHANGELOG.md` de `1.0.0` y `1.1.0`: una sección «Re-issued at usemandor.com» que lo dice y
+      afirma que nada más cambió. `1.1.1` no la lleva: nunca se publicó en la dirección vieja;
+    - `SHA256SUMS` de las tres revisiones, y el sha256 de la lista de `1.0.0` y `1.1.0` en
+      `PUBLISHED_SUMS_DIGEST` (`frozen-revision.test.ts`), que ahora exige el `$id` exacto en
+      `usemandor.com`;
+    - `tools/site/contract-files.mjs` no cambia: sirve cada revisión en
+      `schemas/workspace/<revisión>/` desde la raíz y `schemas/index.json` lista esas direcciones,
+      que coinciden con el `$id` (lo prueba `tools/tests/site/contract-published.test.mjs`).
+- **No cambian**, porque son de la persona y no del repo: `.github/FUNDING.yml`, `maintainer` de
+  `apps/*/electron-builder.yml`, el enlace de patrocinio (`tools/publish/release-changes.mjs`,
+  `README*.md`) y el contacto de `CODE_OF_CONDUCT.md`.
+- `docs/specs/mandor.md` dice tres cosas:
+    - §Publicación: el repo, la web y el dominio, y que `joalvm/mandor` no se vuelve a crear;
+    - §Web: el sitio está en `usemandor.com`, en la raíz;
+    - §Formato publicado: la dirección de cada revisión y que `1.0.0` y `1.1.0` se reeditaron una
+      vez en el dominio nuevo, con sus sumas fijadas de nuevo.
 
-    El índice `schemas/index.json` que escribe `tools/site/contract-files.mjs` lista dónde se sirve
-    cada revisión (`usemandor.com`). El `$id` de cada revisión sigue siendo su nombre.
-
-- `docs/specs/mandor.md` §Publicación dice tres cosas:
-    - el repo, la web y el dominio;
-    - que `joalvm/joalvm.github.io` sirve para siempre los esquemas congelados;
-    - que `joalvm/mandor` no se vuelve a crear.
-
-**No hacer.** Cambiar el host de `WORKSPACE_SCHEMA_ID` ni tocar un contrato publicado.
+**No hacer.** Crear nada en `joalvm.github.io`, volver a crear `joalvm/mandor` ni tocar los archivos
+de la persona.
 
 **Cierre.**
 
 - `npm run ci:verify`, y el PR en verde en `usemandor/mandor`.
 - Tras fusionar y desplegar Pages, cada uno de estos responde 200 con el contenido esperado:
-    - `curl -sIL https://usemandor.com/`
+    - `curl -sIL https://usemandor.com/` y `curl -sIL https://usemandor.com/es/`, con los recursos
+      (`styles.css`, `fonts/`) también en 200;
+    - `curl -s https://usemandor.com/schemas/workspace/1.1.0/workspace.schema.json | jq -r '."$id"'`:
+      da su propia URL, y lo mismo con `1.0.0`;
     - `curl -sIL https://github.com/joalvm/mandor/releases/download/request-feed/beta.yml`: termina en
       200 desde `usemandor/mandor`.
-    - `curl -s https://joalvm.github.io/mandor/schemas/workspace/1.1.0/workspace.schema.json | jq -r '."$id"'`:
-      da su propia URL.
-    - `curl -sIL https://joalvm.github.io/mandor/`: lleva a `https://usemandor.com/`.
 - Lo heredado sigue en pie: `gh api repos/usemandor/mandor/environments --jq '.environments[].name'`
   incluye `release`; los checks requeridos siguen siendo `gate` y `contribution rules`; y
   `gh api repos/usemandor/mandor/actions/permissions/workflow` sigue en `read`, sin aprobar PR.
@@ -396,4 +408,7 @@ esconde lo intermitente.
 
 ## Deudas
 
-Ninguna todavía.
+- `npm run ci:verify` falla en `test` sobre `main` (`161b1715`), sin relación con este plan: la
+  cobertura de ramas de `packages/runner/src/request/**` queda en 99,61 % y el suelo es 100 %. La
+  rama sin cubrir está en `resolvedText` (`request-templates.ts`, línea 91). Falla igual en una rama
+  que no toca `packages/runner`. Hay que cerrarla en un cambio propio antes de fiarse de verify.

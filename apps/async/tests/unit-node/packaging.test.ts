@@ -79,7 +79,7 @@ describe('Mandor Realtime packaging', () => {
 
         expect(value.publish).toEqual({
             provider: 'generic',
-            url: 'https://github.com/joalvm/mandor/releases/download/realtime-feed',
+            url: 'https://github.com/usemandor/mandor/releases/download/realtime-feed',
         });
         expect(value.generateUpdatesFilesForAllChannels).toBe(true);
     });

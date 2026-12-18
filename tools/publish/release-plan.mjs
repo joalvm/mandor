@@ -238,7 +238,7 @@ function main([name = '', channel = '', forced = '', notesFile = 'release-notes.
         workflowsBetween: gitWorkflowsBetween,
         contract: { writtenAt: revisionWrittenAt, published: PUBLISHED_CONTRACT_REVISIONS },
     });
-    const repository = process.env['GITHUB_REPOSITORY'] ?? 'joalvm/mandor';
+    const repository = process.env['GITHUB_REPOSITORY'] ?? 'usemandor/mandor';
     const server = process.env['GITHUB_SERVER_URL'] ?? 'https://github.com';
     const compare =
         plan.previous === undefined

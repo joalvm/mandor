@@ -59,7 +59,7 @@ describe('the notes of a release', () => {
     ]);
 
     it('groups the changes, features first, each one capitalized with its pull request', () => {
-        const notes = releaseNotes({ changes, repository: 'joalvm/mandor', compare: undefined });
+        const notes = releaseNotes({ changes, repository: 'usemandor/mandor', compare: undefined });
 
         expect(notes.split('\n').slice(0, 11)).toEqual([
             '## Novedades',
@@ -79,24 +79,25 @@ describe('the notes of a release', () => {
     it('says how to check where the files came from, since nothing is signed', () => {
         const notes = releaseNotes({
             changes: [],
-            repository: 'joalvm/mandor',
+            repository: 'usemandor/mandor',
             compare: undefined,
         });
 
-        expect(notes).toContain('`gh attestation verify <archivo> --repo joalvm/mandor`');
+        expect(notes).toContain('`gh attestation verify <archivo> --repo usemandor/mandor`');
         expect(notes).toContain('`SHA256SUMS`');
         expect(notes).not.toContain('##');
     });
 
     it('says where the project can be sponsored', () => {
-        const notes = releaseNotes({ changes, repository: 'joalvm/mandor', compare: undefined });
+        const notes = releaseNotes({ changes, repository: 'usemandor/mandor', compare: undefined });
 
         expect(notes).toContain('[patrocínalo en GitHub](https://github.com/sponsors/joalvm)');
     });
 
     it('ends on the full comparison with the release before', () => {
-        const compare = 'https://github.com/joalvm/mandor/compare/request-v0.1.0...request-v0.2.0';
-        const notes = releaseNotes({ changes, repository: 'joalvm/mandor', compare });
+        const compare =
+            'https://github.com/usemandor/mandor/compare/request-v0.1.0...request-v0.2.0';
+        const notes = releaseNotes({ changes, repository: 'usemandor/mandor', compare });
 
         expect(notes.trimEnd().split('\n').at(-1)).toBe(`**Cambios:** ${compare}`);
     });

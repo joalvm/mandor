@@ -21,4 +21,4 @@ export const WORKSPACE_CONTRACT_REVISION = '1.1.1';
 export const PUBLISHED_CONTRACT_REVISIONS: readonly string[] = ['1.0.0', '1.1.0'];
 
 /** Where the schema of this revision is published, and what the schema calls itself. */
-export const WORKSPACE_SCHEMA_ID = `https://joalvm.github.io/mandor/schemas/workspace/${WORKSPACE_CONTRACT_REVISION}/workspace.schema.json`;
+export const WORKSPACE_SCHEMA_ID = `https://usemandor.com/schemas/workspace/${WORKSPACE_CONTRACT_REVISION}/workspace.schema.json`;
