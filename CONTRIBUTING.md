@@ -68,9 +68,10 @@ tree, uncommitted changes included.
   `verify:checks` beside `verify:tests-build` on separate runners, and the end-to-end of both apps
   in order, on the build the tests made. Local `verify` keeps the complete gate in order on one
   machine.
-- A pull request is merged with "Merge when ready", which puts it in the merge queue
-  (`gh pr merge <n> --squash --auto` does the same). The queue builds the exact merge, the base
-  with every entry ahead of it and this one, and runs the workflow on it once. Windows runs the
+- A pull request is merged with "Merge when ready", which puts it in the merge queue. From the
+  command line, the GraphQL mutation `enqueuePullRequest` does the same; `gh pr merge` does not,
+  because it goes through auto-merge, which the repository keeps off. The queue builds the exact
+  merge, the base with every entry ahead of it and this one, and runs the workflow on it once. Windows runs the
   node tests and the end-to-end of each app; macOS runs the end-to-end of each app where the
   change reaches the system layer. Each app has a runner of its own: both in a row outlast the job
   ceiling on a hosted Mac, and Windows keeps focus and clipboard apart. `main` receives the merge
