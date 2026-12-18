@@ -406,8 +406,11 @@ previous, gone)` devuelve también `gone`, las filas que la barra dejó fuera, y
   `splitBarUrl` lo lleva de la barra al store.
 - `linesOfBulk` usa `matchedRequestLines`. Un `id` nuevo se saca de **todas** las filas de la tabla: el
   prototipo repitió uno por mirar solo las visibles.
-- `useKeyValueTableState.ts`: cada cambio del texto masivo llama a `onLinesChange` y guarda `gone` mientras
-  está abierto. Volver a la tabla ya no escribe nada.
+- `useKeyValueBulk.ts` (lo usa `useKeyValueTableState.ts`): cada cambio del texto masivo llama a
+  `onLinesChange` y guarda `gone` mientras está abierto. Volver a la tabla ya no escribe nada. Las filas
+  mandan: si otra vista las cambia con el texto abierto (la URL, el archivo, deshacer), el texto se vuelve a
+  decir desde ellas y `gone` se vacía, en el mismo dibujo. Si las filas solo vuelven como las escribió el
+  texto, este conserva lo tecleado.
 - **Propiedades** (G6, G7), sobre listas al azar con claves repetidas:
     - Sin cambios, salen las mismas filas, por referencia.
     - Borrar una deja idénticas las demás; volver a escribirla la trae entera.
