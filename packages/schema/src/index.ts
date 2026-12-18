@@ -250,6 +250,7 @@ export {
     uniqueExampleName,
     withExamplesApart,
 } from './request/example-keys.js';
+export { matchedRequestLines } from './request/matched-request-lines.js';
 export type { RequestLine } from './request/request-line.js';
 export {
     DEFAULT_REQUEST_SETTINGS,

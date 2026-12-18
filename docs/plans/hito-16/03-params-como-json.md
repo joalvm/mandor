@@ -315,7 +315,7 @@ cuentan en el cuerpo del commit:
    lista; JSON con espacios mostrado como objeto; plantilla partida por el punto; plantilla que cruza
    comillas; posición que no cuenta lo comentado.
 
-### [ ] Fase 2: Escribir en la URL o en el texto masivo ya no borra lo que ahí no se ve
+### [x] Fase 2: Escribir en la URL o en el texto masivo ya no borra lo que ahí no se ve
 
 **Objetivo.** Quien edita la URL conserva filas desactivadas, descripciones, tipo y contrato. Es útil sin la
 vista JSON, y ella se apoya en esto.

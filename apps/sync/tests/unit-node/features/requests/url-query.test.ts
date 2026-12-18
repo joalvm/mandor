@@ -1,3 +1,4 @@
+import type { RequestLine } from '@mandor/schema';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -5,8 +6,13 @@ import {
     splitUrlOf,
 } from '../../../../src/renderer/features/requests/lib/url-query.js';
 
-function line(key: string, value: string, enabled = true) {
-    return { enabled, key, value };
+function line(
+    key: string,
+    value: string,
+    enabled = true,
+    extra: Partial<RequestLine> = {},
+): RequestLine {
+    return { enabled, key, value, ...extra };
 }
 
 describe('the url a person reads and the query the request carries', () => {
@@ -24,21 +30,164 @@ describe('the url a person reads and the query the request carries', () => {
     });
 
     it('the line splits apart: the path back to the field, the pairs back to the table', () => {
-        expect(splitUrlOf('{{base}}/a?x=1&page')).toEqual({
+        expect(splitUrlOf('{{base}}/a?x=1&page', [])).toEqual({
             query: [
                 { enabled: true, key: 'x', value: '1' },
                 { enabled: true, key: 'page', value: '' },
             ],
             url: '{{base}}/a',
         });
-        expect(splitUrlOf('{{base}}/a')).toEqual({ query: [], url: '{{base}}/a' });
+        expect(splitUrlOf('{{base}}/a', [])).toEqual({ query: [], url: '{{base}}/a' });
     });
 
     /** What is typed in the bar stays in sight: no escape is read or written on the way. */
     it('reads back the line it splits, escapes and pluses included', () => {
         const typed = '{{base}}/a?q=a%20b+c&r=100%&s=%ZZ';
-        const { query, url } = splitUrlOf(typed);
+        const { query, url } = splitUrlOf(typed, []);
 
         expect(composeUrlOf(url, query)).toBe(typed);
+    });
+});
+
+describe('writing in the url', () => {
+    const described = line('page', '1', true, {
+        description: 'Página',
+        meta: { type: 'integer' },
+        required: true,
+        schema: '{"type":"integer"}',
+    });
+
+    it('keeps the rows as they were when the line says what it said', () => {
+        const rows = [
+            line('a', '1'),
+            line('off', 'x', false, { description: 'apagada' }),
+            described,
+        ];
+        const { query } = splitUrlOf(composeUrlOf('/p', rows), rows);
+
+        expect(query).toHaveLength(3);
+        rows.forEach((row, at) => {
+            expect(query[at]).toBe(row);
+        });
+    });
+
+    it('keeps what a row carries while its name is typed letter by letter', () => {
+        let query: RequestLine[] = [];
+
+        ['p', 'pa', 'pag', 'page'].forEach((typed) => {
+            query = splitUrlOf(`/p?${typed}`, query).query;
+
+            expect(query).toEqual([line(typed, '')]);
+        });
+
+        query = [{ ...described, key: 'page', value: '' }];
+
+        ['pag', 'pa', 'p', 'pe', 'peg', 'pege'].forEach((typed) => {
+            query = splitUrlOf(`/p?${typed}`, query).query;
+
+            expect(query).toEqual([{ ...described, key: typed, value: '' }]);
+        });
+    });
+
+    it('keeps each row with its words when two pairs of the same key swap places', () => {
+        const rows = [
+            line('a', '1', true, { description: 'uno' }),
+            line('a', '2', true, { description: 'dos' }),
+        ];
+        const { query } = splitUrlOf('/p?a=2&a=1', rows);
+
+        expect(query).toEqual([rows[1], rows[0]]);
+        expect(query[0]).toBe(rows[1]);
+        expect(query[1]).toBe(rows[0]);
+    });
+
+    it('leaves only the rows switched off when the whole query is erased', () => {
+        const off = line('off', 'x', false, { description: 'apagada' });
+        const rows = [line('a', '1'), off, described];
+
+        expect(splitUrlOf('/p?', rows).query).toEqual([off]);
+        expect(splitUrlOf('/p', rows).query).toEqual([off]);
+        expect(splitUrlOf('/p', rows).query[0]).toBe(off);
+        expect(splitUrlOf('/p', [line('a', '1')])).toEqual({ query: [], url: '/p' });
+    });
+
+    it('gives the words of the rows to the pairs of another url pasted over, as many as there were', () => {
+        const rows = [
+            line('a', '1', true, { description: 'uno' }),
+            line('b', '2', true, { description: 'dos' }),
+        ];
+
+        expect(splitUrlOf('https://otro/ruta?c=3&d=4', rows)).toEqual({
+            query: [
+                { description: 'uno', enabled: true, key: 'c', value: '3' },
+                { description: 'dos', enabled: true, key: 'd', value: '4' },
+            ],
+            url: 'https://otro/ruta',
+        });
+        expect(splitUrlOf('https://otro/ruta?c=3', rows).query).toEqual([line('c', '3')]);
+    });
+
+    it('leaves a value that carries an ampersand whole while another pair is edited', () => {
+        const rows = [line('a', 'x&y', true, { description: 'dos partes' }), line('b', '2')];
+        const { query } = splitUrlOf('/p?a=x&y&b=3', rows);
+
+        expect(query).toHaveLength(2);
+        expect(query[0]).toBe(rows[0]);
+        expect(query[1]).toEqual(line('b', '3'));
+        expect(splitUrlOf('/p?c=0&a=x&y&b=2', rows).query[1]).toBe(rows[0]);
+    });
+
+    it('breaks a value that carries an ampersand once its own text is edited', () => {
+        const rows = [line('a', 'x&y', true, { description: 'dos partes' })];
+
+        expect(splitUrlOf('/p?a=x&yy', rows).query).toEqual([
+            { ...rows[0], value: 'x' },
+            line('yy', ''),
+        ]);
+    });
+
+    it('puts a row switched off back behind the row it had in front, or first when it had none', () => {
+        const off = line('off', 'x', false, { description: 'apagada' });
+        const first = line('a', '1');
+        const last = line('b', '2');
+        const rows = [first, off, last];
+
+        expect(splitUrlOf('/p?n=0&a=1&b=2', rows).query.map((row) => row.key)).toEqual([
+            'n',
+            'a',
+            'off',
+            'b',
+        ]);
+        expect(splitUrlOf('/p?a=1&b=2&z=3', rows).query.map((row) => row.key)).toEqual([
+            'a',
+            'off',
+            'b',
+            'z',
+        ]);
+        expect(splitUrlOf('/p?a=9&b=2', rows).query.map((row) => row.key)).toEqual([
+            'a',
+            'off',
+            'b',
+        ]);
+        expect(splitUrlOf('/p?b=2', rows).query.map((row) => row.key)).toEqual(['off', 'b']);
+        expect(splitUrlOf('/p?a=1', rows).query.map((row) => row.key)).toEqual(['a', 'off']);
+        expect(splitUrlOf('/p?a=1&b=2', [off, first, last]).query[0]).toBe(off);
+    });
+
+    it('keeps the rows switched off in order, whatever order the others take', () => {
+        const rows = [line('a', '1'), line('x', '', false), line('b', '2'), line('y', '', false)];
+
+        expect(splitUrlOf('/p?b=2&a=1', rows).query.map((row) => row.key)).toEqual([
+            'b',
+            'a',
+            'x',
+            'y',
+        ]);
+    });
+
+    it('drops a row half typed, the way a line with nothing in it says nothing', () => {
+        const rows = [line('', ''), line('a', '1')];
+
+        expect(splitUrlOf(composeUrlOf('/p', rows), rows).query).toEqual([line('a', '1')]);
     });
 });

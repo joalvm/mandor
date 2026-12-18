@@ -72,6 +72,8 @@ export function useKeyValueTableState(options: KeyValueTableOptions) {
     const [autoShown, setAutoShown] = useState(false);
     const [bulk, setBulk] = useState(false);
     const [bulkDraft, setBulkDraft] = useState('');
+    /** The lines the bulk text left out while it stays open, to bring back if it says them again. */
+    const [gone, setGone] = useState<readonly KeyValueLine[]>([]);
     const [dragId, setDragId] = useState<string | undefined>(undefined);
     /** The cell of a line just spawned or walked to, focused once its row is drawn. */
     const focusCell = useRef<{ cell: string; id: string } | null>(null);
@@ -146,13 +148,13 @@ export function useKeyValueTableState(options: KeyValueTableOptions) {
         },
         onToggleBulk: () => {
             if (bulk) {
-                onLinesChange(linesOfBulk(bulkDraft, lines));
                 setBulk(false);
 
                 return;
             }
 
             setBulkDraft(bulkTextOf(lines));
+            setGone([]);
             setBulk(true);
         },
         openPresets: () => {
@@ -179,12 +181,21 @@ export function useKeyValueTableState(options: KeyValueTableOptions) {
         },
     };
 
+    /** Every change of the bulk text is the table changing: the lines it says are written at once. */
+    function changeBulk(text: string): void {
+        const written = linesOfBulk(text, lines, gone);
+
+        setBulkDraft(text);
+        setGone(written.gone);
+        onLinesChange(written.lines);
+    }
+
     return {
         bulkDraft,
+        changeBulk,
         context,
         gridColumns,
         rootRef,
         rowsRef,
-        setBulkDraft,
     };
 }

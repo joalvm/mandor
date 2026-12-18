@@ -11,7 +11,19 @@ export function keyValueLinesOf(lines: readonly RequestLine[]): KeyValueLine[] {
         meta: line.meta,
         name: line.key,
         value: line.value,
+        ...contractOf(line),
     }));
+}
+
+/** What a document gave a row besides its pair, when it gave anything. */
+function contractOf(line: {
+    required?: boolean | undefined;
+    schema?: string | undefined;
+}): Pick<RequestLine, 'required' | 'schema'> {
+    return {
+        ...(line.required === undefined ? {} : { required: line.required }),
+        ...(line.schema === undefined ? {} : { schema: line.schema }),
+    };
 }
 
 /**
@@ -19,8 +31,10 @@ export function keyValueLinesOf(lines: readonly RequestLine[]): KeyValueLine[] {
  * the user sees while writing it — and the file only receives the named ones, which is what
  * the writer drops on its way out. Whatever a line carries that its editor does not draw — the
  * contract a document gave it, `schema` and `required`, and the words and type a plain list
- * leaves out — it keeps, found by the identity it was drawn under; the id travels with the row
- * through a drag. A type the table drew is the table's: cleared there, it leaves the line.
+ * leaves out — it keeps: from the line when it carries it, which is what a line brought back
+ * from outside the table needs, and else from the row found by the identity it was drawn
+ * under; the id travels with the row through a drag. A type the table drew is the table's:
+ * cleared there, it leaves the line.
  */
 export function requestLinesOf(
     lines: readonly KeyValueLine[],
@@ -32,6 +46,7 @@ export function requestLinesOf(
 
         return {
             ...before,
+            ...contractOf(line),
             ...(line.description === undefined ? {} : { description: line.description }),
             ...(meta === undefined ? {} : { meta }),
             enabled: !line.disabled,

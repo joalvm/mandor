@@ -107,7 +107,7 @@ export function RequestPanel() {
                         onPasteText={pasteCurl}
                         onSend={send}
                         onUrl={(line) => {
-                            const { query, url } = splitUrlOf(line);
+                            const { query, url } = splitUrlOf(line, current.query);
 
                             edit({ query, url });
                         }}
