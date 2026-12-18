@@ -46,6 +46,8 @@ export type KeyValueTableOptions = {
     onAutoLinesChange?: ((lines: readonly KeyValueAutoLine[]) => void) | undefined;
     onColumnsChange: (columns: KeyValueColumns) => void;
     onLinesChange: (lines: readonly KeyValueLine[]) => void;
+    /** Opens the JSON view of the same rows; without it the toolbar has no button for it. */
+    onOpenJson?: (() => void) | undefined;
     /** Rewrites the book of presets; without it the presets are only a list to take from. */
     onPresetsChange?: ((presets: readonly KeyValuePreset[]) => void) | undefined;
     /** The variables the fields may declare from their popover; the owner writes them. */

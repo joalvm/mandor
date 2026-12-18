@@ -17,6 +17,7 @@
         "@mandor/schema": "0.0.0",
         "@mandor/shell": "0.0.0",
         "@mandor/ui": "0.0.0",
+        "@mandor/validate": "0.0.0",
         "@mandor/vars": "0.0.0",
         "react": "19.3.1",
         "zustand": "5.1.0"

@@ -75,4 +75,14 @@ export const EDITOR_PREFERENCES = [
         type: 'select',
         values: ['right', 'left'],
     },
+    {
+        defaultValue: 'rows',
+        helpKey: 'preferences:editorParamsViewHelp',
+        key: 'editor.paramsView',
+        labelKey: 'preferences:editorParamsView',
+        scope: 'app',
+        section: 'editor',
+        type: 'select',
+        values: ['rows', 'json'],
+    },
 ] as const satisfies readonly PreferenceDefinition[];

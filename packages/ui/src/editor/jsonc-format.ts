@@ -1,5 +1,5 @@
 import { maskedTemplates } from '@mandor/validate';
-import { format, type Edit, type FormattingOptions } from 'jsonc-parser';
+import { createScanner, format, type Edit, type FormattingOptions } from 'jsonc-parser';
 
 import { codePreferences } from './code-preferences.js';
 import { jsoncSyntaxErrors } from './jsonc-diagnostics.js';
@@ -9,6 +9,49 @@ function layoutOptions(): FormattingOptions {
     const { indentSize, indentWithTabs } = codePreferences();
 
     return { eol: '\n', insertSpaces: !indentWithTabs, tabSize: indentSize };
+}
+
+/** The breaks the scanner of `jsonc-parser` counts as a line. */
+const LINE_BREAK = /\r\n|\r|\n/gu;
+
+/**
+ * What the scanner of `jsonc-parser` calls a `//` comment and the end of the text, by number:
+ * its `SyntaxKind` is a const enum, which an isolated build cannot read at run time.
+ */
+const LINE_COMMENT = 12;
+const END_OF_TEXT = 17;
+
+/** Where each `//` comment of a text ends. */
+function lineCommentEnds(text: string): ReadonlySet<number> {
+    const scanner = createScanner(text, false);
+    const ends = new Set<number>();
+
+    for (let kind: number = scanner.scan(); kind !== END_OF_TEXT; kind = scanner.scan()) {
+        if (kind === LINE_COMMENT) {
+            ends.add(scanner.getTokenOffset() + scanner.getTokenLength());
+        }
+    }
+
+    return ends;
+}
+
+/**
+ * The layout, with the blank lines kept that end a run of `//` lines. A table reads a run of
+ * lines as one commented row, and a blank line is where the run stops: collapsed, two runs would
+ * join into a row nobody wrote.
+ */
+function keepingRuns(text: string, edits: readonly Edit[]): Edit[] {
+    const ends = lineCommentEnds(text);
+
+    return edits.map((edit) => {
+        const gap = text.slice(edit.offset, edit.offset + edit.length);
+        const breaks = gap.match(LINE_BREAK)?.length ?? 0;
+        const endsRun = ends.has(edit.offset) && text.startsWith('//', edit.offset + edit.length);
+
+        return endsRun && breaks > 1
+            ? { ...edit, content: `${'\n'.repeat(breaks)}${edit.content.replace(/^\n/u, '')}` }
+            : edit;
+    });
 }
 
 /**
@@ -42,5 +85,7 @@ export function formattedJsonc(text: string): string | null {
         return null;
     }
 
-    return appliedEdits(text, format(maskedTemplates(text), undefined, layoutOptions()));
+    const masked = maskedTemplates(text);
+
+    return appliedEdits(text, keepingRuns(masked, format(masked, undefined, layoutOptions())));
 }

@@ -43,6 +43,8 @@ export type KeyValueTableContextValue = {
     managing: boolean;
     moveLine: (id: string, toIndex: number) => void;
     onColumnsChange: (columns: KeyValueColumns) => void;
+    /** Opens the JSON view of the rows; without it the table has no button for it. */
+    onOpenJson?: (() => void) | undefined;
     /** Rewrites the whole book of presets; the owner keeps it wherever it lives. */
     onPresetsChange?: ((presets: readonly KeyValuePreset[]) => void) | undefined;
     onToggleAuto: () => void;

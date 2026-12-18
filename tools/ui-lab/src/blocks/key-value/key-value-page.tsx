@@ -5,9 +5,11 @@ import { Demo } from '../../pieces/demo.js';
 import { LINE_API, TABLE_API } from './api.js';
 import entornosCode from './entornos.tsx?raw';
 import headersCode from './headers.tsx?raw';
+import jsonCode from './json.tsx?raw';
 import tablaCode from './tabla.tsx?raw';
 import { CabecerasDemo } from './headers.js';
 import { EntornosDemo } from './entornos.js';
+import { JsonDemo } from './json.js';
 import { TablaDemo } from './tabla.js';
 
 /** El bloque de la tabla clave-valor: pares con nombre, valor que habla variables y un interruptor. */
@@ -41,6 +43,14 @@ export function KeyValuePage() {
                 intent="Llana y de un solo extra: sin tipos, sin texto masivo, sin menú de columnas y con valores literales — aquí nacen las variables, no se hablan. La marca de secreta vive con el valor: puntos, badge y ojo propios; el ojo es la única puerta y, al salir del foco, vuelve a taparse. El candado de las acciones lo declara."
             >
                 <EntornosDemo />
+            </Demo>
+
+            <Demo
+                code={jsonCode}
+                heading="Las mismas filas, como JSON"
+                intent="El botón de llaves de la barra abre las filas como un objeto: las listas son arreglos y lo anidado es un objeto. Las filas mandan: lo que escribes las reescribe en el momento y un texto a medias las deja como estaban, con una línea al pie que lo dice: borra la llave de cierre para verla. Con filas anidadas, la paleta de la barra elige cómo se escriben en la clave, cada opción con su ejemplo."
+            >
+                <JsonDemo />
             </Demo>
 
             <DocSection

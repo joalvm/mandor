@@ -381,7 +381,7 @@ contains packages/env/tests/key-value-table-views.test.tsx "escribe al momento"
 Con Request abierto: una fila desactivada con descripción sobrevive a escribir en la URL delante, detrás y
 encima de ella.
 
-### [ ] Fase 3: La vista JSON existe y se prueba en el ui-lab
+### [x] Fase 3: La vista JSON existe y se prueba en el ui-lab
 
 **Objetivo.** La vista completa, con sus botones, su pie y su borrador, funciona sobre una lista de filas
 cualquiera.

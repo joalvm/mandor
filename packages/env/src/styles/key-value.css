@@ -96,3 +96,32 @@
     height: attr(data-size type(<length>), 0px);
     min-height: 0;
 }
+
+/* La vista JSON: el editor y, debajo, la línea que dice que el texto aún no se lee. Es la primera
+   hija del marco del editor, así que ocupa lo que la barra deja y el editor toma lo que sobra. */
+[data-part='key-value-json'] {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+}
+
+[data-part='key-value-json'] > [data-part='code-editor'] {
+    flex: 1 1 0;
+    height: auto;
+}
+
+/* Una línea, nunca dos: el texto que falta se lee entero o se corta con puntos. */
+[data-part='key-value-json-unread'] {
+    border-top: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    flex: none;
+    font-size: var(--mandor-text-xs-size);
+    line-height: var(--mandor-text-xs-line);
+    margin: 0;
+    overflow: hidden;
+    padding: var(--mandor-gap-tight) var(--mandor-gap-control);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

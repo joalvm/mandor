@@ -7,13 +7,17 @@ import { xmlDiagnostics } from './xml-diagnostics.js';
 
 function jsoncChecks(options: EditorOptions): DiagnosticsOf {
     const schemaLint = options.schemaLint;
+    const commas = options.trailingCommas ?? 'marked';
 
     if (schemaLint === undefined) {
-        return jsoncDiagnostics;
+        return (text) => jsoncDiagnostics(text, commas);
     }
 
     // The schema is written beside the payload, so every check reads it again.
-    return (text) => [...jsoncDiagnostics(text), ...schemaDiagnostics(text, schemaLint.schema())];
+    return (text) => [
+        ...jsoncDiagnostics(text, commas),
+        ...schemaDiagnostics(text, schemaLint.schema()),
+    ];
 }
 
 /** The languages with a syntax to break. Prose, pages and bytes have none worth a mark. */

@@ -2,6 +2,7 @@ import { maskedTemplates, trailingCommas } from '@mandor/validate';
 import { parse, printParseErrorCode, type ParseError } from 'jsonc-parser';
 
 import type { EditorDiagnostic } from './editor-diagnostic.js';
+import type { TrailingCommas } from './editor-options.js';
 
 /**
  * JSONC, the way the editor reads it: comments pass, and so does nothing. A trailing comma is
@@ -60,14 +61,29 @@ export function jsoncSyntaxErrors(text: string): EditorDiagnostic[] {
     }));
 }
 
-/** The syntax errors and every trailing comma, in the order they are written. */
-export function jsoncDiagnostics(text: string): EditorDiagnostic[] {
-    const commas = trailingCommas(maskedTemplates(text)).map((from): EditorDiagnostic => ({
+/** The marks of the trailing commas of a text, or none when the caller lets them pass. */
+function commaMarks(text: string, commas: TrailingCommas): EditorDiagnostic[] {
+    if (commas === 'ignored') {
+        return [];
+    }
+
+    return trailingCommas(maskedTemplates(text)).map((from): EditorDiagnostic => ({
         from,
         message: 'Trailing comma',
         severity: 'error',
         to: from + 1,
     }));
+}
 
-    return [...jsoncSyntaxErrors(text), ...commas].toSorted((one, other) => one.from - other.from);
+/**
+ * The syntax errors and, unless the caller lets them pass, every trailing comma, in the order
+ * they are written.
+ */
+export function jsoncDiagnostics(
+    text: string,
+    commas: TrailingCommas = 'marked',
+): EditorDiagnostic[] {
+    return [...jsoncSyntaxErrors(text), ...commaMarks(text, commas)].toSorted(
+        (one, other) => one.from - other.from,
+    );
 }

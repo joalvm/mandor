@@ -932,6 +932,33 @@
                 "license": "Mandor (MIT)"
             }
         },
+        "table": {
+            "state": "approved",
+            "source": {
+                "origin": "codicons",
+                "id": "table",
+                "sha256": "ce801155af36837ea30062c669b0d3d067d744b0a452cc34e97351ddc4b34ba8",
+                "license": "CC-BY-4.0"
+            }
+        },
+        "brackets": {
+            "state": "approved",
+            "source": {
+                "origin": "codicons",
+                "id": "symbol-array",
+                "sha256": "7f85d029212048fa3613423c891aa6d3b57bfd77cdb8ae27c37391ae94a85041",
+                "license": "CC-BY-4.0"
+            }
+        },
+        "dots": {
+            "state": "approved",
+            "source": {
+                "origin": "codicons",
+                "id": "ellipsis",
+                "sha256": "e993dba6f9d71feb33e85400ce881822559b435f002abe0254358923a8cf1cf3",
+                "license": "CC-BY-4.0"
+            }
+        },
         "send-filled": {
             "state": "approved",
             "mirrored": true,

@@ -46,6 +46,23 @@ Para cambiar cómo se guardan entornos, sigue [`env.slice.ts`](src/env.slice.ts)
 
 El diálogo mantiene un borrador mientras se escribe. [`scheduleValidEnvironmentWrite`](src/lib/pending-environment-write.ts) programa guardar tras 400 ms de pausa solo si todos los nombres de variables cumplen `variableNameSchema`; una fila vacía del todo no bloquea y no llega al archivo. Un nombre aún incompleto queda visible en pantalla, pero no reemplaza la última versión válida del entorno en disco. El temporizador vive fuera del diálogo para sobrevivir a su cierre.
 
+### La vista JSON de una tabla
+
+Las mismas filas de una tabla de pares se pueden ver y editar como un objeto JSONC. No es otro formato: las filas mandan y el texto se arma desde ellas. [`KeyValueJson`](src/components/key-value-json/KeyValueJson.tsx) es la raíz de la vista: recibe `lines: readonly RequestLine[]`, `resource`, `table`, `title`, `environment` y los tres callbacks (`onClose`, `onLinesChange`, `onVariablesChange`). Quien la monta pone en su árbol el texto y la barra donde su panel tenga sitio:
+
+```tsx
+<KeyValueJson {...lista}>
+    <EditorRailFrame>
+        <KeyValueJsonText />
+        <EditorRail label={…}>
+            <KeyValueJsonActions />
+        </EditorRail>
+    </EditorRailFrame>
+</KeyValueJson>
+```
+
+[`useKeyValueJson`](src/components/key-value-json/useKeyValueJson.ts) no lleva ningún efecto: el texto sale de las filas y del borrador guardado en cada pintado. Cada edición que se lee reescribe las filas en la misma llamada (`matchedRequestLines`, de `@mandor/schema`, conserva el tipo, el contrato y la descripción de la fila que reconoce); una edición que no se lee deja las filas como estaban, guarda el texto y pone una línea al pie. El borrador vive en [`key-value-drafts-store.ts`](src/key-value-drafts-store.ts), por recurso y por tabla, y se suelta con la última pestaña del recurso. El estilo con que se escribe un objeto en la clave (`a[b]`, `a.b` o el objeto entero) se guarda con `useResourceSection`, y [`usePairsView`](src/hooks/usePairsView.ts) guarda de la misma manera si la tabla se abre como filas o como JSON. La tabla recibe `onOpenJson` para dibujar el botón que lleva a la vista.
+
 ## API pública
 
 | Exportación                                                                              | Uso                                                                                                                                                                                                                  |
@@ -60,6 +77,8 @@ El diálogo mantiene un borrador mientras se escribe. [`scheduleValidEnvironment
 | `useEditorVariables({ environment, onVariablesChange })`                                 | Las variables de un editor de código: lo que lee el editor y el panel para leer, editar o crear una.                                                                                                                 |
 | `KeyValueTable`, `KeyValueLine`, `KeyValueColumns`, `KeyValueAutoLine`, `KeyValuePreset` | Tabla de pares y los tipos de sus líneas, columnas, filas automáticas y grupos.                                                                                                                                      |
 | `keyValueLinesOf(lines)`, `requestLinesOf(lines)`, `KEY_HEADER_NAMES`                    | De líneas de petición a líneas de tabla y vuelta; cabeceras estándar que sugiere la clave.                                                                                                                           |
+| `KeyValueJson`, `KeyValueJsonText`, `KeyValueJsonActions`                                | La vista JSON de las filas de una tabla: la raíz, el texto del editor y los botones de su barra. Las dos apps la montan; el ui-lab la prueba.                                                                        |
+| `usePairsView(resource, table, fallback)`, `useJsonDraftUnread(resource, table, lines)`  | Si la tabla se abre como filas o como JSON, y si su texto JSON espera algo que no se pudo leer, para el punto de la etiqueta de la sección.                                                                          |
 | `EntryLine`, `EntryLineRow`, `withNewLine(lines)`                                        | Una línea encendida o apagada, su fila, y la lista con una línea nueva de identidad propia.                                                                                                                          |
 | `AuthEditor`                                                                             | Editor de autenticación de cualquier nivel.                                                                                                                                                                          |
 | `WorkspaceAuthAction`, `WorkspaceVariablesAction`, `useWorkspaceAuth(workspaceId)`       | Puertas del panel de espacios a su autenticación y sus variables; lectura y escritura de la autenticación del espacio.                                                                                               |

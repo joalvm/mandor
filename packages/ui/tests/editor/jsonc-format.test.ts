@@ -16,6 +16,20 @@ describe('laying out a jsonc text', () => {
         );
     });
 
+    /**
+     * The table reads a run of `//` lines as one commented row, and a blank line ends the run: laid
+     * out with the blank line gone, two runs would join into a row nobody wrote.
+     */
+    it('keeps the blank line that ends a run of commented lines', () => {
+        expect(formattedJsonc('{\n// "a": {\n\n\n// }\n\n"b": 1}')).toBe(
+            '{\n    // "a": {\n\n\n    // }\n    "b": 1\n}',
+        );
+    });
+
+    it('still lays one blank line out between a comment and a member', () => {
+        expect(formattedJsonc('{ // c\n\n\n"a":1}')).toBe('{ // c\n    "a": 1\n}');
+    });
+
     it('keeps every template as it was written, bare or quoted', () => {
         expect(formattedJsonc('{"n":{{count}},"s":"{{name}}"}')).toBe(
             '{\n    "n": {{count}},\n    "s": "{{name}}"\n}',

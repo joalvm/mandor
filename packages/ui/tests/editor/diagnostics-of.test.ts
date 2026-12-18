@@ -24,6 +24,23 @@ describe('what the margin of an editor checks', () => {
         ]);
     });
 
+    it('marks a trailing comma unless the caller lets it pass', () => {
+        expect(diagnosticsOf('jsonc', {})?.('{"a": 1,}')).toMatchObject([
+            { message: 'Trailing comma' },
+        ]);
+        expect(diagnosticsOf('jsonc', { trailingCommas: 'marked' })?.('{"a": 1,}')).toHaveLength(1);
+        expect(diagnosticsOf('jsonc', { trailingCommas: 'ignored' })?.('{"a": 1,}')).toEqual([]);
+    });
+
+    it('lets a trailing comma pass beside the schema too', () => {
+        const check = diagnosticsOf('jsonc', {
+            schemaLint: { schema: () => SCHEMA },
+            trailingCommas: 'ignored',
+        });
+
+        expect(check?.('{"a": "x",}')).toEqual([]);
+    });
+
     it('marks the first error of broken XML', () => {
         expect(diagnosticsOf('xml', {})?.('<a><b></a>')).toHaveLength(1);
     });

@@ -42,6 +42,13 @@ export function codePreferences(): CodePreferences {
     return state.current;
 }
 
+/** One level of indent as the settings choose it: a tab, or as many spaces as the editors step in by. */
+export function codeIndent(): string {
+    const { indentSize, indentWithTabs } = state.current;
+
+    return indentWithTabs ? '\t' : ' '.repeat(indentSize);
+}
+
 /** Writes every editor of the window the way the settings say, the open ones included. */
 export function setCodePreferences(next: CodePreferences): void {
     if (sameAs(next)) {

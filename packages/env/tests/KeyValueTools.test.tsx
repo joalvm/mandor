@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { KeyValueTools } from '../src/components/key-value/KeyValueTools.js';
 import { BOTH, mountInTable, VALUE_ONLY } from './support/key-value-state.js';
@@ -67,5 +67,35 @@ describe('the ways to work a whole table', () => {
 
         expect(screen.queryByRole('button', { name: 'Preajustes' })).toBeNull();
         expect(screen.queryByRole('button', { name: 'Más acciones' })).toBeNull();
+    });
+
+    it('offers the JSON view only to a table whose owner can show it', () => {
+        mountInTable(<KeyValueTools />);
+
+        expect(screen.queryByRole('button', { name: 'Ver como JSON' })).toBeNull();
+    });
+
+    it('opens the JSON view from a button that stands before the bulk text', () => {
+        const onOpenJson = vi.fn();
+
+        mountInTable(<KeyValueTools />, { onOpenJson });
+
+        const json = screen.getByRole('button', { name: 'Ver como JSON' });
+        const bulk = screen.getByRole('button', { name: 'Edición masiva' });
+
+        fireEvent.click(json);
+
+        expect(onOpenJson).toHaveBeenCalledOnce();
+        expect(json.compareDocumentPosition(bulk) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('puts the JSON button away while the text is bulk', () => {
+        mountInTable(<KeyValueTools />, { onOpenJson: () => undefined });
+
+        expect(screen.getByRole('button', { name: 'Ver como JSON' })).toBeVisible();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Edición masiva' }));
+
+        expect(screen.queryByRole('button', { name: 'Ver como JSON' })).toBeNull();
     });
 });

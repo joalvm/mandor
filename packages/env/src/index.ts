@@ -9,6 +9,11 @@ export { ManagedEnvironments } from './components/dialog/ManagedEnvironments.js'
 export { AddressField } from './components/field/AddressField.js';
 export { EntryLineRow } from './components/entry/EntryLineRow.js';
 export { KeyValueTable } from './components/key-value/KeyValueTable.js';
+export { KeyValueJson } from './components/key-value-json/KeyValueJson.js';
+export { KeyValueJsonActions } from './components/key-value-json/KeyValueJsonActions.js';
+export { KeyValueJsonText } from './components/key-value-json/KeyValueJsonText.js';
+export { useJsonDraftUnread } from './hooks/useJsonDraftUnread.js';
+export { usePairsView, type PairsView } from './hooks/usePairsView.js';
 export { KEY_HEADER_NAMES } from './lib/header-names.js';
 export { keyValueLinesOf, requestLinesOf } from './components/key-value/key-value-request.js';
 export {

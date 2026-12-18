@@ -2,6 +2,7 @@ import { editor } from 'monaco-editor/editor/editor.api.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+    codeIndent,
     codePreferences,
     DEFAULT_CODE_PREFERENCES,
     setCodePreferences,
@@ -86,6 +87,17 @@ describe('how every editor writes, as the settings say (code-preferences)', () =
 
         expect(heard).toHaveBeenCalledTimes(1);
         expect(codePreferences().fontSize).toBe(12);
+    });
+
+    /** What a table of pairs is written with, so its text is laid out the way the editor indents. */
+    it('says the indent of one level: spaces or a tab, as the settings choose', () => {
+        expect(codeIndent()).toBe('    ');
+
+        setCodePreferences({ ...DEFAULT_CODE_PREFERENCES, indentSize: 2 });
+        expect(codeIndent()).toBe('  ');
+
+        setCodePreferences({ ...DEFAULT_CODE_PREFERENCES, indentWithTabs: true });
+        expect(codeIndent()).toBe('\t');
     });
 
     it('rewrites an editor with what it stands on at the change, until it stops following', () => {

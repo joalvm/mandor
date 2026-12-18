@@ -97,6 +97,7 @@ describe('PREFERENCE_DEFINITIONS', () => {
             'editor.fontSize': '12',
             'editor.indentSize': '4',
             'editor.indentType': 'spaces',
+            'editor.paramsView': 'rows',
             'editor.railSide': 'right',
             'editor.wordWrap': 'on',
             'tabs.alwaysNew': 'off',

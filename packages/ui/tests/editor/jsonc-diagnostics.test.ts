@@ -42,6 +42,17 @@ describe('the syntax marks of a jsonc text', () => {
         expect(jsoncDiagnostics('{ "n": {{count}}, "s": "{{name}}" }')).toEqual([]);
     });
 
+    /** A table of pairs writes a comma after every row that has another below, off or on. */
+    it('passes a trailing comma when the caller says they are fine', () => {
+        expect(jsoncDiagnostics('{ "a": [1,], "b": 2, // c\n}', 'ignored')).toEqual([]);
+    });
+
+    it('still marks the errors a trailing comma does not hide when commas pass', () => {
+        expect(jsoncDiagnostics('{ "a": 1, "b" }', 'ignored')).toEqual([
+            error(14, 15, 'Colon expected'),
+        ]);
+    });
+
     it('marks nothing while the text is still empty', () => {
         expect(jsoncDiagnostics('')).toEqual([]);
         expect(jsoncDiagnostics('  \n ')).toEqual([]);

@@ -21,6 +21,12 @@ export type SchemaDocsOf = (doc: SchemaDoc) => string | undefined;
 export type EditorTranslate = (message: string, rule?: EditorRule) => string;
 
 /**
+ * What the margin of JSON with comments does with a comma left before a closing bracket: `marked`
+ * says it is an error, as JSON does, and `ignored` lets it pass, for a text whose reader takes it.
+ */
+export type TrailingCommas = 'ignored' | 'marked';
+
+/**
  * What a caller decides about one editor. Everything else is the same in every editor of the
  * app, and a caller that wants it different is asking for a second editor.
  *
@@ -50,6 +56,12 @@ export type EditorOptions = {
     /** What the caller suggests while the text is written; with none, the editor suggests nothing. */
     suggest?: SuggestionsOf | undefined;
     translate?: EditorTranslate | undefined;
+    /**
+     * Whether a trailing comma is an error of JSON with comments; `marked` when it says nothing.
+     * A table of pairs writes a comma after every row that has another below it, off or on, so
+     * its text lets them pass.
+     */
+    trailingCommas?: TrailingCommas | undefined;
     /**
      * Marks what hides or passes for another letter: a bidi, a space of no width, a Cyrillic `а`.
      * For text that runs, where that is a trick; a body in another alphabet is only a body.

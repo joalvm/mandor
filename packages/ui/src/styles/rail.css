@@ -407,6 +407,20 @@
     width: 18px;
 }
 
+/* The note after a name is an example: quieter and in the code's face, pushed to the end of the row. */
+[data-part='editor-rail-palette-note'] {
+    color: var(--text-secondary);
+    font-family: var(--mandor-font-mono);
+    flex: 1;
+    font-size: var(--mandor-text-xs-size);
+    text-align: end;
+    white-space: nowrap;
+}
+
+[data-part='editor-rail-palette']:has([data-part='editor-rail-palette-note']) {
+    width: 232px;
+}
+
 [data-part='editor-rail-palette-option'][data-highlighted] {
     background-color: var(--surface-control-hover);
 }

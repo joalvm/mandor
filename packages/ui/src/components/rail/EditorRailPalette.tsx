@@ -6,7 +6,13 @@ import { EditorRailFace } from './EditorRailFace.js';
 import { EditorRailTip } from './EditorRailTip.js';
 import { useEditorRailSide } from './rail-context.js';
 
-type PaletteOption = { icon: IconName; label: string; value: string };
+type PaletteOption = {
+    icon: IconName;
+    label: string;
+    /** What stands after the name, quieter: an example of what the option does. */
+    note?: string | undefined;
+    value: string;
+};
 
 type PaletteGroup = { label: string; options: readonly PaletteOption[] };
 
@@ -30,6 +36,20 @@ function PaletteDivider({ first }: { first: boolean }) {
     return <DropdownMenu.Separator data-part="editor-rail-palette-rule" />;
 }
 
+function PaletteNote({ note }: { note: string | undefined }) {
+    if (note === undefined) {
+        return null;
+    }
+
+    // The space is only for the name a reader hears: the row is a flex line, which draws none.
+    return (
+        <>
+            {' '}
+            <span data-part="editor-rail-palette-note">{note}</span>
+        </>
+    );
+}
+
 function PaletteOptions({ group, first }: { first: boolean; group: PaletteGroup }) {
     return (
         <>
@@ -43,6 +63,7 @@ function PaletteOptions({ group, first }: { first: boolean; group: PaletteGroup 
                     >
                         <Icon name={option.icon} />
                         {option.label}
+                        <PaletteNote note={option.note} />
                     </DropdownMenu.RadioItem>
                 ))}
             </DropdownMenu.Group>

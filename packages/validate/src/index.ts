@@ -60,3 +60,4 @@ export type {
 export { jsonOfPairs } from './pairs-json/json-of-pairs.js';
 export { nestingOfPairs } from './pairs-json/nesting-of-pairs.js';
 export { pairsOfJson } from './pairs-json/pairs-of-json.js';
+export { readablePairs } from './pairs-json/readable-pairs.js';

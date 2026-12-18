@@ -7,6 +7,7 @@ import { ArrowOutboundIcon } from './arrow-outbound.js';
 import { BellIcon } from './bell.js';
 import { BinaryIcon } from './binary.js';
 import { BracesIcon } from './braces.js';
+import { BracketsIcon } from './brackets.js';
 import { CheckIcon } from './check.js';
 import { CheckAllIcon } from './check-all.js';
 import { ChevronDownIcon } from './chevron-down.js';
@@ -30,6 +31,7 @@ import { DeleteIcon } from './delete.js';
 import { DisconnectIcon } from './disconnect.js';
 import { DocIcon } from './doc.js';
 import { DocsIcon } from './docs.js';
+import { DotsIcon } from './dots.js';
 import { DuplicateIcon } from './duplicate.js';
 import { EditIcon } from './edit.js';
 import { EnvironmentIcon } from './environment.js';
@@ -91,6 +93,7 @@ import { SidebarLeftIcon } from './sidebar-left.js';
 import { SlidersIcon } from './sliders.js';
 import { SplitHorizontalIcon } from './split-horizontal.js';
 import { SplitVerticalIcon } from './split-vertical.js';
+import { TableIcon } from './table.js';
 import { TextIcon } from './text.js';
 import { UnfoldIcon } from './unfold.js';
 import { UrlencodedIcon } from './urlencoded.js';
@@ -114,6 +117,7 @@ export const ICONS = {
     bell: BellIcon,
     binary: BinaryIcon,
     braces: BracesIcon,
+    brackets: BracketsIcon,
     check: CheckIcon,
     'check-all': CheckAllIcon,
     'chevron-down': ChevronDownIcon,
@@ -137,6 +141,7 @@ export const ICONS = {
     disconnect: DisconnectIcon,
     doc: DocIcon,
     docs: DocsIcon,
+    dots: DotsIcon,
     duplicate: DuplicateIcon,
     edit: EditIcon,
     environment: EnvironmentIcon,
@@ -198,6 +203,7 @@ export const ICONS = {
     sliders: SlidersIcon,
     'split-horizontal': SplitHorizontalIcon,
     'split-vertical': SplitVerticalIcon,
+    table: TableIcon,
     text: TextIcon,
     unfold: UnfoldIcon,
     urlencoded: UrlencodedIcon,

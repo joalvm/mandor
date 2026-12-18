@@ -8,12 +8,14 @@ import { KeyValuePresets } from './KeyValuePresets.js';
 /**
  * The ways to work the whole table: the presets, the bulk text and the columns. They lie over
  * the end of the head while the rows are on, and stand alone above the text while it is bulk,
- * where only the way back to the rows is left. Both belong to the table; a caller adds nothing.
+ * where only the way back to the rows is left. Both belong to the table; a caller adds nothing,
+ * except the way to the JSON view of its rows, which only an owner that has one can give.
  */
 export function KeyValueTools(): ReactNode {
     return (
         <>
             <KeyValuePresetsSlot />
+            <KeyValueJsonOpener />
             <KeyValueBulkToggle />
             <KeyValueColumnsMenu />
         </>
@@ -28,6 +30,24 @@ function KeyValuePresetsSlot() {
     }
 
     return <KeyValuePresets />;
+}
+
+function KeyValueJsonOpener() {
+    const messages = useMessages('environment');
+    const table = useKeyValueTable();
+
+    if (table.bulk || table.onOpenJson === undefined) {
+        return null;
+    }
+
+    return (
+        <IconButton
+            icon="json"
+            label={messages('keyValueJson')}
+            onClick={table.onOpenJson}
+            size="sm"
+        />
+    );
 }
 
 function KeyValueBulkToggle() {

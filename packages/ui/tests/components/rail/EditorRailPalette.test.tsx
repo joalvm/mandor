@@ -8,7 +8,7 @@ import {
     type RailSide,
 } from '../../../src/index.js';
 import { OnSide } from './on-side.js';
-import { byPart } from '../../../src/testing/by-part.js';
+import { allByPart, byPart } from '../../../src/testing/by-part.js';
 
 const GROUPS = [
     {
@@ -115,6 +115,38 @@ describe('the palette of a rail', () => {
         expect(within(menu).getByRole('group', { name: 'Text' })).toBeInTheDocument();
         expect(within(menu).getByRole('group', { name: 'No body' })).toBeInTheDocument();
         expect(within(menu).getAllByRole('separator')).toHaveLength(1);
+    });
+
+    it('says a note after the name of the option that has one, and none for the others', async () => {
+        render(
+            <EditorRail label="Actions">
+                <EditorRailPalette
+                    groups={[
+                        {
+                            label: 'Style',
+                            options: [
+                                { icon: 'json', label: 'JSON', note: 'a={"b":1}', value: 'json' },
+                                { icon: 'text', label: 'Text', value: 'text' },
+                            ],
+                        },
+                    ]}
+                    icon="json"
+                    label="Style"
+                    onValueChange={vi.fn()}
+                    value="json"
+                />
+            </EditorRail>,
+        );
+        fireEvent.keyDown(screen.getByRole('button', { name: 'Style' }), { key: 'Enter' });
+
+        const menu = await screen.findByRole('menu');
+        const noted = within(menu).getByRole('menuitemradio', { name: 'JSON a={"b":1}' });
+
+        expect(within(noted).getByText('a={"b":1}')).toHaveAttribute(
+            'data-part',
+            'editor-rail-palette-note',
+        );
+        expect(allByPart('editor-rail-palette-note')).toHaveLength(1);
     });
 
     it('tells the choice and closes when an option is picked', async () => {

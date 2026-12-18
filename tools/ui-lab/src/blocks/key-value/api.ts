@@ -90,6 +90,11 @@ export const TABLE_API = [
         type: 'boolean = true',
         note: 'Si la barra lleva el menú que apaga columnas.',
     },
+    {
+        name: 'onOpenJson',
+        type: '() => void',
+        note: 'Pide la vista JSON de las mismas filas. Con él la barra dibuja el botón, antes del texto masivo y nunca con el texto masivo abierto; sin él, la tabla no sabe que existe.',
+    },
 ] as const;
 
 export const LINE_API = [
