@@ -42,6 +42,16 @@ function headerOf(report: ImportReport, output: Output): string {
     return `${verb} "${report.document}" (${report.format}) into ${where}`;
 }
 
+/**
+ * What the document left as it was: told apart from the classes, after them, and in no color of
+ * its own. It is no work done, and it is said only when there was some of it.
+ */
+function unchangedPart(entries: readonly ReportedEntry[], output: Output): string[] {
+    const count = entries.filter(({ outcome }) => outcome === 'unchanged').length;
+
+    return count === 0 ? [] : [output.paint('dim', `${String(count)} unchanged`)];
+}
+
 function countsOf(entries: readonly ReportedEntry[], output: Output): string {
     const landed = entries.filter(
         ({ outcome }) => outcome === 'written' || outcome === 'would-write',
@@ -52,7 +62,7 @@ function countsOf(entries: readonly ReportedEntry[], output: Output): string {
         return output.paint(tone, `${String(count)} ${word}`);
     });
 
-    return `  ${parts.join(' · ')}`;
+    return `  ${[...parts, ...unchangedPart(entries, output)].join(' · ')}`;
 }
 
 /** A titled list of entries, each name padded so what is said of them lines up. */

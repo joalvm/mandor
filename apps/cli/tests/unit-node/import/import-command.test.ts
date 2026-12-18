@@ -93,6 +93,57 @@ describe('mandor import', () => {
         expect(await listed()).not.toContain('List orders');
     });
 
+    /** Importing the same document again is no work: nothing is counted as updated, nothing saved. */
+    it('says the same document again changed nothing, and saves nothing', async () => {
+        await run('import', spec, '--workspace', 'Payments');
+
+        const commits = git('rev-list', '--count', 'HEAD');
+        const again = await run('import', spec, '--workspace', 'Payments');
+
+        expect(again.code).toBe(0);
+        expect(again.out.text()).toContain('  0 added · 0 updated · 0 removed · 2 unchanged\n');
+        expect(git('rev-list', '--count', 'HEAD')).toBe(commits);
+        expect(git('status', '--porcelain')).toBe('');
+    });
+
+    it('tells each entry of the same document again as unchanged with --json', async () => {
+        await run('import', spec, '--workspace', 'Payments');
+
+        const { code, out } = await run('import', spec, '--workspace', 'Payments', '--json');
+        const report: unknown = JSON.parse(out.text());
+
+        expect(code).toBe(0);
+        expect(report).toMatchObject({
+            committed: false,
+            entries: [
+                { class: 'update', place: 'collection', outcome: 'unchanged' },
+                { class: 'update', place: 'item', outcome: 'unchanged' },
+            ],
+        });
+    });
+
+    it('counts as updated only what the document changed, and the rest as unchanged', async () => {
+        await run('import', spec, '--workspace', 'Payments');
+        await writeFile(spec, SHOP_OPENAPI.replace('List orders', 'List all orders'));
+
+        const again = await run('import', spec, '--workspace', 'Payments');
+
+        expect(again.code).toBe(0);
+        expect(again.out.text()).toContain('  0 added · 1 updated · 0 removed · 1 unchanged\n');
+        expect(await listed()).toMatch(/GET +List all orders/);
+        expect(git('status', '--porcelain')).toBe('');
+    });
+
+    it('says the same document again changed nothing on a dry run too, and writes nothing', async () => {
+        await run('import', spec, '--workspace', 'Payments');
+
+        const commits = git('rev-list', '--count', 'HEAD');
+        const dry = await run('import', spec, '--workspace', 'Payments', '--dry-run');
+
+        expect(dry.out.text()).toContain('  0 added · 0 updated · 0 removed · 2 unchanged\n');
+        expect(git('rev-list', '--count', 'HEAD')).toBe(commits);
+    });
+
     /** The route of the item a document wrote, found as the disk holds it. */
     async function routeOf(name: string): Promise<string> {
         const files = await readdir(collectionDir(fixture.root, WORKSPACE), { recursive: true });

@@ -1,10 +1,10 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { fingerprintOf } from '@mandor/interop-core';
+import { collectionFingerprint, fingerprintOf } from '@mandor/interop-core';
 
 import {
     writeRepoTree,
@@ -12,6 +12,8 @@ import {
     createConnection,
     createCollectionFolder,
     createCollectionItem,
+    collectionDir,
+    writeFolderSettings,
     writeItem,
     workspaceFile,
 } from '../../src/index.js';
@@ -88,15 +90,66 @@ describe('existingResourcesOf', () => {
                 origin: undefined,
                 fingerprint: fingerprintOf({ name: 'Pedidos' }),
             },
-            { place: 'folder', route: 'pedidos/sub', name: 'Sub' },
+            {
+                place: 'folder',
+                route: 'pedidos/sub',
+                name: 'Sub',
+                fingerprint: fingerprintOf({ name: 'Sub' }),
+            },
             {
                 place: 'item',
                 route: 'pedidos/sub/pedido',
                 name: 'Pedido',
                 origin,
                 fingerprint: fingerprintOf({ name: 'Pedido', payload: '' }),
+                itemKind: 'message',
             },
         ]);
+    });
+
+    it('reads the name and the settings a folder holds, as a level is hashed', async () => {
+        await createCollectionFolder(root, 'pasarela', '', { id: 'pedidos', name: 'Pedidos' });
+        await createCollectionFolder(root, 'pasarela', 'pedidos', { id: 'sub', name: 'Sub' });
+        await writeFolderSettings(root, 'pasarela', 'pedidos/sub', {
+            description: 'All the orders',
+        });
+
+        const existing = await existingResourcesOf(root, 'pasarela');
+
+        expect(existing.find(({ place }) => place === 'folder')).toEqual({
+            place: 'folder',
+            route: 'pedidos/sub',
+            name: 'Sub',
+            fingerprint: collectionFingerprint({ name: 'Sub', description: 'All the orders' }),
+        });
+    });
+
+    /** A directory without its file is a folder all the same, and an update of it makes the file. */
+    it('reads nothing of a folder whose file is missing, so no update of it tells nothing changes', async () => {
+        await createCollectionFolder(root, 'pasarela', '', { id: 'pedidos', name: 'Pedidos' });
+        await mkdir(join(collectionDir(root, 'pasarela'), 'pedidos', 'sub'), { recursive: true });
+
+        const existing = await existingResourcesOf(root, 'pasarela');
+
+        expect(existing.find(({ place }) => place === 'folder')).toEqual({
+            place: 'folder',
+            route: 'pedidos/sub',
+            name: 'sub',
+            fingerprint: undefined,
+        });
+    });
+
+    it('reads the kind an item is stored as, which its fingerprint leaves out', async () => {
+        await createCollectionFolder(root, 'pasarela', '', { id: 'pedidos', name: 'Pedidos' });
+        await createCollectionItem(root, 'pasarela', 'pedidos', {
+            id: 'pedido',
+            kind: 'request',
+            name: 'Pedido',
+        });
+
+        const existing = await existingResourcesOf(root, 'pasarela');
+
+        expect(existing.find(({ place }) => place === 'item')?.itemKind).toBe('request');
     });
 
     it('reads the tags of an item as the import hashed them, so it does not look edited', async () => {

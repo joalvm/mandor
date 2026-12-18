@@ -11,7 +11,7 @@ import type { CollectionNode, Environment, Workspace } from '@mandor/schema';
 import { MAX_FILE_BYTES } from '../disk/read-file-text.js';
 
 import { readCollectionTree } from '../collection/read-collection-tree.js';
-import { readFolderSettings } from '../collection/read-folder-settings.js';
+import { readFolderFile, readFolderSettings } from '../collection/read-folder-settings.js';
 import { readItem } from '../collection/read-item.js';
 import { listConnections } from '../connection/list-connections.js';
 import { listDocs } from '../doc/list-docs.js';
@@ -97,7 +97,12 @@ function readersOf(
             ];
         },
         folder: async (node) => [
-            { place: 'folder', route: node.path, name: node.name },
+            {
+                place: 'folder',
+                route: node.path,
+                name: node.name,
+                fingerprint: await folderFingerprintOf(root, workspaceId, node.path),
+            },
             ...(await nodesOf(root, workspaceId, node.children)),
         ],
         item: async (node) => {
@@ -109,6 +114,7 @@ function readersOf(
                     route: node.path,
                     name: node.name,
                     origin: item.origin,
+                    itemKind: item.kind,
                     // What the mapper hashed when it wrote the item: the name, the tags it brought
                     // and the body, and nothing else of the envelope around them.
                     fingerprint: fingerprintOf({
@@ -120,6 +126,21 @@ function readersOf(
             ];
         },
     };
+}
+
+/**
+ * The name and the settings the file of a folder holds, as one hash: what an update compares to
+ * tell it would write what is already there. A folder without a file has nothing read, so the
+ * update that would make its file is never told to change nothing.
+ */
+async function folderFingerprintOf(
+    root: string,
+    workspaceId: string,
+    path: string,
+): Promise<string | undefined> {
+    const file = await readFolderFile(root, workspaceId, path);
+
+    return file === undefined ? undefined : ownFingerprint(file);
 }
 
 /**

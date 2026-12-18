@@ -18,8 +18,11 @@ import type { FoundWorkspace } from '../repos/repo-workspaces.js';
  */
 export type KeptOut = 'edited' | 'conflict' | 'not-pruned' | DegradationCode;
 
-/** What became of one entry of the plan. */
-type ImportOutcome = 'written' | 'would-write' | 'kept-out' | 'failed';
+/**
+ * What became of one entry of the plan. `unchanged` is an update that would write what the
+ * workspace already holds: nothing was written, and none was needed.
+ */
+type ImportOutcome = 'written' | 'would-write' | 'unchanged' | 'kept-out' | 'failed';
 
 export type ReportedEntry = {
     class: ImportPlanEntryClass;
@@ -98,6 +101,10 @@ function outcomeOf(
 
     if (!entry.selected) {
         return { outcome: 'kept-out', keptOut: keptOutOf(entry) };
+    }
+
+    if (entry.unchanged === true) {
+        return { outcome: 'unchanged' };
     }
 
     if (applied === null) {

@@ -7,6 +7,7 @@ import type { ResourcePlace } from '../resource/resource-place.js';
 import { placeCollection } from './place-collection.js';
 import { currentItemResource } from './current-item-resource.js';
 import { keepRoutesApart } from './keep-routes-apart.js';
+import { isUnchanged } from './is-unchanged.js';
 import { placeGraphqlSchemas } from './place-graphql-schemas.js';
 
 /** The four differences a plan can state about one resource. They are closed: a fifth is a bug. */
@@ -43,6 +44,13 @@ export type ImportPlanEntry = {
      * reading that starts an update of it out of the import. An edited item is not pruned.
      */
     edited?: boolean | undefined;
+    /**
+     * Set on an update that would write what the workspace already holds, byte for byte in what
+     * the import owns: the document did not change it, and nobody edited it since. Applying
+     * leaves it alone and a report counts it apart from the updates that changed something.
+     * Absent on every other entry, and on an update that cannot be told so reliably.
+     */
+    unchanged?: boolean | undefined;
 };
 
 /**
@@ -150,7 +158,7 @@ function entryOf(resource: ImportResource, existing: readonly ExistingResource[]
     // A folder carries no origin, and its file holds a name and an order alone. Writing over
     // it loses nothing that belongs to a person, so a folder on the route is an update.
     if (current.place === 'folder' || sameOrigin(current.origin, resource.origin)) {
-        return entry('update', resource, !drifted(current));
+        return updateOf(current, resource);
     }
 
     return {
@@ -161,6 +169,13 @@ function entryOf(resource: ImportResource, existing: readonly ExistingResource[]
         resource: null,
         selected: false,
     };
+}
+
+/** An update, and whether it would write what the workspace already holds. */
+function updateOf(current: ExistingResource, resource: ImportResource): ImportPlanEntry {
+    const update = entry('update', resource, !drifted(current));
+
+    return isUnchanged(current, resource) ? { ...update, unchanged: true } : update;
 }
 
 function removalsOf(

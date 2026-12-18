@@ -192,6 +192,40 @@ describe('the account of an import', () => {
         ]);
     });
 
+    it('tells an update the plan marked as changing nothing as unchanged, written or not', () => {
+        const same = entry('update', 'same', { unchanged: true });
+        const plan: ImportPlan = { identity: origin, entries: [same, CREATED] };
+        const applied = [
+            { place: 'item', route: 'shop/same', ok: false, reason: 'unchanged' },
+            { place: 'item', route: 'shop/create', ok: true },
+        ] as const;
+
+        for (const dry of [null, applied]) {
+            const report = importReport(source({ plan, applied: dry }));
+
+            expect(report.entries.map(({ name, outcome }) => ({ name, outcome }))).toEqual([
+                { name: 'same', outcome: 'unchanged' },
+                { name: 'create', outcome: dry === null ? 'would-write' : 'written' },
+            ]);
+            expect(report.entries[0]).not.toHaveProperty('error');
+            expect(report.entries[0]).not.toHaveProperty('keptOut');
+        }
+    });
+
+    it('keeps an unchanged entry the person left out of the app as kept out', () => {
+        const report = importReport(
+            source({
+                plan: {
+                    identity: origin,
+                    entries: [entry('update', 'same', { unchanged: true, selected: false })],
+                },
+                applied: [],
+            }),
+        );
+
+        expect(report.entries[0]).toMatchObject({ outcome: 'kept-out', keptOut: 'edited' });
+    });
+
     /** A value held from an entry that stays out is no loss: only what goes in counts. */
     it('names the secrets of what goes in whose values stay out, once each', () => {
         const held: HeldSecrets = new Map();

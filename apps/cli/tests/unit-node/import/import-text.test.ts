@@ -126,6 +126,52 @@ describe('the import told for a person', () => {
         expect(text.split('Kept out:')[1]).not.toMatch(/update/u);
     });
 
+    it('counts what the document left as it was apart, after the rest, and not as updated', () => {
+        const text = importText(
+            report({
+                entries: [
+                    entry({ name: 'Create order' }),
+                    entry({ name: 'List orders', class: 'update' }),
+                    entry({ name: 'Same', class: 'update', outcome: 'unchanged' }),
+                    entry({ name: 'Same too', class: 'update', outcome: 'unchanged' }),
+                ],
+            }),
+            captured(),
+        );
+
+        expect(text).toBe(
+            'Imported "Shop" (OpenAPI) into Payments (Request) · Local\n' +
+                '  1 added · 1 updated · 0 removed · 2 unchanged\n',
+        );
+    });
+
+    it('tells a document that changed nothing as just that, with nothing added or updated', () => {
+        const output = captured();
+        const text = importText(
+            report({
+                dryRun: true,
+                committed: false,
+                entries: [
+                    entry({ name: 'Same', class: 'update', outcome: 'unchanged' }),
+                    entry({ name: 'Same too', class: 'update', outcome: 'unchanged' }),
+                ],
+            }),
+            output,
+        );
+
+        expect(text).toContain('  0 added · 0 updated · 0 removed · 2 unchanged\n');
+        expect(output.tones).toContainEqual(['dim', '2 unchanged']);
+        expect(text).not.toContain('Kept out');
+    });
+
+    it('says nothing of unchanged when no entry was left as it was', () => {
+        const output = captured();
+
+        expect(importText(report({ entries: [entry({ name: 'New' })] }), output)).not.toContain(
+            'unchanged',
+        );
+    });
+
     it('says what it would do on a dry run, and that it wrote nothing', () => {
         const text = importText(
             report({
